@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "reviewedCommit": "8e287154ff7c526f0d67efd78a042b25a40fd140",
+  "reviewedCommit": "144fee634016dfc3ae9e686bf00e155ecb39e957",
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "assets/css/2027problem/2027problem.css": "7ad7eff4a8c3ec908e33a14e62c55d700909a0a138c4aa833d68e220b79fdede",
@@ -612,7 +612,7 @@
     "sukimakun/lib/webfonts/inter-latin.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
     "sukimakun/pdf-previews.json": "fa2d2cd88fbe1f8092d401598c40a4d2502663e31a43de9ef64cd033bf56d4f5",
     "sukimakun/programs.bin": "f893221682b195729279e4606851754aee8eccc51a2ee13cfd02df801ec7295e",
-    "sukimakun/review/customers/index.html": "5d22103aab67518f9ea81e9a2dd83f73e170d144868503f2acb6bbb0e1bcbce1",
+    "sukimakun/review/customers/index.html": "7df48e47bb43e88941b75988e829a4cf9fe9648b8b60bc1e108bcf522de241d4",
     "sukimakun/route-workspace.css": "4b473be642c149f4f05da044ad4b00a4265133d03b436103e1b101cbb1a9b064",
     "sukimakun/route-workspace.js": "a96db02ae6b0600b79263dfce87f947d2d1679c76470817f4796411b33da8820",
     "sukimakun/screens/0b71eda71ca691e1.bin": "21f6072a8b63da8c1ff6e251ea47a2a1726a0ee3ecc6ebc72ae30d092c6aad7c",
@@ -1260,6 +1260,16 @@
     "sukimakun/review/customers/assets/settings-01-holiday-edit-a-step2.png": "6b9caa7775ea841839f6dcab0fd2c9bc5d32ce702aeaa6879d9e4ec9d4dd300c",
     "sukimakun/review/customers/assets/settings-01-cancel-a-step2.png": "ffce0a46bcc6d46bb26affeff816859664ca7aebc087afa9b7793327d5f3cb18",
     "sukimakun/review/customers/assets/settings-04-account-edit-5-a-step3.png": "c39f49460e132b38ffc65cb1487c158fd90f5deabd8b8fe0a9ae5a9926a2f7a4",
-    "sukimakun/review/customers/assets/settings-04-department-edit-3-a-step2.png": "88fee3c8c87fb612b8fdd1ce6bdedecabf39027a271668b030b0de20ff4bad57"
+    "sukimakun/review/customers/assets/settings-04-department-edit-3-a-step2.png": "88fee3c8c87fb612b8fdd1ce6bdedecabf39027a271668b030b0de20ff4bad57",
+    "sukimakun/review/customers/assets/settings-02-layout-c-step1.png": "3fbc944b8d55750f5d7d9aeb9c5a0e1737f15d3fccf8774a294c8291fcb4ee65",
+    "sukimakun/review/customers/assets/settings-04-layout-b-step1.png": "ebfeb640434ac079e570d04195054541fe7a6c2fef929c5ae1ca68c4ec090f3b",
+    "sukimakun/review/customers/assets/settings-02-layout-b-step1.png": "306f0c7f08366083f06707e5178d2dd72f8eb96e1e61586624e557ff92665413",
+    "sukimakun/review/customers/assets/settings-04-layout-c-step1.png": "f484396ffa46060924e4cd20354afc3f566aeae34e51f8d1482198e99b38a79d",
+    "sukimakun/review/customers/assets/settings-05-layout-c-step1.png": "0ac267ff4ffc5f03ae6428b80f236681ab13f83f1fa1cbe7f543fd2182016ec1",
+    "sukimakun/review/customers/assets/settings-06-layout-c-step1.png": "9797e6205f5041f1d1325d61bce6e7086d43e0298a02a87916c60cfa99a22e41",
+    "sukimakun/review/customers/assets/settings-03-layout-b-step1.png": "0ba9b9ed920df6b5b9626f3367cf2bed59e1e228022ff772d8b8d67e7fe5eae1",
+    "sukimakun/review/customers/assets/settings-05-layout-b-step1.png": "8fdba544894aa40fe22d5832b55cf6861d99fca8b30f06aff7644b5f5a35d121",
+    "sukimakun/review/customers/assets/settings-06-layout-b-step1.png": "a165e271b296257bf7747784a1e30dc1ffc36cb7623e9f40725edbd53e26e14c",
+    "sukimakun/review/customers/assets/settings-03-layout-c-step1.png": "8343fcf3d986e20133e88bb2f9daa9ba570c073b3d44118a1298571d8a36adef"
   }
 }
