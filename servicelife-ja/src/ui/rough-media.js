@@ -1,0 +1,56 @@
+// Stand-ins for the photos and videos a customer sends with the booking form.
+// The draft has no real media, so each one is a small drawing; a "video" is
+// the same drawing slowly panning, with a play bar. Nothing is loaded from outside.
+import {el,button,icon} from './elements.js';
+import {roughDialog} from './rough-settings-view.js';
+
+// The SVG namespace, read from a parsed element (no address written in the code).
+const NS=Object.assign(document.createElement('div'),{innerHTML:'<svg></svg>'}).firstChild.namespaceURI;
+const s=(tag,attrs={},...kids)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));for(const c of kids.flat())if(c)n.append(c);return n;};
+const R=(x,y,w,h,fill,extra={})=>s('rect',{x,y,width:w,height:h,fill,...extra});
+const line=(x1,y1,x2,y2,stroke='#00000033',w=1)=>s('line',{x1,y1,x2,y2,stroke,'stroke-width':w});
+const box=(x,y,w,h)=>[R(x,y,w,h,'#c49a6c',{stroke:'#8d6a44','stroke-width':1}),R(x+w/2-3,y,6,h*0.35,'#e2c79c'),line(x,y+h*0.35,x+w,y+h*0.35,'#8d6a4466')];
+const OBJECTS={
+ sofa:()=>[R(26,44,108,22,'#6d86a3',{rx:5}),R(30,60,100,24,'#7c95b2',{rx:4}),R(20,54,16,32,'#5f7896',{rx:4}),R(124,54,16,32,'#5f7896',{rx:4}),line(80,62,80,84,'#00000022'),R(28,86,4,6,'#3d3d3d'),R(128,86,4,6,'#3d3d3d')],
+ boxes:()=>[...box(28,58,44,32),...box(76,62,40,28),...box(46,30,38,28),...box(118,70,24,20)],
+ fridge:()=>[R(58,14,44,82,'#e8ecef',{stroke:'#9aa5ad',rx:3}),line(58,44,102,44,'#9aa5ad'),R(94,22,3,14,'#9aa5ad'),R(94,52,3,22,'#9aa5ad'),...box(110,66,30,24)],
+ mattress:()=>[s('polygon',{points:'40,90 64,22 104,22 82,90',fill:'#f4f1e8',stroke:'#b9b2a0'}),line(52,56,92,56,'#b9b2a066'),line(46,73,87,73,'#b9b2a066'),line(58,39,97,39,'#b9b2a066'),...box(108,66,34,24)],
+ desk:()=>[R(24,52,88,8,'#a07850'),R(28,60,6,30,'#7d5c3b'),R(102,60,6,30,'#7d5c3b'),R(40,36,30,16,'#2f3a45',{rx:1}),R(52,52,6,0,'#000'),R(116,54,22,22,'#4a5866',{rx:3}),R(118,76,18,4,'#3d3d3d'),R(126,80,3,10,'#3d3d3d')],
+ wardrobe:()=>[R(44,12,72,80,'#9b6b43',{stroke:'#6e4a2c'}),line(80,12,80,92,'#6e4a2c'),R(74,46,3,10,'#e0c48f'),R(83,46,3,10,'#e0c48f'),...box(120,66,24,24)],
+ bed:()=>[R(22,58,116,22,'#d9d4c7',{rx:3}),R(22,44,12,40,'#8c6a48'),R(126,52,12,32,'#8c6a48'),R(36,52,28,10,'#ffffff',{rx:4}),R(64,54,62,8,'#9db4c9',{rx:2})],
+ aircon:()=>[R(36,18,88,26,'#f6f7f8',{stroke:'#aeb6bd',rx:4}),line(42,36,118,36,'#aeb6bd'),line(42,40,118,40,'#aeb6bd'),R(108,24,8,3,'#4caf50'),s('path',{d:'M124 30 q16 4 16 30',stroke:'#aeb6bd',fill:'none','stroke-width':2})],
+ stairs:()=>[s('polygon',{points:'20,92 20,78 50,78 50,64 80,64 80,50 110,50 110,36 140,36 140,92',fill:'#b9a888',stroke:'#8f7f63'}),R(132,8,6,30,'#6d6d6d')],
+ room:()=>[R(10,58,52,16,'#6d86a3',{rx:3}),R(12,70,48,16,'#7c95b2',{rx:3}),...box(70,64,30,24),...box(102,70,24,18),...box(84,44,24,20),R(130,26,22,64,'#e8ecef',{stroke:'#9aa5ad'})]};
+const LABELS={sofa:'ソファ',boxes:'段ボール',fridge:'冷蔵庫',mattress:'マットレス',desk:'机と椅子',wardrobe:'洋服だんす',bed:'ベッド',aircon:'エアコン',stairs:'玄関の階段',room:'部屋全体'};
+
+// One picture. A video pans across the same kind of picture.
+function picture(m,moving){
+ const scene=s('g',moving?{class:'rough-media-pan'}:{},R(0,0,160,92,'#ece6db'),R(0,92,160,28,'#c8b494'),line(0,92,160,92,'#a8946f',2),R(118,10,30,26,'#cfe3f0',{stroke:'#b8a98f'}),...OBJECTS[m.subject]());
+ return s('svg',{viewBox:'0 0 160 120',role:'img','aria-label':(m.kind==='video'?'動画':'写真')+'：'+LABELS[m.subject]},scene);
+}
+const name=(m,i)=>(m.kind==='video'?'動画':'写真')+(i+1)+'：'+LABELS[m.subject];
+export const mediaText=list=>{const p=list.filter(m=>m.kind==='photo').length,v=list.length-p;return [p?'写真 '+p+'枚':'',v?'動画 '+v+'本':''].filter(Boolean).join('・')||'なし';};
+
+function thumb(m,i,open,on=false){
+ return el('button',{type:'button',class:'rough-media-thumb'+(on?' is-on':''),'aria-label':name(m,i)+'を開く',title:name(m,i),onclick:()=>open(i)},picture(m,false),
+  m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,
+  el('span',{class:'rough-media-badge',text:m.kind==='video'?'動画 '+m.length:'写真'}));
+}
+// The customer's photos and videos as a row of thumbnails; each opens a viewer.
+export function mediaStrip(list,title){
+ if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
+ return el('div',{class:'rough-media'},list.map((m,i)=>thumb(m,i,x=>mediaDialog(list,x,title))));
+}
+export function mediaDialog(list,start,title){
+ let at=start;
+ const view=el('div',{class:'rough-media-view'}),strip=el('div',{class:'rough-media'});
+ const paint=()=>{
+  const m=list[at],moving=m.kind==='video';
+  const bar=moving?el('div',{class:'rough-media-controls'},button([icon('pause'),' 一時停止'],e=>{const p=view.classList.toggle('is-paused');e.currentTarget.replaceChildren(icon(p?'play':'pause'),p?' 再生':' 一時停止');}),el('div',{class:'rough-media-bar'},el('i')),el('span',{text:m.length})):null;
+  view.classList.remove('is-paused');
+  view.replaceChildren(el('div',{class:'rough-media-big'},picture(m,moving)),bar,el('p',{class:'root-setting-help',text:name(m,at)+'（'+(moving?'見本の動画です。お客様が送った動画の代わりに、動く絵を表示しています':'見本の写真です。お客様が送った写真の代わりに、絵を表示しています')+'）'}));
+  strip.replaceChildren(...list.map((x,i)=>thumb(x,i,j=>{at=j;paint();},i===at)));
+ };
+ paint();
+ roughDialog(title+'（'+mediaText(list)+'）',el('div',{},view,strip),{width:720});
+}

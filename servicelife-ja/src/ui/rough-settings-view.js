@@ -77,7 +77,8 @@ const AUTO_MAILS=[
  {type:'payment-link',only:'before',when:()=>'予約一覧で予約日時を選択した後',also:()=>MAIL_AFTER_YES,subject:'決済のご案内',body:'{お客様の名前} 様\n\n予約日時が決まりました。\n\nご予約は決済が完了すると確定します。\n\n予約日時：{予約日時}\n金額：{金額}',links:['決済に進む'],tokens:[...MAIL_BASE,'予約日時','金額','決済の期日','催促の日時'],need:()=>['金額','決済の期日'],note:()=>['all','{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']},
  {type:'booking-fixed',when:c=>c.before?'決済が完了した場合':'予約一覧で予約日時を選択した後',also:c=>c.before?'':MAIL_AFTER_YES,subject:'ご予約が確定しました',body:'{お客様の名前} 様\n\n{予約日時} のご予約が確定しました。\n\n当日はよろしくお願いいたします。',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','日時などに変更がある場合は、メールでお知らせします。']},
  {type:'payment-remind',only:'before',when:()=>'期日までに決済がない場合',subject:'決済がまだ完了していません',body:'{お客様の名前} 様\n\n決済の期日を過ぎていますが、まだ決済が完了していません。\n\n下のボタンから決済を完了させてください。\n\n金額：{金額}',links:['決済に進む','予約をキャンセルする'],tokens:c=>[...MAIL_BASE,'予約日時','金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],need:c=>['金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],note:c=>[c.unpaid,c.unpaid==='cancel'?'{キャンセルの日時}までに決済が確認できない場合、ご予約は自動でキャンセルされます。\nその際は、お知らせのメールが届きます。':CHASE_NONE]},
- {type:'auto-cancel',only:'before',when:c=>c.unpaid==='cancel'?'催促の後も決済がない場合':'今の設定では送信されません',subject:'ご予約をキャンセルしました',body:'{お客様の名前} 様\n\n決済が確認できなかったため、{予約日時} のご予約をキャンセルしました。',links:[],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','こちらのメールをもちまして、以後弊社からの自動メールはお送りいたしません。\n改めてご予約される際は、お手数ではございますが、予約フォームよりご予約くださいませ。\n\nよろしくお願い申し上げます。']}];
+ {type:'auto-cancel',only:'before',when:c=>c.unpaid==='cancel'?'催促の後も決済がない場合':'今の設定では送信されません',subject:'ご予約をキャンセルしました',body:'{お客様の名前} 様\n\n決済が確認できなかったため、{予約日時} のご予約をキャンセルしました。',links:[],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','こちらのメールをもちまして、以後弊社からの自動メールはお送りいたしません。\n改めてご予約される際は、お手数ではございますが、予約フォームよりご予約くださいませ。\n\nよろしくお願い申し上げます。']},
+ {type:'invoice-mail',when:()=>'予約一覧で作業完了にした後',subject:'請求書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\n作業の内容と金額を記載した請求書（PDF）を添付いたしましたので、ご確認ください。\n\n金額：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額'],need:()=>['金額'],note:c=>[c.before?'before':'after',c.before?'お支払いは、ご予約時の決済で承っております。':'お支払いは、作業完了後にその場でお願いいたします。']}];
 const autoMails=()=>AUTO_MAILS.filter(m=>!m.only||m.only===vendorSetting('timing'));
 const REPLY_TOKENS=['お客様の名前','受付番号','予約日時','到着予定時刻','会社名','電話番号',STAFF_TOKEN];
 const MAIL_SAMPLE={'お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30'};
@@ -810,10 +811,46 @@ function templatesPanel(initialTab,rulesHref){
  return el('article',{class:'root-setting-panel rough-surface rough-company rough-templates','data-setting-panel':'templates'},el('h2',{text:'メールテンプレート'}),el('p',{class:'root-setting-description',text:'自動で届くメールとお客様への返信の文章を、ここにまとめています。'}),nav,auto,reply);
 }
 function documentDialog(key){
- const [,label,no]=DOCUMENTS.find(([k])=>k===key),c=state.company,zone=(TIMEZONES.find(([v])=>v===c.timezone)||TIMEZONES[0])[1];
- const issuer=el('div',{class:'rough-doc-issuer'},el('div',{class:'rough-doc-caption',text:'発行者'}),el('strong',{},linked(c.name,'会社情報の「会社名」')),el('div',{},linked(c.address,'会社情報の「住所」')),el('div',{},linked(c.phone,'会社情報の「電話番号」'),' ｜ ',linked(c.email,'会社情報の「メールアドレス」')),c.url?el('div',{},linked(c.url,'会社情報の「ウェブサイトURL」')):null);
- const doc=el('div',{class:'rough-doc rough-doc-page'},el('div',{class:'rough-doc-head'},el('div',{},el('div',{class:'rough-doc-title-big',text:label}),el('div',{class:'rough-doc-caption',text:'宛名'}),el('div',{text:'（お客様の名前・住所。案件から入ります）'})),issuer),el('div',{class:'rough-doc-meta'},el('span',{text:'番号：'+no}),el('span',{},'発行日：'+slash(todayIn(c.timezone))+'（',linked(zone,'会社情報の「タイムゾーン」'),'）'),el('span',{},'通貨：',linked(c.currency,'会社情報の「通貨」'))),el('div',{class:'rough-doc-lines',text:'（明細・金額は案件から入ります）'}));
- roughDialog(label+'（PDF）の発行者情報',el('div',{},doc,help('緑の下線の部分が、会社情報から自動で入る発行者情報です。会社情報を変更して保存すると、次に作るPDFから反映されます。')),{width:760});
+ const [,label,no]=DOCUMENTS.find(([k])=>k===key),c=state.company;
+ const doc=bookingDocument(key,{linked:true,no,date:slash(todayIn(c.timezone)),booking:'（受付番号）',name:'（お客様の名前）',address:'（訪問先の住所）',phone:'（お客様の電話番号）',rows:[['（サービス内容）','1','（金額）']],total:'（金額）',sign:key==='invoice'?{}:null});
+ roughDialog(label+'（PDF）のひな形',el('div',{},fitPage(doc),help('緑の下線の部分が、会社情報から自動で入る発行者情報です。（ ）の部分は、予約ごとに入ります。会社情報を変更して保存すると、次に作るPDFから反映されます。すでに作ったPDFは変わりません。')),{width:820});
+}
+// The company details as they are now. A quote or invoice keeps this copy, so
+// later changes to 会社情報 do not change documents already made.
+export const companySnapshot=()=>({...state.company});
+// The PDF template for a quote or invoice of one booking (A4). Empty items are left out.
+const DOC_TEXT={
+ quote:{intro:'このたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。お送りいただいた写真・動画をもとに、次のとおりお見積もりいたします。',totalLabel:'お見積もり金額（概算）',notes:['この金額は、お送りいただいた写真・動画の範囲での概算です。','現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
+ invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',totalLabel:'ご請求金額',notes:[]}};
+export function bookingDocument(key,d){
+ const [,label]=DOCUMENTS.find(([k])=>k===key),t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
+ const v=(text,name)=>d.linked?linked(text,'会社情報の「'+name+'」'):text;
+ const issuer=el('div',{class:'rough-doc-issuer'},el('strong',{},v(c.name,'会社名')),c.address?el('div',{},v(c.address,'住所')):null,c.phone?el('div',{},'TEL ',v(c.phone,'電話番号')):null,c.email?el('div',{},v(c.email,'メールアドレス')):null,c.url?el('div',{},v(c.url,'ウェブサイトURL')):null);
+ d={...d,intro:t.intro,totalLabel:t.totalLabel,notes:[...t.notes,...(d.notes||[])]};
+ return el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},
+  el('div',{class:'rough-doc-head'},el('div',{class:'rough-doc-title-big',text:label}),el('div',{class:'rough-doc-meta2'},el('div',{text:'番号：'+d.no}),el('div',{text:'発行日：'+d.date}),el('div',{text:'受付番号：'+d.booking}))),
+  el('div',{class:'rough-doc-parties'},el('div',{class:'rough-doc-to'},el('div',{class:'rough-doc-name',text:d.name+' 様'}),d.address?el('div',{text:d.address}):null,d.phone?el('div',{text:'TEL '+d.phone}):null),issuer),
+  el('p',{class:'rough-doc-intro',text:d.intro}),
+  el('div',{class:'rough-doc-sum'},el('span',{text:d.totalLabel}),el('strong',{text:d.total}),el('small',{},'（GST込み・',v(c.currency,'通貨'),'）')),
+  el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','金額（GST込み）'].map(t=>el('th',{scope:'col',text:t})))),
+   el('tbody',{},d.rows.map(r=>row(...r)),el('tr',{class:'rough-doc-total'},el('td',{text:'合計'}),el('td'),el('td',{text:d.total})))),
+  d.notes.length?el('div',{class:'rough-doc-notes'},el('div',{class:'rough-doc-caption',text:key==='quote'?'お見積もりの前提':'備考'}),d.notes.map(t=>el('p',{text:t}))):null,
+  d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
+  el('p',{class:'rough-doc-foot',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}));
+}
+// On screen the A4 page keeps its shape and is scaled down to fit, as a PDF viewer does.
+const PAGE_WIDTH=680;
+export function fitPage(page){
+ const box=el('div',{class:'rough-doc-fit'},page);
+ new ResizeObserver(([e])=>{page.style.zoom=String(Math.min(1,e.contentRect.width/PAGE_WIDTH));}).observe(box);
+ return box;
+}
+// Print or save one document as PDF with the browser, showing only the page.
+export function printDocument(doc){
+ const copy=doc.cloneNode(true);copy.style.zoom='';
+ const root=document.documentElement,box=el('div',{id:'rough-print'},copy);
+ const done=()=>{box.remove();root.classList.remove('rough-printing');removeEventListener('afterprint',done);};
+ document.body.append(box);root.classList.add('rough-printing');addEventListener('afterprint',done);print();
 }
 function calendarDialog(){
  let month=new Date(2026,11,1);
