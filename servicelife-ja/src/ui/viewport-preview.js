@@ -9,7 +9,8 @@ const BROWSER_BARS = 130; // menu bar, tabs and address bar of a laptop browser
 const SIZES = [
   { key: 'note13', label: 'ノート 13インチ（主に見る大きさ）', w: 1280, h: 800 },
   { key: 'mac13', label: 'MacBook Air 13インチ', w: 1470, h: 956 },
-  { key: 'win16', label: 'Windowsノート 15〜16インチ（拡大125%）', w: 1536, h: 864 },
+  { key: 'mac14', label: 'MacBook Pro 14インチ', w: 1512, h: 982 },
+  { key: 'win16', label: 'Windowsノート 15.6〜16インチ（拡大125%）', w: 1536, h: 864 },
   { key: 'mac16', label: 'MacBook Pro 16インチ', w: 1728, h: 1117 },
   { key: 'fhd', label: '事務所のモニター（フルHD）', w: 1920, h: 1080 },
   { key: 'tablet', label: 'タブレット', w: 768, h: 1024, inner: true },
