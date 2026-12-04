@@ -13,14 +13,12 @@ const operationDetails={
 const choices=(items,attrs={})=>el('select',attrs,items.map(o=>el('option',{value:o.value,text:o.text||o.label,label:o.label||o.text})));
 const dateLabel=value=>{const [y,m,d]=value.split('-');return `${y}年${Number(m)}月${Number(d)}日`};
 export function maintenanceView(data){
- const state={search:'',frequency:'',type:'',bucket:'',sort:'',direction:1,view:'table'},selected=new Set();let modal=null;
+ const state={search:'',frequency:'',type:'',bucket:'',sort:'',direction:1},selected=new Set();let modal=null;
  const node=el('section',{class:'maintenance-content','data-maintenance':''}),cards=el('div',{class:'maintenance-kpis'}),bulk=el('div',{class:'maintenance-bulk',hidden:true}),body=el('tbody',{});
  const checkAll=el('input',{type:'checkbox',id:'mxSelectAll',title:'すべて選択',onchange:()=>{for(const row of visibleRows())checkAll.checked?selected.add(row.location_id):selected.delete(row.location_id);renderRows()}});
  const search=el('input',{id:'mxSearch',type:'search',placeholder:'顧客名・住所・担当者名で検索',oninput:e=>{state.search=e.target.value;renderRows()}});
  const frequency=choices([{value:'',text:'All frequencies',label:'すべての訪問頻度'},...data.frequencies],{id:'mxFreq','aria-label':'訪問頻度',onchange:e=>{state.frequency=e.target.value;renderRows()}});
  const type=choices([{value:'',text:'All types',label:'すべての種類'},{value:'commercial',text:'Commercial',label:'事業所'},{value:'residential',text:'Residential',label:'個人宅'}],{id:'mxCtype','aria-label':'種類',onchange:e=>{state.type=e.target.value;renderRows()}});
- const tableButton=button([icon('table'),' 表形式'],()=>view('table'),{id:'mxViewTable',class:'active'}),mapButton=button([icon('map-marked-alt'),' 地図'],()=>view('map'),{id:'mxViewMap'});
- const map=el('div',{class:'maintenance-map',hidden:true},el('div',{},['訪問密度の分布図','顧客が集中する区域'].map((text,i)=>el('label',{},el('input',{type:'checkbox',checked:true,'aria-label':text}),text))),el('p',{text:'Map unavailable (no Google Maps key configured).'}));
  const table=el('table',{class:'maintenance-table'},el('thead',{},el('tr',{},el('th',{},checkAll),maintenanceColumns.map(([key,label])=>el('th',{'data-k':key,text:label,onclick:()=>{state.direction=state.sort===key?-state.direction:1;state.sort=key;renderRows()}})),el('th',{text:'関連付ける'}),el('th',{text:'顧客への連絡'}))),body);
  const scroll=el('div',{class:'maintenance-table-scroll'},table);
  const outreach=el('div',{class:'maintenance-outreach'},el('strong',{text:'再予約のご案内'}),el('div',{},[['off','非稼働'],['dry_run','変更内容を試算'],['live','実行']].map(([mode,label])=>button(label,()=>{
@@ -28,9 +26,8 @@ export function maintenanceView(data){
   if(mode==='live'&&!confirm('Switch maintenance rebooking outreach to LIVE? Real SMS/email will be sent to opted-in maintenance customers on the daily schedule.'))return;
   alert('Could not change mode: '+denied);
  },{'data-mode':mode,class:mode===data.mode?'active':''}))),el('span',{text:'案内の配信を一時停止しています。送信予定はありません。'}));
- node.append(cards,el('div',{class:'maintenance-filters'},search,frequency,type,el('div',{class:'maintenance-view-switch'},tableButton,mapButton)),map,outreach,bulk,scroll);
+ node.append(cards,el('div',{class:'maintenance-filters'},search,frequency,type),outreach,bulk,scroll);
  function visibleRows(){return maintenanceRows(data.rows,state)}
- function view(kind){state.view=kind;map.hidden=kind!=='map';scroll.hidden=kind!=='table';tableButton.classList.toggle('active',kind==='table');mapButton.classList.toggle('active',kind==='map')}
  function renderCards(){cards.replaceChildren(...maintenanceBuckets.map(([key,label],index)=>button([el('b',{text:key?data.rows.filter(r=>r.bucket===key).length:data.rows.length}),el('span',{text:label})],()=>{state.bucket=key;renderCards();renderRows()},{class:'maintenance-kpi kpi-'+index+(state.bucket===key?' active':''),'data-b':key})))}
  function renderBulk(){bulk.hidden=!selected.size;bulk.replaceChildren(el('strong',{text:selected.size+' 選択中'}),...operations.map(([op,label])=>button(label,()=>openBulk(op),{'data-op':op,class:op==='cancel'?'danger':''})),button('選択を解除',()=>{selected.clear();renderRows()},{id:'mxBulkClear',class:'maintenance-clear'}))}
  function editCell(cell,item,kind){

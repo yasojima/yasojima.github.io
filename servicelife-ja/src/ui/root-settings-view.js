@@ -2,9 +2,12 @@ import {el,button,icon} from './elements.js';
 import {routeHash} from '../core/router.js';
 import {settingMenu,settingsHeadings,fieldLabels,fieldHelp,overviewGroups} from './root-settings-content.js';
 import {rootSettingsDialog} from './root-settings-dialogs.js';
+import {roughSettingsView} from './rough-settings-view.js';
+import {roughMode} from './rough-mode.js';
 const disabledText='This action is disabled in the read-only demo.';
 const serializedError=JSON.stringify({detail:disabledText,error:disabledText});
 export function rootSettingsView(snapshot,role,query){
+ if(roughMode(query))return roughSettingsView(role,query);
  const node=el('section',{class:'root-settings','data-root-settings':''}),nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'}),panels={},controls={},modals=[];
  const p=(text,cls='root-setting-description')=>el('p',{class:cls,text});
  const heading=text=>el('h3',{text}),row=(...items)=>el('div',{class:'root-setting-row'},items);
@@ -48,7 +51,6 @@ export function rootSettingsView(snapshot,role,query){
  panels['sla-policy'].append(table(['優先度','初回応答までの時間（分）','解決までの時間（分）'],[['Urgent','緊急'],['High','高'],['Medium','中'],['Low','低']].map(([key,label])=>el('tr',{},el('td',{text:label}),el('td',{},field('sla'+key+'Resp')),el('td',{},field('sla'+key+'Resol'))))),p('入力単位は分です。60＝1時間、240＝4時間、480＝8時間、1,440＝営業時間24時間分、2,400＝営業時間40時間分です。','root-setting-help'),save('対応時間の基準を保存','Save failed (403).'));
  const categories=[['作業に関する問題','service_issue'],['保証','保証'],['損害に関する申し立て','damage_claim'],['請求','請求'],['訪問予定','訪問予定'],['苦情','苦情'],['折り返し電話の依頼','callback_request'],['一般のお問い合わせ','general_inquiry'],['キャンセル','キャンセル'],['その他','その他']];
  panels['sla-category-map'].append(table(['対応依頼の分類','→ 部署',''],categories.map(([name,code])=>el('tr',{},el('td',{},name,el('small',{text:code})),el('td',{},el('select',{'aria-label':name+'の部署'},el('option',{value:'',label:'— なし —'},'— None —'))),el('td',{})))),p('新しい依頼には変更がすぐに適用されます。既存の依頼には元のカテゴリが残ります。','root-setting-help'));
- panels['routing-density'].append(row(field('densityHullWeight'),field('densityDriveWeight'),field('densityDailyBudget')),save('訪問密度の設定を保存','Save failed (403): '+serializedError),p('訪問範囲と移動距離の重みは合計1.0にしてください。訪問日時の調整に対するお客様の同意は、顧客詳細で変更します。'));
  panels['dispatch-lockout'].append(field('lockoutEnabled'),heading('動作モード'),el('div',{class:'root-lockout-modes'},[['warn','警告のみ','記録する内容 license_warn を記録しますが、割り当ては続行できます。資格情報の整理中に使用します。'],['block','ブロック','資格の条件を満たすまで割り当てを停止します。システムは理由を示すエラー（422）を返します。']].map(([value,label,description])=>el('label',{},el('input',{type:'radio',name:'lockoutMode',value,checked:snapshot.lockoutMode===value}),el('span',{},label,p(description,'root-setting-help'))))),field('lockoutGrace'),field('lockoutCatMatch'),save('派遣制限を保存','Save failed (403): '+serializedError));
  panels.users.append(table([],['会社管理者|全データ・設定・請求・ユーザーを管理できます','顧客対応担当|予約・顧客・見込み客・作業記録にアクセス可。請求とシステム設定は対象外','請求担当者|請求書・決済・契約・顧客','担当スタッフ|自分の予定・作業記録・カレンダー','人事責任者|ユーザー・現場スタッフ・休暇','経理担当者|請求書・決済・報告書を閲覧可能','営業担当者|見込み客・顧客・契約・報告書'].map(x=>el('tr',{},x.split('|').map(t=>el('td',{text:t}))))),p('現在、ユーザー管理にはコマンド操作が必要です。 ユーザーの追加や変更は開発担当者に依頼するか、次のコマンド docker exec crm-web-1 python manage.py shell をサーバー上で実行してください。画面からユーザーを管理する機能は開発予定です。','root-setting-warning'));
  const choose=key=>{for(const [name,panel] of Object.entries(panels))panel.hidden=name!==key;nav.querySelectorAll('[data-panel]').forEach(a=>{a.classList.toggle('active',a.dataset.panel===key)});node.dataset.selectedPanel=key;};

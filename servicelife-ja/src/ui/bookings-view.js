@@ -1,5 +1,7 @@
 import { selectBookings, statuses, searchCustomers, initialBookingState, refuseMutation } from '../domain/bookings.js';
 import { el, button, select, icon, dialog, notice } from './elements.js';
+import { roughBookingsView } from './rough-bookings-view.js';
+import { roughMode } from './rough-mode.js';
 
 function datePicker(input, value, change) {
   input.value = value;
@@ -77,6 +79,7 @@ export function bookingEditor(data, record = null) {
 }
 
 export function bookingsView(data, query) {
+  if (roughMode(query)) return roughBookingsView(query);
   const state = initialBookingState(query);
   const section = el('section', { class: 'bookings-content' });
   const filters = el('div', { class: 'filters', role: 'search', 'aria-label': '予約を絞り込む' });

@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 export const adminToolRoutes=['audit-log','dispatch-lockout-readiness','legacy-sync','square-unlinked','worker-health'].map(x=>'/admin-tools/'+x+'/');
-const headings={'audit-log':'操作履歴','dispatch-lockout-readiness':'派遣制限の準備状況','legacy-sync':'Legacy Sync — Issue Queue','square-unlinked':'顧客とひも付いていないSquare決済','worker-health':'バックグラウンド処理の稼働状況'};
+const headings={'audit-log':'ログ監視','dispatch-lockout-readiness':'派遣制限の準備状況','legacy-sync':'Legacy Sync — Issue Queue','square-unlinked':'顧客とひも付いていないSquare決済','worker-health':'バックグラウンド処理の稼働状況'};
 const p=(text,cls='admin-description')=>el('p',{class:cls,text});
 const table=(heads,rows,cls='')=>el('div',{class:'admin-table-scroll '+cls},el('table',{},el('thead',{},el('tr',{},heads.map(text=>el('th',{text})))),el('tbody',{},rows)));
 const cell=(...children)=>el('td',{},...children);

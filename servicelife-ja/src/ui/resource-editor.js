@@ -18,8 +18,8 @@ export function resourceEditor(kind, snapshot, record = null) {
   };
   let title, saveLabel='保存', saveId;
   if (kind === 'job-types') {
-    title=record?'Edit Job Type':'作業の種類を追加';saveId='jobTypeSaveBtn';
-    field('fName','氏名',{value:record?.name||'',wide:true});
+    title=record?'サービスを編集':'サービスを追加';saveId='jobTypeSaveBtn';
+    field('fName','サービス名',{value:record?.name||'',wide:true});
     field('fColor','色',{type:'color',value:record?.color||'#a5ce3a'});
     field('fDuration','標準の所要時間（分）',{type:'number',value:record?.minutes??60});
     field('fPrice','標準料金（ドル）',{type:'number',step:'0.01',value:record?.price??0});

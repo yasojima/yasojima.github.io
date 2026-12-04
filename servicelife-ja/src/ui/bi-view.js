@@ -1,4 +1,6 @@
 import {el,button,icon} from './elements.js';
+import {reportDocument} from './report-document.js';
+import {biExportRows,monthLabel,serviceNames} from '../domain/local-export-rows.js';
 const tabs=[
  {name:'売上',icon:'dollar-sign',export:'売上をCSVで出力',cards:[['chartRevTrend','入金額の推移','Squareの入金額（返金控除後）',true,'chart-bar'],['chartRevYoY','前年同期比','','','chart-line'],['chartAvgTicket','平均取引額の推移','','','receipt'],['chartRevService','サービス別の内訳','作業件数順',false,'chart-pie']]},
  {name:'継続契約・月次経常収益',icon:'sync',export:'月間定期売上をCSVで出力',cards:[['chartMrrMovement','月次経常収益の増減','契約の開始・更新・終了の記録から推計',true,'chart-line'],['chartMrrCadence','契約周期別の月次経常収益','',false,'chart-pie'],['chartForecast','売上予測','月次経常収益が現状のまま続く場合の見込み'],['chartBookings','受注した契約の総額','',true,'hand-holding-usd']]},
@@ -10,9 +12,7 @@ const tabs=[
 ];
 const colors=['#A5CE3A','#2196F3','#FF9800','#9C27B0','#F44336','#00BCD4','#795548','#E91E63'];
 const unavailable='この条件のデータは、確認用ページに含まれていません。';
-const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const monthLabel=value=>{const [month,year]=String(value).split(' '),n=months.indexOf(month)+1;return n?(year?year+'/'+String(n).padStart(2,'0'):n+'月'):value};
-const serviceNames=['一般害虫駆除','トコジラミ駆除','害獣の捕獲・撤去','ネズミ駆除','シロアリ点検','蚊の駆除','シロアリ駆除','3か月ごとの定期メンテナンス'];
+const exportNames=['revenue','recurring','retention','receivables','renewals','regions','operations'];
 export function biView(data){
  const node=el('section',{class:'bi-content','data-bi':''}),body=el('div',{class:'bi-body'}),charts=[],dates=[];let active=0,toast=null,timer=null;
  const notify=()=>{clearTimeout(timer);toast?.remove();toast=el('div',{class:'lead-toast',role:'status'},el('span',{text:unavailable}),button('×',()=>toast?.remove(),{'aria-label':'閉じる'}));document.body.append(toast);timer=setTimeout(()=>toast?.remove(),5000)};
@@ -23,7 +23,7 @@ export function biView(data){
  const table=(columns,rows)=>el('div',{class:'bi-table'},el('table',{},el('thead',{},el('tr',{},columns.map(text=>el('th',{text})))),el('tbody',{},rows.map(row=>el('tr',{},row.map((text,i)=>el('td',{class:i===row.length-1?'bi-amount':'',text})))))));
  function draw(){
   charts.splice(0).forEach(c=>c.destroy());body.replaceChildren();navigation.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('active',i===active);b.setAttribute('aria-pressed',String(i===active))});const tab=tabs[active];body.dataset.biPanel=String(active);
-  if(tab.export)body.append(el('div',{class:'bi-export'},button([icon('download'),' '+tab.export],notify,{'data-bi-export':''})));
+  if(tab.export)body.append(el('div',{class:'bi-export'},button([icon('download'),' '+tab.export],()=>reportDocument('bi-'+exportNames[active],'csv',biExportRows(data,tab)),{'data-bi-export':''})));
   if(active!==6)body.append(el('div',{class:'bi-kpis'},active===0?data.kpis.map(([label,value])=>el('article',{},el('small',{text:label}),el('strong',{text:value}))):null));
   const chartNodes={};body.append(el('div',{class:'bi-grid'+(tab.two?' two':'')},tab.cards.map(([id,title,subtitle,wide,mark])=>{const canvas=el('canvas',{id,'aria-label':title});chartNodes[id]=canvas;return el('article',{class:'bi-card'+(wide?' wide':'')+(active?' empty':'')},el('header',{},el('h3',{},mark?icon(mark):null,' '+title),subtitle?el('small',{text:subtitle}):null),canvas)})));
   if(active===0)body.append(heading('売上上位の顧客','','trophy'),table(['お客様','種類','売上'],data.topCustomers));
@@ -33,5 +33,5 @@ export function biView(data){
   if(active===6)body.append(table(['担当スタッフ','作業完了','合計','完了率'],[]));
   if(active===0&&node.isConnected)for(const spec of data.charts){const pie=spec.type==='doughnut',yoy=spec.id==='chartRevYoY',avg=spec.id==='chartAvgTicket';const labels=pie?serviceNames:spec.labels.map(monthLabel),datasets=spec.series.map((s,i)=>({label:pie?'':yoy?s.name:avg?'平均取引額':'入金額',data:s.values,...(pie?{backgroundColor:colors}:spec.type==='bar'?{backgroundColor:colors[0],borderRadius:4}:{borderColor:yoy?(i?'#9C27B0':colors[0]):colors[1],backgroundColor:yoy?'rgba(165,206,58,.1)':'rgba(33,150,243,.1)',tension:.3,...(yoy&&i?{borderDash:[5,4]}:{}),...(avg?{fill:true}:{})})}));charts.push(new Chart(chartNodes[spec.id],{type:spec.type,data:{labels,datasets},options:{responsive:true,animation:false,plugins:{legend:{display:pie||yoy,position:'bottom',labels:{font:{size:11}}}},...(pie?{}:{scales:{y:{beginAtZero:true,ticks:{font:{size:11}}},x:{ticks:{font:{size:10}}}}})}}))}
  }
- return {title:'経営分析',titleIcon:'chart-pie',headerClass:'bi-header',node,mount(){[start,end].forEach(input=>dates.push(flatpickr(input,{dateFormat:'Y-m-d',altInput:true,altFormat:'m/d/Y',allowInput:true})));draw()},dispose(){charts.forEach(c=>c.destroy());dates.forEach(d=>d.destroy());toast?.remove();clearTimeout(timer)}};
+ return {title:'経営分析',titleIcon:'chart-pie',headerClass:'bi-header',node,mount(){[start,end].forEach(input=>dates.push(flatpickr(input,{dateFormat:'Y-m-d',altInput:true,altFormat:'m/d/Y',allowInput:true})));draw()},dispose(){charts.forEach(c=>c.destroy());dates.forEach(d=>d.destroy());toast?.remove();clearTimeout(timer);document.querySelectorAll('.report-document').forEach(d=>d.close())}};
 }

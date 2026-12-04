@@ -23,7 +23,7 @@ export function disputesView(snapshot,path,role){
     let selected=null;
     const error=el('p',{class:'dispute-error',role:'alert',hidden:true}),body=el('div',{class:'dispute-form'});
     const amount=el('input',{id:'disputed-amount',type:'number',min:'0',step:'0.01',placeholder:'0.00'});
-    const charge=choice('charge-select',[]),chargeField=field('Disputed charge',charge,'Evidence is gathered automatically for this charge: receipt, the service visit it paid for, GPS report, confirmations, signed agreement + card authorization, texts, emails and relevant call transcripts. If you skip this, the charge is matched by amount.',true);chargeField.hidden=true;
+    const charge=choice('charge-select',[]),chargeField=field('Disputed charge',charge,'Evidence is gathered automatically for this charge: receipt, the service visit it paid for, confirmations, signed agreement + card authorization, texts, emails and relevant call transcripts. If you skip this, the charge is matched by amount.',true);chargeField.hidden=true;
     charge.addEventListener('change',()=>{const row=(snapshot.charges[selected]||[]).find(x=>x.square_payment_id===charge.value);if(row)amount.value=row.amount;});
     const results=el('div',{class:'dispute-suggestions',role:'listbox',hidden:true});
     const customer=el('input',{id:'customer-q',placeholder:'名前・電話番号で検索',autocomplete:'off','aria-controls':'dispute-customer-options',oninput:()=>{

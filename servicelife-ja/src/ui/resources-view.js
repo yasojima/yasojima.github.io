@@ -3,7 +3,7 @@ import { refuseMutation } from '../domain/bookings.js';
 import { resourceEditor, itemTypes } from './resource-editor.js';
 
 const definitions = {
-  'job-types': {title:'作業の種類',icon:'tags',add:'作業の種類を追加'},
+  'job-types': {title:'サービスの登録',icon:'tags',add:'サービスを追加'},
   pricebook: {title:'料金表',icon:'book',add:'品目を追加',search:'項目を検索',filter:[['','すべての種類'],...itemTypes],filterId:'filterType',
     headings:['コード','氏名','種類','標準プラン（ドル）','上位プラン（ドル）','最上位プラン（ドル）','原価（ドル）','粗利率','区画・部屋番号','稼働中'],empty:'登録された項目はありません'},
   inventory: {title:'在庫',icon:'boxes',add:'品目を追加',search:'品名・商品コードで検索',

@@ -10,15 +10,12 @@ export const menuIcons = Object.freeze({
   "/appointments/": "clipboard-list",
   "/customers/": "users",
   "/maintenance/": "sync-alt",
-  "/technicians/": "satellite-dish",
   "/licenses/": "id-card-alt",
   "/compliance/licenses/expiring/": "hourglass-half",
   "/job-logs/": "file-alt",
   "/tech-team/": "people-group",
   "/tech-team/leaderboard/": "medal",
   "/contest/": "trophy",
-  "/routes/": "map-signs",
-  "/routing/density/": "layer-group",
   "/billing/": "cash-register",
   "/leads/": "funnel-dollar",
   "/contracts/": "file-contract",
@@ -58,10 +55,7 @@ export const menuIcons = Object.freeze({
   "/transcription-health/": "microphone-alt",
   "/canned-responses/": "comment-dots",
   "/users/": "user-shield",
-  "/travel-routes/": "route",
   "/job-types/": "tags",
   "/admin-tools/audit-log/": "history",
-  "/migrations/": "database",
-  "/settings/": "cog",
-  "/settings/system-bugs/": "bug"
+  "/settings/": "cog"
 });

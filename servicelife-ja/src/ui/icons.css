@@ -39,7 +39,6 @@
 .fas.fa-leaf,
 .fas.fa-map,
 .fas.fa-map-marker-alt,
-.fas.fa-map-signs,
 .fas.fa-medal,
 .fas.fa-microphone-alt,
 .fas.fa-people-group,
@@ -47,8 +46,6 @@
 .fas.fa-plus,
 .fas.fa-receipt,
 .fas.fa-robot,
-.fas.fa-route,
-.fas.fa-satellite-dish,
 .fas.fa-search,
 .fas.fa-shield-alt,
 .fas.fa-shield-halved,
@@ -101,7 +98,6 @@
 .fas.fa-leaf::before,
 .fas.fa-map::before,
 .fas.fa-map-marker-alt::before,
-.fas.fa-map-signs::before,
 .fas.fa-medal::before,
 .fas.fa-microphone-alt::before,
 .fas.fa-people-group::before,
@@ -109,8 +105,6 @@
 .fas.fa-plus::before,
 .fas.fa-receipt::before,
 .fas.fa-robot::before,
-.fas.fa-route::before,
-.fas.fa-satellite-dish::before,
 .fas.fa-search::before,
 .fas.fa-shield-alt::before,
 .fas.fa-shield-halved::before,
@@ -163,7 +157,6 @@
 .fas.fa-leaf::after,
 .fas.fa-map::after,
 .fas.fa-map-marker-alt::after,
-.fas.fa-map-signs::after,
 .fas.fa-medal::after,
 .fas.fa-microphone-alt::after,
 .fas.fa-people-group::after,
@@ -171,8 +164,6 @@
 .fas.fa-plus::after,
 .fas.fa-receipt::after,
 .fas.fa-robot::after,
-.fas.fa-route::after,
-.fas.fa-satellite-dish::after,
 .fas.fa-search::after,
 .fas.fa-shield-alt::after,
 .fas.fa-shield-halved::after,
@@ -225,7 +216,6 @@
 .fas.fa-leaf{--sk-icon-image:url("./icons/leaf.png");--sk-icon-width:0.883929em;--sk-icon-height:0.928571em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-map{--sk-icon-image:url("./icons/map.png");--sk-icon-width:0.928571em;--sk-icon-height:0.928571em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-map-marker-alt{--sk-icon-image:url("./icons/map-marker-alt.png");--sk-icon-width:0.796296em;--sk-icon-height:1.000000em;--sk-icon-x:0.000000em;--sk-icon-y:0.000000em}
-.fas.fa-map-signs{--sk-icon-image:url("./icons/map-signs.png");--sk-icon-width:1.071429em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-medal{--sk-icon-image:url("./icons/medal.png");--sk-icon-width:1.071429em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-microphone-alt{--sk-icon-image:url("./icons/microphone-alt.png");--sk-icon-width:0.853175em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-people-group{--sk-icon-image:url("./icons/people-group.png");--sk-icon-width:1.027356em;--sk-icon-height:0.928571em;--sk-icon-x:0.071429em;--sk-icon-y:-0.035714em}
@@ -233,8 +223,6 @@
 .fas.fa-plus{--sk-icon-image:url("./icons/plus.png");--sk-icon-width:1.000000em;--sk-icon-height:1.000000em;--sk-icon-x:0.000000em;--sk-icon-y:0.000000em}
 .fas.fa-receipt{--sk-icon-image:url("./icons/receipt.png");--sk-icon-width:0.885989em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-robot{--sk-icon-image:url("./icons/robot.png");--sk-icon-width:1.153846em;--sk-icon-height:1.071429em;--sk-icon-x:0.071429em;--sk-icon-y:-0.035714em}
-.fas.fa-route{--sk-icon-image:url("./icons/route.png");--sk-icon-width:1.017316em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
-.fas.fa-satellite-dish{--sk-icon-image:url("./icons/satellite-dish.png");--sk-icon-width:0.853175em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-search{--sk-icon-image:url("./icons/search.png");--sk-icon-width:1.000000em;--sk-icon-height:1.000000em;--sk-icon-x:0.000000em;--sk-icon-y:0.000000em}
 .fas.fa-shield-alt{--sk-icon-image:url("./icons/shield-alt.png");--sk-icon-width:0.932540em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-shield-halved{--sk-icon-image:url("./icons/shield-halved.png");--sk-icon-width:0.932540em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}

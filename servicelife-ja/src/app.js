@@ -7,7 +7,8 @@ import { notificationsView, notificationPopover } from './ui/notifications-view.
 import { locationsView } from './ui/locations-view.js';
 import { customersView } from './ui/customers-view.js';
 import { menuIcons } from './ui/menu-icons.js';
-import { roleNavigation, sidebarClose } from './ui/sidebar-controls.js';
+import { roleNavigation, vendorNavigation, sidebarClose } from './ui/sidebar-controls.js';
+import { vendorHides } from './core/vendor-settings.js';
 import { resourcesView } from './ui/resources-view.js';
 import { settingsView, settingRoutes } from './ui/settings-view.js';
 import { treatmentView } from './ui/treatment-view.js';
@@ -26,8 +27,6 @@ import {fieldJobView} from './ui/field-job-view.js';
 import {workspaceFrame} from './ui/workspace-frame.js';
 import {inboxView} from './ui/inbox-view.js';
 import {dashboardView} from './ui/dashboard-view.js';
-import {routingView} from './ui/routing-view.js';
-import {routesView} from './ui/routes-view.js';
 import {biView} from './ui/bi-view.js';
 import {csrDashboardView} from './ui/csr-dashboard-view.js';
 import {contractsView} from './ui/contracts-view.js';
@@ -40,7 +39,6 @@ import {myDayView} from './ui/my-day-view.js';
 import {myLeadsView} from './ui/my-leads-view.js';
 import {usersView} from './ui/users-view.js';
 import {teamView} from './ui/team-view.js';
-import {liveStaffView} from './ui/live-staff-view.js';
 import {workforceView} from './ui/workforce-view.js';
 import {leaderboardView} from './ui/leaderboard-view.js';
 import {contestsView} from './ui/contests-view.js';
@@ -64,7 +62,9 @@ async function render() {
   try {
     const catalog = await catalogPromise;
     const place = parseRoute(location.hash);
-    const owned = canOpen(catalog, place) && supportsIndependent(catalog, place);
+    const hidden = vendorHides(place.path);
+    const owned = !hidden && canOpen(catalog, place) && supportsIndependent(catalog, place);
+    const knownPath = catalog.routes.some(route => route.split('|')[1].split('?')[0] === place.path);
     const data = owned ? await readSnapshot('data/' + place.role + '.json') : null;
     const notificationData = owned && place.path === '/notifications/' ? await readSnapshot('data/notifications-' + place.role + '.json') : null;
     const locationMatch = /^\/customers\/([^/]+)\/locations\/$/.exec(place.path);
@@ -81,8 +81,6 @@ async function render() {
     const fieldJob=owned&&place.path==='/field-job-card/'?await readSnapshot('data/field-jobs.json'):null;
     const inbox=owned&&place.path==='/csr-inbox/'?await readSnapshot('data/inbox-'+place.role+'.json'):null;
     const dashboard=owned&&place.path==='/dashboard/'?await readSnapshot('data/dashboard-'+place.role+'.json'):null;
-    const routing=owned&&['/travel-routes/','/routing/density/'].includes(place.path)?await readSnapshot('data/routing.json'):null;
-    const routes=owned&&['/routes/','/travel-routes/','/routing/density/'].includes(place.path)?await readSnapshot('data/routes.json'):null;
     const bi=owned&&place.path==='/bi/'?await readSnapshot('data/bi.json'):null;
     const csrDashboard=owned&&place.path==='/csr-dashboard/'?await readSnapshot(`data/csr-dashboard-${place.role}.json`):null;
     const contracts=owned&&place.path==='/contracts/'?await readSnapshot(`data/contracts-${place.role}.json`):null;
@@ -94,7 +92,7 @@ async function render() {
     const myDay=owned&&place.path==='/my-day/'?await readSnapshot('data/my-day.json'):null;
     const myLeads=owned&&place.path==='/my-leads/'?await readSnapshot('data/my-leads.json'):null;
     const users=owned&&place.path==='/users/'?await readSnapshot('data/users.json'):null;
-    const staff=owned&&['/tech-team/','/technicians/'].includes(place.path)?await readSnapshot('data/staff.json'):null;
+    const staff=owned&&place.path==='/tech-team/'?await readSnapshot('data/staff.json'):null;
     const workforce=owned&&['/territories/','/time-tracking/'].includes(place.path)?await readSnapshot('data/workforce.json'):null;
     const leaderboard=owned&&place.path==='/tech-team/leaderboard/'?await readSnapshot('data/leaderboard.json'):null;
     const contest=owned&&['/contest/','/my-contest/'].includes(place.path)?await readSnapshot('data/contest-'+place.role+'.json'):null;
@@ -120,9 +118,9 @@ async function render() {
     dispose();
     document.querySelectorAll('dialog.dialog').forEach(node => node.close());
     const accountName = catalog.accounts[catalog.defaultAccounts[place.role]]?.name || '';
-    const navItems = catalog.menus[place.role] || [];
+    const navItems = (catalog.menus[place.role] || []).filter(item => !vendorHides(item.route));
     const menu = el('nav', { 'aria-label': '管理メニュー', class: 'menu' });
-    menu.append(roleNavigation(catalog, place));
+    menu.append(roleNavigation(catalog, place), vendorNavigation());
     let group = '';
     navItems.forEach(item => {
       if (group !== item.group) { group = item.group; menu.append(el('div', { class: 'menu-group', text: group })); }
@@ -130,10 +128,10 @@ async function render() {
     });
     const sidebar = el('aside', { class: 'sidebar' }, el('div', { class: 'brand' }, el('img', { src: './brand.svg', alt: 'SUKIMAKUN' }), sidebarClose(() => { sidebar.classList.remove('open'); hamburger.setAttribute('aria-expanded', 'false'); })), menu,
       el('footer', {}, el('span', { text: accountName }), button(icon('sign-out-alt'), () => notice('確認用デモのため、実際のログアウトは行いません。'), { class: 'logout', 'aria-label': 'ログアウト' })));
-    const view = owned ? (place.path==='/business-manager/'&&place.role!=='company_admin'?accessDeniedView(place.path,place.role,['company_admin']):inbox ? inboxView(inbox) : dashboard ? dashboardView(dashboard) : routing ? routingView(routing,place.path,routes) : routes ? routesView(routes) : bi ? biView(bi) : csrDashboard ? csrDashboardView(csrDashboard) : contractDocuments ? contractDocumentsView(contractDocuments) : contracts ? contractsView(contracts) : maintenance ? maintenanceView(maintenance) : business ? businessView(business,place.role) : chat ? chatView(chat,place.query) : calendar ? calendarView(calendar,data) : fieldJob ? fieldJobView(fieldJob,place.query.get('appt')) : myDay ? myDayView(myDay) : users ? usersView(users) : staff ? (place.path==='/tech-team/'?teamView(staff,data.bookings):liveStaffView(staff)) : myLeads ? myLeadsView(myLeads) : workforce ? workforceView(workforce,place.path) : leaderboard ? leaderboardView(leaderboard) : contest ? contestsView(contest,place.role) : tickets ? ticketsView(tickets) : leads ? leadsView(leads) : jobLogs ? jobLogsView(jobLogs,place.role) : engagement ? engagementView(engagement,place.path) : utilities ? utilitiesView(utilities,place.path,place.role) : communications ? communicationsView(communications,place.path) : drilldowns ? drilldownView(drilldowns,place.path,place.role) : support ? supportPagesView(support,place.path,place.role) : reportHub ? reportHubView(reportHub,place.role) : staffReport ? staffReportsView(staffReports,place.path,place.role) : compliance ? complianceView(compliance,place.path) : adminTools ? adminToolsView(adminTools,place.path) : rootSettings ? rootSettingsView(rootSettings,place.role,place.query) : lunch ? lunchView(lunch,place.path.split('/')[3]) : place.path==='/settings/'&&place.role!=='company_admin' ? accessDeniedView(place.path,place.role,['company_admin']) : financeSettings ? financeSettingsView(financeSettings,place.path,place.role,place.query) : disputes ? disputesView(disputes,place.path,place.role) : billing ? billingView(billing,invoices,payments,place.role,place.path) : payments ? paymentsView(payments,invoices,place.role,place.query) : invoices ? invoicesView(invoices,place.query) : customerMatch ? customerDetailView(customersData,histories,customerMatch[1],place.role) : treatmentRoute ? treatmentView(settingsData,place.path,place.role) : settingsData ? settingsView(settingsData,place.path,place.role) : resourceKind ? resourcesView(resourcesData,resourceKind) : locationMatch ? locationsView(locationData,locationMatch[1],place.role) : place.path === '/customers/' ? customersView(customersData,place.role,place.query) : place.path === '/reminders/' ? remindersView(data) : place.path === '/notifications/' ? notificationsView(notificationData,catalog,place.role) : bookingsView(data, place.query)) : null;
+    const view = owned ? (place.path==='/business-manager/'&&place.role!=='company_admin'?accessDeniedView(place.path,place.role,['company_admin']):inbox ? inboxView(inbox) : dashboard ? dashboardView(dashboard,place.query) : bi ? biView(bi) : csrDashboard ? csrDashboardView(csrDashboard) : contractDocuments ? contractDocumentsView(contractDocuments) : contracts ? contractsView(contracts) : maintenance ? maintenanceView(maintenance) : business ? businessView(business,place.role) : chat ? chatView(chat,place.query) : calendar ? calendarView(calendar,data) : fieldJob ? fieldJobView(fieldJob,place.query.get('appt')) : myDay ? myDayView(myDay) : users ? usersView(users) : staff ? teamView(staff,data.bookings) : myLeads ? myLeadsView(myLeads) : workforce ? workforceView(workforce,place.path) : leaderboard ? leaderboardView(leaderboard) : contest ? contestsView(contest,place.role) : tickets ? ticketsView(tickets) : leads ? leadsView(leads) : jobLogs ? jobLogsView(jobLogs,place.role) : engagement ? engagementView(engagement,place.path) : utilities ? utilitiesView(utilities,place.path,place.role) : communications ? communicationsView(communications,place.path) : drilldowns ? drilldownView(drilldowns,place.path,place.role) : support ? supportPagesView(support,place.path,place.role) : reportHub ? reportHubView(reportHub,place.role) : staffReport ? staffReportsView(staffReports,place.path,place.role) : compliance ? complianceView(compliance,place.path) : adminTools ? adminToolsView(adminTools,place.path) : rootSettings ? rootSettingsView(rootSettings,place.role,place.query) : lunch ? lunchView(lunch,place.path.split('/')[3]) : place.path==='/settings/'&&place.role!=='company_admin' ? accessDeniedView(place.path,place.role,['company_admin']) : financeSettings ? financeSettingsView(financeSettings,place.path,place.role,place.query) : disputes ? disputesView(disputes,place.path,place.role) : billing ? billingView(billing,invoices,payments,place.role,place.path) : payments ? paymentsView(payments,invoices,place.role,place.query) : invoices ? invoicesView(invoices,place.query) : customerMatch ? customerDetailView(customersData,histories,customerMatch[1],place.role) : treatmentRoute ? treatmentView(settingsData,place.path,place.role) : settingsData ? settingsView(settingsData,place.path,place.role) : resourceKind ? resourcesView(resourcesData,resourceKind) : locationMatch ? locationsView(locationData,locationMatch[1],place.role) : place.path === '/customers/' ? customersView(customersData,place.role,place.query) : place.path === '/reminders/' ? remindersView(data) : place.path === '/notifications/' ? notificationsView(notificationData,catalog,place.role) : bookingsView(data, place.query)) : null;
     app.classList.toggle('workspace-app',Boolean(view?.workspace));
     if(view?.workspace){const frame=workspaceFrame(view,place,accountName,catalog);app.replaceChildren(...frame.nodes);view.mount();dispose=()=>frame.dispose();document.title=view.title+'｜SUKIMAKUN';return;}
-    const title = view?.title || (place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
+    const title = view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
     const hamburger = button(icon('bars'), () => { const open = sidebar.classList.toggle('open'); hamburger.setAttribute('aria-expanded', String(open)); }, { class: 'hamburger', 'aria-label': 'メニュー', 'aria-expanded': 'false' });
     let closePopover = null;
     const bell = button([icon('bell'), el('span', { class: 'notification-count', text: data ? (data.notifications.count > 99 ? '99+' : data.notifications.count) : '' })], () => {
@@ -144,8 +142,8 @@ async function render() {
       view?.headerExtra,
       view?.add ? button([icon('plus'), ' '+(view.addLabel || '予約を追加')], () => view.add(), { class: 'primary add-booking' }) : null,
       bell);
-    const pending = el('section', { class: 'migration-notice' }, el('h2', { text: canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では予約一覧を利用できません' }),
-      el('p', { text: 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' }));
+    const pending = el('section', { class: 'migration-notice' }, el('h2', { text: !knownPath ? 'このページはありません' : hidden ? 'この業者には出していない画面です' : canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では予約一覧を利用できません' }),
+      el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' }));
     app.replaceChildren(sidebar, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
     view?.mount(); dispose = () => { closePopover?.(); view?.dispose(); };
     document.title = title + '｜SUKIMAKUN';
@@ -154,4 +152,8 @@ async function render() {
   }
 }
 addEventListener('hashchange', render);
+addEventListener('vendor-settings', async event => {
+  await render();
+  document.querySelector('[data-vendor-switch="' + event.detail + '"][aria-pressed="true"]')?.focus({ preventScroll: true });
+});
 render();
