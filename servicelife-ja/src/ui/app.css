@@ -651,3 +651,6 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-media-view.is-paused .rough-media-pan,.rough-media-view.is-paused .rough-media-bar i{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.rough-media-pan,.rough-media-bar i{animation-play-state:paused}}
 .rough-bk-clip{color:var(--subtle);font-size:12px}
+.rough-bk-quoteline{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-weight:600}
+.rough-bk-quoteacts{display:flex;align-items:center;gap:12px}
+.rough-bk-mailno{margin:8px 0 4px;font-weight:600;font-size:12px}

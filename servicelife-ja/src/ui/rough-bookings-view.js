@@ -43,10 +43,12 @@ function pastEvents(b){
  return out;
 }
 const DATE_MAILS=['date-confirm','payment-link','booking-fixed'];
+// Samples where the vendor changed the amount after looking at the photos and attached a quote.
+const QUOTED={'R-0000001022':220,'R-0000001019':1450};
 function fresh(){return BASE.map(b=>{
  const x={mails:received(b.got),refunded:0,quote:null,final:null,docs:{},...structuredClone(b)};
- if(x.status!=='pick'){x.quote=x.price;x.docs.quote=issue(x.got+18e5);const first=x.mails.find(m=>DATE_MAILS.includes(m.type));if(first)first.files=['quote'];}
- if(x.status==='done'){const t=+new Date(x.at)+3*36e5+6e4;x.final=x.quote;x.docs.invoice=issue(t);x.mails.push({...sent('invoice-mail',t),files:['invoice']});}
+ if(QUOTED[x.no]){x.quote=QUOTED[x.no];x.docs.quote=issue(x.got+18e5);const i=x.mails.findIndex(m=>DATE_MAILS.includes(m.type));if(i>=0)x.mails.splice(i,0,{...sent('quote-mail',x.mails[i].t-6e4),files:['quote']});}
+ if(x.status==='done'){const t=+new Date(x.at)+3*36e5+6e4;x.final=x.quote??x.price;x.docs.invoice=issue(t);x.mails.push({...sent('invoice-mail',t),files:['invoice']});}
  x.events=pastEvents(x);return x;});}
 // A document keeps the company details of the moment it was made.
 const issue=t=>({t,issuer:companySnapshot()});
@@ -85,7 +87,7 @@ export function needsAction(){
  const out=[],add=(b,kind,text)=>out.push({b,kind,text});
  for(const b of visible()){
   const s=statusOf(b);
-  if(s==='pick')add(b,b.quote==null?'見積もりと日時':'日時の選択',b.quote==null?'写真・動画を見て概算金額を入れ、予約日時を選んでください。':'お客様が希望した日時から、予約日時を選んでください。');
+  if(s==='pick')add(b,'日時の選択','お客様が希望した日時から、予約日時を選んでください。');
   if(s==='offered'&&b.late)add(b,'お返事の期日切れ','提案した日時へのお返事が、期日までにありませんでした。');
   if(s==='unpaid'&&b.failed)add(b,'引き落としの失敗','定期の自動引き落としに失敗しました。お金を受け取るまで訪問しません。');
   else if(s==='unpaid'&&b.overdue&&unpaidRule()==='keep')add(b,'決済の期日切れ','催促の後も決済がありません。自動でキャンセルしない設定のため、待つか取り消すかを決めてください。');
@@ -133,20 +135,36 @@ function mailWith(b,type,files,base=baseOf(b),vals=values(b),clickable=true,html
   files.map(k=>clickable?button(fileName(b,k),()=>openDoc(b,k),{class:'rough-link-button'}):el('span',{text:fileName(b,k)}))));
  return sheet;
 }
-// The vendor looks at the photos and videos and enters the estimate; the quote PDF is made from it.
+// Optional: the vendor looks at the photos and videos, changes the amount if the work needs it,
+// and attaches a quote to the mail sent when the date is chosen.
 function quoteDialog(b,redraw,then){
- const input=el('input',{type:'number',min:'0.01',step:'0.01',placeholder:String(b.price)});if(b.quote!=null)input.value=String(b.quote);
- const f=field('概算金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'料金表の金額：'+money(b.price)+'（'+b.service+'）'}));
+ const input=el('input',{type:'number',min:'0.01',step:'0.01'});input.value=String(b.quote??b.price);
+ const f=field('見積もりの金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,null)));};input.addEventListener('input',sync);sync();
- roughDialog(b.quote==null?'概算金額を入れる':'概算金額を変える',el('div',{class:'rough-form'},
-  then?el('p',{class:'root-setting-help',text:'予約日時を選ぶ前に、概算金額を入れてください。見積書がメールに添付されます。'}):null,
+ roughDialog(b.quote==null?'見積書を添付する':'見積書の金額を直す',el('div',{class:'rough-form'},
+  el('p',{class:'root-setting-help rough-pre',text:'写真・動画を見て、作業の内容に合わせて金額を直します（例：通路から運べず、窓からの搬出になる場合）。\n添付すると、日時を選んだときに、この見積書を付けた「見積書の送付」のメールが、日時のメールの直前に自動で届きます。'}),
   el('h3',{text:'お客様が送った写真・動画'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f,
-  el('h3',{text:'作られる見積書（PDF）'}),preview),{width:840,saveLabel:'見積書を作る',onSave(){
+  el('h3',{text:'添付する見積書（PDF）'}),preview),{width:840,saveLabel:'この金額で添付する',onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
-  b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'概算金額 '+money(b.quote)+' で見積書を作りました','','date');redraw();
-  toast('受付番号 '+b.no+'：見積書を作りました');if(then)setTimeout(then);}});
+  b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
+  toast('受付番号 '+b.no+'：見積書を添付することにしました');if(then)setTimeout(then);}});
+}
+async function dropQuote(b,redraw){
+ if(!await confirmPopup('添付の取り消し',['見積書の添付をやめますか？','金額は予約フォームの金額（'+money(b.price)+'）に戻ります。']))return;
+ b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');redraw();toast('受付番号 '+b.no+'：見積書の添付をやめました');
+}
+// With a quote attached, its own mail (with the PDF) goes just before the date mail.
+// Returns the time for the date mail: a minute after the quote mail, or now.
+const sendQuote=(b,quoted)=>{const t=later(b);if(!quoted)return t;logWith(b,t,'quote-mail',['quote']);return t+6e4;};
+function mailsShown(b,quoted,dateMail){
+ return el('div',{class:'rough-bk-mailset'},quoted?[el('p',{class:'rough-bk-mailno',text:'1通目：'+mailLabel('quote-mail')}),mailWith(b,'quote-mail',['quote'],baseOf(b),values(b),false),dateMail?el('p',{class:'rough-bk-mailno',text:'2通目'}):null]:null,dateMail);
+}
+// The line in the date confirmation that says whether a quote goes with the mail.
+function quoteLine(b,again){
+ return el('p',{class:'rough-bk-quoteline'},b.quote!=null?'見積書：添付する（'+money(b.quote)+'）':'見積書：添付しない（金額 '+money(b.price)+' のまま）',
+  b.quote==null?button('添付する',e=>{e.currentTarget.closest('dialog').close();setTimeout(()=>quoteDialog(b,again.redraw,again.then));},{class:'rough-link-button'}):null);
 }
 
 // ---- actions on one booking (each one ends in redraw) ----
@@ -161,22 +179,22 @@ async function testSend(b,type,files=[]){
  toast(result.ok?'「'+mailLabel(type)+'」を試験用の受信アドレスに送りました':'試験送信できませんでした：'+result.reason);
 }
 async function choose(b,s,redraw){
- if(b.quote==null)return quoteDialog(b,redraw,()=>choose(b,s,redraw));
- const lines=[when(s.at)+' に決めますか？','見積書（概算 '+money(b.quote)+'）を、このメールに自動で添付します。',...(s.full?['この時間は満了です。']:[]),...(before()?['お客様に次の決済リンクのメールが自動で送信されます。','決済が完了すると予約が確定します。']:['予約が確定し、お客様に次のメールが自動で送信されます。'])];
- if(!await confirmPopup('予約日時の確認',lines,{extra:mailWith(b,before()?'payment-link':'booking-fixed',['quote'],{...baseOf(b),linked:new Date(later(b)),visit:new Date(s.at)},values(b,s.at))}))return;
- note(b,'予約日時を '+when(s.at)+' に決めました','','date');b.at=s.at;b.status=before()?'unpaid':'fixed';b.working=s.staff;logWith(b,later(b),before()?'payment-link':'booking-fixed',['quote']);redraw();
+ const quoted=b.quote!=null;
+ const lines=[when(s.at)+' に決めますか？',...(s.full?['この時間は満了です。']:[]),...(quoted?['お客様に次の2通のメールが自動で送信されます（見積書の送付 → '+mailLabel(before()?'payment-link':'booking-fixed')+'）。']:[]),...(before()?[...(quoted?[]:['お客様に次の決済リンクのメールが自動で送信されます。']),'決済が完了すると予約が確定します。']:[quoted?'予約が確定します。':'予約が確定し、お客様に次のメールが自動で送信されます。'])];
+ if(!await confirmPopup('予約日時の確認',lines,{extra:el('div',{},quoteLine(b,{redraw,then:()=>choose(b,s,redraw)}),mailsShown(b,quoted,mailWith(b,before()?'payment-link':'booking-fixed',[],{...baseOf(b),linked:new Date(later(b)),visit:new Date(s.at)},values(b,s.at))))}))return;
+ note(b,'予約日時を '+when(s.at)+' に決めました','','date');b.at=s.at;b.status=before()?'unpaid':'fixed';b.working=s.staff;log(b,sendQuote(b,quoted),before()?'payment-link':'booking-fixed');redraw();
  toast('受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
 function propose(b,redraw){
- if(b.quote==null)return quoteDialog(b,redraw,()=>propose(b,redraw));
+ const quoted=b.quote!=null;
  const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'}),preview=el('div',{class:'rough-preview-slot'});
  const f=[field('日付',date,200),field('時刻',time,200)];
- const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailWith(b,'date-confirm',['quote'],{...baseOf(b),offered:new Date(later(b))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'}));};
+ const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(quoteLine(b,{redraw,then:()=>propose(b,redraw)}),mailsShown(b,quoted,mailWith(b,'date-confirm',[],{...baseOf(b),offered:new Date(later(b))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'})));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  roughDialog('別の日時を提案',el('div',{class:'rough-form'},el('p',{class:'root-setting-help rough-pre',text:'お客様が希望した日時以外を提案します。\nお客様に次のメールが自動で送信され、「はい」が押されると次へ進みます。'}),el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案する',onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
-  note(b,'別の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];logWith(b,later(b),'date-confirm',['quote']);redraw();
+  note(b,'別の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,sendQuote(b,quoted),'date-confirm');redraw();
   toast('受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }
 function assign(b,redraw){
@@ -189,7 +207,7 @@ function assign(b,redraw){
 }
 function finish(b,redraw){
  const input=el('input',{type:'number',min:'0.01',step:'0.01'});input.value=String(amount(b));
- const f=field('確定金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'概算金額：'+money(b.quote??b.price)+'。現地で変わった場合は、ここで直します。'}));
+ const f=field('確定金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:(b.quote!=null?'見積書の金額：':'予約フォームの金額：')+money(b.quote??b.price)+'。現地で変わった場合は、ここで直します。'}));
  const pre=before()||b.recurring,doc=el('div',{class:'rough-preview-slot'}),mail=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value)>0?Number(input.value):0;doc.replaceChildren(fitPage(docPage(b,'invoice',v,null)));mail.replaceChildren(mailWith(b,'invoice-mail',['invoice'],baseOf(b),{...values(b),'金額':money(v)},false));};
  input.addEventListener('input',sync);sync();
@@ -246,7 +264,7 @@ function nextAction(b,redraw){
 }
 function nextBox(b,redraw){
  const s=statusOf(b),todo=needsAction().filter(x=>x.b===b);
- const text=b.status==='cancelled'?'催促の後も決済がなかったため、予約は自動でキャンセルされました。\nお客様にお知らせのメールが送信されています。':s==='pick'?(b.quote==null?'お客様が送った写真・動画を見て、概算金額を入れてください。\n見積書（PDF）が自動で作られ、予約日時を選んだときのメールに自動で添付されます。':'お客様が希望した日時から、予約日時を1つ選んでください。\n見積書（概算 '+money(b.quote)+'）は、そのメールに自動で添付されます。'):nextText(b).join('\n');
+ const text=b.status==='cancelled'?'催促の後も決済がなかったため、予約は自動でキャンセルされました。\nお客様にお知らせのメールが送信されています。':s==='pick'?'お客様が希望した日時から、予約日時を1つ選んでください。\n金額を直して見積書を送る場合は、日時を選ぶ前に「見積書を添付する」から行います。':nextText(b).join('\n');
  return el('div',{class:'rough-bk-nextbox'+(todo.length?' is-todo':'')},
   todo.length?el('div',{class:'rough-bk-nextkinds'},todo.map(t=>el('span',{class:'rough-todo-kind',text:'対応が必要：'+t.kind}))):null,
   el('div',{class:'rough-bk-nextrow'},el('p',{class:'rough-bk-nexttext',text}),b.status==='cancelled'?null:nextAction(b,redraw)));
@@ -275,21 +293,24 @@ function parts(b,redraw){
   out.pay=section('支払い',brief([['金額',money(amount(b))],['支払い',payTag(b)],b.refunded?['返金済み',money(b.refunded)]:null,['払い方',b.recurring?'定期（自動の引き落とし）':before()?'前払い（決済リンク）':'後払い（作業完了後にその場で）']]),acts.length?el('div',{class:'rough-bk-actions'},acts):null);
  }
  const sentWith=k=>(b.mails||[]).find(m=>m.files?.includes(k));
- out.quote=section('見積もり・請求',b.quote==null?[el('p',{class:'root-setting-help',text:'写真・動画を見て、概算金額を入れてください。見積書（PDF）が自動で作られます。'}),brief([['料金表の金額',money(b.price)]]),el('div',{class:'rough-bk-actions'},button('概算金額を入れる',()=>quoteDialog(b,redraw),{class:'primary'}))]
-  :[el('div',{class:'rough-bk-line'},brief([['概算金額',money(b.quote)+'（GST込み）'],['見積書',docButton(b,'quote')],['送信',sentWith('quote')?'「'+mailLabel(sentWith('quote').type)+'」に添付して送りました（'+fmt(sentWith('quote').t)+'）':'予約日時を選ぶと、そのメールに自動で添付します']]),
-    s==='pick'?button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'概算金額を変える',title:'変える'}):null),
-   b.final!=null?brief([['確定金額',money(b.final)+'（GST込み）'],['請求書',docButton(b,'invoice')],['送信',sentWith('invoice')?'「'+mailLabel(sentWith('invoice').type)+'」に添付して送りました（'+fmt(sentWith('invoice').t)+'）':'—']]):el('p',{class:'rough-bk-later',text:'作業完了にする時に確定金額を入れると、請求書（PDF）が作られ、メールに自動で添付されます。'})]);
+ out.quote=section('見積書・請求書',
+  el('div',{class:'rough-bk-line'},brief([['金額',money(b.quote??b.price)+'（GST込み・'+(b.quote!=null?'見積書で直した金額':'予約フォームの金額')+'）'],
+    ['見積書',b.quote!=null?docButton(b,'quote'):s==='pick'?button('見積書を添付する',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):'添付していません'],
+    b.quote!=null?['送信',sentWith('quote')?'「'+mailLabel(sentWith('quote').type)+'」に添付して送りました（'+fmt(sentWith('quote').t)+'）':'日時を選ぶと、「見積書の送付」のメールに添付して送ります']:null]),
+   s==='pick'&&b.quote!=null?el('div',{class:'rough-bk-quoteacts'},button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button('添付をやめる',()=>dropQuote(b,redraw),{class:'rough-link-button'})):null),
+  s==='pick'&&b.quote==null?el('p',{class:'root-setting-help',text:'写真・動画を見て金額を直す必要がある場合だけ使います。使わなければ、予約フォームの金額のまま進みます。'}):null,
+  b.final!=null?brief([['確定金額',money(b.final)+'（GST込み）'],['請求書',docButton(b,'invoice')],['送信',sentWith('invoice')?'「'+mailLabel(sentWith('invoice').type)+'」に添付して送りました（'+fmt(sentWith('invoice').t)+'）':'—']]):el('p',{class:'rough-bk-later',text:'作業完了にする時に確定金額を入れると、請求書（PDF）が作られ、メールに添付されます。'}));
  out.sample=sampleSteps(b,redraw);
  return out;
 }
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
-const MAIL_STAGE={'invoice-mail':'done','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed'};
+const MAIL_STAGE={'quote-mail':'date','invoice-mail':'done','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed'};
 function flow(b){
  const s=statusOf(b),pre=before()||b.recurring;
  const keys=pre?['got','date','pay','fixed','done']:['got','date','fixed','done','take'];
- const names={got:'受付',date:'見積もり・日時',pay:'支払い',fixed:'確定・担当',done:'作業完了',take:'受け取り'};
+ const names={got:'受付',date:'予約日時',pay:'支払い',fixed:'確定・担当',done:'作業完了',take:'受け取り'};
  const now=b.status==='cancelled'?-1:pre?{pick:1,offered:1,unpaid:2,fixed:b.staff?4:3,done:5}[s]:{pick:1,offered:1,fixed:b.staff?3:2,done:b.paid?5:4}[s];
  return keys.map((k,i)=>({k,name:names[k],state:b.status==='cancelled'?(i<=1?'is-done':'is-off'):i<now?'is-done':i===now?'is-now':''}));
 }
@@ -299,7 +320,7 @@ function stageBody(b,k,redraw){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),line=(label,v)=>el('div',{class:'rough-bk-kv'},el('span',{text:label}),el('strong',{},v));
  if(k==='got')return [line('受付日時',fmt(b.got)),line('サービス',clipText(b.service)),line('写真・動画',mediaText(b.media))];
  if(k==='date'){
-  if(s==='pick')return [line('概算金額',b.quote==null?button('概算金額を入れる',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):money(b.quote)),el('div',{class:'rough-bk-minislots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-minislot'+(x.full?' is-full':'')},
+  if(s==='pick')return [line('見積書',b.quote==null?button('見積書を添付する',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):'添付する（'+money(b.quote)+'）'),el('div',{class:'rough-bk-minislots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-minislot'+(x.full?' is-full':'')},
     el('span',{text:'第'+(i+1)+'希望'}),el('strong',{text:when(x.at)}),el('small',{class:x.full||!x.staff.length?'rough-bk-warn':'',text:x.full?'満了':'出勤 '+x.staff.length+'人・予約 '+x.day.length+'件'}),
     button('この日時にする',()=>choose(b,x,redraw),{class:'primary'})))),button('別の日時を提案する',()=>propose(b,redraw),{class:'rough-link-button'})];
   return [line('予約日時',when(b.at)+(s==='offered'?'（提案中）':'')),s==='offered'?line('お返事の期日',d.reply):null];
@@ -331,7 +352,7 @@ const logRow=(b,x)=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
 function nowLine(b){
  const s=statusOf(b),last=timeline(b).at(-1);
  const happened=last.mail?'「'+mailLabel(last.mail.type).replace(/（.*あて）/,'')+'」を'+toWhom(last.mail)+'に送りました':last.text;
- const waiting=b.status==='cancelled'?'この予約はキャンセルされました':s==='pick'?(b.quote==null?'御社が概算金額を入れるのを待っています':'御社が予約日時を選ぶのを待っています'):s==='offered'?(b.late?'お返事の期日を過ぎています':'お客様のお返事を待っています')
+ const waiting=b.status==='cancelled'?'この予約はキャンセルされました':s==='pick'?'御社が予約日時を選ぶのを待っています':s==='offered'?(b.late?'お返事の期日を過ぎています':'お客様のお返事を待っています')
   :s==='unpaid'?(b.overdue||b.failed?'決済の期日を過ぎています':'お客様の決済を待っています'):s==='fixed'?(b.staff?'作業日（'+when(b.at)+'）を待っています':'担当の決定を待っています')
   :b.paid?'すべて完了しました':'お客様からの受け取りを待っています';
  return el('div',{class:'rough-bk-nowline'+(b.status==='cancelled'||/過ぎ/.test(waiting)?' is-warn':''),role:'status'},el('span',{class:'rough-bk-nowlabel',text:'いまの状況'}),
