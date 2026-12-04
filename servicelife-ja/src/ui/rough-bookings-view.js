@@ -33,12 +33,12 @@ const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
  const fixed=(b.mails||[]).find(m=>m.type==='booking-fixed')?.t,out=[];
- if(fixed&&b.paid)out.push({t:fixed-6e4,text:'お客様の決済が完了しました',kind:'paid'});
- if(b.staff)out.push({t:(fixed||b.got)+36e5,text:'担当を '+b.staff+'・'+(b.car||'車両なし')+' にしました'});
- if(b.status==='done')out.push({t:+new Date(b.at)+3*36e5,text:'作業完了にしました',kind:'done'});
- if(b.failed)out.push({t:NOW-36e5,text:'定期の自動引き落としに失敗しました',kind:'warn'});
- if(b.overdue)out.push({t:(b.mails.find(m=>m.type==='payment-remind')?.t||NOW)-6e4,text:'決済の期日を過ぎました',kind:'warn'});
- if(b.late)out.push({t:NOW-2*36e5,text:'お返事の期日を過ぎました',kind:'warn'});
+ if(fixed&&b.paid)out.push({t:fixed-6e4,text:'お客様の決済が完了しました',kind:'paid',stage:'pay'});
+ if(b.staff)out.push({t:(fixed||b.got)+36e5,text:'担当を '+b.staff+'・'+(b.car||'車両なし')+' にしました',stage:'fixed'});
+ if(b.status==='done')out.push({t:+new Date(b.at)+3*36e5,text:'作業完了にしました',kind:'done',stage:'done'});
+ if(b.failed)out.push({t:NOW-36e5,text:'定期の自動引き落としに失敗しました',kind:'warn',stage:'pay'});
+ if(b.overdue)out.push({t:(b.mails.find(m=>m.type==='payment-remind')?.t||NOW)-6e4,text:'決済の期日を過ぎました',kind:'warn',stage:'pay'});
+ if(b.late)out.push({t:NOW-2*36e5,text:'お返事の期日を過ぎました',kind:'warn',stage:'date'});
  return out;
 }
 const fresh=()=>BASE.map(b=>{const x={mails:received(b.got),refunded:0,...structuredClone(b)};x.events=pastEvents(x);return x;});
@@ -67,7 +67,7 @@ const at=t=>t?new Date(t):null;
 const baseOf=b=>({offered:at(lastSent(b,'date-confirm')),linked:at(lastSent(b,'payment-link')),visit:at(b.at)});
 const later=b=>Math.max(NOW,...(b.mails||[]).map(m=>m.t+6e5),...(b.events||[]).map(e=>e.t+6e4));
 // One line in the booking's history (経過).
-const note=(b,text,kind='')=>{b.events=[...(b.events||[]),{t:later(b),text,kind}];};
+const note=(b,text,kind='',stage='')=>{b.events=[...(b.events||[]),{t:later(b),text,kind,stage}];};
 const customerMarks=b=>[b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))];
 
 // What the vendor must act on. Each item disappears once it is dealt with.
@@ -106,7 +106,7 @@ async function testSend(b,type){
 async function choose(b,s,redraw){
  const lines=[when(s.at)+' に決めますか？',...(s.full?['この時間は満了です。']:[]),...(before()?['お客様に次の決済リンクのメールが自動で送信されます。','決済が完了すると予約が確定します。']:['予約が確定し、お客様に次のメールが自動で送信されます。'])];
  if(!await confirmPopup('予約日時の確認',lines,{extra:mailExample(before()?'payment-link':'booking-fixed',values(b,s.at),{...baseOf(b),linked:new Date(later(b)),visit:new Date(s.at)})}))return;
- note(b,'予約日時を '+when(s.at)+' に決めました');b.at=s.at;b.status=before()?'unpaid':'fixed';b.working=s.staff;log(b,later(b),before()?'payment-link':'booking-fixed');redraw();
+ note(b,'予約日時を '+when(s.at)+' に決めました','','date');b.at=s.at;b.status=before()?'unpaid':'fixed';b.working=s.staff;log(b,later(b),before()?'payment-link':'booking-fixed');redraw();
  toast('受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
 function propose(b,redraw){
@@ -117,7 +117,7 @@ function propose(b,redraw){
  roughDialog('別の日時を提案',el('div',{class:'rough-form'},el('p',{class:'root-setting-help rough-pre',text:'お客様が希望した日時以外を提案します。\nお客様に次のメールが自動で送信され、「はい」が押されると次へ進みます。'}),el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案する',onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
-  note(b,'別の日時 '+when(date.value+'T'+time.value)+' を提案しました');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,later(b),'date-confirm');redraw();
+  note(b,'別の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,later(b),'date-confirm');redraw();
   toast('受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }
 function assign(b,redraw){
@@ -126,19 +126,19 @@ function assign(b,redraw){
  roughDialog('担当スタッフ・車両',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
   el('div',{class:'root-setting-row'},field('担当スタッフ',staff,292),field('車両',car,292)),
   el('p',{class:'root-setting-help rough-pre',text:'その日に出勤しているスタッフだけが選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。'})),{saveLabel:'担当を保存',onSave(){
-  b.staff=staff.value;b.car=car.value;note(b,'担当を '+(b.staff||'未割り当て')+'・'+(b.car||'車両なし')+' にしました');redraw();toast('受付番号 '+b.no+'：担当スタッフと車両を保存しました');}});
+  b.staff=staff.value;b.car=car.value;note(b,'担当を '+(b.staff||'未割り当て')+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();toast('受付番号 '+b.no+'：担当スタッフと車両を保存しました');}});
 }
 async function finish(b,redraw){
  if(!await confirmPopup('作業完了の確認',['受付番号 '+b.no+' の作業を完了にしますか？',...(!before()&&!b.paid?['この後、支払いの受け取りを記録してください。']:[])]))return;
  // Postpaid: the money is taken after the work, so it is recorded from here.
  if(!before()&&!b.recurring)b.paid=false;
- b.status='done';note(b,'作業完了にしました','done');redraw();toast('受付番号 '+b.no+'：作業を完了にしました');
+ b.status='done';note(b,'作業完了にしました','done','done');redraw();toast('受付番号 '+b.no+'：作業を完了にしました');
 }
 function record(b,redraw){
  const how=el('select',{'aria-label':'受け取り方法'},['現金','カード（店頭の端末）','電子マネー','銀行振込'].map(x=>el('option',{value:x},x)));
  roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'金額：'+money(b.price)}),field('受け取り方法',how,292),
   el('p',{class:'root-setting-help',text:'決済リンクからの支払いは自動で記録されます。ここでは、その場で受け取った分を記録します。'})),{saveLabel:'受け取りを記録',onSave(){
-  note(b,how.value+'での受け取りを記録しました','paid');b.paid=true;b.overdue=false;b.failed=false;if(b.status==='unpaid'){b.status='fixed';log(b,later(b),'booking-fixed');}redraw();toast('受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
+  note(b,how.value+'での受け取りを記録しました','paid','pay');b.paid=true;b.overdue=false;b.failed=false;if(b.status==='unpaid'){b.status='fixed';log(b,later(b),'booking-fixed');}redraw();toast('受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
 }
 function refund(b,redraw){
  const left=b.price-(b.refunded||0),amount=el('input',{type:'number',min:'0.01',step:'0.01',max:String(left),placeholder:String(left)}),f=field('返金する金額（$）',amount,292,el('p',{class:'root-setting-help',text:'返金できる残りの金額：'+money(left)}));
@@ -146,17 +146,17 @@ function refund(b,redraw){
   const v=Number(amount.value);f.setError('');
   if(!amount.value||!(v>0)){f.setError('金額を入力してください。');amount.focus();return '入力を確認してください。';}
   if(v>left+1e-9){f.setError(money(left)+' までの金額を入力してください。');amount.focus();return '入力を確認してください。';}
-  confirmPopup('返金の確認',[money(v)+' を返金しますか？','決済会社で返金の処理が行われます。']).then(ok=>{if(!ok)return;b.refunded=(b.refunded||0)+v;note(b,money(v)+' を返金しました','refund');redraw();toast('受付番号 '+b.no+'：'+money(v)+' を返金しました');});}});
+  confirmPopup('返金の確認',[money(v)+' を返金しますか？','決済会社で返金の処理が行われます。']).then(ok=>{if(!ok)return;b.refunded=(b.refunded||0)+v;note(b,money(v)+' を返金しました','refund','pay');redraw();toast('受付番号 '+b.no+'：'+money(v)+' を返金しました');});}});
 }
 // Buttons that stand in for the customer or the payment company, so the mail
 // flow can be followed in the sample.
 function sampleSteps(b,redraw){
  const s=statusOf(b),out=[],step=(text,fn)=>out.push(button(text,()=>{fn();redraw();toast('見本：'+text);},{class:'rough-bk-sample-step'}));
- if(s==='offered')step('お客様が「はい」を押す',()=>{note(b,'お客様が「はい」を押しました');b.late=false;if(before()){b.status='unpaid';log(b,later(b),'payment-link');}else{b.status='fixed';log(b,later(b),'booking-fixed');}});
- if(s==='offered'&&!b.late)step('お返事の期日を過ぎる',()=>{note(b,'お返事の期日を過ぎました','warn');b.late=true;});
- if(s==='unpaid')step('お客様が決済する',()=>{note(b,'お客様の決済が完了しました','paid');b.paid=true;b.overdue=false;b.failed=false;b.status='fixed';log(b,later(b),'booking-fixed');});
- if(s==='unpaid'&&!b.overdue&&!b.failed)step('決済の期日を過ぎる',()=>{note(b,'決済の期日を過ぎました','warn');b.overdue=true;log(b,+(bookingDates(baseOf(b)).chase||later(b)),'payment-remind');});
- if(s==='unpaid'&&b.overdue&&unpaidRule()==='cancel')step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn');b.status='cancelled';log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
+ if(s==='offered')step('お客様が「はい」を押す',()=>{note(b,'お客様が「はい」を押しました','','date');b.late=false;if(before()){b.status='unpaid';log(b,later(b),'payment-link');}else{b.status='fixed';log(b,later(b),'booking-fixed');}});
+ if(s==='offered'&&!b.late)step('お返事の期日を過ぎる',()=>{note(b,'お返事の期日を過ぎました','warn','date');b.late=true;});
+ if(s==='unpaid')step('お客様が決済する',()=>{note(b,'お客様の決済が完了しました','paid','pay');b.paid=true;b.overdue=false;b.failed=false;b.status='fixed';log(b,later(b),'booking-fixed');});
+ if(s==='unpaid'&&!b.overdue&&!b.failed)step('決済の期日を過ぎる',()=>{note(b,'決済の期日を過ぎました','warn','pay');b.overdue=true;log(b,+(bookingDates(baseOf(b)).chase||later(b)),'payment-remind');});
+ if(s==='unpaid'&&b.overdue&&unpaidRule()==='cancel')step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');b.status='cancelled';log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
  return out.length?el('section',{class:'rough-bk-sample'},el('strong',{text:'見本の操作'}),el('span',{text:'お客様や決済会社の動きの代わりです。押すと、届くメールが「送信したメール」に増えます。'}),el('div',{},out)):null;
 }
 
@@ -184,7 +184,7 @@ function nextBox(b,redraw){
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw){
  const s=statusOf(b);
- const out={head:headLine(b),next:nextBox(b,redraw),mails:mailList(b),cancelled:b.status==='cancelled'};
+ const out={head:headLine(b),next:nextBox(b,redraw),cancelled:b.status==='cancelled'};
  if(out.cancelled)return out;
  out.customer=section('お客様',brief([['お名前',whoLine(b)],['顧客ID',b.id],['フラグ',b.flag],['電話番号',b.phone],['メール',b.mail],['きっかけ',b.found]]),
   el('p',{class:'root-setting-help'},'マーカーは顧客名簿で付けます。',button('顧客名簿で開く',()=>toast('顧客名簿は、予約一覧の後に作ります'),{class:'rough-link-button'})));
@@ -208,12 +208,6 @@ function parts(b,redraw){
  out.sample=sampleSteps(b,redraw);
  return out;
 }
-function mailList(b){
- const rows=(b.mails||[]).map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{},clipText(mailLabel(m.type))),el('td',{text:m.type==='booking-notice'?'御社':'お客様'}),
-  el('td',{},button('見る',()=>roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',mailExample(m.type,values(b),baseOf(b)),{width:640}),{class:'rough-link-button'}))));
- return section('送信したメール',el('p',{class:'root-setting-help',text:'自動で送信されたメールです。文章は設定の「メールテンプレート」で変えられます。'}),
-  el('table',{class:'root-settings-table rough-bk-mails'},el('thead',{},el('tr',{},['送信日時','メール','宛先',''].map(text=>el('th',{text})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:4,class:'empty',text:'まだありません。'})))));
-}
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
@@ -226,8 +220,6 @@ function flow(b){
  return keys.map((k,i)=>({k,name:names[k],state:b.status==='cancelled'?(i<=1?'is-done':'is-off'):i<now?'is-done':i===now?'is-now':''}));
 }
 const stageBar=b=>el('ol',{class:'rough-bk-steps','aria-label':'予約の流れ'},flow(b).map((x,i)=>el('li',{class:x.state},el('span',{text:x.state==='is-done'?'✓':String(i+1)}),x.name)));
-const mailRow=(b,m)=>el('li',{class:'rough-bk-mailrow'},el('span',{class:'rough-bk-time',text:fmt(m.t)}),clipText(mailLabel(m.type)),
- button('見る',()=>roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',mailExample(m.type,values(b),baseOf(b)),{width:640}),{class:'rough-link-button'}));
 // What each stage card shows (案A).
 function stageBody(b,k,redraw){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),line=(label,v)=>el('div',{class:'rough-bk-kv'},el('span',{text:label}),el('strong',{},v));
@@ -246,25 +238,45 @@ function stageBody(b,k,redraw){
   if(!b.at||['pick','offered'].includes(s))return [el('p',{class:'rough-bk-later',text:'予約日時が決まると、担当を決められます。'})];
   return [line('担当スタッフ',b.staff||el('span',{class:'rough-bk-warn',text:'未割り当て'})),line('車両',b.car||'未割り当て'),s==='done'?null:button(b.staff?'担当を変える':'担当を決める',()=>assign(b,redraw),{class:b.staff?'rough-link-button':'primary'})];
  }
- if(k==='done')return s==='done'?[line('作業','完了')]:s==='fixed'?[line('予約日時',when(b.at)),button('作業完了にする',()=>finish(b,redraw),{class:'primary'})]:[el('p',{class:'rough-bk-later',text:'確定した後に、作業完了にします。'})];
+ if(k==='done')return s==='done'?[line('作業','完了')]:s==='fixed'&&!b.staff?[line('予約日時',when(b.at)),el('p',{class:'rough-bk-later',text:'担当が決まった後に、作業完了にします。'})]:s==='fixed'?[line('予約日時',when(b.at)),button('作業完了にする',()=>finish(b,redraw),{class:'primary'})]:[el('p',{class:'rough-bk-later',text:'確定した後に、作業完了にします。'})];
  if(k==='take')return s==='done'?[line('支払い',payTag(b)),line('金額',money(b.price)),!b.paid?button('受け取りを記録する',()=>record(b,redraw),{class:'primary'}):b.paid&&(b.refunded||0)<b.price?button('返金する',()=>refund(b,redraw),{class:'rough-bk-refund'}):null]:[el('p',{class:'rough-bk-later',text:'作業の後に、その場で受け取ります。'})];
  return [];
 }
+// Everything that happened to one booking, oldest first, each tagged with its stage.
+function timeline(b){
+ const keys=flow(b).map(x=>x.k),fit=k=>keys.includes(k)?k:k==='pay'?'take':k==='take'?'pay':'got';
+ return [{t:b.got,text:'予約フォームから受付',kind:'',stage:'got'},...(b.events||[]).map(e=>({...e,stage:fit(e.stage||'got')})),
+  ...(b.mails||[]).map(m=>({t:m.t,mail:m,stage:fit(MAIL_STAGE[m.type]||'got')}))].sort((x,y)=>x.t-y.t);
+}
+const toWhom=m=>m.type==='booking-notice'?'御社':'お客様';
+const logRow=(b,x)=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
+ el('span',{class:'rough-bk-time',text:fmt(x.t)}),
+ x.mail?el('span',{class:'rough-bk-histtext'},icon('envelope'),' ',mailLabel(x.mail.type)+(mailLabel(x.mail.type).includes('あて')?'':'（'+toWhom(x.mail)+'あて）')):el('span',{class:'rough-bk-histtext',text:x.text}),
+ x.mail?button('見る',()=>roughDialog(mailLabel(x.mail.type)+'（受付番号 '+b.no+'）',mailExample(x.mail.type,values(b),baseOf(b)),{width:640}),{class:'rough-link-button'}):null);
+// What has just happened and what the booking is waiting for (案A).
+function nowLine(b){
+ const s=statusOf(b),last=timeline(b).at(-1);
+ const happened=last.mail?'「'+mailLabel(last.mail.type).replace(/（.*あて）/,'')+'」を'+toWhom(last.mail)+'に送りました':last.text;
+ const waiting=b.status==='cancelled'?'この予約はキャンセルされました':s==='pick'?'御社が予約日時を選ぶのを待っています':s==='offered'?(b.late?'お返事の期日を過ぎています':'お客様のお返事を待っています')
+  :s==='unpaid'?(b.overdue||b.failed?'決済の期日を過ぎています':'お客様の決済を待っています'):s==='fixed'?(b.staff?'作業日（'+when(b.at)+'）を待っています':'担当の決定を待っています')
+  :b.paid?'すべて完了しました':'お客様からの受け取りを待っています';
+ return el('div',{class:'rough-bk-nowline'+(b.status==='cancelled'||/過ぎ/.test(waiting)?' is-warn':''),role:'status'},el('span',{class:'rough-bk-nowlabel',text:'いまの状況'}),
+  el('span',{class:'rough-bk-time',text:fmt(last.t)}),el('span',{class:'rough-bk-nowtext',text:happened}),el('span',{class:'rough-bk-nowwait',text:'→ '+waiting}));
+}
 function stageCards(b,redraw){
- const mails=k=>(b.mails||[]).filter(m=>(MAIL_STAGE[m.type]||'got')===k);
- return el('div',{class:'rough-bk-flow',role:'list','aria-label':'予約の流れ'},flow(b).map((x,i)=>el('section',{class:'rough-bk-stage '+x.state,role:'listitem'},
-  el('h3',{},el('span',{class:'rough-bk-stageno',text:x.state==='is-done'?'✓':String(i+1)}),x.name,x.state==='is-now'?el('span',{class:'rough-bk-nowtag',text:'いまここ'}):null),
-  el('div',{class:'rough-bk-stagebody'},...stageBody(b,x.k,redraw).filter(Boolean)),
-  mails(x.k).length?el('ul',{class:'rough-bk-stagemails','aria-label':x.name+'で送ったメール'},mails(x.k).map(m=>mailRow(b,m))):null)));
+ const items=timeline(b),off=b.status==='cancelled';
+ return el('div',{class:'rough-bk-flow',role:'list','aria-label':'予約の流れ'},flow(b).map((x,i)=>{
+  const mine=items.filter(e=>e.stage===x.k),body=off?stageBody(b,x.k,redraw).filter(n=>n&&n.tagName!=='BUTTON'&&!n.classList?.contains('rough-bk-minislots')):stageBody(b,x.k,redraw).filter(Boolean);
+  return el('section',{class:'rough-bk-stage '+x.state,role:'listitem'},
+   el('h3',{},el('span',{class:'rough-bk-stageno',text:x.state==='is-done'?'✓':String(i+1)}),x.name,x.state==='is-now'?el('span',{class:'rough-bk-nowtag',text:'いまここ'}):null),
+   el('div',{class:'rough-bk-stagebody'},...body),
+   mine.length?el('ol',{class:'rough-bk-history rough-bk-stagelog','aria-label':x.name+'の経過'},mine.map(e=>logRow(b,e))):null);
+ }));
 }
 // Everything that happened, newest last (案B・案C).
 function history(b){
- const items=[{t:b.got,text:'予約フォームから受付',kind:''},...(b.events||[]),...(b.mails||[]).map(m=>({t:m.t,mail:m}))].sort((x,y)=>x.t-y.t);
  return section('経過',el('p',{class:'root-setting-help',text:'受付から今までの動きです。メールは「見る」で文面を確かめられます。'}),
-  el('ol',{class:'rough-bk-history'},items.map(x=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
-   el('span',{class:'rough-bk-time',text:fmt(x.t)}),
-   x.mail?el('span',{class:'rough-bk-histtext'},icon('envelope'),' ',mailLabel(x.mail.type)+(mailLabel(x.mail.type).includes('あて')?'':'（'+(x.mail.type==='booking-notice'?'御社':'お客様')+'あて）')):el('span',{class:'rough-bk-histtext',text:x.text}),
-   x.mail?button('見る',()=>roughDialog(mailLabel(x.mail.type)+'（受付番号 '+b.no+'）',mailExample(x.mail.type,values(b),baseOf(b)),{width:640}),{class:'rough-link-button'}):null))));
+  el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
 }
 // The booking with its content on the left and its history on the right.
 function twoColumns(b,ui){
@@ -296,9 +308,9 @@ function planA(rows,ui){
  if(!sel)return table(FULL_HEADS,rows.map(b=>fullRow(b,x=>ui.open(x.no),false)));
  const p=parts(sel,ui.redraw);
  return el('div',{class:'rough-bk-page rough-bk-flowpage'},backButton(ui),
-  el('header',{class:'rough-bk-header'},el('div',{},el('h2',{class:'rough-bk-title'},whoLine(sel)),p.head)),p.next,
-  p.cancelled?null:stageCards(sel,ui.redraw),
-  p.cancelled?p.mails:el('div',{class:'rough-bk-cols rough-bk-cols-even'},p.customer,el('div',{},p.request,p.docs)),p.sample);
+  el('header',{class:'rough-bk-header'},el('div',{},el('h2',{class:'rough-bk-title'},whoLine(sel)),p.head)),nowLine(sel),p.next,
+  stageCards(sel,ui.redraw),
+  p.cancelled?null:el('div',{class:'rough-bk-cols rough-bk-cols-even'},p.customer,el('div',{},p.request,p.docs)),p.sample);
 }
 // 案B: list on the left; on the right the stage bar, then content and history side by side.
 function planB(rows,ui){
