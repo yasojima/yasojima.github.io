@@ -654,3 +654,7 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-bk-quoteline{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-weight:600}
 .rough-bk-quoteacts{display:flex;align-items:center;gap:12px}
 .rough-bk-mailno{margin:8px 0 4px;font-weight:600;font-size:12px}
+.rough-bk-pay.is-part{background:#e3f2fd;color:#1565c0}
+.rough-bk-settle{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;max-width:600px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;background:#fafafa;font-size:13px;line-height:20px}.rough-bk-settle strong{font-size:14px}
+.sidebar-vendor-choices button{white-space:nowrap}.sidebar-vendor-choices:has(>:nth-child(3)) button{padding:4px 2px;font-size:11px}
+.rough-form .rough-bk-settle{margin:4px 0 12px}

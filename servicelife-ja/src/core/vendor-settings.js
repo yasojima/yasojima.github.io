@@ -4,7 +4,7 @@
 // is the only place that changes them.
 const ON_OFF=[['off','なし'],['on','あり']];
 export const VENDOR_SWITCHES=[
-  {key:'timing',label:'支払い',choices:[['before','前払い'],['after','後払い']],initial:'before'},
+  {key:'timing',label:'支払いの時期',choices:[['after','後払い'],['deposit','一部入金'],['before','全額前払い']],initial:'after'},
   {key:'recurring',label:'定期利用',choices:ON_OFF,initial:'off'},
   {key:'special',label:'特殊な資格・提出書類',choices:ON_OFF,initial:'on'},
 ];
