@@ -52,8 +52,10 @@ import {drilldownView} from './ui/drilldowns-view.js';
 import {supportPagesView,supportRoutes} from './ui/support-pages-view.js';
 import {reportHubView} from './ui/report-hub-view.js';
 import { staffReportsView,staffReportNames } from './ui/staff-reports-view.js';
+import { viewportPreview } from './ui/viewport-preview.js';
 
 disableConnections();
+viewportPreview();
 const app = document.getElementById('app');
 const catalogPromise = readSnapshot('data/catalog.json');
 let dispose = () => {}, generation = 0;

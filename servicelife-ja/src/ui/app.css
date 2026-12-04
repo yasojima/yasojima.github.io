@@ -584,3 +584,13 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-bk-detail2,.rough-bk-flowpage{container-type:inline-size}.rough-bk-cols .rough-bk-brief{grid-template-columns:1fr}
 @container (max-width:720px){.rough-bk-cols,.rough-bk-cols-even{grid-template-columns:minmax(0,1fr)}.rough-bk-colside>.rough-bk-part{position:static}}
 @media(max-width:700px){.rough-bk-flow{grid-template-columns:minmax(0,1fr);overflow:visible}.rough-bk-drawer{padding:16px}.rough-bk-steps{overflow-x:auto}.rough-bk-steps li{flex:none}}
+html.vp-sim{background:#4b5557;height:100%;overflow:hidden}
+html.vp-sim body{position:absolute;top:16px;left:var(--vp-left);width:var(--vp-width);height:var(--vp-height);overflow:hidden;transform:scale(var(--vp-scale));transform-origin:0 0;background:var(--page);box-shadow:0 8px 40px #0007}
+html.vp-sim #app{height:100%;overflow:auto}
+.vp-widget{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:12px/1.5 Arial,sans-serif;color:var(--ink)}.vp-widget[hidden]{display:none}
+.vp-toggle{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:18px;background:#fff;box-shadow:0 3px 14px #0003;font:12px Arial,sans-serif;color:var(--ink)}.vp-toggle:focus-visible{outline:none;background:#f1f1f1}
+.vp-icon{display:inline-block;width:16px;height:11px;border:2px solid #1b5e20;border-radius:2px;position:relative}.vp-icon::after{content:'';position:absolute;left:-5px;right:-5px;bottom:-5px;height:2px;background:#1b5e20;border-radius:1px}
+.vp-status:empty{display:none}
+.vp-list{width:300px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 28px #0003;padding:6px;display:grid;gap:2px}.vp-list[hidden]{display:none}
+.vp-note{margin:4px 8px 6px;font-size:11px;color:var(--subtle)}
+.vp-item{display:grid;gap:1px;text-align:left;border:0;border-radius:6px;background:transparent;padding:7px 10px;font:12px Arial,sans-serif;color:var(--ink)}.vp-item small{font-size:11px;color:var(--subtle)}.vp-item:hover,.vp-item:focus-visible{outline:none;background:#f1f1f1}.vp-item.is-on{background:#e8f5e9;color:#1b5e20;font-weight:600}
