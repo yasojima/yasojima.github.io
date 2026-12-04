@@ -86,7 +86,7 @@ const AUTO_MAILS=[
  {type:'payment-remind',only:'upfront',when:()=>'期日までに決済がない場合',subject:'決済がまだ完了していません',body:'{お客様の名前} 様\n\n決済の期日を過ぎていますが、まだ決済が完了していません。\n\n下のボタンから決済を完了させてください。\n\nお支払いの金額：{決済の金額}',links:['決済に進む','予約をキャンセルする'],tokens:c=>[...MAIL_BASE,'予約日時','金額','決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],need:c=>['決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],note:c=>[c.unpaid,c.unpaid==='cancel'?'{キャンセルの日時}までに決済が確認できない場合、ご予約は自動でキャンセルされます。\nその際は、お知らせのメールが届きます。':CHASE_NONE]},
  {type:'auto-cancel',only:'upfront',when:c=>c.unpaid==='cancel'?'催促の後も決済がない場合':'今の設定では送信されません',subject:'ご予約をキャンセルしました',body:'{お客様の名前} 様\n\n決済が確認できなかったため、{予約日時} のご予約をキャンセルしました。',links:[],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','こちらのメールをもちまして、以後弊社からの自動メールはお送りいたしません。\n改めてご予約される際は、お手数ではございますが、予約フォームよりご予約くださいませ。\n\nよろしくお願い申し上げます。']},
  {type:'invoice-mail',when:()=>'作業完了の後、その場で受け取らなかった場合',subject:'請求書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\n作業の内容と金額を記載した請求書（PDF）を添付いたしましたので、ご確認ください。\n\nご請求金額：{請求金額}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','金額','請求金額'],need:()=>['請求金額'],note:()=>['all','下のボタンから、お支払いをお願いいたします。\nお支払いを確認しましたら、領収書をお送りします。']},
- {type:'receipt-mail',when:()=>'お支払いがすべて済んだ後（その場での受け取りを記録した時、または請求書の決済リンクで支払われた時）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nお支払いを確認しました。領収書（PDF）を添付いたしましたので、ご確認ください。\n\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額'],need:()=>['金額'],note:()=>['all','またのご利用をお待ちしております。']}];
+ {type:'receipt-mail',when:()=>'お支払いがすべて済んだ後（その場での受け取りを記録した時、または請求書の決済リンクで支払われた時）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nお支払いを確認しました。領収書（PDF）を添付いたしましたので、ご確認ください。\n\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額','返金の金額'],need:()=>['金額'],note:c=>c.values?.['返金の金額']?['refund','受け取りすぎた差額の {返金の金額} は、お支払いいただいた方法でご返金しました。\nまたのご利用をお待ちしております。']:['all','またのご利用をお待ちしております。']}];
 const autoMails=()=>AUTO_MAILS.filter(m=>fits(m.only));
 const REPLY_TOKENS=['お客様の名前','受付番号','予約日時','到着予定時刻','会社名','電話番号',STAFF_TOKEN];
 // The deposit (内金) of one booking: a share of the amount or a set amount, never more than the amount.
@@ -468,9 +468,9 @@ function payRulesPanel(templatesHref){
    payStep(3,(deposit?'内金の':'')+'決済完了後、予約が自動で確定',false,help('お客様に予約確定のメールが自動で届きます。'),mails['booking-fixed'].node)]
    :[payStep(2,'日時の選択後、予約が自動で確定',false,help('お客様に予約確定のメールが自動で届きます。\n見積書で金額を直した場合は、お客様の「はい」の後に確定します（下の「見積書で金額を直した場合」）。'),mails['booking-fixed'].node)]),
   payStep(before?4:3,deposit?'作業完了後、残りを受け取る':before?'作業完了後、領収書を送る':'作業完了後、その場で受け取る',false,
-   help(before&&!deposit?'予約一覧で作業完了にすると、領収書（PDF）を添付したメールが自動で届きます。\n確定金額が前払いの金額と違う場合の扱い（追加の支払い・返金）は、まだ決まっていません。'
-    :'予約一覧で作業完了にする時に、確定金額と'+(deposit?'残り（確定金額から内金を引いた金額）':'お支払い')+'の受け取り方を選びます。\nその場で受け取った（カード・現金・振込）→ 領収書（PDF）を添付したメールが自動で届きます。\nその場で受け取らなかった → 請求書（PDF）と決済リンクのメールが自動で届き、支払われると領収書が届きます。'),
-   mails['receipt-mail'].node,before&&!deposit?null:mails['invoice-mail'].node)),
+   help('予約一覧で作業完了にする時に確定金額を入れ、お客様にスタッフの端末で内容と金額を確かめてもらいます（立ち会っていない場合は確認なしで進めます）。\n'+(before&&!deposit?'確定金額が前払いの金額と同じ → 領収書（PDF）を添付したメールが自動で届きます。\n多い → 残りを受け取ります（その場で受け取れば領収書、受け取らなければ請求書と決済リンク）。\n少ない → 作業完了の画面で差額を返金し、領収書に返金を載せます。'
+    :'その場で受け取った（カード・現金・振込）→ 領収書（PDF）を添付したメールが自動で届きます。\nその場で受け取らなかった → 請求書（PDF）と決済リンクのメールが自動で届き、支払われると領収書が届きます。'+(deposit?'\n確定金額が内金より少ない場合は、作業完了の画面で差額を返金します。':''))),
+   mails['receipt-mail'].node,mails['invoice-mail'].node)),
   ...(before?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'期日までに決済がない場合'}),help('夜'+MAIL_UNTIL+'時から翌朝'+MAIL_FROM+'時の間は、催促やキャンセルのメールは送信されません。翌朝'+MAIL_FROM+'時に送信されます。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'催促メールの自動送信',false,help('お客様は、メールに表示されている決済ボタンを選択するか、予約のキャンセルを選択できます。'),f.remind,mails['payment-remind'].node),
    payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),before?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),f.auto]:f.billDay,el('div',{class:'rough-pay-example'},recurringExample))]:[]),
