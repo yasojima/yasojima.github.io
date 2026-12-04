@@ -536,13 +536,13 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-bk-split{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px;align-items:start}
 .rough-bk-compact .rough-clip{max-width:190px}.rough-bk-compact .rough-bk-tags{margin-top:4px}.rough-bk-table.rough-bk-compact td{vertical-align:top}
 .rough-bk-pane{border:1px solid var(--border);border-radius:10px;background:#fff;padding:18px 22px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;min-width:0}.rough-bk-pane.is-empty{display:grid;place-items:center;min-height:240px;color:var(--subtle);font-size:13px}
-.rough-bk-pane .rough-bk-brief{grid-template-columns:1fr}.rough-bk-pane .rough-bk-slot{grid-template-columns:1fr auto}.rough-bk-pane .rough-bk-slot .rough-bk-info{grid-column:1/-1;grid-row:3}.rough-bk-pane .rough-bk-slot .rough-bk-order{grid-column:1/-1}
+.rough-bk-pane .rough-bk-brief,.rough-bk-detail2 .rough-bk-brief{grid-template-columns:1fr}.rough-bk-pane .rough-bk-slot,.rough-bk-detail2 .rough-bk-slot{grid-template-columns:1fr auto}.rough-bk-pane .rough-bk-slot .rough-bk-info,.rough-bk-detail2 .rough-bk-slot .rough-bk-info{grid-column:1/-1;grid-row:3}.rough-bk-pane .rough-bk-slot .rough-bk-order,.rough-bk-detail2 .rough-bk-slot .rough-bk-order{grid-column:1/-1}
 .rough-bk-listcol{min-width:0}@media(max-width:1100px){.rough-bk-split{grid-template-columns:minmax(0,1fr)}.rough-bk-pane{position:static;max-height:none}}
 .rough-bk-page{max-width:1000px}.rough-bk-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;color:#1b5e20}
 .rough-bk-header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:12px}.rough-bk-header .rough-bk-top{margin:0}
 .rough-bk-steps{display:flex;gap:0;margin:0 0 14px;padding:0;list-style:none;counter-reset:none}.rough-bk-steps li{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--subtle);padding:8px 10px;border-bottom:3px solid #e0e0e0}.rough-bk-steps li span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e0e0e0;color:#fff;font-size:11px;font-weight:600;flex:none}
 .rough-bk-steps li.is-done{color:#1b5e20;border-color:#a5d6a7}.rough-bk-steps li.is-done span{background:#66bb6a}.rough-bk-steps li.is-now{color:var(--ink);font-weight:600;border-color:#2e7d32}.rough-bk-steps li.is-now span{background:#2e7d32}
-.rough-bk-steps li.is-off{color:#bdbdbd;border-color:#eeeeee}.rough-bk-steps li.is-off span{background:#eeeeee}
+.rough-bk-steps li{word-break:keep-all;line-height:16px}.rough-bk-steps li.is-off{color:#bdbdbd;border-color:#eeeeee}.rough-bk-steps li.is-off span{background:#eeeeee}
 @media(max-width:900px){.rough-bk-nextrow{flex-wrap:wrap}}
 .rough-bk-time{flex:none;font-size:11px;line-height:18px;color:var(--subtle);font-variant-numeric:tabular-nums}
 .rough-bk-later{margin:0;font-size:12px;line-height:18px;color:var(--subtle)}
@@ -579,5 +579,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-bk-backdrop{position:fixed;inset:0;background:#0003;z-index:20}
 .rough-bk-drawer{position:fixed;top:0;right:0;bottom:0;width:min(860px,100%);overflow:auto;background:#fff;box-shadow:-6px 0 24px #0002;padding:20px 24px 32px;z-index:21}.rough-bk-drawer:focus{outline:none}
 .rough-bk-drawerclose{position:absolute;top:12px;right:12px;font-size:18px}.rough-bk-drawer .rough-bk-title{padding-right:36px}
-@media(max-width:1100px){.rough-bk-split-wide,.rough-bk-cols,.rough-bk-cols-even{grid-template-columns:minmax(0,1fr)}.rough-bk-colside>.rough-bk-part{position:static}}
+@media(max-width:1100px){.rough-bk-split-wide{grid-template-columns:minmax(0,1fr)}}
+.rough-bk-detail2,.rough-bk-flowpage{container-type:inline-size}.rough-bk-cols .rough-bk-brief{grid-template-columns:1fr}
+@container (max-width:720px){.rough-bk-cols,.rough-bk-cols-even{grid-template-columns:minmax(0,1fr)}.rough-bk-colside>.rough-bk-part{position:static}}
 @media(max-width:700px){.rough-bk-flow{grid-template-columns:minmax(0,1fr);overflow:visible}.rough-bk-drawer{padding:16px}.rough-bk-steps{overflow-x:auto}.rough-bk-steps li{flex:none}}
