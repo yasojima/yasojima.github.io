@@ -701,9 +701,10 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-bk-idlink{border:0;background:none;padding:0;min-height:0;color:#1b5e20;text-decoration:underline;font:inherit;cursor:pointer}.rough-bk-idlink:hover{color:#0f3d13}.rough-bk-idlink:focus-visible{outline:none;color:#0f3d13;background:#e8f5e9}
 .rough-bk-neartag{display:inline-block;margin-left:8px;padding:0 8px;height:18px;line-height:18px;font-size:11px;font-weight:600;border-radius:9px;background:#e8f5e9;color:#1b5e20;vertical-align:1px}
 
-.rough-bk-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}.rough-bk-dot::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.rough-bk-dot.is-orange{color:#c25700}.rough-bk-dot.is-grey{color:#6b7280}.rough-bk-dot.is-green{color:#1b5e20}.rough-bk-dot.is-red{color:#c62828}
+.rough-bk-dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap}.rough-bk-dot::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.rough-bk-dot.is-orange{color:#c25700}.rough-bk-dot.is-grey{color:#6b7280}.rough-bk-dot.is-green{color:#212121}.rough-bk-dot.is-green::before{background:#43a047}.rough-bk-dot.is-red{color:#c62828}
 
 .rough-info{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:16px;min-height:0;margin:0 0 0 4px;padding:0;border:1.5px solid #1565c0;border-radius:50%;background:none;color:#1565c0;font:italic 700 11px/1 Georgia,'Times New Roman',serif;cursor:help;vertical-align:middle}
 .rough-info::before{content:'';position:absolute;inset:-8px}
 .rough-info:hover{background:#e3f2fd}.rough-info:focus{outline:none}.rough-info:focus-visible{background:#bbdefb}
 .rough-bk-who>.rough-info,.rough-bk-part h3>.rough-info{margin-left:0}
+.rough-bk-foot{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}.rough-bk-foot[hidden]{display:none}.rough-bk-foot .pagination{justify-content:flex-start;margin:14px 0}.rough-bk-foot .pagination:empty{display:none}.rough-bk-foot .count{margin-left:auto}

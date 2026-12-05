@@ -680,37 +680,49 @@ function planC(rows,ui){
  return el('div',{},board,el('div',{class:'rough-bk-backdrop',onclick:close}),drawer);
 }
 
+// The page size is the user's own choice for this list and is kept on this device.
+const PAGE_SIZES=[10,25,50,100],SIZE_STORE='sukimakun-rough-bookings-size';
+const pageSize=()=>{try{const n=Number(localStorage.getItem(SIZE_STORE));return PAGE_SIZES.includes(n)?n:25;}catch{return 25;}};
+const savePageSize=n=>{try{localStorage.setItem(SIZE_STORE,String(n));}catch{/* kept until reload */}};
+
 export function roughBookingsView(query=new URLSearchParams()){
  const only=query.get('no');
- const node=el('section',{class:'bookings-content rough-bookings'}),state={search:'',status:'',staff:'',pay:''};
+ const node=el('section',{class:'bookings-content rough-bookings'}),state={search:'',status:'',staff:'',pay:'',page:1,size:pageSize()};
  const ui={sel:only,tab:'booking',plan:planOf()};
  const search=el('input',{type:'search',placeholder:'顧客名・電話番号・受付番号・ID・エリアで検索','aria-label':'顧客名・電話番号・受付番号・ID・エリアで検索',autocomplete:'off'});
- const change=(k,v)=>{state[k]=v;render();};search.addEventListener('input',()=>change('search',search.value));
+ const change=(k,v)=>{state[k]=v;state.page=1;render();};search.addEventListener('input',()=>change('search',search.value));
  const staffNames=[...new Set(BOOKINGS.flatMap(b=>b.working||[]))];
  const filters=el('div',{class:'filters',role:'search','aria-label':'予約を絞り込む'},search,
   select('対応状況',[{value:'',label:'すべての対応状況'},...Object.entries(STATUS).map(([value,[label]])=>({value,label})),{value:'cancelled',label:'キャンセル'}],'',v=>change('status',v)),
   select('担当スタッフ',[{value:'',label:'すべての担当スタッフ'},...staffNames.map(x=>({value:x,label:x})),{value:'-',label:'未割り当て'}],'',v=>change('staff',v)),
   select('支払い',[{value:'',label:'すべての支払い'},...PAY_FILTERS().map(x=>({value:x,label:x}))],'',v=>change('pay',v)));
- const body=el('div',{class:'rough-bk-body'}),count=el('div',{class:'count',role:'status'}),links=el('p',{class:'rough-bk-links'});
+ const body=el('div',{class:'rough-bk-body'}),count=el('div',{class:'count',role:'status'}),pager=el('div',{class:'pagination'}),foot=el('div',{class:'rough-bk-foot'},pager,count),links=el('p',{class:'rough-bk-links'});
  const rowsNow=()=>{const q=state.search.trim().toLowerCase();
   return visible().filter(b=>(!only||b.no===only)&&(!state.status||(b.status==='cancelled'?'cancelled':statusOf(b))===state.status)&&(!state.staff||(state.staff==='-'?!b.staff&&b.at:b.staff===state.staff))&&(!state.pay||payOf(b)[0]===state.pay)&&(!q||[b.name,b.phone,b.no,b.id,areaText(b)].some(x=>x.toLowerCase().includes(q)))).sort((a,b)=>rank(a)-rank(b)||(a.at&&b.at?a.at.localeCompare(b.at):0));};
  ui.redraw=()=>{keep();render();};
  ui.open=no=>{ui.sel=no;ui.tab='booking';render();if(ui.plan.startsWith('a'))node.scrollIntoView({block:'start'});};
  function render(){
   const rows=rowsNow(),page=ui.plan.startsWith('a')&&rows.some(b=>b.no===ui.sel);
-  filters.hidden=page;count.hidden=page;
+  filters.hidden=page;foot.hidden=page;
   links.replaceChildren(el('a',{href:'#/dashboard/?rough=1',text:'ダッシュボードの「対応が必要」（'+needsAction().length+'件）'}),...(only?[el('a',{href:'#/appointments/?rough=1',text:'すべての予約を表示'})]:[]));
   const panes='.rough-bk-pane,.rough-bk-drawer',kept=ui.shown===ui.sel?[...body.querySelectorAll(panes)].map(n=>n.scrollTop):[];
-  body.replaceChildren(ui.plan==='b'?planB(rows,ui):ui.plan==='c'?planC(rows,ui):planA(rows,ui,ui.plan==='a0'));
+  const paged=ui.plan==='a'&&!page,pages=Math.max(1,Math.ceil(rows.length/state.size));state.page=Math.min(Math.max(1,Number(state.page)||1),pages);
+  const from=(state.page-1)*state.size,shown=paged?rows.slice(from,from+state.size):rows;
+  body.replaceChildren(ui.plan==='b'?planB(rows,ui):ui.plan==='c'?planC(rows,ui):planA(shown,ui,ui.plan==='a0'));
   body.querySelectorAll(panes).forEach((n,i)=>{if(kept[i])n.scrollTop=kept[i];});ui.shown=ui.sel;
-  count.textContent=only?'受付番号 '+only+' の1件を表示しています':'全'+rows.length+'件';
+  count.textContent=only?'受付番号 '+only+' の1件を表示しています':paged&&rows.length?'全'+rows.length+'件中 '+(from+1)+'～'+(from+shown.length)+'件':'全'+rows.length+'件';
+  const go=n=>{state.page=n;render();};
+  pager.replaceChildren(...(paged&&!only?[button('‹ 前へ',()=>go(state.page-1),{disabled:state.page<=1}),el('span',{text:'ページ'}),
+   el('input',{type:'number',min:1,max:pages,value:state.page,'aria-label':'ページ',onchange:e=>go(e.target.value)}),el('span',{text:'／全'+pages+'ページ'}),
+   button('次へ ›',()=>go(state.page+1),{disabled:state.page>=pages}),
+   el('label',{},'1ページの表示件数 ',select('1ページの表示件数',PAGE_SIZES.map(value=>({value,label:String(value)})),state.size,v=>{state.size=Number(v);savePageSize(state.size);change('page',1);}))]:[]));
  }
  ui.render=render;
  const reset=button('見本を最初に戻す',()=>{BOOKINGS=fresh();try{sessionStorage.removeItem(storeKey());}catch{/* nothing kept */}render();toast('見本を最初の状態に戻しました');});
  const planSelect=select('見比べる案',PLANS.map(([value,label])=>({value,label})),ui.plan,v=>{ui.plan=v;ui.sel=only;try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}render();});
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用のラフ：予約一覧'}),planSelect,el('span',{class:'rough-check-button'},mailTestAvailable?select('メールの試験送信',[{value:'off',label:'メールの試験送信：なし'},{value:'on',label:'メールの試験送信：あり'}],mailTestOn()?'on':'off',v=>{setMailTest(v==='on');toast(v==='on'?'見本の操作で出たメールを、試験用の受信アドレスに送ります':'メールの試験送信を止めました');}):null,reset)),
   el('p',{class:'rough-compare-note rough-pre',text:'どの案も、同じ予約・同じ操作を、並べ方だけ変えたものです（他社の予約管理の作りを参考にしました）。上の選択で切り替えます。\n対応が必要なものはダッシュボードの「対応が必要」に、日々の予定はカレンダーに出します。支払いの時期（後払い・一部入金・全額前払い）と定期利用は、左メニューの「業者の設定（確認用）」で切り替えます。見本の予約は、選んだ支払いの時期の流れで動きます。\n見本のため、保存はしません。'+(mailTestAvailable?'\n「メールの試験送信：あり」の間だけ、見本の操作で出たメールが試験用の受信アドレスに届きます（件名に［試験］が付きます）。':'')}),
-  links,filters,body,count);
+  links,filters,body,foot);
  render();
  const onVendor=()=>render();addEventListener('vendor-settings',onVendor);
  return {node,mount(){},dispose(){removeEventListener('vendor-settings',onVendor);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
