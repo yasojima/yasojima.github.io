@@ -878,7 +878,7 @@ function documentDialog(key){
 export const companySnapshot=()=>({...state.company});
 // The PDF template for a quote or invoice of one booking (A4). Empty items are left out.
 const DOC_TEXT={
- quote:{intro:'このたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた参考資料をもとに、以下の通りお見積もりいたします。',totalLabel:'お見積もり金額（概算）',notes:['この金額は、お送りいただいた写真・動画の範囲での概算です。','現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
+ quote:{intro:'このたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた参考資料をもとに、以下の通りお見積もりいたします。',totalLabel:'お見積もり金額（概算）',notes:['こちらの金額は、お送りいただいた参考資料を確認した上での概算です。\n\n訪問当日の現場状況により作業の内容を含め、請求金額をご相談させていただく場合がございます。\n\n予めご了承ください。']},
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',totalLabel:'ご請求金額',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',totalLabel:'領収金額',notes:[]}};
 export function bookingDocument(key,d){
@@ -893,7 +893,7 @@ export function bookingDocument(key,d){
   el('div',{class:'rough-doc-sum'},el('span',{text:d.totalLabel}),el('strong',{text:d.total}),el('small',{},'（GST込み・',v(c.currency,'通貨'),'）')),
   el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','金額（GST込み）'].map(t=>el('th',{scope:'col',text:t})))),
    el('tbody',{},d.rows.map(r=>row(...r)),el('tr',{class:'rough-doc-total'},el('td',{text:'合計'}),el('td'),el('td',{text:d.total})))),
-  d.notes.length?el('div',{class:'rough-doc-notes'},el('div',{class:'rough-doc-caption',text:key==='quote'?'お見積もりの前提':'備考'}),d.notes.map(t=>el('p',{text:t}))):null,
+  d.notes.length?el('div',{class:'rough-doc-notes'},el('div',{class:'rough-doc-caption',text:key==='quote'?'お見積もりの前提':'備考'}),d.notes.map(t=>el('p',{class:'rough-pre',text:t}))):null,
   d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
   el('p',{class:'rough-doc-foot',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}));
 }
