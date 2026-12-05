@@ -456,6 +456,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-mail-attach{display:flex;align-items:center;gap:6px;margin-top:4px}
 .rough-mail-attach .rough-link-button{padding:0}
 .rough-doc-fit{margin:8px 0 16px}
+.rough-bk-quoteform{width:100%;max-width:680px;margin:0 auto}
 .rough-doc-a4{width:680px;max-width:none;margin:0 auto;box-sizing:border-box;aspect-ratio:210/297;padding:40px 44px;font-size:12px;line-height:19px;color:#222;display:flex;flex-direction:column}
 .rough-doc-a4 .rough-doc-head{align-items:flex-start;border-bottom:2px solid #222;padding-bottom:10px}
 .rough-doc-a4 .rough-doc-title-big{font-size:24px;letter-spacing:.3em;margin:0}

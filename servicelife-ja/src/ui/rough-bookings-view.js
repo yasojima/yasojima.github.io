@@ -215,7 +215,7 @@ function quoteDialog(b,redraw,then){
  const f=field('見積もりの金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
- roughDialog(b.quote==null?'見積書を添付':'見積書の金額を直す',el('div',{class:'rough-form'},
+ roughDialog(b.quote==null?'見積書を添付':'見積書の金額を直す',el('div',{class:'rough-form rough-bk-quoteform'},
   el('p',{class:'root-setting-help rough-pre',text:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')}),
   el('h3',{text:'お客様が送った写真・動画'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f,
   el('h3',{text:'添付する見積書（PDF）'}),preview),{width:840,saveLabel:'この金額で添付',onSave(){
