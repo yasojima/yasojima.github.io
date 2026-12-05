@@ -711,7 +711,7 @@ const listPay=b=>{const [text,kind]=payOf(b);return !kind?none():dotText(text,DO
 const ABBR=[[/ Street\b/,' St'],[/ Road\b/,' Rd'],[/ Avenue\b/,' Ave'],[/ Parade\b/,' Pde']];
 const shortAddress=a=>ABBR.reduce((s,[x,y])=>s.replace(x,y),a.split(',').slice(0,2).join(',').trim());
 const siteText=b=>b.to?shortAddress(b.address)+' → '+shortAddress(b.to):shortAddress(b.address);
-const siteTip=b=>(b.to?'押すと、搬出元をGoogleマップで開きます\n搬出元：'+b.address+'\n搬入先：'+b.to:'押すと、Googleマップで開きます\n'+b.address);
+const siteTip=b=>b.to?'搬出元：'+b.address+'\n搬入先：'+b.to:b.address;
 const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',siteText(b)+'（'+(b.to?'搬出元を':'')+'Googleマップで開く）');
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  b.at?el('td',{},listWhen(b.at)):el('td',{text:'候補 '+b.slots.length+'件'}),
