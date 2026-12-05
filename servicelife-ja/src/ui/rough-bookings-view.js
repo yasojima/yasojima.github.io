@@ -162,13 +162,13 @@ const statusOf=b=>b.status==='unpaid'&&!before()&&!b.recurring?'fixed':b.status;
 const pill=b=>{const [text,kind]=STATUS[statusOf(b)];return el('span',{class:'rough-bk-status is-'+kind,text});};
 // Payment and work are two separate marks.
 function payOf(b){
- const s=statusOf(b),dep=deposit()&&!b.recurring;if(s==='offered'&&taken(b)>0)return dep?['一部支払い済み','part']:['支払い済み','paid'];if(['pick','offered'].includes(s))return ['—',''];
+ const s=statusOf(b),dep=deposit()&&!b.recurring;if(s==='offered'&&taken(b)>0)return dep?['一部支払い済み','part']:['精算済み','paid'];if(['pick','offered'].includes(s))return ['—',''];
  if(b.refunded)return ['返金あり','refund'];
- if(s==='unpaid')return ['未払い','unpaid'];
- if(s==='fixed')return !pre(b)?['後払い','later']:dep?['一部支払い済み','part']:['支払い済み','paid'];
- return b.paid?['支払い済み','paid']:['未払い','unpaid'];
+ if(s==='unpaid')return ['未精算',b.overdue||b.failed?'unpaid':'later'];
+ if(s==='fixed')return !pre(b)?['未精算','later']:dep?['一部支払い済み','part']:['精算済み','paid'];
+ return b.paid?['精算済み','paid']:['未精算','unpaid'];
 }
-const PAY_FILTERS=()=>before()?deposit()?['未払い','一部支払い済み','支払い済み','返金あり']:['未払い','支払い済み','返金あり']:['後払い','未払い','支払い済み','返金あり'];
+const PAY_FILTERS=()=>deposit()?['未精算','一部支払い済み','精算済み','返金あり']:['未精算','精算済み','返金あり'];
 const payTag=b=>{const [text,kind]=payOf(b);return kind?el('span',{class:'rough-bk-pay is-'+kind,text}):el('span',{class:'rough-bk-none',text});};
 const values=(b,at=b.at)=>({'お客様の名前':b.name,'受付番号':b.no,'受付日時':fmt(b.got),'予約日時':at?when(at):'','提案した日時':at?when(at):'','金額':money(amount(b)),'決済の金額':money(dueNow(b)),'請求金額':money(Math.max(0,left(b))),
  ...(b.slots?{'希望日時':b.slots.map((s,i)=>'第'+(i+1)+'希望：'+when(s.at)).join('\n')}:{})});
