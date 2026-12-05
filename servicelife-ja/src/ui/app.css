@@ -721,6 +721,6 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-bk-pickform{width:max-content;max-width:100%;margin:0 auto}
 .rough-bookings .rough-icon-button.rough-bk-map{width:32px;height:32px;padding:0;border-radius:4px}.rough-bookings .rough-icon-button.rough-bk-map:hover{background:#eceff1;opacity:1}.rough-bookings .rough-icon-button.rough-bk-map i{font-size:22px}
 .rough-bookings .rough-bk-place .rough-icon-button.rough-bk-map{margin:-6px 0}
-/* 現場: the address is the link to Google Maps. Black like the other columns (only two columns carry colour); underlined on hover. */
-.rough-tipbutton{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.rough-tipbutton:hover,.rough-tipbutton:focus-visible{text-decoration:underline;text-underline-offset:3px;outline:none}
+/* 現場: the address is the link to Google Maps, shown as a plain hyperlink (blue, underlined) so it reads as one at a glance. */
+.rough-tipbutton{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:#1565c0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rough-tipbutton:hover,.rough-tipbutton:focus-visible{color:#0d47a1;outline:none}
