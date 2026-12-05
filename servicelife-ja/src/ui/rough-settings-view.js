@@ -266,6 +266,8 @@ export function clipText(text,cls=''){
 }
 // A short note behind a blue ⓘ, so an operation screen does not carry
 // paragraphs of help. Warnings are not put here.
+// Text that always shows a fuller note on hover or tap (a team's members, for example).
+export function tipText(text,tip,cls=''){const node=el('span',{class:'rough-clip rough-tiptext '+cls,text});return hoverTip(node,()=>showTip(node,tip));}
 export function infoTip(text,label){
  const node=el('button',{type:'button',class:'rough-info','aria-label':label,text:'i'});
  return hoverTip(node,()=>showTip(node,text));
