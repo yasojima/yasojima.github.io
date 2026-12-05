@@ -38,6 +38,7 @@
 .fas.fa-layer-group,
 .fas.fa-leaf,
 .fas.fa-map,
+.fas.fa-map-road,
 .fas.fa-map-marker-alt,
 .fas.fa-medal,
 .fas.fa-microphone-alt,
@@ -97,6 +98,7 @@
 .fas.fa-layer-group::before,
 .fas.fa-leaf::before,
 .fas.fa-map::before,
+.fas.fa-map-road::before,
 .fas.fa-map-marker-alt::before,
 .fas.fa-medal::before,
 .fas.fa-microphone-alt::before,
@@ -156,6 +158,7 @@
 .fas.fa-layer-group::after,
 .fas.fa-leaf::after,
 .fas.fa-map::after,
+.fas.fa-map-road::after,
 .fas.fa-map-marker-alt::after,
 .fas.fa-medal::after,
 .fas.fa-microphone-alt::after,
@@ -215,6 +218,9 @@
 .fas.fa-layer-group{--sk-icon-image:url("./icons/layer-group.png");--sk-icon-width:1.081831em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-leaf{--sk-icon-image:url("./icons/leaf.png");--sk-icon-width:0.883929em;--sk-icon-height:0.928571em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-map{--sk-icon-image:url("./icons/map.png");--sk-icon-width:0.928571em;--sk-icon-height:0.928571em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
+.fas.fa-map-road{--sk-icon-image:url("./icons/map-road.png");--sk-icon-width:0.975000em;--sk-icon-height:0.930000em;--sk-icon-x:0.000000em;--sk-icon-y:0.000000em}
+/* map-road has no glyph in the icon font, so its box is sized here. */
+.fas.fa-map-road{display:inline-block;width:1.05em;height:1em;vertical-align:-0.125em}
 .fas.fa-map-marker-alt{--sk-icon-image:url("./icons/map-marker-alt.png");--sk-icon-width:0.796296em;--sk-icon-height:1.000000em;--sk-icon-x:0.000000em;--sk-icon-y:0.000000em}
 .fas.fa-medal{--sk-icon-image:url("./icons/medal.png");--sk-icon-width:1.071429em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}
 .fas.fa-microphone-alt{--sk-icon-image:url("./icons/microphone-alt.png");--sk-icon-width:0.853175em;--sk-icon-height:1.071429em;--sk-icon-x:0.000000em;--sk-icon-y:-0.035714em}

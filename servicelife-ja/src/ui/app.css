@@ -416,7 +416,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-live .rough-services .rough-svc-table td:nth-child(3){font-size:12px}
 .rough-period-note{display:block;font-size:11px;line-height:14px;color:var(--subtle)}
 .rough-clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rough-clip-full{position:fixed;z-index:30;max-width:min(420px,calc(100vw - 24px));white-space:pre-line;background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 24px #0003;padding:8px 12px;font-size:13px;line-height:20px;overflow-wrap:anywhere;pointer-events:none}
+.rough-clip-full{position:fixed;z-index:30;max-width:min(460px,calc(100vw - 24px));white-space:pre-line;word-break:auto-phrase;text-wrap:pretty;background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 24px #0003;padding:8px 12px;font-size:13px;line-height:20px;overflow-wrap:anywhere;pointer-events:none}
 .rough-adjust-none{color:var(--subtle)}
 .rough-live .rough-adjust-down,.rough-dialog .rough-adjust-down{color:#d32f2f;font-weight:600}
 .rough-live .rough-adjust-up,.rough-dialog .rough-adjust-up{color:#1565c0;font-weight:600}
@@ -697,7 +697,7 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-bk-near{color:#1b5e20;font-weight:600}
 .rough-bk-table td.customer-name .rough-bk-areatext{display:block;margin-top:2px;font-size:11px;line-height:16px;color:var(--subtle)}
 .rough-bk-move{display:block}.rough-bk-info .rough-bk-mins{margin:0 2px;font-size:12px;line-height:19px;font-weight:600;color:var(--ink)}
-.rough-bk-quickbox{display:inline-flex;align-items:center;gap:2px}.rough-bk-quickbox .rough-bk-map{padding:2px 6px}.rough-bk-more-space{display:inline-block;width:28px}
+.rough-bk-table th.is-center,.rough-bk-table td.is-center{text-align:center}.rough-bk-table th.is-narrow,.rough-bk-table td.is-narrow{padding-left:4px;padding-right:4px}.rough-bk-table td.rough-bk-mapcell{width:1%;padding-top:0;padding-bottom:0}.rough-bk-mapcell .rough-bk-map{padding:2px 6px;font-size:17px}.rough-bk-more-space{display:inline-block;width:28px}
 .rough-bk-idlink{border:0;background:none;padding:0;min-height:0;color:#1b5e20;text-decoration:underline;font:inherit;cursor:pointer}.rough-bk-idlink:hover{color:#0f3d13}.rough-bk-idlink:focus-visible{outline:none;color:#0f3d13;background:#e8f5e9}
 .rough-bk-neartag{display:inline-block;margin-left:8px;padding:0 8px;height:18px;line-height:18px;font-size:11px;font-weight:600;border-radius:9px;background:#e8f5e9;color:#1b5e20;vertical-align:1px}
 
