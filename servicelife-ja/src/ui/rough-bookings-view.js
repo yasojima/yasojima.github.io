@@ -661,15 +661,21 @@ const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  el('td',{class:'customer-name'},clipText(b.name)),el('td',{},clipText(b.service)),el('td',{},staffCell(b)),
  el('td',{class:'rough-bk-site'},clipText(siteText(b))),mapCell(b),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
 const FULL_HEADS=['予約日時','氏名','サービス内容','割り当て','現場',['マップ','is-center is-narrow'],['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
+// 予約日時 sorts newest or oldest first, like ServiceLife's sortable headings. Before the first
+// click the list keeps its usual order (what needs the vendor first). Bookings still waiting
+// for a date have no date, so they stay at the top either way.
+const whenHead=ui=>{const dir=ui.order==='new'?'descending':ui.order==='old'?'ascending':'none';
+ return el('th',{scope:'col','aria-sort':dir},button(['予約日時',el('span',{class:'rough-sort-mark','aria-hidden':'true',text:dir==='none'?'⇅':dir==='ascending'?'▲':'▼'})],()=>{ui.order=ui.order==='new'?'old':'new';ui.sorted();},
+  {class:'sort-button','aria-label':'予約日時で並び替え（今は'+(dir==='none'?'対応が必要な順':dir==='descending'?'新しい順':'古い順')+'）',title:dir==='descending'?'押すと古い順':'押すと新しい順'}));};
 const FULL_COLS=['when','who','service','staff','site','map','state','pay','quick'];
-const table=(heads,rows,cls='',cols=null)=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table '+cls},cols?el('colgroup',{},cols.map(c=>el('col',{class:'rough-bk-col-'+c}))):null,el('thead',{},el('tr',{},heads.map(h=>Array.isArray(h)?el('th',{scope:'col',class:h[1],text:h[0]}):el('th',{scope:'col',text:h})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'該当する予約はありません。'})))));
+const table=(heads,rows,cls='',cols=null)=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table '+cls},cols?el('colgroup',{},cols.map(c=>el('col',{class:'rough-bk-col-'+c}))):null,el('thead',{},el('tr',{},heads.map(h=>h instanceof Node?h:Array.isArray(h)?el('th',{scope:'col',class:h[1],text:h[0]}):el('th',{scope:'col',text:h})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'該当する予約はありません。'})))));
 const backButton=ui=>button([icon('arrow-left'),' 予約一覧に戻る'],()=>ui.open(null),{class:'rough-link-button rough-bk-back'});
 
 // 案A: the list; a booking opens as its own page laid out like 案B's detail.
 // The earlier 案A (stage cards side by side) stays selectable for comparison.
 function planA(rows,ui,cards=false){
  const sel=rows.find(b=>b.no===ui.sel);
- if(!sel)return table(FULL_HEADS,rows.map(b=>fullRow(b,x=>ui.open(x.no),false,ui.redraw)),'rough-bk-full',FULL_COLS);
+ if(!sel)return table([whenHead(ui),...FULL_HEADS.slice(1)],rows.map(b=>fullRow(b,x=>ui.open(x.no),false,ui.redraw)),'rough-bk-full',FULL_COLS);
  if(!cards)return el('div',{class:'rough-bk-page rough-bk-widepage'},backButton(ui),twoColumns(sel,ui,true));
  const p=parts(sel,ui.redraw);
  return el('div',{class:'rough-bk-page rough-bk-flowpage'},backButton(ui),
@@ -727,8 +733,9 @@ export function roughBookingsView(query=new URLSearchParams()){
   select('支払い',[{value:'',label:'すべての支払い'},...PAY_FILTERS().map(x=>({value:x,label:x}))],'',v=>change('pay',v)));
  const body=el('div',{class:'rough-bk-body'}),count=el('div',{class:'count',role:'status'}),pager=el('div',{class:'pagination'}),foot=el('div',{class:'rough-bk-foot'},pager,count),links=el('p',{class:'rough-bk-links'});
  const rowsNow=()=>{const q=state.search.trim().toLowerCase();
-  return visible().filter(b=>(!only||b.no===only)&&(!state.status||(b.status==='cancelled'?'cancelled':statusOf(b))===state.status)&&(!state.staff||(state.staff==='-'?!b.staff&&b.at:b.staff===state.staff))&&(!state.pay||payOf(b)[0]===state.pay)&&(!q||[b.name,b.phone,b.no,b.id,areaText(b)].some(x=>x.toLowerCase().includes(q)))).sort((a,b)=>rank(a)-rank(b)||(a.at&&b.at?a.at.localeCompare(b.at):0));};
+  return visible().filter(b=>(!only||b.no===only)&&(!state.status||(b.status==='cancelled'?'cancelled':statusOf(b))===state.status)&&(!state.staff||(state.staff==='-'?!b.staff&&b.at:b.staff===state.staff))&&(!state.pay||payOf(b)[0]===state.pay)&&(!q||[b.name,b.phone,b.no,b.id,areaText(b)].some(x=>x.toLowerCase().includes(q)))).sort(ui.order?(a,b)=>(a.at?1:0)-(b.at?1:0)||(a.at&&b.at?(ui.order==='new'?b.at.localeCompare(a.at):a.at.localeCompare(b.at)):rank(a)-rank(b)):(a,b)=>rank(a)-rank(b)||(a.at&&b.at?a.at.localeCompare(b.at):0));};
  ui.redraw=()=>{keep();render();};
+ ui.sorted=()=>{state.page=1;render();node.querySelector('.rough-bk-full th .sort-button')?.focus();};
  ui.open=no=>{ui.sel=no;ui.tab='booking';render();if(ui.plan.startsWith('a'))node.scrollIntoView({block:'start'});};
  function render(){
   const rows=rowsNow(),page=ui.plan.startsWith('a')&&rows.some(b=>b.no===ui.sel);
