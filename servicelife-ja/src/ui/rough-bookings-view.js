@@ -707,10 +707,11 @@ const listState=b=>b.status==='cancelled'?dotText('キャンセル','red'):dotTe
 const listPayText=b=>payOf(b)[0];
 const listPay=b=>{const [text,kind]=payOf(b);return !kind?none():dotText(text,DOT[kind]);};
 // 現場: the street and the area, as usually written in Australia (no state or postcode; Street → St).
-// Pressing the address opens Google Maps there (a move: the 搬出元); the rest of the cell opens the booking.
+// A move shows only its 搬出元 (where the crew goes first); the hover note has both. Pressing the address opens Google Maps there;
+// the rest of the cell opens the booking.
 const ABBR=[[/ Street\b/,' St'],[/ Road\b/,' Rd'],[/ Avenue\b/,' Ave'],[/ Parade\b/,' Pde']];
 const shortAddress=a=>ABBR.reduce((s,[x,y])=>s.replace(x,y),a.split(',').slice(0,2).join(',').trim());
-const siteText=b=>b.to?shortAddress(b.address)+' → '+shortAddress(b.to):shortAddress(b.address);
+const siteText=b=>shortAddress(b.address);
 const siteTip=b=>b.to?'搬出元：'+b.address+'\n搬入先：'+b.to:b.address;
 const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',siteText(b)+'（'+(b.to?'搬出元を':'')+'Googleマップで開く）');
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),

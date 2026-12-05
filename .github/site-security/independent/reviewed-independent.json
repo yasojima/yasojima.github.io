@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "implementation": "independent",
-  "review": "予約一覧：現場の吹き出しは住所だけ",
+  "review": "予約一覧：引っ越しの現場は搬出元だけ",
   "files": {
     "brand.svg": "a925c818826626b8f99c57328c41d7b9470ef80e34dae3ba587cbbbb8522bff9",
     "data/admin-tools.json": "54bb3f202070249ec22ada3d095fdf210419ba82036927bc2b9d2ade698754bd",
@@ -133,7 +133,7 @@
     "lib/quill.snow.min.css": "caef0fed92b61c4a1c45b6c40b66094d0296ece46b195d096f8a1657675c7959",
     "lib/webfonts/fa-solid-900.woff2": "9fc85f3a4544ab0d570c7f8f9bbb88db8d92c359b2707580ea8b07c75673eae2",
     "lib/webfonts/inter-latin.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-    "manifest.json": "1d92a75b6462024f59e7f8f5d2ec1aa5a08c9067cfb9c788f8150585714a2e83",
+    "manifest.json": "3094015f63ea9fb14bdcb5a206bc4e5477001ad80e57d641cc4cb5dd7d7dc762",
     "src/app.js": "130cd1aff6f67e618cd6546864808462c1037d8615adb6c3a58c64694fdd91a5",
     "src/core/approved-data.js": "9e3aa48f092e6d091bb18fba7378fa657ab8bc79c1d1890959f60b0d009f5f99",
     "src/core/data-reader.js": "5e368af7adb72e200e0d32b7bfcfbb04b3d7647d9003ab0e68d9e5fe55b3d409",
@@ -304,7 +304,7 @@
     "src/ui/root-settings-content.js": "faab96a2c03e590b110134d84bd63a2cd2d988137cebe9f0bd2558d72a2e6bd4",
     "src/ui/root-settings-dialogs.js": "b92f957d90e78cbd6f0650de1220d5ecd98abe2d8d79d05eafb3be2c00c5609a",
     "src/ui/root-settings-view.js": "9e04096ac266429996133dd88b353862f1b47f098a7ff7c37c1e3fd6c02986f0",
-    "src/ui/rough-bookings-view.js": "3831f430beb6f2d6ff7451bfe69a292087bbb409d64e952088a645838637275e",
+    "src/ui/rough-bookings-view.js": "c14354b97f23af9f5ebceb5d3dd93ed00d625a33c7c6612fad4e0d731c78b428",
     "src/ui/rough-media.js": "5cc3734ada9cc771d0d0046b83fce1e2b67bbbc69a24adbcb209cfa2d640c538",
     "src/ui/rough-mode.js": "77aeeff6a1e42c0183a39771493aea400f80ac4436479a1605b29179454993d6",
     "src/ui/rough-settings-view.js": "6c993417e3959b9984a2be1d5cc4b3dbeeb75ce96ce659b03007a8eb004e59a0",
@@ -333,7 +333,6 @@
   },
   "code_sha256": [
     "003f06509fbf303884217f8a4c32eea9d395e11c65ce1674347feaf9d7d20a73",
-    "01abab34352f7103c222fce0c997cca5ebbe0464cbcb966cec451919ef680782",
     "0ee34b9d648f4ea995d62aff206a44d6f0bd9b3453e75daf64b9ea3039421d1e",
     "11a7c606b6278c58d4a13b8b6794a44bfb0480ef1e21dad0bc23394ed18e787d",
     "127aa32af1a1b8f5ebd25edb54a1a413a0e6f3d5ddb97adfa926bb3f41e2b2b1",
@@ -349,6 +348,7 @@
     "23afcf13869df4d265aca893107512755b4285259928bbe908bddf8f3ed4437c",
     "248e0af93854a64d25272088a9aba38875fb579d519d4766f4a4c5a0fa682f37",
     "26486fa5e9c953e6dce85aa432a062f8603a828a6fa6577fb1cb09995256117d",
+    "297b4053ec83220b8ada024945537dea2378a7e5941f174dbd4fdcb9944b894d",
     "2e5845e96b0ea2330d351433aa2dabb916769ebfe4acb4caf26381637cc7e299",
     "2ebc51f22f58ad3a3cf1c166f67e2773133d236ad702baa1386581142db6179d",
     "307dfab86444e30d4eeae2c6976b03b7572fb0acfdb6f7ea62de1f48f9fdca68",
