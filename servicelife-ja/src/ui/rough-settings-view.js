@@ -243,8 +243,8 @@ function periodCell(s){
 // hover, or on a tap where there is no pointer to hover with.
 // Popups are fixed inside <body>. When the body itself is scaled and moved (the screen-size preview),
 // that is their frame, so screen positions are turned into the body's own pixels.
-export function popupFrame(){
- const body=document.body;if(getComputedStyle(body).transform==='none')return {at:r=>r,w:innerWidth,h:innerHeight};
+export function popupFrame(body=document.body){
+ if(getComputedStyle(body).transform==='none')return {at:r=>r,w:innerWidth,h:innerHeight};
  const f=body.getBoundingClientRect(),s=f.width/body.offsetWidth||1;
  return {at:r=>({left:(r.left-f.left)/s,right:(r.right-f.left)/s,top:(r.top-f.top)/s,bottom:(r.bottom-f.top)/s}),w:body.offsetWidth,h:body.offsetHeight};
 }
@@ -252,7 +252,8 @@ let clipNode=null,clipOwner=null;
 const hideClip=()=>{clipNode?.remove();clipNode=clipOwner=null;};
 function showTip(node,text){
  hideClip();
- const f=popupFrame(),r=f.at(node.getBoundingClientRect());clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip',text});document.body.append(clipNode);
+ // Inside a modal dialog (top layer) the note goes into the dialog so it is not hidden behind it.
+ const box=node.closest('dialog[open]'),f=popupFrame(box||document.body),r=f.at(node.getBoundingClientRect());clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip',text});(box||document.body).append(clipNode);
  const h=clipNode.offsetHeight,below=r.bottom+6+h<=f.h-8;
  clipNode.style.left=Math.max(12,Math.min(r.left,f.w-clipNode.offsetWidth-12))+'px';clipNode.style.top=(below?r.bottom+6:Math.max(8,r.top-6-h))+'px';
 }
@@ -721,7 +722,7 @@ addEventListener('hashchange',async e=>{
 },true);
 addEventListener('beforeunload',e=>{if(hasUnsaved())e.preventDefault();});
 
-export function roughDialog(title,body,{onSave,saveLabel='保存',width=600}){
+export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=''}){
  const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog','aria-label':title,style:'width:'+width+'px'});
  const byPointer=lastInput==='pointer';let first='',asking=false,closed=false;
  const finish=()=>{if(closed)return;closed=true;unsaved.delete(dirty);openEditors.delete(node);node.close();node.remove();clearRing(byPointer);};
@@ -731,7 +732,7 @@ export function roughDialog(title,body,{onSave,saveLabel='保存',width=600}){
  const error=el('div',{class:'rough-error',hidden:true,role:'alert'});
  const footer=el('footer',{},button(onSave?'キャンセル':'閉じる',leave));
  if(onSave)footer.append(button([icon('save'),' '+saveLabel],()=>{const problem=onSave();if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
- node.append(el('header',{},el('h2',{text:title}),button('×',leave,{class:'close','aria-label':'閉じる'})),el('div',{class:'dialog-body'},error,body),footer);
+ node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null),button('×',leave,{class:'close','aria-label':'閉じる'})),el('div',{class:'dialog-body'},error,body),footer);
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)leave();}});
  node.addEventListener('cancel',e=>{if(e.target===node){e.preventDefault();leave();}});
  node.addEventListener('close',finish,{once:true});

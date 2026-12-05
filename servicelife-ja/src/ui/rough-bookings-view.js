@@ -323,7 +323,7 @@ function propose(b,redraw){
  const f=[field('日付',date,200),field('時刻',time,200)];
  const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(quoteLine(b,{redraw,then:()=>propose(b,redraw)}),mailsShown(b,quoted,mailWith(b,'date-confirm',[],{...baseOf(b),offered:new Date(dateMailAt(b,quoted))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'})));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
- roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('p',{class:'root-setting-help rough-pre',text:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。\nお客様が「はい」を押すと、次へ進みます。'}),el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',onSave(){
+ roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。\nお客様が「はい」を押すと、次へ進みます。',onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
   const t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,sendQuote(b,quoted,t),'date-confirm');redraw();
@@ -441,9 +441,9 @@ function finish(b,redraw){
   doc.replaceChildren(fitPage(docPage(b,kind,v,{made:null,pays,refunds,sign})));
   mail.replaceChildren(mailWith(b,kind+'-mail',[kind],baseOf(b),{...values(b),'金額':money(v),'請求金額':money(Math.max(0,rest)),...(rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{})},false));};
  input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
- roughDialog('作業完了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},el('p',{class:'root-setting-help rough-pre',text:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク'}),
+ roughDialog('作業完了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   f,sum,el('h3',{text:'お客様の確認'}),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
-  el('aside',{class:'rough-docsplit-doc'},docTitle,doc)),{width:840,saveLabel:'作業を完了',onSave(){
+  el('aside',{class:'rough-docsplit-doc'},docTitle,doc)),{width:840,saveLabel:'作業を完了',tip:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}
@@ -469,7 +469,7 @@ const refundable=b=>Math.round((taken(b)-(b.refunded||0))*100)/100;
 function refund(b,redraw){
  const most=refundable(b),over=Math.round((taken(b)-(b.refunded||0)-amount(b))*100)/100;
  const input=el('input',{type:'number',min:'0.01',step:'0.01',max:String(most),placeholder:String(over>0?over:most)}),f=field('返金する金額（$）',input,292,el('p',{class:'root-setting-help',text:'返金できる残りの金額：'+money(most)+(b.status==='done'&&over>0?'（確定金額との差額：'+money(over)+'）':'')}));
- roughDialog('返金',el('div',{class:'rough-form'},f,el('p',{class:'root-setting-help rough-pre',text:'全額でも、一部でも返金できます。\n取り消しと返金の決まりは、御社のやり方に合わせます。\n一部入金で受け取った分を返すかどうかも、御社が決めます。'})),{saveLabel:'返金に進む',onSave(){
+ roughDialog('返金',el('div',{class:'rough-form'},f),{saveLabel:'返金に進む',tip:'全額でも、一部でも返金できます。\n取り消しと返金の決まりは、御社のやり方に合わせます。\n一部入金で受け取った分を返すかどうかも、御社が決めます。',onSave(){
   const v=Number(input.value);f.setError('');
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(v>most+1e-9){f.setError(money(most)+' までの金額を入力してください。');input.focus();return '入力を確認してください。';}
@@ -648,7 +648,7 @@ function twoColumns(b,ui,fixed=false){
   const act=!b.staff?button('割り当てを決定',()=>assign(b,ui.redraw),{class:'primary'}):s==='fixed'?button('作業を完了',()=>finish(b,ui.redraw),{class:'primary'}):null;
   if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
  }
- return el('div',{class:'rough-bk-detail2'},...(fixed?[fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head]),p.cancelled?null:stageBar(b),fixed&&!p.cancelled?null:p.next,
+ return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
   el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,statusOf(b)==='pick'?['request','quote','when','customer']:['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b))),p.sample);
 }
 
@@ -736,7 +736,8 @@ const backButton=ui=>button([icon('arrow-left'),' 予約一覧に戻る'],()=>ui
 function planA(rows,ui,cards=false){
  const sel=rows.find(b=>b.no===ui.sel);
  if(!sel)return table([whenHead(ui),...FULL_HEADS.slice(1)],rows.map(b=>fullRow(b,x=>ui.open(x.no),false,ui.redraw)),'rough-bk-full',FULL_COLS);
- if(!cards)return el('div',{class:'rough-bk-page rough-bk-widepage'},backButton(ui),twoColumns(sel,ui,true));
+ // 案A: no back button; the browser's back (or the sidebar) returns to the list.
+ if(!cards)return el('div',{class:'rough-bk-page rough-bk-widepage'},twoColumns(sel,ui,true));
  const p=parts(sel,ui.redraw);
  return el('div',{class:'rough-bk-page rough-bk-flowpage'},backButton(ui),
   el('header',{class:'rough-bk-header'},el('div',{},el('h2',{class:'rough-bk-title'},whoLine(sel)),p.head)),nowLine(sel),p.next,
@@ -783,7 +784,8 @@ const savePageSize=n=>{try{localStorage.setItem(SIZE_STORE,String(n));}catch{/* 
 export function roughBookingsView(query=new URLSearchParams()){
  const only=query.get('no');
  const node=el('section',{class:'bookings-content rough-bookings'}),state={search:'',status:'',staff:'',pay:'',page:1,size:pageSize()};
- const ui={sel:only,tab:'booking',plan:planOf()};
+ // An opened booking is its own step in the browser's history, so "back" returns to the list (or to what was shown before).
+ const HIST='sukimakunBooking',ui={sel:window.history.state?.[HIST]||only,tab:'booking',plan:planOf()};
  const search=el('input',{type:'search',placeholder:'顧客名・電話番号・受付番号・ID・エリアで検索','aria-label':'顧客名・電話番号・受付番号・ID・エリアで検索',autocomplete:'off'});
  const change=(k,v)=>{state[k]=v;state.page=1;render();};search.addEventListener('input',()=>change('search',search.value));
  const staffNames=[...new Set([...BOOKINGS.flatMap(b=>b.working||[]),...Object.values(TEAMS).flat()])];
@@ -797,7 +799,9 @@ export function roughBookingsView(query=new URLSearchParams()){
   return visible().filter(b=>(!only||b.no===only)&&(!state.status||(b.status==='cancelled'?'cancelled':statusOf(b))===state.status)&&(!state.staff||b.status!=='cancelled'&&(state.staff==='-'?!b.staff&&b.at:b.staff===state.staff||(teamOf(b.staff)||[]).includes(state.staff)))&&(!state.pay||listPayText(b)===state.pay)&&(!q||[b.name,b.phone,b.no,b.id,areaText(b)].some(x=>x.toLowerCase().includes(q)))).sort(ui.order?(a,b)=>(a.at?1:0)-(b.at?1:0)||(a.at&&b.at?(ui.order==='new'?b.at.localeCompare(a.at):a.at.localeCompare(b.at)):rank(a)-rank(b)):(a,b)=>rank(a)-rank(b)||(a.at&&b.at?a.at.localeCompare(b.at):0));};
  ui.redraw=()=>{keep();render();};
  ui.sorted=()=>{state.page=1;render();node.querySelector('.rough-bk-full th .sort-button')?.focus();};
- ui.open=no=>{ui.sel=no;ui.tab='booking';render();if(ui.plan.startsWith('a'))node.scrollIntoView({block:'start'});};
+ ui.open=no=>{const page=ui.plan.startsWith('a');if(page&&no&&!ui.sel)window.history.pushState({...window.history.state,[HIST]:no},'');else if(page&&!no&&window.history.state?.[HIST]){window.history.back();return;}
+  ui.sel=no;ui.tab='booking';render();if(page)node.scrollIntoView({block:'start'});};
+ const onHistory=e=>{if(!ui.plan.startsWith('a'))return;ui.sel=e.state?.[HIST]||only;ui.tab='booking';render();node.scrollIntoView({block:'start'});};
  function render(){
   const rows=rowsNow(),page=ui.plan.startsWith('a')&&rows.some(b=>b.no===ui.sel);
   // Opening a cancelled booking takes it off 対応が必要.
@@ -825,8 +829,8 @@ export function roughBookingsView(query=new URLSearchParams()){
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),mailRow,el('div',{class:'sidebar-vendor-row'},reset));
  node.append(links,filters,body,foot);
  render();
- const onVendor=()=>render();addEventListener('vendor-settings',onVendor);
- return {node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools.remove();removeEventListener('vendor-settings',onVendor);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ const onVendor=()=>render();addEventListener('vendor-settings',onVendor);addEventListener('popstate',onHistory);
+ return {node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools.remove();removeEventListener('vendor-settings',onVendor);removeEventListener('popstate',onHistory);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
 
 // Dashboard rough: the list of what needs the vendor's action today.

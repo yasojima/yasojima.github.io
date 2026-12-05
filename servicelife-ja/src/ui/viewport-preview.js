@@ -1,7 +1,8 @@
 // Preview-only screen-size switcher (bottom right, draft mode only). Remove before the server release.
 // It cannot open a sized window or an iframe (connection guard and CSP), so it shrinks the page into
 // a box of the chosen size and re-evaluates the stylesheets' width/height media queries and vh/vw
-// units for that size. Dialogs opened with showModal still use the real window.
+// units for that size. Dialogs opened with showModal live in the top layer, outside the box, so
+// they are placed over the box's area (--vp-right/--vp-bottom) and scaled with it.
 import { el } from './elements.js';
 
 const STORE = 'sukimakun-preview-viewport';
@@ -87,12 +88,15 @@ export function viewportPreview() {
     if (!current) return;
     const v = viewOf(current), scale = Math.min(1, (innerWidth - 32) / v.w, (innerHeight - 72) / v.h);
     root.style.setProperty('--vp-scale', String(scale));
-    root.style.setProperty('--vp-left', Math.max(16, (innerWidth - v.w * scale) / 2) + 'px');
+    const left = Math.max(16, (innerWidth - v.w * scale) / 2);
+    root.style.setProperty('--vp-left', left + 'px');
+    root.style.setProperty('--vp-right', Math.max(0, innerWidth - left - v.w * scale) + 'px');
+    root.style.setProperty('--vp-bottom', Math.max(0, innerHeight - 16 - v.h * scale) + 'px');
     status.textContent = `${current.label}（${v.w}×${v.h}）` + (scale < 1 ? `・${Math.round(scale * 100)}%に縮小` : '');
   }
   function choose(s) {
     current = s; save(s);
-    if (!s) { restore(); root.classList.remove('vp-sim'); ['--vp-w', '--vp-h', '--vp-width', '--vp-height', '--vp-scale', '--vp-left'].forEach(p => root.style.removeProperty(p)); status.textContent = ''; return; }
+    if (!s) { restore(); root.classList.remove('vp-sim'); ['--vp-w', '--vp-h', '--vp-width', '--vp-height', '--vp-scale', '--vp-left', '--vp-right', '--vp-bottom'].forEach(p => root.style.removeProperty(p)); status.textContent = ''; return; }
     const v = viewOf(s);
     root.style.setProperty('--vp-w', v.w / 100 + 'px'); root.style.setProperty('--vp-h', v.h / 100 + 'px');
     root.style.setProperty('--vp-width', v.w + 'px'); root.style.setProperty('--vp-height', v.h + 'px');

@@ -637,6 +637,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 html.vp-sim{background:#4b5557;height:100%;overflow:hidden}
 html.vp-sim body{position:absolute;top:16px;left:var(--vp-left);width:var(--vp-width);height:var(--vp-height);overflow:hidden;transform:scale(var(--vp-scale));transform-origin:0 0;background:var(--page);box-shadow:0 8px 40px #0007}
 html.vp-sim #app{height:100%;overflow:auto}
+html.vp-sim dialog:modal{position:fixed;inset:16px var(--vp-right) var(--vp-bottom) var(--vp-left);margin:auto;transform:scale(var(--vp-scale))}
 .vp-widget{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:12px/1.5 Arial,sans-serif;color:var(--ink)}.vp-widget[hidden]{display:none}
 .vp-toggle{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:18px;background:#fff;box-shadow:0 3px 14px #0003;font:12px Arial,sans-serif;color:var(--ink)}.vp-toggle:focus-visible{outline:none;background:#f1f1f1}.vp-widget:not(:hover):not(:focus-within) .vp-toggle{opacity:.7}
 .vp-icon{display:inline-block;width:16px;height:11px;border:2px solid #1b5e20;border-radius:2px;position:relative}.vp-icon::after{content:'';position:absolute;left:-5px;right:-5px;bottom:-5px;height:2px;background:#1b5e20;border-radius:1px}
