@@ -464,7 +464,15 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-doc-fit{margin:8px 0 16px}
 /* A dialog that makes a document: the inputs on the left, the whole A4 page (portrait, scaled down) on the right, kept in view. */
 .rough-docsplit{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start;text-align:left}
-.rough-docsplit-main{min-width:0}.rough-docsplit-main>:first-child{margin-top:0}.rough-docsplit-doc{position:sticky;top:0}.rough-docsplit-doc h3{margin-top:0}.rough-docsplit-doc .rough-doc-fit{margin:8px 0 0}
+.rough-docsplit-main{min-width:0}.rough-docsplit-main>:first-child{margin-top:0}.rough-docsplit-doc{position:sticky;top:0}.rough-docsplit-doc h3{margin-top:0}
+/* The small A4 opens big on a press; a hint shows on hover. */
+.rough-doc-zoom{position:relative;display:block;cursor:zoom-in;border-radius:6px}.rough-doc-zoom:focus-visible{outline:none;box-shadow:0 0 0 2px #1b5e20}
+.rough-doc-zoom::after{content:'押すと大きく見られます';position:absolute;right:8px;bottom:8px;background:#000000a6;color:#fff;font-size:11px;line-height:18px;padding:1px 8px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none}
+.rough-doc-zoom:hover::after,.rough-doc-zoom:focus-visible::after{opacity:1}
+.rough-lightbox{padding:0;border:0;background:transparent;max-width:none;max-height:none;overflow:visible}.rough-lightbox::backdrop{background:#000000b8}
+.rough-lightbox .rough-doc-fit{width:min(680px,calc((100vh - 48px) * 210 / 297),calc(100vw - 112px));margin:0}.rough-lightbox .rough-doc-page{margin:0}
+.rough-lightbox-close{position:absolute;top:0;right:-52px;width:40px;height:40px;min-width:0;padding:0;border:0;border-radius:50%;background:#ffffff2e;color:#fff;font-size:24px;line-height:40px}
+.rough-lightbox-close:hover,.rough-lightbox-close:focus-visible{background:#ffffff4d;outline:none}.rough-docsplit-doc .rough-doc-fit{margin:8px 0 0}
 .rough-doc-a4{width:680px;max-width:none;margin:0 auto;box-sizing:border-box;aspect-ratio:210/297;padding:40px 44px;font-size:12px;line-height:19px;color:#222;display:flex;flex-direction:column}
 .rough-doc-a4 .rough-doc-head{align-items:flex-start;border-bottom:2px solid #222;padding-bottom:10px}
 .rough-doc-a4 .rough-doc-title-big{font-size:24px;letter-spacing:.3em;margin:0}
@@ -663,7 +671,8 @@ html.vp-sim dialog:modal{position:fixed;inset:16px var(--vp-right) var(--vp-bott
 .rough-media-view.is-paused .rough-media-pan,.rough-media-view.is-paused .rough-media-bar i{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.rough-media-pan,.rough-media-bar i{animation-play-state:paused}}
 .rough-bk-clip{color:var(--subtle);font-size:12px}
-.rough-bk-quoteline{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-weight:600}
+/* A dialog's other action (金額を編集して見積書を添付) at the footer's left, like ServiceLife's 予約を取り消す. */
+.rough-foot-left{margin-right:auto;display:flex}.rough-confirm.has-left>footer{justify-content:flex-end}
 .rough-bk-quoteacts{display:flex;align-items:center;gap:12px}
 .rough-bk-mailno{margin:8px 0 4px;font-weight:600;font-size:12px}
 .rough-bk-pay.is-part{background:#e3f2fd;color:#1565c0}

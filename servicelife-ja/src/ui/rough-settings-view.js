@@ -688,15 +688,16 @@ document.addEventListener('keydown',e=>{if(!e.isComposing)lastInput='key';},true
 const clearRing=byPointer=>{if(byPointer)setTimeout(()=>{const a=document.activeElement;if(a&&a!==document.body&&!a.closest('dialog'))a.blur();});};
 // Small yes/no window used everywhere in settings, before deleting and before
 // losing unsaved input. Esc, × and いいえ all mean "do nothing".
-export function confirmPopup(title,lines,{extra=null}={}){
+export function confirmPopup(title,lines,{extra=null,tip='',left=null}={}){
  return new Promise(resolve=>{
   const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog rough-confirm',role:'alertdialog','aria-label':title});
   const byPointer=lastInput==='pointer';let done=false;
   // Answer at the click itself; the browser's close event can come a moment later.
   const finish=answer=>{if(done)return;done=true;node.close();node.remove();clearRing(byPointer);resolve(answer);};
   const no=button('いいえ',()=>finish(false));
-  node.append(el('header',{},el('h2',{text:title})),el('div',{class:'dialog-body'},lines.map(text=>el('p',{text})),extra),
-   el('footer',{},no,button('はい',()=>finish(true),{class:'rough-yes'})));
+  if(left)node.classList.add('has-left');
+  node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null)),el('div',{class:'dialog-body'},lines.map(text=>el('p',{text})),extra),
+   el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,no,button('はい',()=>finish(true),{class:'rough-yes'})));
   node.addEventListener('close',()=>finish(false),{once:true});
   document.body.append(node);node.showModal();no.focus();
  });
@@ -722,7 +723,7 @@ addEventListener('hashchange',async e=>{
 },true);
 addEventListener('beforeunload',e=>{if(hasUnsaved())e.preventDefault();});
 
-export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=''}){
+export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip='',left=null}){
  const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog','aria-label':title,style:'width:'+width+'px'});
  const byPointer=lastInput==='pointer';let first='',asking=false,closed=false;
  const finish=()=>{if(closed)return;closed=true;unsaved.delete(dirty);openEditors.delete(node);node.close();node.remove();clearRing(byPointer);};
@@ -730,7 +731,7 @@ export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=
  const dirty=()=>!!onSave&&node.isConnected&&formState(node)!==first;
  const leave=async()=>{if(asking)return;if(onSave){asking=true;const changed=dirty(),yes=await askLeave(changed?'保存せずに閉じますか？':'このまま閉じますか？',changed);asking=false;if(!yes)return;}close();};
  const error=el('div',{class:'rough-error',hidden:true,role:'alert'});
- const footer=el('footer',{},button(onSave?'キャンセル':'閉じる',leave));
+ const footer=el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,button(onSave?'キャンセル':'閉じる',leave));
  if(onSave)footer.append(button([icon('save'),' '+saveLabel],()=>{const problem=onSave();if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
  node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null),button('×',leave,{class:'close','aria-label':'閉じる'})),el('div',{class:'dialog-body'},error,body),footer);
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)leave();}});
