@@ -878,7 +878,7 @@ function documentDialog(key){
 export const companySnapshot=()=>({...state.company});
 // The PDF template for a quote or invoice of one booking (A4). Empty items are left out.
 const DOC_TEXT={
- quote:{intro:'このたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。お送りいただいた写真・動画をもとに、次のとおりお見積もりいたします。',totalLabel:'お見積もり金額（概算）',notes:['この金額は、お送りいただいた写真・動画の範囲での概算です。','現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
+ quote:{intro:'このたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた参考資料をもとに、以下の通りお見積もりいたします。',totalLabel:'お見積もり金額（概算）',notes:['この金額は、お送りいただいた写真・動画の範囲での概算です。','現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',totalLabel:'ご請求金額',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',totalLabel:'領収金額',notes:[]}};
 export function bookingDocument(key,d){
@@ -889,7 +889,7 @@ export function bookingDocument(key,d){
  return el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},
   el('div',{class:'rough-doc-head'},el('div',{class:'rough-doc-title-big',text:label}),el('div',{class:'rough-doc-meta2'},el('div',{text:'番号：'+d.no}),el('div',{text:'発行日：'+d.date}),el('div',{text:'受付番号：'+d.booking}))),
   el('div',{class:'rough-doc-parties'},el('div',{class:'rough-doc-to'},el('div',{class:'rough-doc-name',text:d.name+' 様'}),d.address?el('div',{text:d.address}):null,d.phone?el('div',{text:'TEL '+d.phone}):null),issuer),
-  el('p',{class:'rough-doc-intro',text:d.intro}),
+  el('p',{class:'rough-doc-intro rough-pre',text:d.intro}),
   el('div',{class:'rough-doc-sum'},el('span',{text:d.totalLabel}),el('strong',{text:d.total}),el('small',{},'（GST込み・',v(c.currency,'通貨'),'）')),
   el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','金額（GST込み）'].map(t=>el('th',{scope:'col',text:t})))),
    el('tbody',{},d.rows.map(r=>row(...r)),el('tr',{class:'rough-doc-total'},el('td',{text:'合計'}),el('td'),el('td',{text:d.total})))),

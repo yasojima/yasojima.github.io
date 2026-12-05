@@ -84,7 +84,8 @@ const MORE=[
 // The last item, when given, turns a row into another state: cancelled by the customer, a refund,
 // an amount raised on site and asked for with an invoice, or a payment link not yet due.
 MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
- const n=1015-i,got=+new Date(at)-4*864e5,mail=name.toLowerCase().replace(' ','.')+'@example.com';
+ // Received four days before the booking, but never after "now" (a later booking was received a few days ago).
+ const n=1015-i,got=Math.min(+new Date(at)-4*864e5,NOW-(2*864e5+i*3*36e5)),mail=name.toLowerCase().replace(' ','.')+'@example.com';
  BASE.push({no:'R-000000'+String(n).padStart(4,'0'),id:'C-000'+(300+i),name,phone:'+61 2 5550 0'+(300+i),mail,flag:'利用あり',markers:[],service,price,address,kind:'個人宅',got,media:[],found:'Google検索',
   status:done?'done':'fixed',at,staff,car:CARS[car],paid:true,working:teamOf(staff)||[staff],mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],...more(got)});
 });
@@ -268,10 +269,10 @@ function quoteDialog(b,redraw,then){
  const f=field('見積もりの金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
- roughDialog(b.quote==null?'見積書を添付':'見積書の金額を直す',el('div',{class:'rough-form rough-bk-quoteform'},
-  el('p',{class:'root-setting-help rough-pre',text:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')}),
+ roughDialog(b.quote==null?'見積書を添付':'見積書の金額を直す',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が送った写真・動画'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f,
-  el('h3',{text:'添付する見積書（PDF）'}),preview),{width:840,saveLabel:'この金額で添付',onSave(){
+  el('p',{class:'root-setting-help rough-pre',text:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')})),
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),preview)),{width:840,saveLabel:'この金額で添付',onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
@@ -440,8 +441,9 @@ function finish(b,redraw){
   doc.replaceChildren(fitPage(docPage(b,kind,v,{made:null,pays,refunds,sign})));
   mail.replaceChildren(mailWith(b,kind+'-mail',[kind],baseOf(b),{...values(b),'金額':money(v),'請求金額':money(Math.max(0,rest)),...(rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{})},false));};
  input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
- roughDialog('作業完了',el('div',{class:'rough-form'},el('p',{class:'root-setting-help rough-pre',text:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク'}),
-  f,sum,el('h3',{text:'お客様の確認'}),checkBox,fw,fh,fb,docTitle,doc,el('h3',{text:'お客様に届くメール'}),mail),{width:840,saveLabel:'作業を完了',onSave(){
+ roughDialog('作業完了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},el('p',{class:'root-setting-help rough-pre',text:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク'}),
+  f,sum,el('h3',{text:'お客様の確認'}),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
+  el('aside',{class:'rough-docsplit-doc'},docTitle,doc)),{width:840,saveLabel:'作業を完了',onSave(){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}
