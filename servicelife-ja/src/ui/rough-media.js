@@ -61,11 +61,11 @@ export function mediaDialog(list,start,title){
   stage.replaceChildren(picture(m,moving));
   count.textContent=(at+1)+' / '+list.length;
   controls.replaceChildren(...(moving?[el('div',{class:'rough-media-controls'},button([icon('pause'),' 一時停止'],e=>{const p=view.classList.toggle('is-paused');e.currentTarget.replaceChildren(icon(p?'play':'pause'),p?' 再生':' 一時停止');}),el('div',{class:'rough-media-bar'},el('i')),el('span',{text:m.length}))]:[]));
-  caption.textContent=name(m,at)+'（'+(moving?'見本の動画です。お客様が送った動画の代わりに、動く絵を表示しています':'見本の写真です。お客様が送った写真の代わりに、絵を表示しています')+'）';
+  caption.textContent=name(m,at);
   strip.replaceChildren(...list.map((x,i)=>thumb(x,i,j=>{at=j;paint();},i===at)));
   if(inStrip)strip.children[at].focus();
  }
  paint();
- const node=roughDialog(title+'（'+mediaText(list)+'）',el('div',{},view,strip),{width:720});
+ const node=roughDialog(title+'（'+mediaText(list)+'）',el('div',{},view,strip),{width:720,tip:'見本の写真・動画です。\nお客様が送った写真・動画の代わりに、絵（動画は動く絵）を表示しています。'});
  node.addEventListener('keydown',e=>{if(many&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){e.preventDefault();go(e.key==='ArrowLeft'?-1:1);}});
 }

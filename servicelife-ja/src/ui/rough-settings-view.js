@@ -534,9 +534,10 @@ function paymentsPanel(initialTab,templatesHref){
   el('h2',{text:'決済と請求'}),el('p',{class:'root-setting-description',text:'お使いの決済会社との接続と、'+(payTiming()==='deposit'?'一部入金の額、お客様の決済・返事の期日':takesUpfront()?'お客様の決済・返事の期日':'お客様の返事の期日')+'を設定します。お客様へのメールはすべて自動で送信されます。'}),nav,connect,rules.node);
 }
 
-export function field(label,control,width,help){
- const error=el('p',{class:'rough-field-error',role:'alert',hidden:true});
- const box=el('div',{class:'root-setting-field','data-field':label,style:'--field-width:'+width+'px'},el('label',{text:label}),control,help||null,error);
+export function field(label,control,width,help,tip=''){
+ const error=el('p',{class:'rough-field-error',role:'alert',hidden:true}),name=el('label',{text:label});
+ // tip: a note behind a ⓘ beside the label, next to it rather than inside it so a tap does not move into the input.
+ const box=el('div',{class:'root-setting-field','data-field':label,style:'--field-width:'+width+'px'},tip?el('div',{class:'rough-field-head'},name,infoTip(tip,label+'の説明')):name,control,help||null,error);
  box.setError=text=>{error.textContent=text||'';error.hidden=!text;control.classList?.toggle('is-invalid',!!text);control.querySelector?.('input')?.classList.toggle('is-invalid',!!text);};
  return box;
 }

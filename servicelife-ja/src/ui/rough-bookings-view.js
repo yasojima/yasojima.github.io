@@ -250,9 +250,7 @@ function docPage(b,k,value,o={}){
   sign:k==='quote'?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed)}});
 }
 function openDoc(b,k){
- const page=docPage(b,k,k==='quote'?b.quote:b.final);
- roughDialog(DOC_NAMES[k]+'（'+fileName(b,k)+'）',el('div',{},el('div',{class:'rough-doc-tools'},button([icon('print'),' 印刷・PDFで保存'],()=>printDocument(page))),fitPage(page),
-  el('p',{class:'root-setting-help rough-pre',text:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n本番では、サーバーがこの形のPDFを作り、メールに自動で添付します。'})),{width:840});
+ docLightbox(docPage(b,k,k==='quote'?b.quote:b.final),DOC_NAMES[k]+'（'+fileName(b,k)+'）',{print:true,tip:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n本番では、サーバーがこの形のPDFを作り、メールに自動で添付します。'});
 }
 const docButton=(b,k)=>button([icon('file-pdf'),' '+DOC_NAMES[k]],()=>openDoc(b,k),{class:'rough-bk-pdf'});
 // The mail as the customer gets it, with its attachments listed under the subject.
@@ -272,10 +270,12 @@ function zoomable(slot,label){
  slot.classList.add('rough-doc-zoom');slot.setAttribute('role','button');slot.setAttribute('aria-label',label()+'を大きく見る');
  return slot;
 }
-function docLightbox(page,label){
+function docLightbox(page,label,{print=false,tip=''}={}){
  const copy=page.cloneNode(true);copy.style.zoom='';
  const node=el('dialog',{class:'rough-lightbox','aria-label':label});
- node.append(button('×',()=>node.close(),{class:'rough-lightbox-close','aria-label':'閉じる'}),fitPage(copy));
+ node.append(el('div',{class:'rough-lightbox-bar'},el('span',{class:'rough-lightbox-name',text:label}),
+  print?button([icon('print'),' 印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-lightbox-tool'}):null,tip?infoTip(tip,label+'の説明'):null,
+  button('×',()=>node.close(),{class:'rough-lightbox-close','aria-label':'閉じる'})),fitPage(copy));
  node.addEventListener('click',e=>{if(e.target===node)node.close();});
  node.addEventListener('close',()=>node.remove(),{once:true});
  document.body.append(node);node.showModal();
@@ -286,9 +286,8 @@ function quoteDialog(b,redraw,then){
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
  roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
-  el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f,
-  el('p',{class:'root-setting-help rough-pre',text:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')})),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>'添付する見積書（PDF）'))),{width:840,saveLabel:'見積書を添付',onSave(){
+  el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f),
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>'添付する見積書（PDF）'))),{width:840,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
@@ -360,14 +359,14 @@ function changeDate(b,redraw){
  };
  for(const x of [...pickers,otherPick])x.addEventListener('change',sync);
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
- const option=(input,main,sub,warn)=>el('label',{class:'rough-bk-changeopt'},input,el('span',{},el('strong',{text:main}),el('small',{class:warn?'rough-bk-warn':'',text:sub})));
+ const option=(input,main,sub,warn)=>el('label',{class:'rough-bk-changeopt'},input,el('span',{},el('strong',{text:main}),sub?el('small',{class:warn?'rough-bk-warn':'',text:sub}):null));
  roughDialog('予約日時を変更',el('div',{class:'rough-form'},
-  el('p',{class:'root-setting-help rough-pre',text:'今の予約日時：'+when(old)+'\n間違えて確定した時や、お客様の都合で変える時に使います。'}),
+  el('p',{class:'rough-bk-nowdate',text:'今の予約日時：'+when(old)}),
   el('h3',{text:'変更先'}),
   el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'変更先'},
-   ...others.map((x,i)=>option(pickers[i],when(x.at),'お客様の第'+(b.slots.indexOf(x)+1)+'希望・'+(x.full?'この時間は満了です':'出勤：'+(x.staff.join('・')||'なし'))+'\nすぐに変わり、お客様にお知らせのメールが届きます。',x.full||!x.staff.length)),
-   option(otherPick,'お客様の希望にない日時','お客様に確認のメールが届き、「はい」が押されると決まります。'),otherBox),
-  choiceError,el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'日時を変更',onSave(){
+   ...others.map((x,i)=>option(pickers[i],when(x.at),'お客様の第'+(b.slots.indexOf(x)+1)+'希望・'+(x.full?'この時間は満了です':'出勤：'+(x.staff.join('・')||'なし')),x.full||!x.staff.length)),
+   option(otherPick,'お客様の希望にない日時',''),otherBox),
+  choiceError,el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'日時を変更',tip:'間違えて確定した時や、お客様の都合で変える時に使います。\nお客様の希望の日時に変えると、すぐに変わり、お客様にお知らせのメールが届きます。\n希望にない日時は、お客様に確認のメールが届き、「はい」が押されると決まります。',onSave(){
   const c=chosen();
   if(!c){choiceError.textContent='変更先を選んでください。';choiceError.hidden=false;(pickers[0]||otherPick).focus();return '入力を確認してください。';}
   if(c==='other'){
@@ -390,8 +389,7 @@ function assign(b,redraw){
  const show=()=>{members.textContent=teamOf(who.value)?'メンバー：'+membersText(who.value):'';members.hidden=!teamOf(who.value);};
  who.addEventListener('change',show);show();
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
-  field('割り当て',who,292),members,
-  el('p',{class:'root-setting-help rough-pre',text:'その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。'})),{saveLabel:'割り当てを保存',onSave(){
+  field('割り当て',who,292),members),{saveLabel:'割り当てを保存',tip:'その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。',onSave(){
   b.staff=who.value;note(b,'割り当てを '+(b.staff?whoLabel(b.staff):'なし')+' にしました','','fixed');redraw();toast('受付番号 '+b.no+'：割り当てを保存しました');}});
 }
 function assignCar(b,redraw){
@@ -426,14 +424,14 @@ function customerCheck(b,v,rest,done){
 }
 function finish(b,redraw){
  const input=el('input',{type:'number',min:'0.01',step:'0.01'});input.value=String(amount(b));
- const f=field('確定金額（$・GST込み）',input,292,el('p',{class:'root-setting-help rough-pre',text:(b.quote!=null?'見積書の金額：':'予約フォームの金額：')+money(b.quote??b.price)+'\n現地で金額が変わった時は、ここで直します。'}));
+ const f=field('確定金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:(b.quote!=null?'見積書の金額：':'予約フォームの金額：')+money(b.quote??b.price)}),'現地で金額が変わった時は、ここで直します。');
  // The customer's check: confirmed on the staff's device, or not present (AI案).
  let check=null;
  const checkBox=el('div',{class:'rough-bk-check'}),checkError=el('p',{class:'rough-cust-error',hidden:true});
  const way=el('select',{'aria-label':'残りの受け取り'},el('option',{value:'here'},'その場で受け取った'),monthly(b)?el('option',{value:'month'},'その場で受け取らなかった（毎月決まった日にまとめて請求する）'):el('option',{value:'later'},'その場で受け取らなかった（請求書と決済リンクをメールで送る）'));
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));
  const back=el('select',{'aria-label':'差額の返金'},el('option',{value:'now'},'今すぐ差額を返金する'),el('option',{value:'later'},'あとで返金する（「対応が必要」に残ります）'));
- const fw=field(taken(b)>0?'残りの受け取り':'支払いの受け取り',way,600),fh=field('受け取り方法',how,292),fb=field('差額の返金',back,600,el('p',{class:'root-setting-help rough-pre',text:'決済リンクで受け取った分：決済会社から、元の支払い方法に返金されます。\n現金・振込で受け取った分：お客様にお返ししてから、返金済みにします。'}));
+ const fw=field(taken(b)>0?'残りの受け取り':'支払いの受け取り',way,600),fh=field('受け取り方法',how,292),fb=field('差額の返金',back,600,null,'決済リンクで受け取った分：決済会社から、元の支払い方法に返金されます。\n現金・振込で受け取った分：お客様にお返ししてから、返金済みにします。');
  const sum=el('div',{class:'rough-bk-settle'}),doc=el('div',{class:'rough-preview-slot'}),mail=el('div',{class:'rough-preview-slot'}),docTitle=el('h3');
  const plan=()=>{const v=Number(input.value)>0?Math.round(Number(input.value)*100)/100:0,rest=Math.round((v-taken(b)+(b.refunded||0))*100)/100;return {v,rest,kind:rest>0&&way.value==='later'?'invoice':rest>0&&way.value==='month'?'month':'receipt'};};
  const drawCheck=()=>{
@@ -441,7 +439,7 @@ function finish(b,redraw){
   checkError.hidden=true;
   checkBox.replaceChildren(...(check?.name?[el('p',{class:'rough-bk-checked'},icon('check-circle'),' '+check.name+' 様が、内容と金額（'+money(check.v)+'）を確認しました'),ask('もう一度確認してもらう')]
    :check?.absent?[el('p',{class:'rough-bk-checked is-absent rough-pre',text:'お客様は立ち会っていません。\n請求書・領収書の確認欄は「立ち会いなし」になります。'}),ask('お客様に確認してもらう')]
-   :[el('p',{class:'root-setting-help rough-pre',text:'スタッフの端末を、お客様に渡します。\nお客様に内容と金額を確かめてもらい、お名前を入れてもらいます。'}),el('div',{class:'rough-bk-checkacts'},ask('お客様に確認してもらう'),button('お客様が立ち会っていない',()=>{check={absent:true};drawCheck();sync();},{class:'rough-link-button'}))]),checkError);};
+   :[el('div',{class:'rough-bk-checkacts'},ask('お客様に確認してもらう'),button('お客様が立ち会っていない',()=>{check={absent:true};drawCheck();sync();},{class:'rough-link-button'}))]),checkError);};
  const sync=()=>{f.setError('');const {v,rest,kind}=plan();
   // A changed amount needs a new check.
   if(check?.name&&check.v!==v){check=null;drawCheck();checkError.textContent='金額を変えたため、もう一度お客様に確認してもらってください。';checkError.hidden=false;}
@@ -456,7 +454,7 @@ function finish(b,redraw){
   mail.replaceChildren(mailWith(b,kind+'-mail',[kind],baseOf(b),{...values(b),'金額':money(v),'請求金額':money(Math.max(0,rest)),...(rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{})},false));};
  input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
  roughDialog('作業完了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
-  f,sum,el('h3',{text:'お客様の確認'}),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
+  f,sum,el('h3',{},'お客様の確認',infoTip('スタッフの端末を、お客様に渡します。\nお客様に内容と金額を確かめてもらい、お名前を入れてもらいます。','お客様の確認の説明')),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
   el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>docTitle.textContent))),{width:840,saveLabel:'作業を完了',tip:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
@@ -473,8 +471,7 @@ function finish(b,redraw){
 function record(b,redraw){
  const s=statusOf(b),sum=s==='unpaid'?upfrontSum(b):left(b),label=s==='unpaid'?payLabel(b):'作業完了後';
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));
- roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(sum)+'（'+label+'）'}),field('受け取り方法',how,292),
-  el('p',{class:'root-setting-help rough-pre',text:'決済リンクからの支払いは、自動で記録されます。\nここでは、その場で受け取った分を記録します。'+(s==='done'?'\n記録すると、お客様に領収書のメールが自動で届きます。':'')})),{saveLabel:'受け取りを記録',onSave(){
+ roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(sum)+'（'+label+'）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、その場で受け取った分を記録します。'+(s==='done'?'\n記録すると、お客様に領収書のメールが自動で届きます。':''),onSave(){
   settle(b,how.value,sum,label);note(b,how.value+'で '+money(sum)+' を受け取りました','paid',s==='done'?'take':'pay');
   if(b.status==='unpaid'){b.status='fixed';log(b,later(b),'booking-fixed');}else if(s==='done')sendReceipt(b);
   redraw();toast('受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
