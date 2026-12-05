@@ -9,7 +9,7 @@ import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/tes
 // each item opens the one booking here. Sample rows only, kept in this browser
 // tab; nothing is saved on a server. Mail goes out only when the test sending
 // is turned on, and only to the one test inbox the confirmation server holds.
-const STATUS={pick:['日時を選んでください','needs'],offered:['お返事待ち','waiting'],unpaid:['支払い待ち','waiting'],fixed:['確定','done'],done:['作業完了','finished']};
+const STATUS={pick:['日時の選択待ち','needs'],offered:['お返事待ち','waiting'],unpaid:['支払い待ち','waiting'],fixed:['確定','done'],done:['作業完了','finished']};
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const when=s=>{const d=new Date(s);return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
 const shortWhen=s=>{const d=new Date(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
@@ -558,15 +558,20 @@ function history(b){
   el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
 }
 // The booking with its content on the left and its history on the right.
-// 案A: the name, then the booking number and the time it came in, each at a fixed place
-// (the name column is wide enough for long names; a longer one ends in "…").
+// 案A: the booking number, the time it came in and the tag stay at fixed places on the left;
+// the name comes last, so a long name only runs into the empty space on the right.
 const fixedHead=b=>el('div',{class:'rough-bk-fixedhead'},
- el('h2',{class:'rough-bk-title'},el('span',{class:'rough-bk-who'},clipText(b.name,'rough-bk-titlename'),...customerMarks(b))),
  el('span',{class:'rough-bk-headcell',text:'受付番号 '+b.no}),el('span',{class:'rough-bk-headcell',text:'受付日時 '+fmt(b.got)}),
- el('span',{class:'rough-bk-headcell'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):payOf(b)[1]?payTag(b):null));
+ el('span',{class:'rough-bk-headtag'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
+ el('h2',{class:'rough-bk-title'},clipText(b.name,'rough-bk-titlename')));
 function twoColumns(b,ui,fixed=false){
- const p=parts(b,ui.redraw);
- return el('div',{class:'rough-bk-detail2'},...(fixed?[fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head]),p.cancelled?null:stageBar(b),p.next,
+ const p=parts(b,ui.redraw),s=statusOf(b);
+ // 案A has no 「次にすること」 box; its one button sits under the staff section instead.
+ if(fixed&&!p.cancelled&&p.staff&&['unpaid','fixed'].includes(s)){
+  const act=!b.staff?button('担当を決定',()=>assign(b,ui.redraw),{class:'primary'}):s==='fixed'?button('作業を完了',()=>finish(b,ui.redraw),{class:'primary'}):null;
+  if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
+ }
+ return el('div',{class:'rough-bk-detail2'},...(fixed?[fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head]),p.cancelled?null:stageBar(b),fixed&&!p.cancelled?null:p.next,
   el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,statusOf(b)==='pick'?['request','quote','when','customer']:['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b))),p.sample);
 }
 
@@ -616,13 +621,17 @@ const quickCell=(b,redraw)=>el('td',{class:'rough-bk-quick',onclick:e=>e.stopPro
  el('span',{class:'rough-bk-quickbox'},mapButton(b.to?'搬出元':'訪問先'),
   quickActs(b,redraw).length?button(icon('ellipsis-h'),e=>quickMenu(b,redraw,e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':'受付番号 '+b.no+' の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):el('span',{class:'rough-bk-more-space'})));
 const rowAttrs=(b,open,selected)=>({tabindex:0,class:selected?'is-selected':'','data-booking-id':b.no,'aria-label':b.name+'の予約を開く','aria-current':selected?'true':null,onclick:()=>open(b),onkeydown:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open(b);}}});
+// 案A の一覧: text and a small dot in one of four colours, no panel behind the text.
+const DOT={needs:'orange',waiting:'grey',done:'green',finished:'green',paid:'green',part:'green',later:'grey',refund:'grey',unpaid:'red'};
+const dotText=(text,color)=>el('span',{class:'rough-bk-dot is-'+color},text);
+const listState=b=>b.status==='cancelled'?dotText('キャンセル','red'):dotText(STATUS[statusOf(b)][0],DOT[STATUS[statusOf(b)][1]]);
+const listPay=b=>{const [text,kind]=payOf(b);return b.status==='cancelled'||!kind?none():dotText(text,DOT[kind]);};
+const siteText=b=>b.to?b.address+' → '+b.to:b.address;
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  el('td',{class:b.at?'':'rough-bk-candidates',text:b.at?shortWhen(b.at):'候補 '+b.slots.length+'件'}),
- el('td',{class:'customer-name'},el('span',{class:'rough-bk-who'},clipText(b.name),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null)),
- el('td',{},b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):none()),
- el('td',{},clipText(areaText(b))),el('td',{},clipText(b.service)),
- el('td',{},listStatus(b)),el('td',{},b.status!=='cancelled'&&payOf(b)[1]?payTag(b):none()),quickCell(b,redraw));
-const FULL_HEADS=['予約日時','お客様','マーカー','エリア','サービス内容','対応状況','支払い','操作'];
+ el('td',{class:'customer-name'},clipText(b.name)),el('td',{},clipText(b.service)),el('td',{},staffCell(b)),
+ el('td',{class:'rough-bk-site'},clipText(siteText(b))),el('td',{},listState(b)),el('td',{},listPay(b)),quickCell(b,redraw));
+const FULL_HEADS=['予約日時','お客様','サービス内容','担当スタッフ','現場','対応状況','支払い','操作'];
 const table=(heads,rows,cls='')=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table '+cls},el('thead',{},el('tr',{},heads.map(text=>el('th',{scope:'col',text})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'該当する予約はありません。'})))));
 const backButton=ui=>button([icon('arrow-left'),' 予約一覧に戻る'],()=>ui.open(null),{class:'rough-link-button rough-bk-back'});
 
