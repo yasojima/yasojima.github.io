@@ -267,6 +267,14 @@ export function clipText(text,cls=''){
 // A short note behind a blue ⓘ, so an operation screen does not carry
 // paragraphs of help. Warnings are not put here.
 // Text that always shows a fuller note on hover or tap (a team's members, for example).
+// A button that does its own thing when pressed and shows a fuller note on mouse hover (the list's address).
+// It does not open the row it sits in.
+export function tipButton(text,tip,onPress,cls='',label=text){
+ const node=el('button',{type:'button',class:'rough-clip rough-tipbutton '+cls,text,'aria-label':label,onclick:e=>{e.stopPropagation();hideClip();onPress();},onkeydown:e=>e.stopPropagation()});
+ node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTip(node,tip);});
+ node.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideClip();});
+ return node;
+}
 export function tipText(text,tip,cls=''){const node=el('span',{class:'rough-clip rough-tiptext '+cls,text});return hoverTip(node,()=>showTip(node,tip));}
 export function infoTip(text,label){
  const node=el('button',{type:'button',class:'rough-info','aria-label':label,text:'i'});

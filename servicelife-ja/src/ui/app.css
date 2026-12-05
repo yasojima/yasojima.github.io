@@ -708,8 +708,8 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-info:hover{background:#e3f2fd}.rough-info:focus{outline:none}.rough-info:focus-visible{background:#bbdefb}
 .rough-bk-who>.rough-info,.rough-bk-part h3>.rough-info{margin-left:0}
 .rough-bk-foot{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}.rough-bk-foot[hidden]{display:none}.rough-bk-foot .pagination{justify-content:flex-start;margin:14px 0}.rough-bk-foot .pagination:empty{display:none}.rough-bk-foot .count{margin-left:auto}
-.booking-table.rough-bk-full{table-layout:fixed;min-width:984px}.rough-bk-full .rough-bk-col-when{width:132px}.rough-bk-full .rough-bk-col-who{width:12.2%}.rough-bk-full .rough-bk-col-service{width:13.6%}@media(min-width:1440px){.rough-bk-full .rough-bk-col-service{width:16.6%}}.rough-bk-full .rough-bk-col-staff{width:11.5%}.rough-bk-full .rough-bk-col-map{width:40px}.rough-bk-full .rough-bk-col-state{width:173px}.rough-bk-full .rough-bk-col-pay{width:101px}.rough-bk-full .rough-bk-col-quick{width:76px}
-.rough-bk-table.rough-bk-full td .rough-clip{max-width:100%}.rough-bk-table.rough-bk-full td.rough-bk-site{padding-right:4px}.rough-bk-table.rough-bk-full td.is-center{padding-left:8px;padding-right:8px}.rough-bk-table.rough-bk-full td.rough-bk-mapcell{width:auto;padding-left:0;padding-right:0}.rough-bk-full .rough-bk-mapcell .rough-bk-map{padding:0}
+.booking-table.rough-bk-full{table-layout:fixed;min-width:984px}.rough-bk-full .rough-bk-col-when{width:132px}.rough-bk-full .rough-bk-col-who{width:12.2%}.rough-bk-full .rough-bk-col-service{width:13.6%}@media(min-width:1440px){.rough-bk-full .rough-bk-col-service{width:16.6%}}.rough-bk-full .rough-bk-col-staff{width:11.5%}.rough-bk-full .rough-bk-col-state{width:145px}.rough-bk-full .rough-bk-col-pay{width:101px}.rough-bk-full .rough-bk-col-quick{width:68px}
+.rough-bk-table.rough-bk-full td .rough-clip{max-width:100%}.rough-bk-table.rough-bk-full td.rough-bk-site{padding-right:4px}.rough-bk-table.rough-bk-full td.is-center{padding-left:8px;padding-right:8px}
 .rough-bk-listwhen{font-variant-numeric:tabular-nums}.rough-bk-num{display:inline-block;width:2ch;text-align:center}
 /* A sortable heading: the whole cell is the button, like ServiceLife's lists. */
 .rough-bk-table th.rough-sort-th{padding:0}.rough-sort-th .sort-button{display:flex;align-items:center;gap:8px;width:100%;height:100%;padding:11px 14px;border-radius:0;cursor:pointer;color:inherit;font-size:inherit;line-height:inherit;min-height:0;text-align:left}
@@ -717,9 +717,10 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-sort-mark{width:0;height:0;border-left:4.5px solid transparent;border-right:4.5px solid transparent;opacity:.45}.rough-sort-mark.is-down{border-top:6px solid currentColor}.rough-sort-mark.is-up{border-bottom:6px solid currentColor}.rough-sort-th.is-sorted .rough-sort-mark{opacity:1}
 .rough-tiptext{text-decoration:underline dotted #9aa5a0;text-underline-offset:3px;cursor:help}.rough-bk-members{margin:-4px 0 0;color:var(--ink)}
 .rough-bk-table.rough-bk-full th:last-child,.rough-bk-table.rough-bk-full td.rough-bk-quick{padding-left:14px;padding-right:14px}
-.rough-bk-table.rough-bk-full tr>:nth-child(n+7){padding-left:0;padding-right:0}.rough-bk-table.rough-bk-full tr>:nth-child(7){padding-left:44px;padding-right:8px}.rough-bk-table.rough-bk-full tr>:first-child{padding-right:4px}.rough-bk-table.rough-bk-full tr>:nth-child(-n+4){padding-right:4px}.rough-bk-table.rough-bk-full tr>:nth-child(9){padding-left:0;padding-right:0}
+.rough-bk-table.rough-bk-full tr>:nth-child(n+6){padding-left:0;padding-right:0}.rough-bk-table.rough-bk-full tr>:nth-child(6){padding-left:16px;padding-right:8px}.rough-bk-table.rough-bk-full tr>:first-child{padding-right:4px}.rough-bk-table.rough-bk-full tr>:nth-child(-n+4){padding-right:4px}.rough-bk-table.rough-bk-full tr>:nth-child(8){padding-left:0;padding-right:16px;text-align:right}.rough-bk-table.rough-bk-full th:nth-child(8){padding-right:17px}
 .rough-bk-pickform{width:max-content;max-width:100%;margin:0 auto}
 .rough-bookings .rough-icon-button.rough-bk-map{width:32px;height:32px;padding:0;border-radius:4px}.rough-bookings .rough-icon-button.rough-bk-map:hover{background:#eceff1;opacity:1}.rough-bookings .rough-icon-button.rough-bk-map i{font-size:22px}
 .rough-bookings .rough-bk-place .rough-icon-button.rough-bk-map{margin:-6px 0}
-/* 現場: the area only; its full address is a hover note, so no dotted underline on every row. */
-.rough-tiptext.rough-bk-sitearea{text-decoration:none;cursor:default}
+/* 現場: the address is the link to Google Maps. Black like the other columns (only two columns carry colour); underlined on hover. */
+.rough-tipbutton{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.rough-tipbutton:hover,.rough-tipbutton:focus-visible{text-decoration:underline;text-underline-offset:3px;outline:none}

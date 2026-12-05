@@ -1,6 +1,6 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {toast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
+import {toast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
@@ -489,7 +489,8 @@ function sampleSteps(b,redraw){
 // ---- one booking: the same parts in every layout ----
 const brief=rows=>el('dl',{class:'rough-bk-brief'},rows.filter(Boolean).map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v))));
 const section=(title,...children)=>el('section',{class:'rough-bk-part'},el('h3',{},title),...children);
-const mapButton=label=>button(icon('map-road'),()=>toast('本番では、この住所を行き先に入れたGoogleマップが開きます（見本のため開きません）'),{class:'rough-icon-button rough-bk-map','aria-label':label+'をGoogleマップで開く',title:'Googleマップで開く'});
+const openMap=()=>toast('本番では、この住所を行き先に入れたGoogleマップが開きます（見本のため開きません）');
+const mapButton=label=>button(icon('map-road'),openMap,{class:'rough-icon-button rough-bk-map','aria-label':label+'をGoogleマップで開く',title:'Googleマップで開く'});
 const place=(text,label)=>el('span',{class:'rough-bk-place'},el('span',{text}),mapButton(label));
 const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...customerMarks(b));
 // The one thing the vendor does next on this booking.
@@ -692,10 +693,9 @@ function quickMenu(b,redraw,anchor){
 }
 // 案A の一覧: one piece of information per cell, never two lines in one cell.
 const none=()=>el('span',{class:'rough-bk-none',text:'—'});
-// The map icon and the "…" act on their own; they do not open the booking.
+// The address and the "…" act on their own; they do not open the booking.
 // Cells with their own buttons must not also open the row.
 const ownCell=(cls,...kids)=>el('td',{class:cls,onclick:e=>e.stopPropagation(),onkeydown:e=>e.stopPropagation()},...kids);
-const mapCell=b=>ownCell('rough-bk-mapcell is-center is-narrow',mapButton(b.to?'搬出元':'訪問先'));
 const quickCell=(b,redraw)=>ownCell('rough-bk-quick is-center is-narrow',
  quickActs(b,redraw).length?button(icon('ellipsis-h'),e=>quickMenu(b,redraw,e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':'受付番号 '+b.no+' の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null);
 const rowAttrs=(b,open,selected)=>({tabindex:0,class:selected?'is-selected':'','data-booking-id':b.no,'aria-label':b.name+'の予約を開く','aria-current':selected?'true':null,onclick:()=>open(b),onkeydown:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open(b);}}});
@@ -706,21 +706,25 @@ const listState=b=>b.status==='cancelled'?dotText('キャンセル','red'):dotTe
 // The filters match what the cell shows.
 const listPayText=b=>payOf(b)[0];
 const listPay=b=>{const [text,kind]=payOf(b);return !kind?none():dotText(text,DOT[kind]);};
-// 現場 shows the area (suburb), which the vendor plans the day by; the full address opens on hover or tap.
-const siteTip=b=>b.to?'搬出元：'+b.address+'\n搬入先：'+b.to:b.address;
-const siteCell=b=>tipText(areaText(b)||b.address,siteTip(b),'rough-bk-sitearea');
+// 現場: the street and the area, as usually written in Australia (no state or postcode; Street → St).
+// Pressing the address opens Google Maps there (a move: the 搬出元); the rest of the cell opens the booking.
+const ABBR=[[/ Street\b/,' St'],[/ Road\b/,' Rd'],[/ Avenue\b/,' Ave'],[/ Parade\b/,' Pde']];
+const shortAddress=a=>ABBR.reduce((s,[x,y])=>s.replace(x,y),a.split(',').slice(0,2).join(',').trim());
+const siteText=b=>b.to?shortAddress(b.address)+' → '+shortAddress(b.to):shortAddress(b.address);
+const siteTip=b=>(b.to?'押すと、搬出元をGoogleマップで開きます\n搬出元：'+b.address+'\n搬入先：'+b.to:'押すと、Googleマップで開きます\n'+b.address);
+const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',siteText(b)+'（'+(b.to?'搬出元を':'')+'Googleマップで開く）');
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  b.at?el('td',{},listWhen(b.at)):el('td',{text:'候補 '+b.slots.length+'件'}),
  el('td',{class:'customer-name'},clipText(b.name)),el('td',{},clipText(b.service)),el('td',{},listStaff(b)),
- el('td',{class:'rough-bk-site'},siteCell(b)),mapCell(b),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
-const FULL_HEADS=['予約日時','氏名','サービス内容','割り当て','現場',['マップ','is-center is-narrow'],['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
+ el('td',{class:'rough-bk-site'},siteCell(b)),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
+const FULL_HEADS=['予約日時','氏名','サービス内容','割り当て','現場',['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
 // 予約日時 sorts newest or oldest first, like ServiceLife's sortable headings. Before the first
 // click the list keeps its usual order (what needs the vendor first). Bookings still waiting
 // for a date have no date, so they stay at the top either way.
 const whenHead=ui=>{const dir=ui.order==='new'?'descending':ui.order==='old'?'ascending':'none';
  return el('th',{scope:'col','aria-sort':dir,class:'rough-sort-th'+(dir==='none'?'':' is-sorted')},button(['予約日時',el('span',{class:'rough-sort-mark is-'+(dir==='ascending'?'up':'down'),'aria-hidden':'true'})],()=>{ui.order=ui.order==='new'?'old':'new';ui.sorted();},
   {class:'sort-button','aria-label':'予約日時で並び替え（今は'+(dir==='none'?'対応が必要な順':dir==='descending'?'新しい順':'古い順')+'）',title:dir==='descending'?'押すと古い順':'押すと新しい順'}));};
-const FULL_COLS=['when','who','service','staff','site','map','state','pay','quick'];
+const FULL_COLS=['when','who','service','staff','site','state','pay','quick'];
 const table=(heads,rows,cls='',cols=null)=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table '+cls},cols?el('colgroup',{},cols.map(c=>el('col',{class:'rough-bk-col-'+c}))):null,el('thead',{},el('tr',{},heads.map(h=>h instanceof Node?h:Array.isArray(h)?el('th',{scope:'col',class:h[1],text:h[0]}):el('th',{scope:'col',text:h})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'該当する予約はありません。'})))));
 const backButton=ui=>button([icon('arrow-left'),' 予約一覧に戻る'],()=>ui.open(null),{class:'rough-link-button rough-bk-back'});
 
