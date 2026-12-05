@@ -803,7 +803,7 @@ export function roughBookingsView(query=new URLSearchParams()){
   // Opening a cancelled booking takes it off 対応が必要.
   const opened=rows.find(b=>b.no===ui.sel);if(opened&&opened.status==='cancelled'&&!opened.seen){opened.seen=true;keep();}
   filters.hidden=page;foot.hidden=page;
-  links.replaceChildren(el('a',{href:'#/dashboard/?rough=1',text:'ダッシュボードの「対応が必要」（'+needsAction().length+'件）'}),...(only?[el('a',{href:'#/appointments/?rough=1',text:'すべての予約を表示'})]:[]));
+  links.hidden=!only;links.replaceChildren(...(only?[el('a',{href:'#/appointments/?rough=1',text:'すべての予約を表示'})]:[]));
   const panes='.rough-bk-pane,.rough-bk-drawer',kept=ui.shown===ui.sel?[...body.querySelectorAll(panes)].map(n=>n.scrollTop):[];
   const paged=ui.plan==='a'&&!page,pages=Math.max(1,Math.ceil(rows.length/state.size));state.page=Math.min(Math.max(1,Number(state.page)||1),pages);
   const from=(state.page-1)*state.size,shown=paged?rows.slice(from,from+state.size):rows;
@@ -819,12 +819,14 @@ export function roughBookingsView(query=new URLSearchParams()){
  ui.render=render;
  const reset=button('見本を最初に戻す',()=>{BOOKINGS=fresh();try{sessionStorage.removeItem(storeKey());}catch{/* nothing kept */}render();toast('見本を最初の状態に戻しました');});
  const planSelect=select('見比べる案',PLANS.map(([value,label])=>({value,label})),ui.plan,v=>{ui.plan=v;ui.sel=only;try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}render();});
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用のラフ：予約一覧'}),planSelect,el('span',{class:'rough-check-button'},mailTestAvailable?select('メールの試験送信',[{value:'off',label:'メールの試験送信：なし'},{value:'on',label:'メールの試験送信：あり'}],mailTestOn()?'on':'off',v=>{setMailTest(v==='on');toast(v==='on'?'見本の操作で出たメールを、試験用の受信アドレスに送ります':'メールの試験送信を止めました');}):null,reset)),
-  el('p',{class:'rough-compare-note rough-pre',text:'どの案も、同じ予約・同じ操作を、並べ方だけ変えたものです（他社の予約管理の作りを参考にしました）。上の選択で切り替えます。\n対応が必要なものはダッシュボードの「対応が必要」に、日々の予定はカレンダーに出します。支払いの時期（後払い・一部入金・全額前払い）と定期利用は、左メニューの「業者の設定（確認用）」で切り替えます。見本の予約は、選んだ支払いの時期の流れで動きます。\n見本のため、保存はしません。'+(mailTestAvailable?'\n「メールの試験送信：あり」の間だけ、見本の操作で出たメールが試験用の受信アドレスに届きます（件名に［試験］が付きます）。':'')}),
-  links,filters,body,foot);
+ const mailRow=mailTestAvailable?el('div',{class:'sidebar-vendor-row'},el('span',{text:'メールの試験送信'}),select('メールの試験送信',[{value:'off',label:'なし'},{value:'on',label:'あり（試験用の受信アドレスへ）'}],mailTestOn()?'on':'off',v=>{setMailTest(v==='on');toast(v==='on'?'見本の操作で出たメールを、試験用の受信アドレスに送ります':'メールの試験送信を止めました');})):null;
+ // The review-only controls live in the sidebar, under 業者の設定（確認用）, so the page itself shows as it really will.
+ const tools=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'予約一覧の見本（確認用）'},el('div',{class:'menu-group',text:'予約一覧の見本（確認用）'}),
+  el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),mailRow,el('div',{class:'sidebar-vendor-row'},reset));
+ node.append(links,filters,body,foot);
  render();
  const onVendor=()=>render();addEventListener('vendor-settings',onVendor);
- return {node,mount(){},dispose(){removeEventListener('vendor-settings',onVendor);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools.remove();removeEventListener('vendor-settings',onVendor);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
 
 // Dashboard rough: the list of what needs the vendor's action today.

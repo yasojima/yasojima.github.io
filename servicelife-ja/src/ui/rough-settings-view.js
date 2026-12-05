@@ -174,7 +174,6 @@ export function roughSettingsView(role,query){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- if(!shot)content.append(compareBar(section));
  content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(routeHash(role,'/users/')):section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
@@ -532,12 +531,6 @@ function paymentsPanel(initialTab,templatesHref){
  show(initialTab);
  return el('article',{class:'root-setting-panel rough-surface rough-company rough-services rough-payments','data-setting-panel':'payments'},
   el('h2',{text:'決済と請求'}),el('p',{class:'root-setting-description',text:'お使いの決済会社との接続と、'+(payTiming()==='deposit'?'一部入金の額、お客様の決済・返事の期日':takesUpfront()?'お客様の決済・返事の期日':'お客様の返事の期日')+'を設定します。お客様へのメールはすべて自動で送信されます。'}),nav,connect,rules.node);
-}
-
-function compareBar(section){
- const notes={templates:'見本のため、メールはどこにも送りません。支払いの時期（後払い・一部入金・全額前払い）は、左メニューの「業者の設定（確認用）」で切り替えます。',payments:'接続する会社は1社です。支払いの時期（後払い・一部入金・全額前払い）と定期利用は、左メニューの「業者の設定（確認用）」で切り替えます。当社がサーバーで設定するもので、業者の画面には出ません。定期の金額と頻度の設定は、まだ作っていません。見本のため、決済会社の画面には移動せず、どこにも送りません。',users:'スタッフ一人ひとりの追加・変更は左サイドバーの「利用者アカウント」（表側）、役割ごとに使える範囲の大枠はこの画面（裏側）で決めます。',company:'保存の動きはアプリ共通です（入力欄は下の「変更を保存」、定休日・臨時休業は追加画面の「保存」でその場で確定）。',signatures:'メール署名と発行者情報は会社情報を参照しています。会社情報を保存すると、ここにも自動で反映されます。',services:'料金表の1行が、予約フォームの1行になります。追加・編集は追加・編集画面の「保存」で、削除は一覧のゴミ箱で、その場で確定します。'};
- return el('div',{},el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:section==='users'?'確認用の見本：利用者と権限':section==='signatures'?'確認用の見本：署名・発行者情報':section==='services'?'確認用の見本：サービスと料金（A案）':section==='payments'?'確認用の見本：決済と請求（F案）':section==='templates'?'確認用の見本：メールテンプレート':'確認用の見本：会社情報（B案・修正版）'}),button([icon('clipboard-check'),' 要件チェック表'],()=>requirementsDialog(section),{class:'rough-check-button'})),
-  el('p',{class:'rough-compare-note',text:(notes[section]||'')+' この画面の中だけの確認用で、再読み込みすると元に戻ります（左メニューの切り替えは、タブを閉じるまで残ります）。'}));
 }
 
 export function field(label,control,width,help){
