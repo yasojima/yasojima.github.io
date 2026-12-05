@@ -609,6 +609,8 @@ const planOf=()=>{try{const p=sessionStorage.getItem(PLAN_STORE);return PLANS.so
 const ORDER=['pick','offered','unpaid','fixed','done','cancelled'];
 const rank=b=>ORDER.indexOf(b.status==='cancelled'?'cancelled':statusOf(b));
 const listStatus=b=>b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b);
+// The list colours only 対応状況 and 支払い; nobody assigned is a plain dash.
+const listStaff=b=>b.staff&&b.status!=='cancelled'?clipText(b.staff):el('span',{class:'rough-bk-none',text:'—'});
 const staffCell=b=>b.at&&!['offered'].includes(statusOf(b))&&b.status!=='cancelled'?clipText(b.staff||'未割り当て',b.staff?'':'rough-bk-warn'):el('span',{class:'rough-bk-none',text:'—'});
 // What a row can do without opening the booking (案A の一覧の「…」).
 function quickActs(b,redraw){
@@ -657,8 +659,8 @@ const listState=b=>b.status==='cancelled'?dotText('キャンセル','red'):dotTe
 const listPay=b=>{const [text,kind]=payOf(b);return b.status==='cancelled'||!kind?none():dotText(text,DOT[kind]);};
 const siteText=b=>b.to?b.address+' → '+b.to:b.address;
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
- b.at?el('td',{},listWhen(b.at)):el('td',{class:'rough-bk-candidates',text:'候補 '+b.slots.length+'件'}),
- el('td',{class:'customer-name'},clipText(b.name)),el('td',{},clipText(b.service)),el('td',{},staffCell(b)),
+ b.at?el('td',{},listWhen(b.at)):el('td',{text:'候補 '+b.slots.length+'件'}),
+ el('td',{class:'customer-name'},clipText(b.name)),el('td',{},clipText(b.service)),el('td',{},listStaff(b)),
  el('td',{class:'rough-bk-site'},clipText(siteText(b))),mapCell(b),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
 const FULL_HEADS=['予約日時','氏名','サービス内容','割り当て','現場',['マップ','is-center is-narrow'],['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
 // 予約日時 sorts newest or oldest first, like ServiceLife's sortable headings. Before the first
