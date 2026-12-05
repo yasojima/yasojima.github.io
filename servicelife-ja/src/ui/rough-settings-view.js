@@ -240,24 +240,38 @@ function periodCell(s){
  const a=s.adjust,note={before:'開始前',after:'終了'}[adjustState(a)];
  return a?[el('span',{text:periodText(a)}),note?el('small',{class:'rough-period-note',text:note}):null]:[el('span',{class:'rough-adjust-none',text:'—'})];
 }
-// One line, cut with … when it does not fit; the full text opens on hover, or
-// on a tap where there is no pointer, and only when something is actually cut.
+// One bubble at a time, for both cut text and the ⓘ notes: it opens on mouse
+// hover, or on a tap where there is no pointer to hover with.
 let clipNode=null,clipOwner=null;
 const hideClip=()=>{clipNode?.remove();clipNode=clipOwner=null;};
-export function clipText(text,cls=''){
- const node=el('span',{class:'rough-clip '+cls,text});
- const show=()=>{hideClip();if(node.scrollWidth<=node.clientWidth)return;
-  const r=node.getBoundingClientRect();clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip',text});document.body.append(clipNode);
-  clipNode.style.left=Math.max(12,Math.min(r.left,innerWidth-clipNode.offsetWidth-12))+'px';clipNode.style.top=r.bottom+6+'px';};
+function showTip(node,text){
+ hideClip();
+ const r=node.getBoundingClientRect();clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip',text});document.body.append(clipNode);
+ const h=clipNode.offsetHeight,below=r.bottom+6+h<=innerHeight-8;
+ clipNode.style.left=Math.max(12,Math.min(r.left,innerWidth-clipNode.offsetWidth-12))+'px';clipNode.style.top=(below?r.bottom+6:Math.max(8,r.top-6-h))+'px';
+}
+function hoverTip(node,show){
  node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show();});
  node.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideClip();});
- let wasOpen=false;
- node.addEventListener('pointerdown',()=>{wasOpen=clipOwner===node;},true);
- node.addEventListener('click',()=>{if(wasOpen)hideClip();else show();});
+ let wasOpen=false,mouse=false;
+ node.addEventListener('pointerdown',e=>{wasOpen=clipOwner===node;mouse=e.pointerType==='mouse';},true);
+ node.addEventListener('click',()=>{if(wasOpen&&!mouse)hideClip();else show();mouse=false;});
  return node;
 }
+// One line, cut with … when it does not fit; the full text opens only when
+// something is actually cut.
+export function clipText(text,cls=''){
+ const node=el('span',{class:'rough-clip '+cls,text});
+ return hoverTip(node,()=>{if(node.scrollWidth<=node.clientWidth)hideClip();else showTip(node,text);});
+}
+// A short note behind a blue ⓘ, so an operation screen does not carry
+// paragraphs of help. Warnings are not put here.
+export function infoTip(text,label){
+ const node=el('button',{type:'button',class:'rough-info','aria-label':label,text:'i'});
+ return hoverTip(node,()=>showTip(node,text));
+}
 document.addEventListener('scroll',hideClip,true);
-document.addEventListener('pointerdown',e=>{if(e.target!==clipOwner)hideClip();},true);
+document.addEventListener('pointerdown',e=>{if(!clipOwner?.contains(e.target))hideClip();},true);
 window.addEventListener('hashchange',hideClip);
 const statusPill=on=>el('span',{class:'root-setting-active'+(on?'':' is-off'),text:on?'稼働中':'停止中'});
 function serviceRow(redraw,s){

@@ -1,6 +1,6 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {toast,confirmPopup,roughDialog,field,clipText,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
+import {toast,confirmPopup,roughDialog,field,clipText,infoTip,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
@@ -422,7 +422,7 @@ function sampleSteps(b,redraw){
 
 // ---- one booking: the same parts in every layout ----
 const brief=rows=>el('dl',{class:'rough-bk-brief'},rows.filter(Boolean).map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v))));
-const section=(title,...children)=>el('section',{class:'rough-bk-part'},el('h3',{text:title}),...children);
+const section=(title,...children)=>el('section',{class:'rough-bk-part'},el('h3',{},title),...children);
 const mapButton=label=>button(icon('map-marker-alt'),()=>toast('本番では、この住所を行き先に入れたGoogleマップが開きます（見本のため開きません）'),{class:'rough-icon-button rough-bk-map','aria-label':label+'をGoogleマップで開く',title:'Googleマップで開く'});
 const place=(text,label)=>el('span',{class:'rough-bk-place'},el('span',{text}),mapButton(label));
 const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...customerMarks(b));
@@ -452,13 +452,13 @@ function parts(b,redraw){
  const out={head:headLine(b),next:nextBox(b,redraw),cancelled:b.status==='cancelled'};
  if(out.cancelled)return out;
  out.customer=section('お客様',brief([['お名前',el('span',{class:'rough-bk-who'},el('span',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null)],
-  ['顧客ID',button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'})],
+  ['顧客ID',el('span',{class:'rough-bk-who'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'}),
+   infoTip('電話番号・メール・これまでの予約・返金などは、顧客IDを押して顧客名簿で見ます。\nマーカーも顧客名簿で付けます。','顧客IDの説明'))],
   ['登録の住所',b.home||b.address],['受付番号',b.no],['フラグ',el('span',{class:'rough-flag',text:b.flag})],
-  ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]),
-  el('p',{class:'root-setting-help rough-pre',text:'電話番号・メール・これまでの予約・返金などは、顧客IDを押して顧客名簿で見ます。\nマーカーも顧客名簿で付けます。'}));
+  ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
  out.request=section('依頼の内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],b.to?['搬入先',place(b.to,'搬入先')]:null,['写真・動画',mediaText(b.media)]]),mediaStrip(b.media,b.name+' 様の写真・動画'));
- out.when=s==='pick'?section('予約日時',el('p',{class:'root-setting-help rough-pre',text:'お客様が希望した日時です。\n「日時を確定」を押すと、お客様への連絡は自動で進みます。'}),
-  el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),el('span',{text:'（候補ごとに、前後の予約からの移動時間の目安を出します。数字は見本です）'})),
+ out.when=s==='pick'?section('予約日時',
+  el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),infoTip('候補ごとに、前後の予約からの移動時間の目安を出します。\n数字は見本です。','移動の目安の説明')),
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
    el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),el('strong',{text:when(x.at)}),
    el('span',{class:'rough-bk-info'},el('span',{},'その日の予約：',...(x.day.length?[x.day.length+'件　',...x.day.flatMap(([t,a],k)=>{const near=areasOf(b).includes(a);return [k?'・':'',el('span',{class:near?'rough-bk-near':''},t+' '+a+(near?'（同じエリア）':''))];})]:['なし'])),moveLine(b,x),el('span',{class:x.full||!x.staff.length?'rough-bk-warn':'',text:x.full?'この時間は満了です':'出勤：'+x.staff.join('・')})),
@@ -476,13 +476,12 @@ function parts(b,redraw){
    ['払い方',b.recurring?'定期（自動の引き落とし）':dep?'一部入金（予約時に内金、残りは作業完了後）':before()?'全額前払い（予約時に決済リンク）':'後払い（作業完了後にその場で）']]),acts.length?el('div',{class:'rough-bk-actions'},acts):null);
  }
  const sentWith=k=>(b.mails||[]).find(m=>m.files?.includes(k));
- out.quote=section('見積書・請求書・領収書',
+ out.quote=section(['見積書・請求書・領収書',b.final==null?infoTip('作業を完了する時に、確定金額を入れます。\nその場で受け取った時は領収書、受け取らなかった時は請求書（PDF）が作られ、メールに添付されます。','書類の説明'):null],
   el('div',{class:'rough-bk-line'},brief([['金額',money(b.quote??b.price)+'（GST込み・'+(b.quote!=null?'見積書で直した金額':'予約フォームの金額')+'）'],
-    ['見積書',b.quote!=null?docButton(b,'quote'):s==='pick'?button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):'添付していません'],
+    ['見積書',b.quote!=null?docButton(b,'quote'):s==='pick'?el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す必要がある時だけ使います。\n使わなければ、予約フォームの金額のまま進みます。','見積書の添付の説明')):'添付していません'],
     b.quote!=null?['送信',sentWith('quote')?'「'+mailLabel(sentWith('quote').type)+'」に添付して送りました（'+fmt(sentWith('quote').t)+'）':'日時を確定すると、「見積書の送付」のメールに添付して送ります'+(!before()&&changed(b)?'（金額を直したため、お客様の「はい」を待ちます）':'')]:null]),
    s==='pick'&&b.quote!=null?el('div',{class:'rough-bk-quoteacts'},button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button('添付をやめる',()=>dropQuote(b,redraw),{class:'rough-link-button'})):null),
-  s==='pick'&&b.quote==null?el('p',{class:'root-setting-help rough-pre',text:'写真・動画を見て、金額を直す必要がある時だけ使います。\n使わなければ、予約フォームの金額のまま進みます。'}):null,
-  b.final!=null?brief([['確定金額',money(b.final)+'（GST込み）'],...['invoice','receipt'].filter(k=>b.docs?.[k]).flatMap(k=>[[DOC_NAMES[k],docButton(b,k)],['送信',sentWith(k)?'「'+mailLabel(sentWith(k).type)+'」に添付して送りました（'+fmt(sentWith(k).t)+'）':'—']])]):el('p',{class:'rough-bk-later rough-pre',text:'作業を完了する時に、確定金額を入れます。\nその場で受け取った時は領収書、受け取らなかった時は請求書（PDF）が作られ、メールに添付されます。'}));
+  b.final!=null?brief([['確定金額',money(b.final)+'（GST込み）'],...['invoice','receipt'].filter(k=>b.docs?.[k]).flatMap(k=>[[DOC_NAMES[k],docButton(b,k)],['送信',sentWith(k)?'「'+mailLabel(sentWith(k).type)+'」に添付して送りました（'+fmt(sentWith(k).t)+'）':'—']])]):null);
  out.sample=sampleSteps(b,redraw);
  return out;
 }
@@ -554,7 +553,7 @@ function stageCards(b,redraw){
 }
 // Everything that happened, newest last (案B・案C).
 function history(b){
- return section('経過',el('p',{class:'root-setting-help',text:'受付から今までの動きです。メールは「詳細」で文面を確かめられます。'}),
+ return section('経過',
   el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
 }
 // The booking with its content on the left and its history on the right.
