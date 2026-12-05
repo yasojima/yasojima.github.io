@@ -662,3 +662,34 @@ html.vp-sim #app{height:100%;overflow:auto}
 .rough-cust-error{margin:4px 0 0;color:#c62828;font-size:12px;line-height:18px}
 .rough-cust-dialog .dialog-body{background:#f7faf7}.rough-cust{display:grid;gap:12px;font-size:15px;line-height:24px}.rough-cust-company{margin:0;color:#1b5e20;font-weight:700;font-size:16px}.rough-cust-lead{margin:0;font-size:16px;line-height:26px}.rough-cust-table{border:1px solid #dfe7df;border-radius:8px;background:#fff}.rough-cust-row{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;border-top:1px solid #edf2ed}.rough-cust-row:first-child{border-top:0}.rough-cust-row span{color:#5f6b5f;flex-shrink:0}.rough-cust-row strong{text-align:right;font-weight:600;overflow-wrap:anywhere}.rough-cust-row.is-total strong{font-size:18px;color:#1b5e20}.rough-cust-agree{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}.rough-cust-agree input{width:22px;height:22px;accent-color:#2e7d32}.rough-cust-note{margin:0;color:#5f6b5f;font-size:13px}.rough-cust input[type=text]{font-size:16px;min-height:44px}
 .rough-form .rough-bk-check{margin-bottom:12px}
+.rough-bookings,.rough-dialog{word-break:auto-phrase;text-wrap:pretty;overflow-wrap:break-word}
+.rough-cust-lead,.rough-cust-error{white-space:pre-line}
+.rough-mail-text+.rough-mail-text{margin-top:21px}
+.rough-media-big{position:relative;touch-action:pan-y;user-select:none}
+.rough-media-stage{display:flex;justify-content:center;width:100%}
+.rough-media-big .rough-media-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;min-width:0;padding:0;border:none;border-radius:50%;background:#ffffffe0;color:#333;box-shadow:0 1px 4px #00000033;display:grid;place-items:center;font-size:15px;cursor:pointer}
+.rough-media-big .rough-media-arrow:hover{background:#fff}
+.rough-media-big .rough-media-arrow.is-prev{left:12px}.rough-media-big .rough-media-arrow.is-next{right:12px}
+.rough-media-count{position:absolute;right:12px;bottom:10px;background:#000000a6;color:#fff;font-size:12px;line-height:20px;padding:0 8px;border-radius:10px}
+.rough-bk-state{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.rough-bk-table td.rough-bk-quick{width:1%;text-align:center;padding-top:0;padding-bottom:0}
+.rough-bk-table .rough-bk-more{width:28px;height:28px;font-size:14px;color:var(--subtle)}
+.rough-bk-table .rough-bk-more:hover,.rough-bk-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
+.rough-bk-menu{position:fixed;z-index:40;min-width:160px;padding:6px 0;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 24px #00000026}
+.rough-bk-menu button{display:block;width:100%;padding:8px 16px;border:none;background:none;text-align:left;font-size:13px;line-height:20px;color:var(--ink);cursor:pointer;border-radius:0}
+.rough-bk-menu button:hover,.rough-bk-menu button:focus{background:#f1f3f2;outline:none}
+.rough-bk-menu button.is-refund{color:#c62828}
+.rough-bk-changeopts{display:flex;flex-direction:column;gap:8px;max-width:600px}
+.rough-bk-changeopt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#fff}
+.rough-bk-changeopt input{margin:3px 0 0;flex:none}
+.rough-bk-changeopt>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rough-bk-changeopt strong{font-size:13px;line-height:20px}
+.rough-bk-changeopt small{font-size:12px;line-height:18px;color:var(--subtle);white-space:pre-line}
+.rough-bk-changeopt small.rough-bk-warn{color:#c62828}
+.rough-bk-changeopt:has(input:checked){border-color:#1b5e20;background:#f3f8f3}
+.rough-bk-otherdate{margin:0 0 0 34px}
+.rough-dialog .rough-form>p.root-setting-help:first-child{margin:0 0 16px}
+.rough-bk-area{margin:4px 0 10px;font-size:13px;line-height:20px}.rough-bk-area strong{margin-right:6px}.rough-bk-area span{font-size:11px;color:var(--subtle)}
+.rough-bk-near{color:#1b5e20;font-weight:600}
+.rough-bk-table td.customer-name .rough-bk-areatext{display:block;margin-top:2px;font-size:11px;line-height:16px;color:var(--subtle)}
+.rough-bk-neartag{display:inline-block;margin-left:8px;padding:0 8px;height:18px;line-height:18px;font-size:11px;font-weight:600;border-radius:9px;background:#e8f5e9;color:#1b5e20;vertical-align:1px}

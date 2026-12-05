@@ -62,7 +62,7 @@ const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','�
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
-const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-mail','見積書の送付'],['quote-yes','日時と金額の確認'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
+const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-mail','見積書の送付'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
 // Which timing an automatic mail belongs to is owned by AUTO_MAILS below.
 // When the money is taken: 後払い (after), 一部入金 (deposit) or 全額前払い (before).
 // One switch we set per vendor; deposit and before both take money before the work.
@@ -74,26 +74,27 @@ export const mailLabel=type=>MAIL_TYPES.find(([t])=>t===type)[1];
 // Automatic mails: one definition of when each is sent, its first wording, the
 // link buttons the server attaches and the items that must stay in the text.
 // The payment rules screen and the template screen both read from here.
-const MAIL_BASE=['お客様の名前','受付番号','会社名','電話番号'],CHASE_NONE='この後、自動のメールは届きません。',MAIL_AFTER_YES='別の日時を提案した場合は、お客様が「はい」を押した後';
+const MAIL_BASE=['お客様の名前','受付番号','会社名','電話番号'],CHASE_NONE='この後、自動のメールは届きません。',MAIL_AFTER_YES='他の日時を提案した場合は、お客様が「はい」を押した後';
 const AUTO_MAILS=[
  {type:'booking-reply',when:()=>'お客様が予約フォームを送信した場合',subject:'ご予約を受け付けました（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nご予約の送信が完了しました。\n\n担当スタッフが内容を確認し、折り返しご連絡いたします。\n\n今しばらくお待ちください。\n\n受付番号：{受付番号}\n受付日時：{受付日時}\nご希望の日時：\n{希望日時}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'受付日時','希望日時'],need:()=>['受付番号','受付日時'],note:()=>['all','予約日時が決まりましたら、お知らせのメールが自動で届きます。']},
- {type:'booking-notice',when:()=>'お客様が予約フォームを送信した場合',to:'会社のメールアドレス',subject:'新しい予約が入りました（受付番号 {受付番号}）',body:'{お客様の名前} 様から新しい予約が入りました。\n\n受付番号：{受付番号}\n受付日時：{受付日時}\nご希望の日時：\n{希望日時}',links:['予約一覧で確認する'],tokens:[...MAIL_BASE,'受付日時','希望日時'],need:()=>['受付番号'],note:()=>['all','予約一覧で日時を1つ選ぶと、お客様へのメールが自動で届きます。']},
- {type:'quote-mail',when:()=>'見積書を添付して予約日時を選んだ場合（日時のメールの直前に届きます）',subject:'お見積書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた写真・動画を確認した範囲でのお見積もりを、添付のPDFにてお送りいたします。\n\nお見積もり金額：{金額}',links:[],tokens:[...MAIL_BASE,'金額'],need:()=>['金額'],note:()=>['all','こちらは現時点でのお見積もりです。\n現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
- {type:'quote-yes',only:'after',when:()=>'見積書で金額を直して、予約日時を選んだ場合（見積書の送付の直後に届きます）',subject:'予約日時とお見積もり金額のご確認',body:'{お客様の名前} 様\n\n予約日時とお見積もり金額をご確認ください。\n\n予約日時：{予約日時}\nお見積もり金額：{金額}\n\nこちらの内容でよろしいですか？',links:['内容を確認する'],tokens:[...MAIL_BASE,'予約日時','金額','返事の期日'],need:()=>['予約日時','金額','返事の期日'],note:()=>['all','{返事の期日}までに「はい」を押してください。\n「はい」を押すと、予約確定のメールが自動で届きます。']},
- {type:'date-confirm',when:()=>'予約一覧で別の日時を提案した場合のみ',subject:'予約日時のご確認',body:'{お客様の名前} 様\n\n申し訳ございません。\n\nご希望の日時でのご予約が難しいため、次の日時をご提案いたします。\n\n予約日時：{提案した日時}\n\nこちらの日時に変更させていただいてもよろしいですか？',links:['日時を確認する'],tokens:[...MAIL_BASE,'提案した日時','返事の期日'],need:()=>['提案した日時','返事の期日'],note:c=>[c.before?'before':'after','{返事の期日}までに「はい」を押してください。\nお返事がない場合は、ほかのご予約で埋まり日時の変更をお願いすることがあります。\n'+(c.before?'「はい」を押すと、決済のご案内が自動で届きます。':'「はい」を押すと、予約確定のメールが自動で届きます。')]},
- {type:'payment-link',only:'upfront',when:()=>'予約一覧で予約日時を選択した後',also:()=>MAIL_AFTER_YES,subject:'決済のご案内',body:'{お客様の名前} 様\n\n予約日時が決まりました。\n\nご予約は決済が完了すると確定します。\n\n予約日時：{予約日時}\nお支払いの金額：{決済の金額}',links:['決済に進む'],tokens:[...MAIL_BASE,'予約日時','金額','決済の金額','決済の期日','催促の日時'],need:()=>['決済の金額','決済の期日'],note:c=>c.deposit?['deposit','こちらは内金です（ご予約の金額 {金額} のうち）。残りは、作業完了後にお支払いください。\n{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']:['all','{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']},
- {type:'booking-fixed',when:c=>c.deposit?'内金の決済が完了した場合':c.before?'決済が完了した場合':'予約一覧で予約日時を選択した後',also:c=>c.before?'':MAIL_AFTER_YES+'（見積書で金額を直した場合も、「はい」の後）',subject:'ご予約が確定しました',body:'{お客様の名前} 様\n\n{予約日時} のご予約が確定しました。\n\n当日はよろしくお願いいたします。',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','日時などに変更がある場合は、メールでお知らせします。']},
+ {type:'booking-notice',when:()=>'お客様が予約フォームを送信した場合',to:'会社のメールアドレス',subject:'新しい予約が入りました（受付番号 {受付番号}）',body:'{お客様の名前} 様から新しい予約が入りました。\n\n受付番号：{受付番号}\n受付日時：{受付日時}\nご希望の日時：\n{希望日時}',links:['予約一覧で確認する'],tokens:[...MAIL_BASE,'受付日時','希望日時'],need:()=>['受付番号'],note:()=>['all','予約一覧で日時を確定すると、お客様へのメールが自動で届きます。']},
+ {type:'quote-mail',when:()=>'見積書を添付して予約日時を確定した場合（日時のメールの直前に届きます）',subject:'お見積書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた写真・動画を確認した範囲でのお見積もりを、添付のPDFにてお送りいたします。\n\nお見積もり金額：{金額}',links:[],tokens:[...MAIL_BASE,'金額'],need:()=>['金額'],note:()=>['all','こちらは現時点でのお見積もりです。\n現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
+ {type:'quote-yes',only:'after',when:()=>'見積書で金額を直して、予約日時を確定した場合（見積書の送付の直後に届きます）',subject:'予約日時とお見積もり金額のご確認',body:'{お客様の名前} 様\n\n予約日時とお見積もり金額をご確認ください。\n\n予約日時：{予約日時}\nお見積もり金額：{金額}\n\nこちらの内容でよろしいですか？',links:['内容を確認する'],tokens:[...MAIL_BASE,'予約日時','金額','返事の期日'],need:()=>['予約日時','金額','返事の期日'],note:()=>['all','{返事の期日}までに「はい」を押してください。\n「はい」を押すと、予約確定のメールが自動で届きます。']},
+ {type:'date-confirm',when:()=>'予約一覧で他の日時を提案した場合のみ',subject:'予約日時のご確認',body:'{お客様の名前} 様\n\n申し訳ございません。\n\nご希望の日時でのご予約が難しいため、次の日時をご提案いたします。\n\n予約日時：{提案した日時}\n\nこちらの日時に変更させていただいてもよろしいですか？',links:['日時を確認する'],tokens:[...MAIL_BASE,'提案した日時','返事の期日'],need:()=>['提案した日時','返事の期日'],note:c=>[c.before?'before':'after','{返事の期日}までに「はい」を押してください。\nお返事がない場合は、ほかのご予約で埋まり日時の変更をお願いすることがあります。\n'+(c.before?'「はい」を押すと、決済のご案内が自動で届きます。':'「はい」を押すと、予約確定のメールが自動で届きます。')]},
+ {type:'payment-link',only:'upfront',when:()=>'予約一覧で予約日時を確定した後',also:()=>MAIL_AFTER_YES,subject:'決済のご案内',body:'{お客様の名前} 様\n\n予約日時が決まりました。\n\nご予約は決済が完了すると確定します。\n\n予約日時：{予約日時}\nお支払いの金額：{決済の金額}',links:['決済に進む'],tokens:[...MAIL_BASE,'予約日時','金額','決済の金額','決済の期日','催促の日時'],need:()=>['決済の金額','決済の期日'],note:c=>c.deposit?['deposit','こちらは内金です（ご予約の金額 {金額} のうち）。残りは、作業完了後にお支払いください。\n{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']:['all','{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']},
+ {type:'booking-fixed',when:c=>c.deposit?'内金の決済が完了した場合':c.before?'決済が完了した場合':'予約一覧で予約日時を確定した後',also:c=>c.before?'':MAIL_AFTER_YES+'（見積書で金額を直した場合も、「はい」の後）',subject:'ご予約が確定しました',body:'{お客様の名前} 様\n\n{予約日時} のご予約が確定しました。\n\n当日はよろしくお願いいたします。',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','日時などに変更がある場合は、メールでお知らせします。']},
+ {type:'date-change',when:()=>'予約日時を確定した後に、お客様の他の希望日時へ変更した場合',subject:'ご予約の日時を変更しました（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nご予約の日時を、次のとおり変更いたしました。\n\n変更前：{変更前の日時}\n変更後：{予約日時}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時','変更前の日時'],need:()=>['予約日時','変更前の日時'],note:()=>['all','ご都合が合わない場合は、このメールにご返信ください。']},
  {type:'payment-remind',only:'upfront',when:()=>'期日までに決済がない場合',subject:'決済がまだ完了していません',body:'{お客様の名前} 様\n\n決済の期日を過ぎていますが、まだ決済が完了していません。\n\n下のボタンから決済を完了させてください。\n\nお支払いの金額：{決済の金額}',links:['決済に進む','予約をキャンセルする'],tokens:c=>[...MAIL_BASE,'予約日時','金額','決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],need:c=>['決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],note:c=>[c.unpaid,c.unpaid==='cancel'?'{キャンセルの日時}までに決済が確認できない場合、ご予約は自動でキャンセルされます。\nその際は、お知らせのメールが届きます。':CHASE_NONE]},
  {type:'auto-cancel',only:'upfront',when:c=>c.unpaid==='cancel'?'催促の後も決済がない場合':'今の設定では送信されません',subject:'ご予約をキャンセルしました',body:'{お客様の名前} 様\n\n決済が確認できなかったため、{予約日時} のご予約をキャンセルしました。',links:[],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','こちらのメールをもちまして、以後弊社からの自動メールはお送りいたしません。\n改めてご予約される際は、お手数ではございますが、予約フォームよりご予約くださいませ。\n\nよろしくお願い申し上げます。']},
- {type:'invoice-mail',when:()=>'作業完了の後、その場で受け取らなかった場合',subject:'請求書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\n作業の内容と金額を記載した請求書（PDF）を添付いたしましたので、ご確認ください。\n\nご請求金額：{請求金額}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','金額','請求金額'],need:()=>['請求金額'],note:()=>['all','下のボタンから、お支払いをお願いいたします。\nお支払いを確認しましたら、領収書をお送りします。']},
- {type:'receipt-mail',when:()=>'お支払いがすべて済んだ後（その場での受け取りを記録した時、または請求書の決済リンクで支払われた時）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nお支払いを確認しました。領収書（PDF）を添付いたしましたので、ご確認ください。\n\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額','返金の金額'],need:()=>['金額'],note:c=>c.values?.['返金の金額']?['refund','受け取りすぎた差額の {返金の金額} は、お支払いいただいた方法でご返金しました。\nまたのご利用をお待ちしております。']:['all','またのご利用をお待ちしております。']}];
+ {type:'invoice-mail',when:()=>'作業完了の後、その場で受け取らなかった場合',subject:'請求書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\n作業の内容と金額を記載した請求書（PDF）を添付しました。\nご確認ください。\n\nご請求金額：{請求金額}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','金額','請求金額'],need:()=>['請求金額'],note:()=>['all','下のボタンから、お支払いをお願いいたします。\nお支払いを確認しましたら、領収書をお送りします。']},
+ {type:'receipt-mail',when:()=>'お支払いがすべて済んだ後（その場での受け取りを記録した時、または請求書の決済リンクで支払われた時）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nお支払いを確認いたしました。\n領収書（PDF）を添付しましたので、ご確認ください。\n\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額','返金の金額'],need:()=>['金額'],note:c=>c.values?.['返金の金額']?['refund','金額が変わったため、差額の {返金の金額} を、お支払いいただいた方法でご返金いたしました。\n\nまたのご利用をお待ちしております。']:['all','またのご利用をお待ちしております。']}];
 const autoMails=()=>AUTO_MAILS.filter(m=>fits(m.only));
 const REPLY_TOKENS=['お客様の名前','受付番号','予約日時','到着予定時刻','会社名','電話番号',STAFF_TOKEN];
 // The deposit (内金) of one booking: a share of the amount or a set amount, never more than the amount.
 const SAMPLE_TOTAL=330,money=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const depositOf=(total,r=state.payments.rules)=>Math.min(total,r.deposit==='fixed'?Number(r.depositFixed)||0:Math.round(total*(Number(r.depositPercent)||0))/100);
 export const depositFor=total=>depositOf(total);
-const MAIL_SAMPLE={'お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30'};
+const MAIL_SAMPLE={'お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','変更前の日時':'12月13日 9:00','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30'};
 const ISSUER_FIELDS=[['name','名前（会社名・屋号）'],['address','住所'],['phone','電話番号'],['email','メールアドレス'],['url','ウェブサイトURL']];
 const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001']];
 const REFLECTIONS=[
@@ -463,22 +464,22 @@ function payRulesPanel(templatesHref){
  const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  const ex=node=>el('div',{class:'rough-pay-example'},node);
  rules.append(el('div',{class:'rough-link-note'},icon('envelope-open-text'),el('p',{text:'例文には「メールテンプレート」の文章が自動で反映されます。\n文章の編集は「メールテンプレート」で行います。'}),el('a',{href:templatesHref,class:'rough-link-button'},' メールテンプレートを開く')),el('ol',{class:'rough-pay-steps rough-pay-flow'},
-  payStep(1,'予約一覧の「日時」の列より、予約日時を選択',false),
+  payStep(1,'予約一覧で、予約日時を確定',false),
   ...(before?[payStep(2,'日時の選択後、お客様が指定されたメールアドレス宛に'+(deposit?'内金の':'')+'決済リンクが自動送信',false,deposit?el('div',{class:'root-setting-row'},f.deposit,f.depositPercent,f.depositFixed):null,deposit?ex(depositExample):null,el('div',{class:'root-setting-row'},f.due,f.hours,f.days),ex(example),mails['payment-link'].node),
    payStep(3,(deposit?'内金の':'')+'決済完了後、予約が自動で確定',false,help('お客様に予約確定のメールが自動で届きます。'),mails['booking-fixed'].node)]
    :[payStep(2,'日時の選択後、予約が自動で確定',false,help('お客様に予約確定のメールが自動で届きます。\n見積書で金額を直した場合は、お客様の「はい」の後に確定します（下の「見積書で金額を直した場合」）。'),mails['booking-fixed'].node)]),
   payStep(before?4:3,deposit?'作業完了後、残りを受け取る':before?'作業完了後、領収書を送る':'作業完了後、その場で受け取る',false,
-   help('予約一覧で作業完了にする時に確定金額を入れ、お客様にスタッフの端末で内容と金額を確かめてもらいます（立ち会っていない場合は確認なしで進めます）。\n'+(before&&!deposit?'確定金額が前払いの金額と同じ → 領収書（PDF）を添付したメールが自動で届きます。\n多い → 残りを受け取ります（その場で受け取れば領収書、受け取らなければ請求書と決済リンク）。\n少ない → 作業完了の画面で差額を返金し、領収書に返金を載せます。'
+   help('予約一覧で作業を完了する時に確定金額を入れ、お客様にスタッフの端末で内容と金額を確かめてもらいます（立ち会っていない場合は確認なしで進めます）。\n'+(before&&!deposit?'確定金額が前払いの金額と同じ → 領収書（PDF）を添付したメールが自動で届きます。\n多い → 残りを受け取ります（その場で受け取れば領収書、受け取らなければ請求書と決済リンク）。\n少ない → 作業完了の画面で差額を返金し、領収書に返金を載せます。'
     :'その場で受け取った（カード・現金・振込）→ 領収書（PDF）を添付したメールが自動で届きます。\nその場で受け取らなかった → 請求書（PDF）と決済リンクのメールが自動で届き、支払われると領収書が届きます。'+(deposit?'\n確定金額が内金より少ない場合は、作業完了の画面で差額を返金します。':''))),
    mails['receipt-mail'].node,mails['invoice-mail'].node)),
   ...(before?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'期日までに決済がない場合'}),help('夜'+MAIL_UNTIL+'時から翌朝'+MAIL_FROM+'時の間は、催促やキャンセルのメールは送信されません。翌朝'+MAIL_FROM+'時に送信されます。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'催促メールの自動送信',false,help('お客様は、メールに表示されている決済ボタンを選択するか、予約のキャンセルを選択できます。'),f.remind,mails['payment-remind'].node),
    payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),before?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),f.auto]:f.billDay,el('div',{class:'rough-pay-example'},recurringExample))]:[]),
   ...(before?[]:[el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'見積書で金額を直した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('写真・動画を見て、予約フォームの金額から見積書で金額を直した場合だけ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
-   payStep(1,'お客様へ、見積書と、日時・金額の確認が自動送信',false,help('見積書（PDF）を添付したメールの直後に、「こちらの内容でよろしいですか？」のメールが届きます。お返事の期日は、下の「別の日時を提案した場合」と同じです。'),mails['quote-yes'].node),
+   payStep(1,'お客様へ、見積書と、日時・金額の確認が自動送信',false,help('見積書（PDF）を添付したメールの直後に、「こちらの内容でよろしいですか？」のメールが届きます。お返事の期日は、下の「他の日時を提案した場合」と同じです。'),mails['quote-yes'].node),
    payStep(2,'お客様の「はい」の後、予約が自動で確定',false,help('上の手順2と同じメールが届きます。'))))]),
-  el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'別の日時を提案した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('お客様が提示した候補の日時以外で、御社が別の日時を提案した場合のみ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
-   payStep(1,'お客様へ、日時の確認が自動送信',false,help('予約一覧で別の日時を提案すると、「こちらの日時に変更させていただいてもよろしいですか？」のメールが届きます。'),f.reply,ex(replyExample),mails['date-confirm'].node),
+  el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'他の日時を提案した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('お客様が提示した候補の日時以外で、御社が他の日時を提案した場合のみ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
+   payStep(1,'お客様へ、日時の確認が自動送信',false,help('予約一覧で他の日時を提案すると、「こちらの日時に変更させていただいてもよろしいですか？」のメールが届きます。'),f.reply,ex(replyExample),mails['date-confirm'].node),
    payStep(2,'お客様の「はい」の後、'+(before?'決済リンクが自動送信':'予約が自動で確定'),false,help(before?'この後は上の手順2・手順3と同じです。':'上の手順2と同じメールが届きます。')))),el('div',{class:'root-setting-actions'},save,cancel,status));
  draw();let saved=formState(rules);const dirty=()=>rules.isConnected&&formState(rules)!==saved;unsaved.add(dirty);
  return {node:rules,dirty,reset:()=>{reset();status.textContent='';}};
@@ -994,8 +995,8 @@ REQUIREMENTS.payments=[
  ['期日までに決済がない場合は、催促メールを一度のみ自動で送り、放置にも自動で対応する','2026-12-04 本人指定'],['後払いは作業完了後にその場で払う。後払い決済サービスとは別で、期日・催促は設けない','2026-12-04 本人'],['日時は「予約日時」と呼び、業者の画面とお客様へのメールで同じ言葉を使う。条件は「〜場合」と書く','2026-12-04 本人指定'],
  ['支払いがない分は「支払い待ち」にして、訪問しない','2026-12-04 本人'],
  ['決済の期限（全額前払い・一部入金の内金）は2種類から選び、選んだ方の数字の欄だけを出す。後払いの業者には出さない','2026-12-03 本人と合意'],
- ['お客様の候補から選ぶ時は「はい」を省き、別の日時を提案した時だけ「はい」を待つ','AI案・確認中'],
- ['返事の期日と決済の期日は別。起きる順番に並べ、どこから数えるかが画面で分かるようにする','2026-12-04 本人指定'],['決済の期日は、決済会社の決まりではなく、業者の運用で決めるものだと分かる言葉にする','2026-12-04 本人指定'],['いつもの流れ（確定・決済・催促）を先に全部見せ、別の日時を提案した時は例外として一番下に、色を変えて置く','2026-12-04 本人指定'],
+ ['お客様の候補から選ぶ時は「はい」を省き、他の日時を提案した時だけ「はい」を待つ','AI案・確認中'],
+ ['返事の期日と決済の期日は別。起きる順番に並べ、どこから数えるかが画面で分かるようにする','2026-12-04 本人指定'],['決済の期日は、決済会社の決まりではなく、業者の運用で決めるものだと分かる言葉にする','2026-12-04 本人指定'],['いつもの流れ（確定・決済・催促）を先に全部見せ、他の日時を提案した時は例外として一番下に、色を変えて置く','2026-12-04 本人指定'],
  ['お客様が返事をする期日は、最初は24時間。数字は業者が変えられる','2026-12-03 本人と合意'],
  ['お客様には、期日を実際の日付と時刻で見せる','2026-12-03 本人と合意'],
  ['1つのタブには保存の動きを1種類だけにする','2026-12-02 本人と合意'],

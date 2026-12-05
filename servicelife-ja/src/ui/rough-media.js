@@ -41,16 +41,31 @@ export function mediaStrip(list,title){
  if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
  return el('div',{class:'rough-media'},list.map((m,i)=>thumb(m,i,x=>mediaDialog(list,x,title))));
 }
+// The viewer: one big picture with arrows to the next and previous ones,
+// a swipe on touch screens, the ← → keys, and the thumbnails below.
 export function mediaDialog(list,start,title){
  let at=start;
- const view=el('div',{class:'rough-media-view'}),strip=el('div',{class:'rough-media'});
- const paint=()=>{
-  const m=list[at],moving=m.kind==='video';
-  const bar=moving?el('div',{class:'rough-media-controls'},button([icon('pause'),' 一時停止'],e=>{const p=view.classList.toggle('is-paused');e.currentTarget.replaceChildren(icon(p?'play':'pause'),p?' 再生':' 一時停止');}),el('div',{class:'rough-media-bar'},el('i')),el('span',{text:m.length})):null;
+ const many=list.length>1,stage=el('div',{class:'rough-media-stage'}),count=el('span',{class:'rough-media-count','aria-live':'polite'});
+ const controls=el('div'),caption=el('p',{class:'root-setting-help'}),strip=el('div',{class:'rough-media'});
+ const go=d=>{at=(at+d+list.length)%list.length;paint();};
+ const arrow=(d,label,ic)=>button(icon(ic),()=>go(d),{class:'rough-media-arrow is-'+(d<0?'prev':'next'),'aria-label':label,title:label});
+ const big=el('div',{class:'rough-media-big'},stage,...(many?[arrow(-1,'前へ','chevron-left'),arrow(1,'次へ','chevron-right'),count]:[]));
+ const view=el('div',{class:'rough-media-view'},big,controls,caption);
+ let x0=null;
+ big.addEventListener('pointerdown',e=>{x0=e.target.closest('button')?null:e.clientX;});
+ big.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(many&&Math.abs(dx)>40)go(dx<0?1:-1);});
+ big.addEventListener('pointercancel',()=>{x0=null;});
+ function paint(){
+  const m=list[at],moving=m.kind==='video',inStrip=strip.contains(document.activeElement);
   view.classList.remove('is-paused');
-  view.replaceChildren(el('div',{class:'rough-media-big'},picture(m,moving)),bar,el('p',{class:'root-setting-help',text:name(m,at)+'（'+(moving?'見本の動画です。お客様が送った動画の代わりに、動く絵を表示しています':'見本の写真です。お客様が送った写真の代わりに、絵を表示しています')+'）'}));
+  stage.replaceChildren(picture(m,moving));
+  count.textContent=(at+1)+' / '+list.length;
+  controls.replaceChildren(...(moving?[el('div',{class:'rough-media-controls'},button([icon('pause'),' 一時停止'],e=>{const p=view.classList.toggle('is-paused');e.currentTarget.replaceChildren(icon(p?'play':'pause'),p?' 再生':' 一時停止');}),el('div',{class:'rough-media-bar'},el('i')),el('span',{text:m.length}))]:[]));
+  caption.textContent=name(m,at)+'（'+(moving?'見本の動画です。お客様が送った動画の代わりに、動く絵を表示しています':'見本の写真です。お客様が送った写真の代わりに、絵を表示しています')+'）';
   strip.replaceChildren(...list.map((x,i)=>thumb(x,i,j=>{at=j;paint();},i===at)));
- };
+  if(inStrip)strip.children[at].focus();
+ }
  paint();
- roughDialog(title+'（'+mediaText(list)+'）',el('div',{},view,strip),{width:720});
+ const node=roughDialog(title+'（'+mediaText(list)+'）',el('div',{},view,strip),{width:720});
+ node.addEventListener('keydown',e=>{if(many&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){e.preventDefault();go(e.key==='ArrowLeft'?-1:1);}});
 }
