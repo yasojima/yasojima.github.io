@@ -12,6 +12,7 @@ import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/tes
 const STATUS={pick:['日時を選んでください','needs'],offered:['お返事待ち','waiting'],unpaid:['支払い待ち','waiting'],fixed:['確定','done'],done:['作業完了','finished']};
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const when=s=>{const d=new Date(s);return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
+const shortWhen=s=>{const d=new Date(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
 const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
 // The sample's clock: buttons act as if it were this moment. Times are kept as ms.
 const NOW=+new Date(2026,11,7,18,0),T=x=>+new Date('2026-'+x.replace(' ','T'));
@@ -22,6 +23,20 @@ const slot=(at,day,staff,full=false)=>({at,day,staff,full});
 const areaOf=a=>(a||'').split(',')[1]?.trim()||'';
 const areasOf=b=>[areaOf(b.address),...(b.to?[areaOf(b.to)]:[])].filter(Boolean);
 const areaText=b=>areasOf(b).join(' → ');
+// Travel time between areas. Production asks a map service on the server; the
+// sample works it out from rough positions of each suburb (no outside request).
+const PLACES={'Balmain':[-33.858,151.179],'Bondi':[-33.891,151.263],'Chatswood':[-33.797,151.183],'Glebe':[-33.879,151.186],'Manly':[-33.797,151.285],'Newtown':[-33.897,151.179],'Paddington':[-33.884,151.231],'Parramatta':[-33.815,151.003],'Pyrmont':[-33.870,151.194],'Redfern':[-33.893,151.204],'Surry Hills':[-33.885,151.211],'Sydney':[-33.868,151.209],'Ultimo':[-33.879,151.197]};
+const drive=(a,b)=>{if(a===b)return 5;const p=PLACES[a],q=PLACES[b];if(!p||!q)return null;const km=Math.hypot((p[0]-q[0])*111,(p[1]-q[1])*92.6);return Math.max(5,Math.round(5+km*2.8));};
+// The bookings just before and just after a candidate time, and the drive to and from them.
+// With nothing earlier that day, the crew starts from the office (the address in 会社情報).
+function legs(b,x){
+ const at=new Date(x.at),mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;},me=at.getHours()*60+at.getMinutes(),[from,to]=[areaOf(b.address),areaOf(b.to||b.address)];
+ const before=x.day.filter(([t])=>mins(t)<me).at(-1),after=x.day.find(([t])=>mins(t)>me),office=areaOf(companySnapshot().address);
+ const prev=before?before[1]:office;if(!prev)return {before:null,after:null,extra:null};
+ const out={before:{text:before?'前の予約（'+before[0]+' '+before[1]+'）から':'事務所（'+office+'）から',m:drive(prev,from)},after:after&&{text:'次の予約（'+after[0]+' '+after[1]+'）まで',m:drive(to,after[1])}};
+ // the driving this booking adds to the day: the way in, the way on, minus the drive it replaces
+ out.extra=out.before.m+(out.after?out.after.m-drive(prev,after[1]):0);return out;
+}
 const CARS=['軽トラ（AB12CD）','1トン車（EF34GH）','2トン車（JK56LM）'];
 const sent=(type,t)=>({type,t});
 const received=got=>[sent('booking-reply',got),sent('booking-notice',got)];
@@ -427,6 +442,10 @@ function nextBox(b,redraw){
   todo.length?el('div',{class:'rough-bk-nextkinds'},todo.map(t=>el('span',{class:'rough-todo-kind',text:'対応が必要：'+t.kind}))):null,
   el('div',{class:'rough-bk-nextrow'},el('p',{class:'rough-bk-nexttext',text}),b.status==='cancelled'?null:nextAction(b,redraw)));
 }
+const moveLine=(b,x)=>{const l=legs(b,x),leg=v=>v?[el('span',{text:v.text}),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'})]:[];
+ return l.before?el('span',{class:'rough-bk-move'},'移動の目安：',...leg(l.before),...(l.after?['　',...leg(l.after)]:[])):null;};
+// The open candidate that adds the least driving to its day.
+const shortest=b=>{const open=b.slots.filter(x=>!x.full).map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw){
  const s=statusOf(b);
@@ -439,10 +458,10 @@ function parts(b,redraw){
   el('p',{class:'root-setting-help rough-pre',text:'電話番号・メール・これまでの予約・返金などは、顧客IDを押して顧客名簿で見ます。\nマーカーも顧客名簿で付けます。'}));
  out.request=section('依頼の内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],b.to?['搬入先',place(b.to,'搬入先')]:null,['写真・動画',mediaText(b.media)]]),mediaStrip(b.media,b.name+' 様の写真・動画'));
  out.when=s==='pick'?section('予約日時',el('p',{class:'root-setting-help rough-pre',text:'お客様が希望した日時です。\n「日時を確定」を押すと、お客様への連絡は自動で進みます。'}),
-  el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),el('span',{text:'（その日のほかの予約のエリアと比べて、近くを回れる日時を選べます）'})),
+  el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),el('span',{text:'（候補ごとに、前後の予約からの移動時間の目安を出します。数字は見本です）'})),
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
-   el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x.day.some(([,a])=>areasOf(b).includes(a))?el('span',{class:'rough-bk-neartag',text:'同じエリアの予約あり'}):null),el('strong',{text:when(x.at)}),
-   el('span',{class:'rough-bk-info'},el('span',{},'その日の予約：',...(x.day.length?[x.day.length+'件　',...x.day.flatMap(([t,a],k)=>{const near=areasOf(b).includes(a);return [k?'・':'',el('span',{class:near?'rough-bk-near':''},t+' '+a+(near?'（同じエリア）':''))];})]:['なし'])),el('span',{class:x.full||!x.staff.length?'rough-bk-warn':'',text:x.full?'この時間は満了です':'出勤：'+x.staff.join('・')})),
+   el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),el('strong',{text:when(x.at)}),
+   el('span',{class:'rough-bk-info'},el('span',{},'その日の予約：',...(x.day.length?[x.day.length+'件　',...x.day.flatMap(([t,a],k)=>{const near=areasOf(b).includes(a);return [k?'・':'',el('span',{class:near?'rough-bk-near':''},t+' '+a+(near?'（同じエリア）':''))];})]:['なし'])),moveLine(b,x),el('span',{class:x.full||!x.staff.length?'rough-bk-warn':'',text:x.full?'この時間は満了です':'出勤：'+x.staff.join('・')})),
    button('日時を確定',()=>choose(b,x,redraw),{class:'primary'})))),
   el('div',{class:'rough-bk-other'},el('span',{text:'希望の日時に合わない場合'}),button('他の日時を提案',()=>propose(b,redraw))))
   :section('予約日時',el('div',{class:'rough-bk-line'},el('p',{class:'rough-bk-when',text:when(b.at)+(s==='offered'?'（提案中）':'')}),
@@ -539,9 +558,15 @@ function history(b){
   el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
 }
 // The booking with its content on the left and its history on the right.
-function twoColumns(b,ui){
+// 案A: the name, then the booking number and the time it came in, each at a fixed place
+// (the name column is wide enough for long names; a longer one ends in "…").
+const fixedHead=b=>el('div',{class:'rough-bk-fixedhead'},
+ el('h2',{class:'rough-bk-title'},el('span',{class:'rough-bk-who'},clipText(b.name,'rough-bk-titlename'),...customerMarks(b))),
+ el('span',{class:'rough-bk-headcell',text:'受付番号 '+b.no}),el('span',{class:'rough-bk-headcell',text:'受付日時 '+fmt(b.got)}),
+ el('span',{class:'rough-bk-headcell'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):payOf(b)[1]?payTag(b):null));
+function twoColumns(b,ui,fixed=false){
  const p=parts(b,ui.redraw);
- return el('div',{class:'rough-bk-detail2'},el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b),p.next,
+ return el('div',{class:'rough-bk-detail2'},...(fixed?[fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head]),p.cancelled?null:stageBar(b),p.next,
   el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,statusOf(b)==='pick'?['request','quote','when','customer']:['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b))),p.sample);
 }
 
@@ -584,18 +609,20 @@ function quickMenu(b,redraw,anchor){
  addEventListener('pointerdown',outside,true);addEventListener('scroll',closeMenu,true);addEventListener('resize',closeMenu);
  items[0]?.focus();
 }
-const listMarks=b=>[b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,el('span',{class:'rough-flag rough-bk-flag',text:b.flag}),...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))];
-// The map icon opens the navigation; it does not open the booking.
-const listMap=b=>el('span',{class:'rough-bk-listmap',onclick:e=>e.stopPropagation(),onkeydown:e=>e.stopPropagation()},mapButton(b.to?'搬出元':'訪問先'));
-// The "…" acts on its own; it does not open the booking.
+// 案A の一覧: one piece of information per cell, never two lines in one cell.
+const none=()=>el('span',{class:'rough-bk-none',text:'—'});
+// The map icon and the "…" act on their own; they do not open the booking.
 const quickCell=(b,redraw)=>el('td',{class:'rough-bk-quick',onclick:e=>e.stopPropagation(),onkeydown:e=>e.stopPropagation()},
- quickActs(b,redraw).length?button(icon('ellipsis-h'),e=>quickMenu(b,redraw,e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':'受付番号 '+b.no+' の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null);
+ el('span',{class:'rough-bk-quickbox'},mapButton(b.to?'搬出元':'訪問先'),
+  quickActs(b,redraw).length?button(icon('ellipsis-h'),e=>quickMenu(b,redraw,e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':'受付番号 '+b.no+' の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):el('span',{class:'rough-bk-more-space'})));
 const rowAttrs=(b,open,selected)=>({tabindex:0,class:selected?'is-selected':'','data-booking-id':b.no,'aria-label':b.name+'の予約を開く','aria-current':selected?'true':null,onclick:()=>open(b),onkeydown:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open(b);}}});
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
- el('td',{text:b.no}),el('td',{class:b.at?'':'rough-bk-candidates',text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),
- el('td',{class:'customer-name'},el('span',{class:'rough-bk-who'},clipText(b.name),...listMarks(b)),el('span',{class:'rough-bk-whereline'},el('small',{class:'rough-bk-sub rough-bk-areatext'},clipText(areaText(b))),listMap(b))),
- el('td',{},clipText(b.service)),el('td',{},staffCell(b)),el('td',{},el('div',{class:'rough-bk-state'},listStatus(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null)),quickCell(b,redraw));
-const FULL_HEADS=['受付番号','予約日時','お客様','サービス内容','担当スタッフ','対応状況・支払い','操作'];
+ el('td',{class:b.at?'':'rough-bk-candidates',text:b.at?shortWhen(b.at):'候補 '+b.slots.length+'件'}),
+ el('td',{class:'customer-name'},el('span',{class:'rough-bk-who'},clipText(b.name),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null)),
+ el('td',{},b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):none()),
+ el('td',{},clipText(areaText(b))),el('td',{},clipText(b.service)),
+ el('td',{},listStatus(b)),el('td',{},b.status!=='cancelled'&&payOf(b)[1]?payTag(b):none()),quickCell(b,redraw));
+const FULL_HEADS=['予約日時','お客様','マーカー','エリア','サービス内容','対応状況','支払い','操作'];
 const table=(heads,rows,cls='')=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table '+cls},el('thead',{},el('tr',{},heads.map(text=>el('th',{scope:'col',text})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'該当する予約はありません。'})))));
 const backButton=ui=>button([icon('arrow-left'),' 予約一覧に戻る'],()=>ui.open(null),{class:'rough-link-button rough-bk-back'});
 
@@ -604,7 +631,7 @@ const backButton=ui=>button([icon('arrow-left'),' 予約一覧に戻る'],()=>ui
 function planA(rows,ui,cards=false){
  const sel=rows.find(b=>b.no===ui.sel);
  if(!sel)return table(FULL_HEADS,rows.map(b=>fullRow(b,x=>ui.open(x.no),false,ui.redraw)));
- if(!cards)return el('div',{class:'rough-bk-page rough-bk-widepage'},backButton(ui),twoColumns(sel,ui));
+ if(!cards)return el('div',{class:'rough-bk-page rough-bk-widepage'},backButton(ui),twoColumns(sel,ui,true));
  const p=parts(sel,ui.redraw);
  return el('div',{class:'rough-bk-page rough-bk-flowpage'},backButton(ui),
   el('header',{class:'rough-bk-header'},el('div',{},el('h2',{class:'rough-bk-title'},whoLine(sel)),p.head)),nowLine(sel),p.next,
