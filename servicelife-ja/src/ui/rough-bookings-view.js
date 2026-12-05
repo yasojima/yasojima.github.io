@@ -1,6 +1,6 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {toast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
+import {toast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
@@ -686,8 +686,8 @@ function quickMenu(b,redraw,anchor){
  closeMenu=()=>{menu.remove();anchor.setAttribute('aria-expanded','false');removeEventListener('pointerdown',outside,true);removeEventListener('scroll',closeMenu,true);removeEventListener('resize',closeMenu);closeMenu=()=>{};};
  menu.addEventListener('keydown',keys);
  document.body.append(menu);anchor.setAttribute('aria-expanded','true');
- const r=anchor.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
- menu.style.left=Math.max(8,r.right-w)+'px';menu.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-4-h):r.bottom+4)+'px';
+ const f=popupFrame(),r=f.at(anchor.getBoundingClientRect()),w=menu.offsetWidth,h=menu.offsetHeight;
+ menu.style.left=Math.max(8,Math.min(r.right,f.w-8)-w)+'px';menu.style.top=(r.bottom+4+h>f.h-8?Math.max(8,r.top-4-h):r.bottom+4)+'px';
  addEventListener('pointerdown',outside,true);addEventListener('scroll',closeMenu,true);addEventListener('resize',closeMenu);
  items[0]?.focus();
 }

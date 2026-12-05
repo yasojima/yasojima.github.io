@@ -242,13 +242,20 @@ function periodCell(s){
 }
 // One bubble at a time, for both cut text and the ⓘ notes: it opens on mouse
 // hover, or on a tap where there is no pointer to hover with.
+// Popups are fixed inside <body>. When the body itself is scaled and moved (the screen-size preview),
+// that is their frame, so screen positions are turned into the body's own pixels.
+export function popupFrame(){
+ const body=document.body;if(getComputedStyle(body).transform==='none')return {at:r=>r,w:innerWidth,h:innerHeight};
+ const f=body.getBoundingClientRect(),s=f.width/body.offsetWidth||1;
+ return {at:r=>({left:(r.left-f.left)/s,right:(r.right-f.left)/s,top:(r.top-f.top)/s,bottom:(r.bottom-f.top)/s}),w:body.offsetWidth,h:body.offsetHeight};
+}
 let clipNode=null,clipOwner=null;
 const hideClip=()=>{clipNode?.remove();clipNode=clipOwner=null;};
 function showTip(node,text){
  hideClip();
- const r=node.getBoundingClientRect();clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip',text});document.body.append(clipNode);
- const h=clipNode.offsetHeight,below=r.bottom+6+h<=innerHeight-8;
- clipNode.style.left=Math.max(12,Math.min(r.left,innerWidth-clipNode.offsetWidth-12))+'px';clipNode.style.top=(below?r.bottom+6:Math.max(8,r.top-6-h))+'px';
+ const f=popupFrame(),r=f.at(node.getBoundingClientRect());clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip',text});document.body.append(clipNode);
+ const h=clipNode.offsetHeight,below=r.bottom+6+h<=f.h-8;
+ clipNode.style.left=Math.max(12,Math.min(r.left,f.w-clipNode.offsetWidth-12))+'px';clipNode.style.top=(below?r.bottom+6:Math.max(8,r.top-6-h))+'px';
 }
 function hoverTip(node,show){
  node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show();});
