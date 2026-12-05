@@ -452,7 +452,7 @@ function payRulesPanel(templatesHref){
   if(!before){const d=dayIn(billDay.value,11);recurringExample.textContent=billDay.value==='end'?'例：'+dateOnly(d)+'に、12月に作業が終わった分を1通の請求メールにまとめて自動送信されます。':'例：'+dateOnly(d)+'に、前の月の請求日の後から作業が終わった分を1通の請求メールにまとめて自動送信されます。';return;}
   f.lead.hidden=cycle.value!=='visit';f.payDay.hidden=cycle.value!=='month';
   const n=Number(lead.value),ok=cycle.value==='month'||Number.isInteger(n)&&n>=1,day=!ok?'':cycle.value==='month'?dateOnly(dayIn(payDay.value,11)):dateOnly(new Date(2026,11,14-n));
-  recurringExample.textContent=!ok?'':(cycle.value==='visit'?'例：予約日時が12月14日なら、':'例：')+day+'に'+(auto.value==='on'?'自動で引き落とされます。自動を選んでいないお客様には同じ日に決済リンクが自動送信されます。':'決済リンクが自動送信されます。')+'支払いがなければ「支払い待ち」になり確定しません。';};
+  recurringExample.textContent=!ok?'':(cycle.value==='visit'?'例：予約日時が12月14日なら、':'例：')+day+'に'+(auto.value==='on'?'自動で引き落とされます。自動を選んでいないお客様には同じ日に決済リンクが自動送信されます。':'決済リンクが自動送信されます。')+'支払いがなければ「お客様の支払い待ち」になり確定しません。';};
  for(const box of [cycle,payDay,auto,billDay])box.addEventListener('change',()=>{drawRecurring();f.lead?.setError('');});lead.addEventListener('input',drawRecurring);
  const draw=()=>{drawRecurring();const d=mailDates(draft());for(const m of Object.values(mails))m.draw();
   replyExample.textContent=!d.reply?'':'例：12月7日 10:00 に送信されると、'+deadline(d.reply)+' まで。';
@@ -1009,7 +1009,7 @@ REQUIREMENTS.payments=[
  ['メールの最後に、次にいつ、何のメールが自動で届くかを入れる','2026-12-04 本人指定'],
  ['こちらから送る催促などのメールは、朝7時から夜22時台まで送る。夜23時から翌朝7時に当たる分は翌朝7時に送る。お客様の操作への自動返信は、何時でもすぐ送る','2026-12-04 本人指定'],
  ['期日までに決済がない場合は、催促メールを一度のみ自動で送り、放置にも自動で対応する','2026-12-04 本人指定'],['後払いは作業完了後にその場で払う。後払い決済サービスとは別で、期日・催促は設けない','2026-12-04 本人'],['日時は「予約日時」と呼び、業者の画面とお客様へのメールで同じ言葉を使う。条件は「〜場合」と書く','2026-12-04 本人指定'],
- ['支払いがない分は「支払い待ち」にして、訪問しない','2026-12-04 本人'],
+ ['支払いがない分は「お客様の支払い待ち」にして、訪問しない','2026-12-04 本人'],
  ['決済の期限（全額前払い・一部入金の内金）は2種類から選び、選んだ方の数字の欄だけを出す。後払いの業者には出さない','2026-12-03 本人と合意'],
  ['お客様の候補から選ぶ時は「はい」を省き、他の日時を提案した時だけ「はい」を待つ','AI案・確認中'],
  ['返事の期日と決済の期日は別。起きる順番に並べ、どこから数えるかが画面で分かるようにする','2026-12-04 本人指定'],['決済の期日は、決済会社の決まりではなく、業者の運用で決めるものだと分かる言葉にする','2026-12-04 本人指定'],['いつもの流れ（確定・決済・催促）を先に全部見せ、他の日時を提案した時は例外として一番下に、色を変えて置く','2026-12-04 本人指定'],

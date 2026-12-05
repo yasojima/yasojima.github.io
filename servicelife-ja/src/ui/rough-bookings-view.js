@@ -9,7 +9,7 @@ import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/tes
 // each item opens the one booking here. Sample rows only, kept in this browser
 // tab; nothing is saved on a server. Mail goes out only when the test sending
 // is turned on, and only to the one test inbox the confirmation server holds.
-const STATUS={pick:['日時の選択待ち','needs'],offered:['お返事待ち','waiting'],unpaid:['支払い待ち','waiting'],fixed:['確定','done'],done:['作業完了','finished']};
+const STATUS={pick:['日時を決める','needs'],offered:['お客様の返事待ち','waiting'],unpaid:['お客様の支払い待ち','waiting'],fixed:['予約確定','done'],done:['作業完了','finished']};
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const when=s=>{const d=new Date(s);return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
 // The list's date and time: month, day and hour each sit in a two-digit slot so the rows line up.
