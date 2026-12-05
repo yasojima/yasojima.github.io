@@ -432,8 +432,11 @@ function parts(b,redraw){
  const s=statusOf(b);
  const out={head:headLine(b),next:nextBox(b,redraw),cancelled:b.status==='cancelled'};
  if(out.cancelled)return out;
- out.customer=section('お客様',brief([['お名前',whoLine(b)],['顧客ID',b.id],['フラグ',b.flag],['電話番号',b.phone],['メール',b.mail],['きっかけ',b.found]]),
-  el('p',{class:'root-setting-help'},'マーカーは顧客名簿で付けます。',button('顧客名簿で開く',()=>toast('顧客名簿は、予約一覧の後に作ります'),{class:'rough-link-button'})));
+ out.customer=section('お客様',brief([['お名前',el('span',{class:'rough-bk-who'},el('span',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null)],
+  ['顧客ID',button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'})],
+  ['登録の住所',b.home||b.address],['受付番号',b.no],['フラグ',el('span',{class:'rough-flag',text:b.flag})],
+  ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]),
+  el('p',{class:'root-setting-help rough-pre',text:'電話番号・メール・これまでの予約・返金などは、顧客IDを押して顧客名簿で見ます。\nマーカーも顧客名簿で付けます。'}));
  out.request=section('依頼の内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],b.to?['搬入先',place(b.to,'搬入先')]:null,['写真・動画',mediaText(b.media)]]),mediaStrip(b.media,b.name+' 様の写真・動画'));
  out.when=s==='pick'?section('予約日時',el('p',{class:'root-setting-help rough-pre',text:'お客様が希望した日時です。\n「日時を確定」を押すと、お客様への連絡は自動で進みます。'}),
   el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),el('span',{text:'（その日のほかの予約のエリアと比べて、近くを回れる日時を選べます）'})),
@@ -509,7 +512,7 @@ const toWhom=m=>m.type==='booking-notice'?'御社':'お客様';
 const logRow=(b,x)=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
  el('span',{class:'rough-bk-time',text:fmt(x.t)}),
  x.mail?el('span',{class:'rough-bk-histtext'},icon('envelope'),' ',mailLabel(x.mail.type)+(mailLabel(x.mail.type).includes('あて')?'':'（'+toWhom(x.mail)+'あて）'),x.mail.files?.length?el('span',{class:'rough-bk-clip',title:'添付：'+x.mail.files.map(k=>fileName(b,k)).join('、')},' ',icon('paperclip'),' '+x.mail.files.map(k=>DOC_NAMES[k]).join('・')):null):el('span',{class:'rough-bk-histtext',text:x.text}),
- x.mail?button('見る',()=>roughDialog(mailLabel(x.mail.type)+'（受付番号 '+b.no+'）',mailWith(b,x.mail.type,x.mail.files,undefined,undefined,true,x.mail.html),{width:640}),{class:'rough-link-button'}):null);
+ x.mail?button('詳細',()=>roughDialog(mailLabel(x.mail.type)+'（受付番号 '+b.no+'）',mailWith(b,x.mail.type,x.mail.files,undefined,undefined,true,x.mail.html),{width:640}),{class:'rough-link-button'}):null);
 // What has just happened and what the booking is waiting for (案A).
 function nowLine(b){
  const s=statusOf(b),last=timeline(b).at(-1);
@@ -532,7 +535,7 @@ function stageCards(b,redraw){
 }
 // Everything that happened, newest last (案B・案C).
 function history(b){
- return section('経過',el('p',{class:'root-setting-help',text:'受付から今までの動きです。メールは「見る」で文面を確かめられます。'}),
+ return section('経過',el('p',{class:'root-setting-help',text:'受付から今までの動きです。メールは「詳細」で文面を確かめられます。'}),
   el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
 }
 // The booking with its content on the left and its history on the right.
@@ -581,13 +584,16 @@ function quickMenu(b,redraw,anchor){
  addEventListener('pointerdown',outside,true);addEventListener('scroll',closeMenu,true);addEventListener('resize',closeMenu);
  items[0]?.focus();
 }
+const listMarks=b=>[b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,el('span',{class:'rough-flag rough-bk-flag',text:b.flag}),...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))];
+// The map icon opens the navigation; it does not open the booking.
+const listMap=b=>el('span',{class:'rough-bk-listmap',onclick:e=>e.stopPropagation(),onkeydown:e=>e.stopPropagation()},mapButton(b.to?'搬出元':'訪問先'));
 // The "…" acts on its own; it does not open the booking.
 const quickCell=(b,redraw)=>el('td',{class:'rough-bk-quick',onclick:e=>e.stopPropagation(),onkeydown:e=>e.stopPropagation()},
  quickActs(b,redraw).length?button(icon('ellipsis-h'),e=>quickMenu(b,redraw,e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':'受付番号 '+b.no+' の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null);
 const rowAttrs=(b,open,selected)=>({tabindex:0,class:selected?'is-selected':'','data-booking-id':b.no,'aria-label':b.name+'の予約を開く','aria-current':selected?'true':null,onclick:()=>open(b),onkeydown:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open(b);}}});
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  el('td',{text:b.no}),el('td',{class:b.at?'':'rough-bk-candidates',text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),
- el('td',{class:'customer-name'},el('span',{class:'rough-bk-who'},clipText(b.name),...customerMarks(b)),el('small',{class:'rough-bk-sub rough-bk-areatext'},clipText(areaText(b)))),
+ el('td',{class:'customer-name'},el('span',{class:'rough-bk-who'},clipText(b.name),...listMarks(b)),el('span',{class:'rough-bk-whereline'},el('small',{class:'rough-bk-sub rough-bk-areatext'},clipText(areaText(b))),listMap(b))),
  el('td',{},clipText(b.service)),el('td',{},staffCell(b)),el('td',{},el('div',{class:'rough-bk-state'},listStatus(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null)),quickCell(b,redraw));
 const FULL_HEADS=['受付番号','予約日時','お客様','サービス内容','担当スタッフ','対応状況・支払い','操作'];
 const table=(heads,rows,cls='')=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table '+cls},el('thead',{},el('tr',{},heads.map(text=>el('th',{scope:'col',text})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'該当する予約はありません。'})))));
