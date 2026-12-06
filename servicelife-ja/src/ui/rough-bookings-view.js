@@ -682,11 +682,19 @@ function stageCards(b,redraw){
  }));
 }
 // Everything that happened, newest last (案B・案C).
+// The history beside the request, no taller than the request: more lines scroll inside it,
+// opened at the newest, so the wished times below stay on the first screen.
+function cappedHistory(b){
+ const h=history(b),ol=h.querySelector('ol'),box=el('div',{class:'rough-bk-histscroll'});
+ ol.replaceWith(box);box.append(ol);
+ requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});
+ return h;
+}
 // Choosing the date: what the request is and the history on top, the wished times side by side across
 // the whole width, then the quote and the customer, so a 13-inch screen shows the choice without scrolling.
 function pickLayout(b,p){
- const cols=(main,side)=>el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},main),el('div',{class:'rough-bk-colside'},side));
- return [cols(p.request,history(b)),el('div',{class:'rough-bk-wide'},p.when),cols(p.quote,p.customer)];
+ const cols=(main,side,cls='')=>el('div',{class:'rough-bk-cols'+cls},el('div',{class:'rough-bk-colmain'},main),el('div',{class:'rough-bk-colside'},side));
+ return [cols(p.request,cappedHistory(b),' is-capped'),el('div',{class:'rough-bk-wide'},p.when),cols(p.quote,p.customer)];
 }
 function history(b){
  return section('途中経過',
