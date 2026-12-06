@@ -304,7 +304,7 @@
     "src/ui/rough-bookings-view.js": "31c3a89bc5af61ffdb42870dfe2f5ac9f3e92b90bbc496ff2a696e83fc54ac2a",
     "src/ui/rough-media.js": "1f9efabea2cc4dca1139ab88ab915f8fa7059195c122fccb0298c1c2df27b54e",
     "src/ui/rough-mode.js": "77aeeff6a1e42c0183a39771493aea400f80ac4436479a1605b29179454993d6",
-    "src/ui/rough-settings-view.js": "3d2ebf94d568b698bbe81cc31473a329ec89aeea3667852f9bcc0ec391c3f1b0",
+    "src/ui/rough-settings-view.js": "288be7a9ee820e1c66989d297a3032d88621344bf36a5284f3ea461a93deec5e",
     "src/ui/saved-document.js": "ca4d1dce498de0b983ec4737a172c0dd4b584ed26336081e3370ff26e2098a42",
     "src/ui/settings-view.js": "064add0a67d160ce5e019d2414fc0dba24eef438f4b51f96ef6a33cf74047ed7",
     "src/ui/sidebar-controls.js": "9b794b6777ca5c1bb26a67a61840897cea341cbd97487ef07d763dad04d26962",

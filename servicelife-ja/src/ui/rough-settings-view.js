@@ -874,7 +874,7 @@ function documentDialog(key){
 export const companySnapshot=()=>({...state.company});
 // The PDF template for a quote or invoice of one booking (A4). Empty items are left out.
 const DOC_TEXT={
- quote:{intro:'この度はお見積もりのご依頼をいただき、誠にありがとうございます。\n\n以下の通り、お見積もり申し上げます。',notes:['こちらの金額は、お送りいただいた参考資料を確認した上での概算です。\n\n訪問当日の現場状況により作業の内容を含め、請求金額をご相談させていただく場合がございます。\n\n予めご了承ください。']},
+ quote:{intro:'この度はお見積もりのご依頼をいただき、誠にありがとうございます。\n\n以下の通り、お見積もり申し上げます。',notes:['金額はご提示いただいた参考資料を確認したうえでの概算です。\n\n当日の訪問にて現場状況を改めて確認させていただき、\n\n請求金額をご相談させていただく場合がございます。\n\nあらかじめご理解ご了承のほど、よろしくお願い申し上げます。']},
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',notes:[]}};
 // Laid out as the standard Japanese quote: the title in the middle, the numbers at the top right,
