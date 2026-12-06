@@ -581,7 +581,7 @@ function parts(b,redraw){
    infoTip('顧客IDを押すと、顧客名簿で電話番号・メール・きっかけ・これまでの予約・返金などを見られます。\nマーカーは、顧客名簿で付けます。','顧客IDの説明'))],
   ['登録の住所',b.home||b.address],['受付番号',b.no],['フラグ',el('span',{class:'rough-flag',text:b.flag})],
   ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
- out.request=section('依頼の内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],b.to?['搬入先',place(b.to,'搬入先')]:null,['写真・動画',mediaText(b.media)]]),mediaStrip(b.media,b.name+' 様の写真・動画'));
+ out.request=section('依頼の内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],b.to?['搬入先',place(b.to,'搬入先')]:null,['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
  out.when=s==='pick'?section('予約日時',
   el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),infoTip('候補ごとに、前後の予約からの移動時間の目安を出します。\nその日に前の予約がない時は、事務所から測ります。\n今の数字は見本です。','移動の目安の説明')),
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
@@ -680,6 +680,12 @@ function stageCards(b,redraw){
  }));
 }
 // Everything that happened, newest last (案B・案C).
+// Choosing the date: what the request is and the history on top, the wished times side by side across
+// the whole width, then the quote and the customer, so a 13-inch screen shows the choice without scrolling.
+function pickLayout(b,p){
+ const cols=(main,side)=>el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},main),el('div',{class:'rough-bk-colside'},side));
+ return [cols(p.request,history(b)),el('div',{class:'rough-bk-wide'},p.when),cols(p.quote,p.customer)];
+}
 function history(b){
  return section('経過',
   el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
@@ -699,7 +705,7 @@ function twoColumns(b,ui,fixed=false){
   if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
  }
  return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
-  el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,statusOf(b)==='pick'?['request','quote','when','customer']:['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b))),p.sample);
+  ...(statusOf(b)==='pick'?pickLayout(b,p):[el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b)))]),p.sample);
 }
 
 // ---- the three layouts compared in this rough ----
