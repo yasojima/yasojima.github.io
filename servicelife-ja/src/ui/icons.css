@@ -245,3 +245,4 @@
 .fas.fa-user-shield{--sk-icon-image:url("./icons/user-shield.png");--sk-icon-width:1.081442em;--sk-icon-height:1.071429em;--sk-icon-x:0.071429em;--sk-icon-y:-0.035714em}
 .fas.fa-user-tie{--sk-icon-image:url("./icons/user-tie.png");--sk-icon-width:1.071429em;--sk-icon-height:1.071429em;--sk-icon-x:0.035714em;--sk-icon-y:-0.035714em}
 .fas.fa-users{--sk-icon-image:url("./icons/users.png");--sk-icon-width:1.185410em;--sk-icon-height:1.071429em;--sk-icon-x:0.071429em;--sk-icon-y:-0.035714em}
+#app>p[role=status]::before{background-image:url("./icons/sukimakun-wordmark.png")}
