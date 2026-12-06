@@ -317,6 +317,8 @@ const quoteButton=(b,again)=>b.quote==null?button('提示金額を編集',e=>{co
 const copyOf=(b,type,t,extra={})=>mailExample(type,{...values(b),...extra},{...baseOf(b),...(type==='payment-link'?{linked:new Date(t)}:{}),...(['date-confirm','quote-yes'].includes(type)?{offered:new Date(t)}:{})}).outerHTML;
 const log=(b,t,...types)=>{b.mails=[...(b.mails||[]),...types.map(x=>({...sent(x,t),html:copyOf(b,x,t)}))];if(mailTestOn())for(const type of types)testSend(b,type);};
 // One mail with PDFs attached by the server (the attachment is not a separate step).
+// The sample mails were sent before this screen opened: they get their copy the first time they are shown.
+const copySamples=()=>{for(const b of BOOKINGS)for(const m of b.mails||[])if(!m.html)m.html=copyOf(b,m.type,m.t);};
 const logWith=(b,t,type,files,extra={})=>{b.mails=[...(b.mails||[]),{...sent(type,t),files,html:copyOf(b,type,t,extra)}];if(mailTestOn())testSend(b,type,files,extra);};
 async function testSend(b,type,files=[],extra={}){
  const m=mailForSend(type,{...values(b),...extra},baseOf(b));if(files.length)m.text+='\n\n添付：'+files.map(k=>fileName(b,k)).join('、')+'（試験送信では、PDFは付きません）';
@@ -391,7 +393,7 @@ function assign(b,redraw){
  const show=()=>{members.textContent=teamOf(who.value)?'メンバー：'+membersText(who.value):'';members.hidden=!teamOf(who.value);};
  who.addEventListener('change',show);show();
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
-  field('割り当て',who,292),members),{saveLabel:'割り当てを保存',tip:'その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。',onSave(){
+  field('割り当て',who,292),members,teams.length||people.length?null:el('p',{class:'root-setting-help',text:'この予約日時に働ける人がいません。'})),{saveLabel:'割り当てを保存',tip:'その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。',onSave(){
   b.staff=who.value;note(b,'割り当てを '+(b.staff?whoLabel(b.staff):'なし')+' にしました','','fixed');redraw();toast('受付番号 '+b.no+'：割り当てを保存しました');}});
 }
 function assignCar(b,redraw){
@@ -813,10 +815,17 @@ export function roughBookingsView(query=new URLSearchParams()){
   return visible().filter(b=>(!only||b.no===only)&&(!state.status||(b.status==='cancelled'?'cancelled':statusOf(b))===state.status)&&(!state.staff||b.status!=='cancelled'&&(state.staff==='-'?!b.staff&&b.at:b.staff===state.staff||(teamOf(b.staff)||[]).includes(state.staff)))&&(!state.pay||listPayText(b)===state.pay)&&(!q||[b.name,b.phone,b.no,b.id,areaText(b)].some(x=>x.toLowerCase().includes(q)))).sort(ui.order?(a,b)=>(a.at?1:0)-(b.at?1:0)||(a.at&&b.at?(ui.order==='new'?b.at.localeCompare(a.at):a.at.localeCompare(b.at)):rank(a)-rank(b)):(a,b)=>rank(a)-rank(b)||(a.at&&b.at?a.at.localeCompare(b.at):0));};
  ui.redraw=()=>{keep();render();};
  ui.sorted=()=>{state.page=1;render();node.querySelector('.rough-bk-full th .sort-button')?.focus();};
- ui.open=no=>{const page=ui.plan.startsWith('a');if(page&&no&&!ui.sel)window.history.pushState({...window.history.state,[HIST]:no},'');else if(page&&!no&&window.history.state?.[HIST]){window.history.back();return;}
+ ui.state=window.history.state;
+ui.open=no=>{const page=ui.plan.startsWith('a');if(page&&no&&!ui.sel){ui.state={...window.history.state,[HIST]:no};window.history.pushState(ui.state,'');}else if(page&&!no&&window.history.state?.[HIST]){window.history.back();return;}
   ui.sel=no;ui.tab='booking';render();if(page)node.scrollIntoView({block:'start'});};
- const onHistory=e=>{if(!ui.plan.startsWith('a'))return;ui.sel=e.state?.[HIST]||only;ui.tab='booking';render();node.scrollIntoView({block:'start'});};
+ // Back with a window open over the booking closes that window first (asking if something was typed), like an app;
+// the history step is put back so the page stays. Moves to another page are checked by the settings' hashchange guard.
+const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
+ const top=[...document.querySelectorAll('dialog[open]')].pop();
+ if(top&&location.hash.startsWith('#/appointments/')){window.history.pushState(ui.state,'');if(top.classList.contains('rough-dialog')&&!top.classList.contains('rough-confirm'))top.dispatchEvent(new Event('cancel'));else top.close();return;}
+ ui.state=e.state;ui.sel=e.state?.[HIST]||only;ui.tab='booking';render();node.scrollIntoView({block:'start'});};
  function render(){
+  copySamples();
   const rows=rowsNow(),page=ui.plan.startsWith('a')&&rows.some(b=>b.no===ui.sel);
   // Opening a cancelled booking takes it off 対応が必要.
   const opened=rows.find(b=>b.no===ui.sel);if(opened&&opened.status==='cancelled'&&!opened.seen){opened.seen=true;keep();}
