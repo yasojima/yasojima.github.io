@@ -878,7 +878,7 @@ const DOC_TEXT={
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',notes:[]}};
 // Laid out as the standard Japanese quote: the title in the middle, the numbers at the top right,
-// the customer and the total on the left, the issuer in a box on the right, the table, the remarks in a box.
+// the customer and the total on the left, the issuer in a box on the right, the table, then the quote's closing lines (no heading).
 const DOC_TOTALS={quote:'お見積もり金額',invoice:'ご請求金額',receipt:'領収金額'};
 export function bookingDocument(key,d){
  const [,label]=DOCUMENTS.find(([k])=>k===key),t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
@@ -896,7 +896,7 @@ export function bookingDocument(key,d){
   el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
    el('tbody',{},d.rows.map(r=>row(r[0],r[1],r[1]?r[2]:'',r[2])))),
   el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+'（GST込み）'}),el('span',{text:d.total}))),
-  notes.length?el('div',{class:'rough-doc-notes'},el('div',{class:'rough-doc-notes-head',text:'備考'}),el('div',{class:'rough-doc-notes-body'},notes.map(x=>el('p',{class:'rough-pre',text:x})))):null,
+  notes.length?el('div',{class:'rough-doc-notes'},notes.map(x=>el('p',{class:'rough-pre',text:x}))):null,
   d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
   el('p',{class:'rough-doc-ask',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}),
   el('div',{class:'rough-doc-foot'},el('span',{text:d.no+'・'+label+' '+d.total}),el('span',{text:'1 / 1 ページ'})));

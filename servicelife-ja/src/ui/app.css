@@ -506,7 +506,6 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-doc-sum{margin-top:20px;width:62%;border-bottom:2px solid #1a1a1a;padding:0 2px 4px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}.rough-doc-sum span{font-size:13px;font-weight:700}.rough-doc-sum strong{font-size:24px;line-height:32px}
 .rough-doc-a4 .rough-doc-intro{margin:24px 0 0;color:#333;text-align:center}
 .rough-doc-notes{margin-top:24px;text-align:center}
-.rough-doc-notes-head{font-size:11px;font-weight:700;margin-bottom:4px}
 .rough-doc-a4 .rough-doc-caption{font-size:11px;font-weight:700;color:#1a1a1a;margin:0 0 4px}
 .rough-doc-a4 .rough-doc-table{margin-top:24px}
 .rough-doc-a4 .rough-doc-table th{background:none;color:#666;font-size:11px;font-weight:400;border-bottom:1px solid #1a1a1a;padding:6px 0}
