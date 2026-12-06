@@ -584,14 +584,14 @@ function nextBox(b,redraw){
 function slotCard(b,x,i,redraw){
  const l=legs(b,x),near=a=>areasOf(b).includes(a),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
  const row=(k,...v)=>[el('dt',{text:k}),el('dd',{},...v)];
- const leg=(v,word)=>el('span',{class:'rough-bk-leg'},tm(v.at?.[0]),el('span',{text:v.at?v.at[1]+word:'事務所から'}),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'}));
+ const leg=(v,word)=>el('span',{class:'rough-bk-leg'},...(v.at?[tm(v.at[0]),el('span',{text:v.at[1]+word})]:[el('span',{class:'rough-bk-legwide',text:'事務所から'})]),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'}));
  return el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
   el('div',{class:'rough-bk-slothead'},el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
    button('日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn'})),
   el('strong',{class:'rough-bk-slotwhen',text:when(x.at)}),
   x.full?el('p',{class:'rough-bk-warn rough-bk-slotfull',text:'この時間は満了です'}):null,
   el('dl',{class:'rough-bk-slotinfo'},
-   ...row('その日の予約',x.day.length?x.day.map(([t,a])=>el('span',{class:'rough-bk-leg'+(near(a)?' rough-bk-near':'')},tm(t),el('span',{text:a+(near(a)?'（同じエリア）':'')}))):el('span',{class:'rough-bk-leg'},tm(''),el('span',{text:'なし'}))),
+   ...row('その日の予約',x.day.length?x.day.map(([t,a])=>el('span',{class:'rough-bk-leg'+(near(a)?' rough-bk-near':'')},tm(t),el('span',{text:a+(near(a)?'（同じエリア）':'')}))):el('span',{class:'rough-bk-leg'},el('span',{class:'rough-bk-legwide',text:'なし'}))),
    ...(l.before?row('移動の目安',leg(l.before,' から'),l.after?leg(l.after,' へ'):null):[]),
    ...(x.full?[]:row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
 }
@@ -610,7 +610,7 @@ function parts(b,redraw,{withPlace=true}={}){
  out.request=section('依頼内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],...(withPlace?placeRows(b):[]),['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
  out.when=s==='pick'?el('section',{class:'rough-bk-part rough-bk-pick','aria-label':'予約日時の候補'},
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,redraw))),
-  el('div',{class:'rough-bk-other'},infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'),button('他の日時を提案',()=>propose(b,redraw))))
+  el('div',{class:'rough-bk-other'},button('他の日時を提案',()=>propose(b,redraw)),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明')))
   :section('予約日時',el('div',{class:'rough-bk-line'},el('p',{class:'rough-bk-when',text:when(b.at)+(s==='offered'?'（提案中）':'')}),
    ['offered','unpaid','fixed'].includes(s)&&b.status!=='cancelled'?button(icon('edit'),()=>changeDate(b,redraw),{class:'rough-icon-button','aria-label':'予約日時を変更',title:'予約日時を変更'}):null));
  out.staff=b.at&&s!=='offered'?el('div',{},
@@ -712,17 +712,19 @@ function cappedHistory(b){
 }
 // What was asked on one line: the service, its photos, the amount and the quote, so the quote can be
 // attached while looking at the photos, without scrolling down.
-// Each item has a fixed place whatever the booking; a long service name wraps inside its own column.
+// Each item has a fixed place whatever the booking; a long service name wraps inside its own column,
+// and the photos and videos, whose width depends on how many kinds came, come last.
+// The bundles say what they are (写真 5枚), so they need no name, and the other items sit on their middle.
 function pickStrip(b,redraw){
  const cell=(k,...v)=>el('div',{class:'rough-bk-stripcell'},el('span',{class:'rough-bk-striplabel',text:k}),el('div',{class:'rough-bk-stripval'},...v));
  const q=b.quote!=null;
  return el('section',{class:'rough-bk-part rough-bk-strip','aria-label':'依頼内容'},
   cell('サービス内容',el('span',{text:b.service})),
-  cell('写真・動画',mediaStack(b.media,b.name+' 様の写真・動画')),
   cell('金額',el('span',{class:'rough-bk-who'},el('strong',{text:money(b.quote??b.price)}),infoTip('GST込みの金額です。\n'+(q?'見積書で直した金額です（料金表の金額は '+money(b.price)+'）。':'予約フォームで出た料金表の金額です。'),'金額の説明'))),
-  cell('見積書',q?el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button('添付をやめる',()=>dropQuote(b,redraw),{class:'rough-link-button'}),
+  cell('見積書',q?el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,redraw),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}),
     infoTip('日時を確定すると、「見積書の送付」のメールに添付して送ります。'+(!before()&&changed(b)?'\n金額を直したため、お客様の「はい」を待ちます。':''),'見積書の送信の説明'))
-   :el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明'))));
+   :el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明'))),
+  el('div',{class:'rough-bk-stripcell is-media'},mediaStack(b.media,b.name+' 様の写真・動画')));
 }
 // Choosing the date: what was asked on one line, then the wished times side by side, then the history
 // and the customer, so a 13-inch screen shows the photos, the quote and every 日時を確定 without scrolling.
