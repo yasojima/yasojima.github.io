@@ -263,6 +263,9 @@ function mailWith(b,type,files,base=baseOf(b),vals=values(b),clickable=true,html
 // Optional: the vendor looks at the photos and videos, changes the amount if the work needs it,
 // and attaches a quote to the mail sent when the date is chosen.
 // The small A4 beside a form: a press opens it in the PDF viewer. It is the last look before the mail goes out.
+// A form beside the document it makes. In the quote dialog (is-wide), on a screen tall enough the page grows
+// (whole page still in view) and the dialog widens with it, toward 6 parts document to 4 parts form.
+const DOCSPLIT_WIDTH='max(840px, calc(var(--docsplit-doc) * 5 / 3 + 80px))';
 function zoomable(slot,file){
  const open=()=>{const page=slot.querySelector('.rough-doc-fit')?.firstElementChild;if(page)docLightbox(page,file());};
  Object.assign(slot,{tabIndex:0,onclick:open,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}}});
@@ -316,9 +319,9 @@ function quoteDialog(b,redraw,then){
  const f=field('見積もりの金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
- roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
+ roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:840,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
@@ -490,7 +493,7 @@ function finish(b,redraw){
  input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
  roughDialog('作業完了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   f,sum,el('h3',{},'お客様の確認',infoTip('スタッフの端末を、お客様に渡します。\nお客様に内容と金額を確かめてもらい、お名前を入れてもらいます。','お客様の確認の説明')),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
-  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,plan().kind)))),{width:840,saveLabel:'作業を完了',tip:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
+  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,plan().kind)))),{width:DOCSPLIT_WIDTH,saveLabel:'作業を完了',tip:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}

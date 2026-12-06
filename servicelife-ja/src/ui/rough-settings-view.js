@@ -725,7 +725,7 @@ addEventListener('hashchange',async e=>{
 addEventListener('beforeunload',e=>{if(hasUnsaved())e.preventDefault();});
 
 export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip='',left=null}){
- const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog','aria-label':title,style:'width:'+width+'px'});
+ const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog','aria-label':title,style:'width:'+(typeof width==='number'?width+'px':width)});
  const byPointer=lastInput==='pointer';let first='',asking=false,closed=false;
  const finish=()=>{if(closed)return;closed=true;unsaved.delete(dirty);openEditors.delete(node);node.close();node.remove();clearRing(byPointer);};
  const close=finish;
