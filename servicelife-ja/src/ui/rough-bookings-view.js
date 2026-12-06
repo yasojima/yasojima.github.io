@@ -1,6 +1,6 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {toast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
+import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaPanel,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
@@ -349,11 +349,21 @@ const quoteButton=(b,again)=>b.quote==null?button('提示金額を編集',e=>{co
 // ---- actions on one booking (each one ends in redraw) ----
 // A sent mail keeps a copy of itself as sent (company details and signature of that moment).
 const copyOf=(b,type,t,extra={})=>mailExample(type,{...values(b),...extra},{...baseOf(b),...(type==='payment-link'?{linked:new Date(t)}:{}),...(['date-confirm','quote-yes'].includes(type)?{offered:new Date(t)}:{})}).outerHTML;
-const log=(b,t,...types)=>{b.mails=[...(b.mails||[]),...types.map(x=>({...sent(x,t),html:copyOf(b,x,t)}))];if(mailTestOn())for(const type of types)testSend(b,type);};
+// While a step can still be taken back, its mails wait; they go out when the undo time is over.
+let held=null;
+const sendOut=fn=>{if(held)held.push(fn);else fn();};
+// Remember the booking just before a step that moves it on, and start holding that step's mails.
+const hold=b=>{held=[];return {b,was:structuredClone(Object.fromEntries(MUTABLE.map(k=>[k,b[k]])))};};
+// After the step: 15 seconds to take it back. 元に戻す puts the booking back and sends nothing.
+function offerUndo(mark,redraw,text){
+ const mails=held||[];held=null;
+ undoToast(text,{onUndo:()=>{Object.assign(mark.b,mark.was);redraw();toast('受付番号 '+mark.b.no+'：元に戻しました（メールは送っていません）');},onDone:()=>mails.forEach(f=>f())});
+}
+const log=(b,t,...types)=>{b.mails=[...(b.mails||[]),...types.map(x=>({...sent(x,t),html:copyOf(b,x,t)}))];if(mailTestOn())for(const type of types)sendOut(()=>testSend(b,type));};
 // One mail with PDFs attached by the server (the attachment is not a separate step).
 // The sample mails were sent before this screen opened: they get their copy the first time they are shown.
 const copySamples=()=>{for(const b of BOOKINGS)for(const m of b.mails||[])if(!m.html)m.html=copyOf(b,m.type,m.t);};
-const logWith=(b,t,type,files,extra={})=>{b.mails=[...(b.mails||[]),{...sent(type,t),files,html:copyOf(b,type,t,extra)}];if(mailTestOn())testSend(b,type,files,extra);};
+const logWith=(b,t,type,files,extra={})=>{b.mails=[...(b.mails||[]),{...sent(type,t),files,html:copyOf(b,type,t,extra)}];if(mailTestOn())sendOut(()=>testSend(b,type,files,extra));};
 async function testSend(b,type,files=[],extra={}){
  const m=mailForSend(type,{...values(b),...extra},baseOf(b));if(files.length)m.text+='\n\n添付：'+files.map(k=>fileName(b,k)).join('、')+'（試験送信では、PDFは付きません）';
  const result=await sendTestMail({...m,to:b.name+' <'+b.mail+'>'});
@@ -365,8 +375,8 @@ async function choose(b,s,redraw){
   before()?(dep?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'見積書で金額を直したため、お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。',
   quoted?'お客様に、次の2通のメールが自動で届きます（見積書の送付 → '+mailLabel(next)+'）。':'お客様に、次のメールが自動で届きます。'];
  if(!await confirmPopup('予約日時の確認',lines,{tip:quoteNote(b),left:quoteButton(b,{redraw,then:()=>choose(b,s,redraw)}),extra:el('div',{},mailsShown(b,quoted,mailWith(b,next,[],{...baseOf(b),linked:new Date(dateMailAt(b,quoted)),offered:new Date(dateMailAt(b,quoted)),visit:new Date(s.at)},values(b,s.at))))}))return;
- const t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;b.working=s.staff;log(b,sendQuote(b,quoted,t),next);redraw();
- toast('受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
+ const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;b.working=s.staff;log(b,sendQuote(b,quoted,t),next);redraw();
+ offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
 function propose(b,redraw,typed={}){
  const quoted=b.quote!=null;
@@ -377,8 +387,8 @@ function propose(b,redraw,typed={}){
  roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',left:quoteButton(b,{redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value})}),tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。\nお客様が「はい」を押すと、次へ進みます。\n'+quoteNote(b),onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
-  const t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,sendQuote(b,quoted,t),'date-confirm');redraw();
-  toast('受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
+  const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,sendQuote(b,quoted,t),'date-confirm');redraw();
+  offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }
 // Change a decided date (a wrong click, or the customer asks). Another of the
 // customer's own times changes at once; a time they did not ask for waits for their 「はい」.
@@ -410,12 +420,12 @@ function changeDate(b,redraw){
   if(c==='other'){
    fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');
    const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
-   const at=date.value+'T'+time.value;note(b,'予約日時を '+when(old)+' から変えるため、'+when(at)+' を提案しました','','date');
+   const mark=hold(b),at=date.value+'T'+time.value;note(b,'予約日時を '+when(old)+' から変えるため、'+when(at)+' を提案しました','','date');
    b.at=at;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];if(b.staff&&!canWork(b.staff,b.working))b.staff='';
-   log(b,later(b),'date-confirm');redraw();toast('受付番号 '+b.no+'：'+when(at)+' をお客様に提案しました');return;}
-  note(b,'予約日時を '+when(old)+' から '+when(c.at)+' に変更しました','','date');b.at=c.at;b.working=c.staff;
+   log(b,later(b),'date-confirm');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(at)+' をお客様に提案しました');return;}
+  const mark=hold(b);note(b,'予約日時を '+when(old)+' から '+when(c.at)+' に変更しました','','date');b.at=c.at;b.working=c.staff;
   if(b.staff&&!canWork(b.staff,c.staff)){note(b,'割り当て（'+whoLabel(b.staff)+'）は'+(teamOf(b.staff)?'その時間に全員がそろわない':'その日に出勤しない')+'ため、割り当てなしに戻しました','warn','fixed');b.staff='';}
-  logWith(b,later(b),'date-change',[],{'変更前の日時':when(old)});redraw();toast('受付番号 '+b.no+'：予約日時を '+when(c.at)+' に変更しました');}});
+  logWith(b,later(b),'date-change',[],{'変更前の日時':when(old)});redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(c.at)+' に変更しました');}});
 }
 function assign(b,redraw){
  const working=b.working||[],teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p));
@@ -428,7 +438,7 @@ function assign(b,redraw){
  who.addEventListener('change',show);show();
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
   field('割り当て',who,292),members,teams.length||people.length?null:el('p',{class:'root-setting-help',text:'この予約日時に働ける人がいません。'})),{saveLabel:'割り当てを保存',tip:'その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。',onSave(){
-  b.staff=who.value;note(b,'割り当てを '+(b.staff?whoLabel(b.staff):'なし')+' にしました','','fixed');redraw();toast('受付番号 '+b.no+'：割り当てを保存しました');}});
+  const mark=hold(b);b.staff=who.value;note(b,'割り当てを '+(b.staff?whoLabel(b.staff):'なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを保存しました');}});
 }
 function assignCar(b,redraw){
  const car=el('select',{'aria-label':'車両'},el('option',{value:''},'なし'),CARS.map(c=>el('option',{value:c},c)));car.value=b.car||'';
@@ -497,22 +507,22 @@ function finish(b,redraw){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}
-  b.final=v;b.signed=check.name||'';b.absent=!!check.absent;b.status='done';
+  const mark=hold(b);b.final=v;b.signed=check.name||'';b.absent=!!check.absent;b.status='done';
   note(b,'作業完了にしました（確定金額 '+money(v)+'）。'+(check.name?'お客様が内容と金額を確認しました（'+check.name+'）':'お客様は立ち会っていません'),'done','done');
-  if(kind==='month'){b.paid=false;note(b,'この予約の代金（'+money(rest)+'）は、毎月の請求でまとめて受け取ります','','take');redraw();toast('受付番号 '+b.no+'：作業を完了にしました（代金は毎月の請求でまとめて受け取ります）');return;}
-  if(kind==='invoice'){b.paid=false;b.docs={...b.docs,invoice:issue(later(b))};logWith(b,later(b),'invoice-mail',['invoice']);redraw();toast('受付番号 '+b.no+'：作業を完了にし、請求書を送りました');return;}
+  if(kind==='month'){b.paid=false;note(b,'この予約の代金（'+money(rest)+'）は、毎月の請求でまとめて受け取ります','','take');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を完了にしました（代金は毎月の請求でまとめて受け取ります）');return;}
+  if(kind==='invoice'){b.paid=false;b.docs={...b.docs,invoice:issue(later(b))};logWith(b,later(b),'invoice-mail',['invoice']);redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を完了にし、請求書を送りました');return;}
   if(rest>0){settle(b,how.value,rest,'作業完了後');note(b,how.value+'で '+money(rest)+' を受け取りました','paid','take');}else b.paid=true;
   if(rest<0&&back.value==='now')giveBack(b,-rest,'差額の返金');
-  sendReceipt(b,rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{});redraw();toast('受付番号 '+b.no+'：作業を完了にし、領収書を送りました');}});
+  sendReceipt(b,rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{});redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を完了にし、領収書を送りました');}});
 }
 // Money taken outside the payment link (card terminal, cash, bank transfer).
 function record(b,redraw){
  const s=statusOf(b),sum=s==='unpaid'?upfrontSum(b):left(b),label=s==='unpaid'?payLabel(b):'作業完了後';
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));
  roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(sum)+'（'+label+'）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、その場で受け取った分を記録します。'+(s==='done'?'\n記録すると、お客様に領収書のメールが自動で届きます。':''),onSave(){
-  settle(b,how.value,sum,label);note(b,how.value+'で '+money(sum)+' を受け取りました','paid',s==='done'?'take':'pay');
+  const mark=hold(b);settle(b,how.value,sum,label);note(b,how.value+'で '+money(sum)+' を受け取りました','paid',s==='done'?'take':'pay');
   if(b.status==='unpaid'){b.status='fixed';log(b,later(b),'booking-fixed');}else if(s==='done')sendReceipt(b);
-  redraw();toast('受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
+  redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
 }
 const refundable=b=>Math.round((taken(b)-(b.refunded||0))*100)/100;
 function refund(b,redraw){

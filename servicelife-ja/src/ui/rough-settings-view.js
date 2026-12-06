@@ -167,6 +167,22 @@ export function toast(text){
  toastNode=node;document.body.append(node);setTimeout(()=>node.remove(),4000);
 }
 
+// A step that sends mail can be taken back for a while, as Gmail holds a sent mail.
+// The bar stays when the page changes; when the time is up, another step starts, or the tab closes,
+// the step stands and onDone runs (the held mails go out).
+let undoNode=null;
+export function undoToast(text,{seconds=15,onUndo,onDone}){
+ undoNode?.settle();
+ let left=seconds,over=false;
+ const count=el('span',{class:'local-toast-count','aria-hidden':'true',text:String(left)});
+ const end=ok=>{if(over)return;over=true;clearInterval(timer);removeEventListener('pagehide',settle);node.remove();if(undoNode===node){undoNode=null;document.body.classList.remove('has-undo');}if(ok)onDone?.();};
+ const settle=()=>end(true);
+ const node=el('div',{class:'local-toast is-undo',role:'status'},el('span',{text}),button('元に戻す',()=>{end(false);onUndo();},{class:'local-toast-undo'}),count);
+ const timer=setInterval(()=>{left--;count.textContent=String(left);if(left<=0)settle();},1000);
+ node.settle=settle;addEventListener('pagehide',settle);
+ undoNode=node;document.body.classList.add('has-undo');document.body.append(node);
+}
+
 export function roughSettingsView(role,query){
  const section=MENU.some(([,items])=>items.some(([k])=>k===query.get('panel')))?query.get('panel'):'company';
  const shot=query.get('shot')==='1';
