@@ -1,7 +1,7 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
-import {mediaStrip,mediaPanel,mediaText} from './rough-media.js';
+import {mediaStrip,mediaStack,mediaPanel,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
@@ -36,7 +36,7 @@ function legs(b,x){
  const at=new Date(x.at),mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;},me=at.getHours()*60+at.getMinutes(),[from,to]=[areaOf(b.address),areaOf(b.to||b.address)];
  const before=x.day.filter(([t])=>mins(t)<me).at(-1),after=x.day.find(([t])=>mins(t)>me),office=areaOf(companySnapshot().address);
  const prev=before?before[1]:office;if(!prev)return {before:null,after:null,extra:null};
- const out={before:{text:before?'前の予約（'+before[0]+' '+before[1]+'）から':'事務所（'+office+'）から',m:drive(prev,from)},after:after&&{text:'次の予約（'+after[0]+' '+after[1]+'）まで',m:drive(to,after[1])}};
+ const out={before:{at:before||null,m:drive(prev,from)},after:after&&{at:after,m:drive(to,after[1])}};
  // the driving this booking adds to the day: the way in, the way on, minus the drive it replaces
  out.extra=out.before.m+(out.after?out.after.m-drive(prev,after[1]):0);return out;
 }
@@ -579,8 +579,22 @@ function nextBox(b,redraw){
   todo.length?el('div',{class:'rough-bk-nextkinds'},todo.map(t=>el('span',{class:'rough-todo-kind',text:'対応が必要：'+t.kind}))):null,
   el('div',{class:'rough-bk-nextrow'},el('p',{class:'rough-bk-nexttext',text}),b.status==='cancelled'?(refundable(b)>0.004?button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'}):null):nextAction(b,redraw)));
 }
-const moveLine=(b,x)=>{const l=legs(b,x),leg=v=>v?[el('span',{text:v.text}),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'})]:[];
- return l.before?el('span',{class:'rough-bk-move'},'移動の目安：',...leg(l.before),...(l.after?['　',...leg(l.after)]:[])):null;};
+// One wished time. The order and 日時を確定 share the top line; under the time, that day's bookings,
+// the drive and who works sit under labels, every time in the same fixed column so they line up.
+function slotCard(b,x,i,redraw){
+ const l=legs(b,x),near=a=>areasOf(b).includes(a),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
+ const row=(k,...v)=>[el('dt',{text:k}),el('dd',{},...v)];
+ const leg=(v,word)=>el('span',{class:'rough-bk-leg'},tm(v.at?.[0]),el('span',{text:v.at?v.at[1]+word:'事務所から'}),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'}));
+ return el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
+  el('div',{class:'rough-bk-slothead'},el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
+   button('日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn'})),
+  el('strong',{class:'rough-bk-slotwhen',text:when(x.at)}),
+  x.full?el('p',{class:'rough-bk-warn rough-bk-slotfull',text:'この時間は満了です'}):null,
+  el('dl',{class:'rough-bk-slotinfo'},
+   ...row('その日の予約',x.day.length?x.day.map(([t,a])=>el('span',{class:'rough-bk-leg'+(near(a)?' rough-bk-near':'')},tm(t),el('span',{text:a+(near(a)?'（同じエリア）':'')}))):el('span',{class:'rough-bk-leg'},tm(''),el('span',{text:'なし'}))),
+   ...(l.before?row('移動の目安',leg(l.before,' から'),l.after?leg(l.after,' へ'):null):[]),
+   ...(x.full?[]:row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
+}
 // The open candidate that adds the least driving to its day.
 const shortest=b=>{const open=b.slots.filter(x=>!x.full).map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
@@ -594,13 +608,9 @@ function parts(b,redraw,{withPlace=true}={}){
   ['登録の住所',b.home||b.address],['受付番号',b.no],['フラグ',el('span',{class:'rough-flag',text:b.flag})],
   ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
  out.request=section('依頼内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],...(withPlace?placeRows(b):[]),['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
- out.when=s==='pick'?section('予約日時',
-  el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),infoTip('候補ごとに、前後の予約からの移動時間の目安を出します。\nその日に前の予約がない時は、事務所から測ります。\n今の数字は見本です。','移動の目安の説明')),
-  el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
-   el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),el('strong',{text:when(x.at)}),
-   el('span',{class:'rough-bk-info'},el('span',{},'その日の予約：',...(x.day.length?[x.day.length+'件　',...x.day.flatMap(([t,a],k)=>{const near=areasOf(b).includes(a);return [k?'・':'',el('span',{class:near?'rough-bk-near':''},t+' '+a+(near?'（同じエリア）':''))];})]:['なし'])),moveLine(b,x),el('span',{class:x.full||!x.staff.length?'rough-bk-warn':'',text:x.full?'この時間は満了です':'出勤：'+x.staff.join('・')})),
-   button('日時を確定',()=>choose(b,x,redraw),{class:'primary'})))),
-  el('div',{class:'rough-bk-other'},el('span',{text:'希望の日時に合わない場合'}),button('他の日時を提案',()=>propose(b,redraw))))
+ out.when=s==='pick'?el('section',{class:'rough-bk-part rough-bk-pick','aria-label':'予約日時の候補'},
+  el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,redraw))),
+  el('div',{class:'rough-bk-other'},infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'),button('他の日時を提案',()=>propose(b,redraw))))
   :section('予約日時',el('div',{class:'rough-bk-line'},el('p',{class:'rough-bk-when',text:when(b.at)+(s==='offered'?'（提案中）':'')}),
    ['offered','unpaid','fixed'].includes(s)&&b.status!=='cancelled'?button(icon('edit'),()=>changeDate(b,redraw),{class:'rough-icon-button','aria-label':'予約日時を変更',title:'予約日時を変更'}):null));
  out.staff=b.at&&s!=='offered'?el('div',{},
@@ -700,12 +710,26 @@ function cappedHistory(b){
  requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});
  return h;
 }
-// Choosing the date: the wished times side by side across the whole width come first, then what the
-// request is with the history, then the quote and the customer, so a 13-inch screen shows the choice
-// without scrolling even with the page title in view.
-function pickLayout(b,p){
+// What was asked on one line: the service, its photos, the amount and the quote, so the quote can be
+// attached while looking at the photos, without scrolling down.
+function pickStrip(b,redraw){
+ const cell=(k,...v)=>el('div',{class:'rough-bk-stripcell'},el('span',{class:'rough-bk-striplabel',text:k}),el('div',{class:'rough-bk-stripval'},...v));
+ const q=b.quote!=null;
+ return el('section',{class:'rough-bk-part rough-bk-strip','aria-label':'依頼内容'},
+  cell('サービス内容',el('span',{text:b.service})),
+  cell('写真・動画',mediaStack(b.media,b.name+' 様の写真・動画')),
+  cell('金額',el('span',{class:'rough-bk-who'},el('strong',{text:money(b.quote??b.price)}),infoTip('GST込みの金額です。\n'+(q?'見積書で直した金額です（料金表の金額は '+money(b.price)+'）。':'予約フォームで出た料金表の金額です。'),'金額の説明'))),
+  cell('見積書',q?el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button('添付をやめる',()=>dropQuote(b,redraw),{class:'rough-link-button'}),
+    infoTip('日時を確定すると、「見積書の送付」のメールに添付して送ります。'+(!before()&&changed(b)?'\n金額を直したため、お客様の「はい」を待ちます。':''),'見積書の送信の説明'))
+   :el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明'))));
+}
+// Choosing the date: what was asked on one line, then the wished times side by side, then the history
+// and the customer, so a 13-inch screen shows the photos, the quote and every 日時を確定 without scrolling.
+// 案A shows the addresses in its header; the other plans keep the full request below.
+function pickLayout(b,p,redraw,fixed){
  const cols=(main,side,cls='')=>el('div',{class:'rough-bk-cols'+cls},el('div',{class:'rough-bk-colmain'},main),el('div',{class:'rough-bk-colside'},side));
- return [el('div',{class:'rough-bk-wide'},p.when),cols(p.request,cappedHistory(b),' is-capped'),cols(p.quote,p.customer)];
+ if(!fixed)return [el('div',{class:'rough-bk-wide'},p.when),cols(p.request,cappedHistory(b),' is-capped'),cols(p.quote,p.customer)];
+ return [pickStrip(b,redraw),el('div',{class:'rough-bk-wide'},p.when),cols(p.customer,cappedHistory(b),' is-capped')];
 }
 function history(b){
  return section('途中経過',
@@ -728,7 +752,7 @@ function twoColumns(b,ui,fixed=false){
   if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
  }
  return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b),headPlace(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
-  ...(statusOf(b)==='pick'?pickLayout(b,p):[el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b)))]),p.sample);
+  ...(statusOf(b)==='pick'?pickLayout(b,p,ui.redraw,fixed):[el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b)))]),p.sample);
 }
 
 // ---- the three layouts compared in this rough ----
