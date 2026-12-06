@@ -782,3 +782,4 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 @container (max-width:720px){.rough-bk-wide .rough-bk-slots{grid-auto-flow:row}}
 .rough-bk-brief .rough-media{margin:0;gap:6px}.rough-bk-brief .rough-media-thumb{width:72px;height:54px}
 .rough-bk-wide>.rough-bk-part{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}.rough-bk-wide>.rough-bk-part>:not(h3):not(.rough-bk-area){grid-column:1/-1}.rough-bk-wide>.rough-bk-part>h3,.rough-bk-wide>.rough-bk-part>.rough-bk-area{margin:0}.rough-bk-wide .rough-bk-info{align-content:start}
+.rough-bk-fixedhead:has(+.rough-bk-headplace){margin-bottom:6px}.rough-bk-headplace{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:12px;font-size:14px;line-height:20px}.rough-bk-headplacecell{display:flex;align-items:center;gap:8px;min-width:0}.rough-bk-headplacecell::before{content:'';flex:none;width:1px;height:14px;background:#2e7d32}

@@ -543,6 +543,8 @@ const section=(title,...children)=>el('section',{class:'rough-bk-part'},el('h3',
 const openMap=()=>toast('本番では、この住所を行き先に入れたGoogleマップが開きます（見本のため開きません）');
 const mapButton=label=>button(icon('map-road'),openMap,{class:'rough-icon-button rough-bk-map','aria-label':label+'をGoogleマップで開く',title:'Googleマップで開く'});
 const place=(text,label)=>el('span',{class:'rough-bk-place'},el('span',{text}),mapButton(label));
+// Where the work happens: the pickup and drop-off for a move, otherwise the one address.
+const placeRows=b=>[[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],...(b.to?[['搬入先',place(b.to,'搬入先')]]:[])];
 const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...customerMarks(b));
 // The one thing the vendor does next on this booking.
 function nextAction(b,redraw){
@@ -572,7 +574,7 @@ const moveLine=(b,x)=>{const l=legs(b,x),leg=v=>v?[el('span',{text:v.text}),el('
 // The open candidate that adds the least driving to its day.
 const shortest=b=>{const open=b.slots.filter(x=>!x.full).map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
-function parts(b,redraw){
+function parts(b,redraw,{withPlace=true}={}){
  const s=statusOf(b);
  const out={head:headLine(b),next:nextBox(b,redraw),cancelled:b.status==='cancelled'};
  if(out.cancelled)return out;
@@ -581,7 +583,7 @@ function parts(b,redraw){
    infoTip('顧客IDを押すと、顧客名簿で電話番号・メール・きっかけ・これまでの予約・返金などを見られます。\nマーカーは、顧客名簿で付けます。','顧客IDの説明'))],
   ['登録の住所',b.home||b.address],['受付番号',b.no],['フラグ',el('span',{class:'rough-flag',text:b.flag})],
   ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
- out.request=section('依頼の内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],b.to?['搬入先',place(b.to,'搬入先')]:null,['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
+ out.request=section('依頼内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],...(withPlace?placeRows(b):[]),['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
  out.when=s==='pick'?section('予約日時',
   el('p',{class:'rough-bk-area'},'訪問先のエリア：',el('strong',{text:areaText(b)}),infoTip('候補ごとに、前後の予約からの移動時間の目安を出します。\nその日に前の予約がない時は、事務所から測ります。\n今の数字は見本です。','移動の目安の説明')),
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
@@ -687,7 +689,7 @@ function pickLayout(b,p){
  return [cols(p.request,history(b)),el('div',{class:'rough-bk-wide'},p.when),cols(p.quote,p.customer)];
 }
 function history(b){
- return section('経過',
+ return section('途中経過',
   el('ol',{class:'rough-bk-history'},timeline(b).map(x=>logRow(b,x))));
 }
 // The booking with its content on the left and its history on the right.
@@ -697,14 +699,16 @@ const fixedHead=b=>el('div',{class:'rough-bk-fixedhead'},
  el('span',{class:'rough-bk-headcell',text:'受付番号 '+b.no}),el('span',{class:'rough-bk-headcell',text:'受付日時 '+fmt(b.got)}),
  el('span',{class:'rough-bk-headtag'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
  el('h2',{class:'rough-bk-title'},clipText(b.name,'rough-bk-titlename')));
+// Under the booking number line, the address the staff go to (left under the name, so a long name has room).
+const headPlace=b=>el('div',{class:'rough-bk-headplace'},placeRows(b).map(([label,value])=>el('span',{class:'rough-bk-headplacecell'},el('span',{class:'rough-bk-headcell',text:label}),value)));
 function twoColumns(b,ui,fixed=false){
- const p=parts(b,ui.redraw),s=statusOf(b);
+ const p=parts(b,ui.redraw,{withPlace:!fixed}),s=statusOf(b);
  // 案A has no 「次にすること」 box; its one button sits under the staff section instead.
  if(fixed&&!p.cancelled&&p.staff&&['unpaid','fixed'].includes(s)){
   const act=!b.staff?button('割り当てを決定',()=>assign(b,ui.redraw),{class:'primary'}):s==='fixed'?button('作業を完了',()=>finish(b,ui.redraw),{class:'primary'}):null;
   if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
  }
- return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
+ return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b),headPlace(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
   ...(statusOf(b)==='pick'?pickLayout(b,p):[el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b)))]),p.sample);
 }
 
