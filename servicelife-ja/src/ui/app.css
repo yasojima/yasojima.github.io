@@ -488,16 +488,23 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-viewer-zoom .rough-viewer-tool{height:32px;min-width:32px;padding:0 6px}.rough-viewer-pages{padding-right:8px}.rough-viewer-pct{min-width:48px;text-align:center}.rough-viewer-sep{width:1px;height:24px;margin:0 6px;background:#ffffff40}
 .rough-docsplit-doc .rough-doc-fit{margin:8px 0 0}
 .rough-doc-a4{width:680px;max-width:none;margin:0 auto;box-sizing:border-box;aspect-ratio:210/297;padding:44px 48px 28px;font-size:12px;line-height:18px;color:#1a1a1a;display:flex;flex-direction:column;border:0;border-radius:0}
-.rough-doc-a4 .rough-doc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.rough-doc-a4 .rough-doc-title-big{font-size:28px;line-height:34px;font-weight:700;letter-spacing:0;margin:0}
-.rough-doc-brand{font-size:14px;font-weight:700;text-align:right;max-width:50%}
-.rough-doc-meta2{display:grid;grid-template-columns:max-content 1fr;gap:2px 24px;margin:20px 0 0;font-size:12px}
-.rough-doc-meta2 dt{font-weight:700;margin:0}.rough-doc-meta2 dd{margin:0}
-.rough-doc-parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
-.rough-doc-party{min-width:0;overflow-wrap:anywhere}.rough-doc-party strong{display:block;font-size:13px}.rough-doc-party div{white-space:pre-line}
+.rough-doc-ask{margin:auto 0 0;padding-top:20px;color:#444;text-align:center}
+.rough-doc-a4 .rough-doc-title-big{font-size:26px;line-height:34px;font-weight:700;letter-spacing:.6em;text-align:center;margin:0 0 16px;padding-left:.6em}
+.rough-doc-nos{margin:0 0 20px auto;border-collapse:collapse;font-size:11px;width:auto}
+.rough-doc-nos th,.rough-doc-nos td{border:1px solid #1a1a1a;padding:3px 8px;white-space:nowrap;text-align:left}
+.rough-doc-nos th{background:#f2f2f2;font-weight:700}
+.rough-doc-top{display:grid;grid-template-columns:1fr 290px;gap:32px;align-items:start}
+.rough-doc-top>div{min-width:0;overflow-wrap:anywhere}.rough-doc-top div{white-space:pre-line}
+.rough-doc-toname{display:block;font-size:17px;line-height:26px;padding:0 0 4px 2px;border-bottom:1px solid #1a1a1a;margin:6px 0 6px}
+.rough-doc-to>div{padding-left:2px}
+.rough-doc-issuer2{border:1px solid #1a1a1a;padding:10px 12px}
+.rough-doc-coname{display:block;font-size:14px;line-height:20px;margin-bottom:4px}
+.rough-doc-sum{margin-top:20px;width:62%;border-bottom:2px solid #1a1a1a;padding:0 2px 4px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}.rough-doc-sum span{font-size:13px;font-weight:700}.rough-doc-sum strong{font-size:24px;line-height:32px}
+.rough-doc-a4 .rough-doc-intro{margin:24px 0 0;color:#333;text-align:center}
+.rough-doc-notes{margin-top:24px;border:1px solid #1a1a1a}
+.rough-doc-notes-head{padding:3px 10px;background:#f2f2f2;border-bottom:1px solid #1a1a1a;font-size:11px;font-weight:700}
+.rough-doc-notes-body{padding:10px 12px;text-align:center}
 .rough-doc-a4 .rough-doc-caption{font-size:11px;font-weight:700;color:#1a1a1a;margin:0 0 4px}
-.rough-doc-due{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:28px}.rough-doc-due strong{font-size:22px;line-height:28px}.rough-doc-due span{font-size:13px;font-weight:700}
-.rough-doc-a4 .rough-doc-intro{margin:12px 0 0;color:#444}
 .rough-doc-a4 .rough-doc-table{margin-top:24px}
 .rough-doc-a4 .rough-doc-table th{background:none;color:#666;font-size:11px;font-weight:400;border-bottom:1px solid #1a1a1a;padding:6px 0}
 .rough-doc-a4 .rough-doc-table td{padding:8px 0;border-bottom:1px solid #e5e5e5}
@@ -505,12 +512,10 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-doc-totals{margin:8px 0 0 auto;width:55%}
 .rough-doc-totals>div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e5e5e5}
 .rough-doc-totals .rough-doc-grand{font-weight:700;border-bottom:0}
-.rough-doc-notes{margin-top:24px}
 .rough-doc-notes p,.rough-doc-sign p{margin:0}
-.rough-doc-sign{margin-top:20px}
+.rough-doc-sign{margin-top:20px;text-align:center}.rough-doc-sign .rough-doc-signline{margin:0 auto;text-align:left}
 .rough-doc-signline{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #1a1a1a;padding:8px 0 4px;max-width:420px}
 .rough-doc-signline small{color:var(--subtle);font-size:10px}
-.rough-doc-ask{margin:auto 0 0;padding-top:20px;color:#444}
 .rough-doc-a4 .rough-doc-foot{display:flex;justify-content:space-between;gap:16px;margin:12px 0 0;padding-top:8px;border-top:1px solid #e5e5e5;font-size:10px;color:#666}
 #rough-print{display:none}
 @media print{
