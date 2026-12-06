@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "implementation": "independent",
-  "review": "予約一覧：書類をPDFビューアーで開く",
+  "review": "予約一覧：PDFビューアーは14インチでも書類全体",
   "files": {
     "brand.svg": "a925c818826626b8f99c57328c41d7b9470ef80e34dae3ba587cbbbb8522bff9",
     "data/admin-tools.json": "54bb3f202070249ec22ada3d095fdf210419ba82036927bc2b9d2ade698754bd",
@@ -133,7 +133,7 @@
     "lib/quill.snow.min.css": "caef0fed92b61c4a1c45b6c40b66094d0296ece46b195d096f8a1657675c7959",
     "lib/webfonts/fa-solid-900.woff2": "9fc85f3a4544ab0d570c7f8f9bbb88db8d92c359b2707580ea8b07c75673eae2",
     "lib/webfonts/inter-latin.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-    "manifest.json": "531d9c3c7d610e41673660697083e64e5590e6ba024cd4a515a57a243820c815",
+    "manifest.json": "4d1af136b7eed78a0d54633b399af8eaff3f95832bfb67ea9b6ed8adc4438f25",
     "src/app.js": "130cd1aff6f67e618cd6546864808462c1037d8615adb6c3a58c64694fdd91a5",
     "src/core/approved-data.js": "9e3aa48f092e6d091bb18fba7378fa657ab8bc79c1d1890959f60b0d009f5f99",
     "src/core/data-reader.js": "5e368af7adb72e200e0d32b7bfcfbb04b3d7647d9003ab0e68d9e5fe55b3d409",
@@ -304,7 +304,7 @@
     "src/ui/root-settings-content.js": "faab96a2c03e590b110134d84bd63a2cd2d988137cebe9f0bd2558d72a2e6bd4",
     "src/ui/root-settings-dialogs.js": "b92f957d90e78cbd6f0650de1220d5ecd98abe2d8d79d05eafb3be2c00c5609a",
     "src/ui/root-settings-view.js": "9e04096ac266429996133dd88b353862f1b47f098a7ff7c37c1e3fd6c02986f0",
-    "src/ui/rough-bookings-view.js": "dde15336a519d21f0edd7b11daaaaf576945a86c0b4e1f5bc758b877a237b184",
+    "src/ui/rough-bookings-view.js": "9827e589232e1db7ddafcedc8468e74542d8541e1d19fccd19b4ec6545f85cff",
     "src/ui/rough-media.js": "22a549b5dc94fa50f7137068a1588e67660ce55dfa9db42769944be76daf7e2d",
     "src/ui/rough-mode.js": "77aeeff6a1e42c0183a39771493aea400f80ac4436479a1605b29179454993d6",
     "src/ui/rough-settings-view.js": "e4f69b18ee72f584715a35dcf70c60dd4dce7e9f6f6265edc8178212220f5f36",
@@ -359,7 +359,6 @@
     "37808187cc2e5de385ee08cd3ba43f12ff528d631cbfd6ee10792f2a8c3f6cf7",
     "3852b3cf3e7583f75db90176828d18d9db9ce67ccd41c1edc1f4ff8b91b004f7",
     "3cc53d6d9272ec691a8c9ec1908c0c895ac95faf3e8c9e57559c086df7255a0c",
-    "3fa3775066ecab0374f1b098afa0cdbca3a070e7d07cd401420651d3a9dd4a1b",
     "42c02b7e2e5adda8573dce27686816d200941ecf4bb69aad8bf3f7b51d5e5dae",
     "43dcb4764054bbb8bfc42eff420719efb78a3ea6edad401dea70c56c7e832745",
     "447a1cf67cc576f4b416c1cb58ce0cdcbcfb9122ed15c439b9f7ce443bb3b935",
@@ -477,7 +476,8 @@
     "fa989be7feb1bbd4e0bf49ae79379a0868403d681067e041ab3e921ee9fcbde5",
     "fb0aa4a6c0282f07b8b63ca7c7457b63429bce1bd3d4dbff75379dc1e209f6bb",
     "fc7b6e000dd2923adac8db90cc29d7d5ff8c2296093c76d2c045c7fda0a39cca",
-    "ff9aae2d315b5d1c0fa38781b2c9aa81a3a20a3ac85bcfd556147028b0ca7ed8"
+    "ff9aae2d315b5d1c0fa38781b2c9aa81a3a20a3ac85bcfd556147028b0ca7ed8",
+    "ffeb0be05d62c4998d42927c1581e36357827cdbf91cedffc2daa77443d09115"
   ],
   "virtual_links": []
 }

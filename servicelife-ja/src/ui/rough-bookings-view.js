@@ -278,12 +278,12 @@ function docLightbox(page,file,{print=false,tip=''}={}){
  const copy=page.cloneNode(true);copy.style.zoom='';
  const stage=el('div',{class:'rough-viewer-stage'},el('div',{class:'rough-viewer-sheet'},copy)),pct=el('span',{class:'rough-viewer-pct'});
  const tool=(k,label,fn)=>button(viewerIcon(k),fn,{class:'rough-viewer-tool','aria-label':label,title:label});
- // It opens with the whole page in view when the text stays readable (75% or more), else at the page width.
+ // It opens with the whole page in view when the text stays readable (65% or more), else at the page width.
  let fit=1,start=1,scale=0,moved=false;
  const fitButton=tool('fit','ページ全体を表示',()=>{scale=fit;moved=true;apply();});
  const apply=()=>{copy.style.zoom=String(scale);pct.textContent=Math.round(scale*100)+'%';fitButton.disabled=Math.abs(scale-fit)<.001;};
  const step=up=>{const next=up?ZOOMS.find(z=>z>scale+.001):[...ZOOMS].reverse().find(z=>z<scale-.001);if(next){scale=next;moved=true;apply();}};
- const measure=()=>{copy.style.zoom='1';const wide=(stage.clientWidth-48)/copy.offsetWidth;fit=Math.min(wide,(stage.clientHeight-112)/copy.offsetHeight,1);start=fit>=.75?fit:Math.min(wide,1);if(!moved)scale=start;apply();};
+ const measure=()=>{copy.style.zoom='1';const wide=(stage.clientWidth-48)/copy.offsetWidth;fit=Math.min(wide,(stage.clientHeight-112)/copy.offsetHeight,1);start=fit>=.65?fit:Math.min(wide,1);if(!moved)scale=start;apply();};
  const node=el('dialog',{class:'rough-viewer','aria-label':file});
  node.append(el('div',{class:'rough-viewer-bar'},tool('close','閉じる',()=>node.close()),el('span',{class:'rough-viewer-type',text:'PDF'}),el('span',{class:'rough-viewer-name',text:file}),
    el('span',{class:'rough-viewer-right'},tip?infoTip(tip,'この書類の説明'):null,print?button([viewerIcon('print'),'印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-viewer-tool rough-viewer-wide'}):null)),
