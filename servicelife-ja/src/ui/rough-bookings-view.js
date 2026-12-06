@@ -245,7 +245,7 @@ function docPage(b,k,value,o={}){
  const made=o.made===undefined?b.docs?.[k]:o.made,pays=o.pays||b.pays||[],paid=pays.reduce((n,p)=>n+p.sum,0),rows=[[b.service,'1',money(value)]];
  if(k==='invoice'&&paid>0)rows.push(['お支払い済み（'+pays.map(p=>p.label).join('・')+'）','','−'+money(paid)]);
  return bookingDocument(k,{issuer:made?.issuer,no:docNo(b,k),date:ymd(made?.t||later(b)),booking:b.no,name:b.name,address:b.address+(b.to?'\n→ '+b.to:''),phone:b.phone,
-  rows,total:money(k==='invoice'?Math.max(0,value-paid):value),
+  rows,subtotal:money(value),total:money(k==='invoice'?Math.max(0,value-paid):value),
   notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),...(o.refunds||b.refunds||[]).map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?['お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。']:[],
   sign:k==='quote'?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed)}});
 }
@@ -278,17 +278,18 @@ function docLightbox(page,file,{print=false,tip=''}={}){
  const copy=page.cloneNode(true);copy.style.zoom='';
  const stage=el('div',{class:'rough-viewer-stage'},el('div',{class:'rough-viewer-sheet'},copy)),pct=el('span',{class:'rough-viewer-pct'});
  const tool=(k,label,fn)=>button(viewerIcon(k),fn,{class:'rough-viewer-tool','aria-label':label,title:label});
- // It opens with the whole page in view when the text stays readable (65% or more), else at the page width.
- let fit=1,start=1,scale=0,moved=false;
+ // The whole page always fits the height: the controls sit in the top bar, so nothing takes room below.
+ let fit=1,scale=0,moved=false;
  const fitButton=tool('fit','ページ全体を表示',()=>{scale=fit;moved=true;apply();});
  const apply=()=>{copy.style.zoom=String(scale);pct.textContent=Math.round(scale*100)+'%';fitButton.disabled=Math.abs(scale-fit)<.001;};
  const step=up=>{const next=up?ZOOMS.find(z=>z>scale+.001):[...ZOOMS].reverse().find(z=>z<scale-.001);if(next){scale=next;moved=true;apply();}};
- const measure=()=>{copy.style.zoom='1';const wide=(stage.clientWidth-48)/copy.offsetWidth;fit=Math.min(wide,(stage.clientHeight-112)/copy.offsetHeight,1);start=fit>=.65?fit:Math.min(wide,1);if(!moved)scale=start;apply();};
+ const measure=()=>{copy.style.zoom='1';fit=Math.min((stage.clientWidth-32)/copy.offsetWidth,(stage.clientHeight-32)/copy.offsetHeight,1);if(!moved)scale=fit;apply();};
  const node=el('dialog',{class:'rough-viewer','aria-label':file});
- node.append(el('div',{class:'rough-viewer-bar'},tool('close','閉じる',()=>node.close()),el('span',{class:'rough-viewer-type',text:'PDF'}),el('span',{class:'rough-viewer-name',text:file}),
+ node.append(el('div',{class:'rough-viewer-bar'},
+   el('span',{class:'rough-viewer-left'},tool('close','閉じる',()=>node.close()),el('span',{class:'rough-viewer-type',text:'PDF'}),el('span',{class:'rough-viewer-name',text:file})),
+   el('span',{class:'rough-viewer-zoom'},el('span',{class:'rough-viewer-pages',text:'1 / 1'}),el('span',{class:'rough-viewer-sep'}),tool('minus','縮小',()=>step(false)),pct,tool('plus','拡大',()=>step(true)),el('span',{class:'rough-viewer-sep'}),fitButton),
    el('span',{class:'rough-viewer-right'},tip?infoTip(tip,'この書類の説明'):null,print?button([viewerIcon('print'),'印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-viewer-tool rough-viewer-wide'}):null)),
-  stage,
-  el('div',{class:'rough-viewer-zoom'},el('span',{class:'rough-viewer-pages',text:'ページ 1 / 1'}),el('span',{class:'rough-viewer-sep'}),tool('minus','縮小',()=>step(false)),pct,tool('plus','拡大',()=>step(true)),el('span',{class:'rough-viewer-sep'}),fitButton));
+  stage);
  stage.addEventListener('click',e=>{if(e.target===stage)node.close();});
  node.addEventListener('keydown',e=>{if(e.key==='+'||e.key===';'||e.key==='=')step(true);else if(e.key==='-')step(false);else if(e.key==='0'){scale=fit;moved=true;apply();}});
  const watch=new ResizeObserver(measure);

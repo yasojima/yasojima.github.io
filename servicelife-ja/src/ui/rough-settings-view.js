@@ -877,21 +877,29 @@ const DOC_TEXT={
  quote:{intro:'このたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた参考資料をもとに、以下の通りお見積もりいたします。',totalLabel:'お見積もり金額（概算）',notes:['こちらの金額は、お送りいただいた参考資料を確認した上での概算です。\n\n訪問当日の現場状況により作業の内容を含め、請求金額をご相談させていただく場合がございます。\n\n予めご了承ください。']},
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',totalLabel:'ご請求金額',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',totalLabel:'領収金額',notes:[]}};
+// Laid out as the common online invoice (Stripe's, used by OpenAI and others): title and numbers at the top,
+// issuer and customer side by side, the amount on one big line, the table, the total at the bottom right.
+const DOC_TOTALS={quote:'お見積もり金額',invoice:'ご請求金額',receipt:'領収金額'};
 export function bookingDocument(key,d){
  const [,label]=DOCUMENTS.find(([k])=>k===key),t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
  const v=(text,name)=>d.linked?linked(text,'会社情報の「'+name+'」'):text;
- const issuer=el('div',{class:'rough-doc-issuer'},el('strong',{},v(c.name,'会社名')),c.address?el('div',{},v(c.address,'住所')):null,c.phone?el('div',{},'TEL ',v(c.phone,'電話番号')):null,c.email?el('div',{},v(c.email,'メールアドレス')):null,c.url?el('div',{},v(c.url,'ウェブサイトURL')):null);
- d={...d,intro:t.intro,totalLabel:t.totalLabel,notes:[...t.notes,...(d.notes||[])]};
+ const party=(title,...lines)=>el('div',{class:'rough-doc-party'},el('div',{class:'rough-doc-caption',text:title}),...lines.filter(Boolean));
+ const issuer=party('発行者',el('strong',{},v(c.name,'会社名')),c.address?el('div',{},v(c.address,'住所')):null,c.phone?el('div',{},v(c.phone,'電話番号')):null,c.email?el('div',{},v(c.email,'メールアドレス')):null,c.url?el('div',{},v(c.url,'ウェブサイトURL')):null);
+ const to=party('宛先',el('strong',{text:d.name+' 様'}),d.address?el('div',{text:d.address}):null,d.phone?el('div',{text:d.phone}):null);
+ const notes=[...t.notes,...(d.notes||[])];
  return el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},
-  el('div',{class:'rough-doc-head'},el('div',{class:'rough-doc-title-big',text:label}),el('div',{class:'rough-doc-meta2'},el('div',{text:'番号：'+d.no}),el('div',{text:'発行日：'+d.date}),el('div',{text:'受付番号：'+d.booking}))),
-  el('div',{class:'rough-doc-parties'},el('div',{class:'rough-doc-to'},el('div',{class:'rough-doc-name',text:d.name+' 様'}),d.address?el('div',{text:d.address}):null,d.phone?el('div',{text:'TEL '+d.phone}):null),issuer),
-  el('p',{class:'rough-doc-intro rough-pre',text:d.intro}),
-  el('div',{class:'rough-doc-sum'},el('span',{text:d.totalLabel}),el('strong',{text:d.total}),el('small',{},'（GST込み・',v(c.currency,'通貨'),'）')),
-  el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','金額（GST込み）'].map(t=>el('th',{scope:'col',text:t})))),
-   el('tbody',{},d.rows.map(r=>row(...r)),el('tr',{class:'rough-doc-total'},el('td',{text:'合計'}),el('td'),el('td',{text:d.total})))),
-  d.notes.length?el('div',{class:'rough-doc-notes'},el('div',{class:'rough-doc-caption',text:key==='quote'?'お見積もりの前提':'備考'}),d.notes.map(t=>el('p',{class:'rough-pre',text:t}))):null,
+  el('div',{class:'rough-doc-head'},el('div',{class:'rough-doc-title-big',text:label}),el('div',{class:'rough-doc-brand'},v(c.name,'会社名'))),
+  el('dl',{class:'rough-doc-meta2'},el('dt',{text:'番号'}),el('dd',{text:d.no}),el('dt',{text:'発行日'}),el('dd',{text:d.date}),el('dt',{text:'受付番号'}),el('dd',{text:d.booking})),
+  el('div',{class:'rough-doc-parties'},issuer,to),
+  el('div',{class:'rough-doc-due'},el('strong',{},d.total+' ',v(c.currency,'通貨')),el('span',{text:t.totalLabel+'・GST込み'})),
+  el('p',{class:'rough-doc-intro rough-pre',text:t.intro}),
+  el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
+   el('tbody',{},d.rows.map(r=>row(r[0],r[1],r[1]?r[2]:'',r[2])))),
+  el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+'（GST込み）'}),el('span',{text:d.total}))),
+  notes.length?el('div',{class:'rough-doc-notes'},el('div',{class:'rough-doc-caption',text:key==='quote'?'お見積もりの前提':'備考'}),notes.map(x=>el('p',{class:'rough-pre',text:x}))):null,
   d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
-  el('p',{class:'rough-doc-foot',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}));
+  el('p',{class:'rough-doc-ask',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}),
+  el('div',{class:'rough-doc-foot'},el('span',{text:d.no+'・'+label+' '+d.total}),el('span',{text:'1 / 1 ページ'})));
 }
 // On screen the A4 page keeps its shape and is scaled down to fit, as a PDF viewer does.
 const PAGE_WIDTH=680;
