@@ -301,7 +301,7 @@
     "src/ui/root-settings-content.js": "faab96a2c03e590b110134d84bd63a2cd2d988137cebe9f0bd2558d72a2e6bd4",
     "src/ui/root-settings-dialogs.js": "b92f957d90e78cbd6f0650de1220d5ecd98abe2d8d79d05eafb3be2c00c5609a",
     "src/ui/root-settings-view.js": "9e04096ac266429996133dd88b353862f1b47f098a7ff7c37c1e3fd6c02986f0",
-    "src/ui/rough-bookings-view.js": "5e3112474365b53cd667294930e07a7ce4d6ac5de5447de5c356697b8d4d5b60",
+    "src/ui/rough-bookings-view.js": "ddecfc956c5eb151b8ec15bcee68eadfea2e630b03203a43159fa8daee094dd0",
     "src/ui/rough-media.js": "1f9efabea2cc4dca1139ab88ab915f8fa7059195c122fccb0298c1c2df27b54e",
     "src/ui/rough-mode.js": "77aeeff6a1e42c0183a39771493aea400f80ac4436479a1605b29179454993d6",
     "src/ui/rough-settings-view.js": "6922b55254c66790c3bdf88ac6729649cb286e42d56ff0bbbfc3e8d8fe095f40",

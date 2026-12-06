@@ -700,11 +700,12 @@ function cappedHistory(b){
  requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});
  return h;
 }
-// Choosing the date: what the request is and the history on top, the wished times side by side across
-// the whole width, then the quote and the customer, so a 13-inch screen shows the choice without scrolling.
+// Choosing the date: the wished times side by side across the whole width come first, then what the
+// request is with the history, then the quote and the customer, so a 13-inch screen shows the choice
+// without scrolling even with the page title in view.
 function pickLayout(b,p){
  const cols=(main,side,cls='')=>el('div',{class:'rough-bk-cols'+cls},el('div',{class:'rough-bk-colmain'},main),el('div',{class:'rough-bk-colside'},side));
- return [cols(p.request,cappedHistory(b),' is-capped'),el('div',{class:'rough-bk-wide'},p.when),cols(p.quote,p.customer)];
+ return [el('div',{class:'rough-bk-wide'},p.when),cols(p.request,cappedHistory(b),' is-capped'),cols(p.quote,p.customer)];
 }
 function history(b){
  return section('途中経過',
