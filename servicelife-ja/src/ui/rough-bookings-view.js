@@ -250,7 +250,7 @@ function docPage(b,k,value,o={}){
   sign:k==='quote'?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed)}});
 }
 function openDoc(b,k){
- docLightbox(docPage(b,k,k==='quote'?b.quote:b.final),DOC_NAMES[k]+'（'+fileName(b,k)+'）',{print:true,tip:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n本番では、サーバーがこの形のPDFを作り、メールに自動で添付します。'});
+ docLightbox(docPage(b,k,k==='quote'?b.quote:b.final),fileName(b,k),{print:true,tip:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n本番では、サーバーがこの形のPDFを作り、メールに自動で添付します。'});
 }
 const docButton=(b,k)=>button([icon('file-pdf'),' '+DOC_NAMES[k]],()=>openDoc(b,k),{class:'rough-bk-pdf'});
 // The mail as the customer gets it, with its attachments listed under the subject.
@@ -262,23 +262,38 @@ function mailWith(b,type,files,base=baseOf(b),vals=values(b),clickable=true,html
 }
 // Optional: the vendor looks at the photos and videos, changes the amount if the work needs it,
 // and attaches a quote to the mail sent when the date is chosen.
-// The small A4 beside a form: a press opens the page alone, big, over a dark backdrop,
-// as a PDF attachment opens elsewhere. It is the last look before the mail goes out.
-function zoomable(slot,label){
- const open=()=>{const page=slot.querySelector('.rough-doc-fit')?.firstElementChild;if(page)docLightbox(page,label());};
+// The small A4 beside a form: a press opens it in the PDF viewer. It is the last look before the mail goes out.
+function zoomable(slot,file){
+ const open=()=>{const page=slot.querySelector('.rough-doc-fit')?.firstElementChild;if(page)docLightbox(page,file());};
  Object.assign(slot,{tabIndex:0,onclick:open,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}}});
- slot.classList.add('rough-doc-zoom');slot.setAttribute('role','button');slot.setAttribute('aria-label',label()+'を大きく見る');
+ slot.classList.add('rough-doc-zoom');slot.setAttribute('role','button');slot.setAttribute('aria-label','書類を大きく見る');
  return slot;
 }
-function docLightbox(page,label,{print=false,tip=''}={}){
+// The PDF viewer, laid out as Gmail and Google Drive open an attached PDF: the page alone on a dark screen,
+// the file name and print at the top, the zoom at the bottom. A press beside the page closes it.
+const VIEWER_ICONS={close:'<path d="M6 6l12 12M18 6L6 18"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'};
+const viewerIcon=k=>{const s=el('span',{class:'rough-viewer-icon','aria-hidden':'true'});s.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+VIEWER_ICONS[k]+'</svg>';return s;};
+const ZOOMS=[.5,.75,1,1.25,1.5,2];
+function docLightbox(page,file,{print=false,tip=''}={}){
  const copy=page.cloneNode(true);copy.style.zoom='';
- const node=el('dialog',{class:'rough-lightbox','aria-label':label});
- node.append(el('div',{class:'rough-lightbox-bar'},el('span',{class:'rough-lightbox-name',text:label}),
-  print?button([icon('print'),' 印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-lightbox-tool'}):null,tip?infoTip(tip,label+'の説明'):null,
-  button('×',()=>node.close(),{class:'rough-lightbox-close','aria-label':'閉じる'})),fitPage(copy));
- node.addEventListener('click',e=>{if(e.target===node)node.close();});
- node.addEventListener('close',()=>node.remove(),{once:true});
- document.body.append(node);node.showModal();
+ const stage=el('div',{class:'rough-viewer-stage'},el('div',{class:'rough-viewer-sheet'},copy)),pct=el('span',{class:'rough-viewer-pct'});
+ const tool=(k,label,fn)=>button(viewerIcon(k),fn,{class:'rough-viewer-tool','aria-label':label,title:label});
+ // It opens with the whole page in view when the text stays readable (75% or more), else at the page width.
+ let fit=1,start=1,scale=0,moved=false;
+ const fitButton=tool('fit','ページ全体を表示',()=>{scale=fit;moved=true;apply();});
+ const apply=()=>{copy.style.zoom=String(scale);pct.textContent=Math.round(scale*100)+'%';fitButton.disabled=Math.abs(scale-fit)<.001;};
+ const step=up=>{const next=up?ZOOMS.find(z=>z>scale+.001):[...ZOOMS].reverse().find(z=>z<scale-.001);if(next){scale=next;moved=true;apply();}};
+ const measure=()=>{copy.style.zoom='1';const wide=(stage.clientWidth-48)/copy.offsetWidth;fit=Math.min(wide,(stage.clientHeight-112)/copy.offsetHeight,1);start=fit>=.75?fit:Math.min(wide,1);if(!moved)scale=start;apply();};
+ const node=el('dialog',{class:'rough-viewer','aria-label':file});
+ node.append(el('div',{class:'rough-viewer-bar'},tool('close','閉じる',()=>node.close()),el('span',{class:'rough-viewer-type',text:'PDF'}),el('span',{class:'rough-viewer-name',text:file}),
+   el('span',{class:'rough-viewer-right'},tip?infoTip(tip,'この書類の説明'):null,print?button([viewerIcon('print'),'印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-viewer-tool rough-viewer-wide'}):null)),
+  stage,
+  el('div',{class:'rough-viewer-zoom'},el('span',{class:'rough-viewer-pages',text:'ページ 1 / 1'}),el('span',{class:'rough-viewer-sep'}),tool('minus','縮小',()=>step(false)),pct,tool('plus','拡大',()=>step(true)),el('span',{class:'rough-viewer-sep'}),fitButton));
+ stage.addEventListener('click',e=>{if(e.target===stage)node.close();});
+ node.addEventListener('keydown',e=>{if(e.key==='+'||e.key===';'||e.key==='=')step(true);else if(e.key==='-')step(false);else if(e.key==='0'){scale=fit;moved=true;apply();}});
+ const watch=new ResizeObserver(measure);
+ node.addEventListener('close',()=>{watch.disconnect();node.remove();},{once:true});
+ document.body.append(node);node.showModal();watch.observe(stage);
 }
 function quoteDialog(b,redraw,then){
  const input=el('input',{type:'number',min:'0.01',step:'0.01'});input.value=String(b.quote??b.price);
@@ -287,7 +302,7 @@ function quoteDialog(b,redraw,then){
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
  roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>'添付する見積書（PDF）'))),{width:840,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:840,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
@@ -459,7 +474,7 @@ function finish(b,redraw){
  input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
  roughDialog('作業完了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   f,sum,el('h3',{},'お客様の確認',infoTip('スタッフの端末を、お客様に渡します。\nお客様に内容と金額を確かめてもらい、お名前を入れてもらいます。','お客様の確認の説明')),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
-  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>docTitle.textContent))),{width:840,saveLabel:'作業を完了',tip:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
+  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,plan().kind)))),{width:840,saveLabel:'作業を完了',tip:'受付番号 '+b.no+' の作業を完了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}

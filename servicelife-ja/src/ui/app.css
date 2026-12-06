@@ -471,14 +471,22 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-doc-zoom{position:relative;display:block;cursor:zoom-in;border-radius:6px}.rough-doc-zoom:focus-visible{outline:none;box-shadow:0 0 0 2px #1b5e20}
 .rough-doc-zoom::after{content:'押すと大きく見られます';position:absolute;right:8px;bottom:8px;background:#000000a6;color:#fff;font-size:11px;line-height:18px;padding:1px 8px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none}
 .rough-doc-zoom:hover::after,.rough-doc-zoom:focus-visible::after{opacity:1}
-.rough-lightbox{padding:0;border:0;background:transparent;max-width:none;max-height:none;overflow:visible}.rough-lightbox::backdrop{background:#000000b8}
-/* Over the page: its name on the left, then print, the ⓘ and close on the right. */
-.rough-lightbox .rough-doc-fit{width:min(680px,calc((100vh - 96px) * 210 / 297),calc(100vw - 48px));margin:0}.rough-lightbox .rough-doc-page{margin:0}
-.rough-lightbox-bar{display:flex;align-items:center;gap:8px;height:40px;margin-bottom:8px;color:#fff}.rough-lightbox-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
-.rough-lightbox-tool{min-height:36px;padding:6px 12px;border:1px solid #ffffff59;border-radius:18px;background:#ffffff1f;color:#fff;font-size:13px}.rough-lightbox-tool:hover,.rough-lightbox-tool:focus-visible{background:#ffffff38;outline:none}
-.rough-lightbox .rough-info{background:#fff;color:#1565c0;border-color:#fff}
-.rough-lightbox-close{flex:none;width:40px;height:40px;min-width:0;padding:0;border:0;border-radius:50%;background:#ffffff2e;color:#fff;font-size:24px;line-height:40px}
-.rough-lightbox-close:hover,.rough-lightbox-close:focus-visible{background:#ffffff4d;outline:none}.rough-docsplit-doc .rough-doc-fit{margin:8px 0 0}
+/* PDF viewer (as Gmail / Google Drive): dark screen, bar on top, page in the middle, zoom at the bottom. */
+.rough-viewer{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#202124f5;color:#e8eaed;overflow:hidden;color-scheme:dark}
+.rough-viewer[open]{display:flex;flex-direction:column}html:has(.rough-viewer[open]){overflow:hidden}.rough-viewer::backdrop{background:#000000cc}
+.rough-viewer-bar{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 16px 0 8px;background:#00000066}
+.rough-viewer-type{flex:none;padding:0 6px;border-radius:3px;background:#d93025;color:#fff;font-size:11px;font-weight:700;line-height:18px}
+.rough-viewer-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;color:#fff}
+.rough-viewer-right{flex:none;display:flex;align-items:center;gap:8px}
+.rough-viewer-tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:40px;height:40px;padding:0 8px;border:0;border-radius:20px;background:transparent;color:#e8eaed;font-size:13px;font-weight:600;cursor:pointer}
+.rough-viewer-tool:hover,.rough-viewer-tool:focus-visible{background:#ffffff26;outline:none}.rough-viewer-tool:disabled{opacity:.38;cursor:default;background:transparent}
+.rough-viewer-wide{padding:0 16px 0 12px;border:1px solid #ffffff4d}.rough-viewer-icon{display:inline-flex}
+.rough-viewer .rough-info{background:#fff;color:#1565c0;border-color:#fff}
+.rough-viewer-stage{flex:1;min-height:0;overflow:auto;padding:24px 24px 88px}
+.rough-viewer-sheet{width:max-content;margin:0 auto}.rough-viewer-sheet .rough-doc-page{margin:0;box-shadow:0 2px 12px #00000080}
+.rough-viewer-zoom{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;height:48px;padding:0 6px 0 16px;border-radius:24px;background:#3c4043;box-shadow:0 2px 8px #00000066;font-size:13px;white-space:nowrap}
+.rough-viewer-pages{padding-right:8px}.rough-viewer-pct{min-width:48px;text-align:center}.rough-viewer-sep{width:1px;height:24px;margin:0 6px;background:#ffffff40}
+.rough-docsplit-doc .rough-doc-fit{margin:8px 0 0}
 .rough-doc-a4{width:680px;max-width:none;margin:0 auto;box-sizing:border-box;aspect-ratio:210/297;padding:40px 44px;font-size:12px;line-height:19px;color:#222;display:flex;flex-direction:column}
 .rough-doc-a4 .rough-doc-head{align-items:flex-start;border-bottom:2px solid #222;padding-bottom:10px}
 .rough-doc-a4 .rough-doc-title-big{font-size:24px;letter-spacing:.3em;margin:0}
