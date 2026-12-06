@@ -308,7 +308,9 @@ function mailsShown(b,quoted,dateMail){
 }
 // Whether a quote goes with the date mail (behind the title's ⓘ), and the footer button that attaches one.
 const quoteNote=b=>b.quote!=null?'見積書：添付する（'+money(b.quote)+'）':'見積書：添付しない（金額 '+money(b.price)+' のまま）';
-const quoteButton=(b,again)=>b.quote==null?button('提示金額を編集',e=>{e.currentTarget.closest('dialog').close();setTimeout(()=>quoteDialog(b,again.redraw,again.then));}):null;
+// The quote dialog opens over this one, which stays as it is: キャンセル comes back to it with what was typed,
+// and 見積書を添付 reopens it with the quote (again.then keeps what was typed).
+const quoteButton=(b,again)=>b.quote==null?button('提示金額を編集',e=>{const under=e.currentTarget.closest('dialog');quoteDialog(b,again.redraw,()=>{under.close();again.then();});}):null;
 
 // ---- actions on one booking (each one ends in redraw) ----
 // A sent mail keeps a copy of itself as sent (company details and signature of that moment).
@@ -330,13 +332,13 @@ async function choose(b,s,redraw){
  const t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;b.working=s.staff;log(b,sendQuote(b,quoted,t),next);redraw();
  toast('受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
-function propose(b,redraw){
+function propose(b,redraw,typed={}){
  const quoted=b.quote!=null;
- const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'}),preview=el('div',{class:'rough-preview-slot'});
+ const date=el('input',{type:'date',min:'2026-12-08',value:typed.date||''}),time=el('input',{type:'time',step:'300',value:typed.time||''}),preview=el('div',{class:'rough-preview-slot'});
  const f=[field('日付',date,200),field('時刻',time,200)];
  const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailsShown(b,quoted,mailWith(b,'date-confirm',[],{...baseOf(b),offered:new Date(dateMailAt(b,quoted))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'})));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
- roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',left:quoteButton(b,{redraw,then:()=>propose(b,redraw)}),tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。\nお客様が「はい」を押すと、次へ進みます。\n'+quoteNote(b),onSave(){
+ roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',left:quoteButton(b,{redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value})}),tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。\nお客様が「はい」を押すと、次へ進みます。\n'+quoteNote(b),onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
   const t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.working=['Alex Morgan','Priya Nair'];log(b,sendQuote(b,quoted,t),'date-confirm');redraw();
@@ -515,11 +517,12 @@ function nextAction(b,redraw){
  if(s==='done'&&refundable(b)-amount(b)>0.004)return button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'});
  return null;
 }
-// Why it was cancelled, and the money still held. It is not given back on its own (AI案): the vendor refunds by hand.
+// Why it was cancelled, and the money still held. It is not given back on its own (AI案): the vendor refunds by hand
+// with the 返金 button beside this text.
 function cancelText(b){
  const held=refundable(b);
  return (b.cancelBy==='customer'?'お客様が予約をキャンセルしました。':'催促の後も決済がなかったため、予約は自動でキャンセルされました。\nお客様にお知らせのメールが送信されています。')
-  +(held>0.004?'\n受け取ったお金（'+money(held)+'）は、自動では返金されません。\n返す時は、「返金」から返金します。':'');
+  +(held>0.004?'\n受け取ったお金（'+money(held)+'）は、自動では返金されません。':'');
 }
 function nextBox(b,redraw){
  const s=statusOf(b),todo=needsAction().filter(x=>x.b===b);
