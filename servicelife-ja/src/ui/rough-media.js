@@ -79,19 +79,24 @@ export function mediaDialog(list,start,title){
  const v=mediaViewer(list,start);
  roughDialog(title+'（'+mediaText(list)+'）',v,{width:720,tip:'見本の写真・動画です。\nお客様が送った写真・動画の代わりに、絵（動画は動く絵）を表示しています。'}).addEventListener('keydown',v.keys);
 }
-// All the photos and videos bundled into one small slider: the ones behind show as a stack, the arrows
-// look through them in place, and a press on the picture opens the big viewer at that one.
+// The photos in one small slider and the videos in another, so ten of them still take two places.
+// The ones behind show as a stack, the arrows look through them in place, and a press on the picture
+// opens the big viewer of that kind at that one.
 export function mediaStack(list,title){
  if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
+ const kinds=[list.filter(m=>m.kind==='photo'),list.filter(m=>m.kind==='video')].filter(x=>x.length);
+ return el('div',{class:'rough-media-bundles'},kinds.map(x=>oneStack(x,title)));
+}
+function oneStack(list,title){
  let at=0;
  const frame=el('button',{type:'button',class:'rough-media-stackpic',onclick:()=>mediaDialog(list,at,title)}),count=el('span',{class:'rough-media-stackcount','aria-live':'polite'});
  const paint=()=>{const m=list[at];
   frame.replaceChildren(...[picture(m,false),m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,el('span',{class:'rough-media-badge',text:m.kind==='video'?'動画 '+m.length:'写真'})].filter(Boolean));
   frame.setAttribute('aria-label',name(m,at)+'を大きく見る');frame.title=name(m,at)+'（押すと大きく見られます）';count.textContent=(at+1)+' / '+list.length;};
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
- const many=list.length>1;paint();
+ const many=list.length>1,what=list[0].kind==='video'?'動画':'写真';paint();
  return el('div',{class:'rough-media-bundle'},
-  el('div',{class:'rough-media-stack'+(many?' is-many':'')},frame,...(many?[button(icon('chevron-left'),()=>go(-1),{class:'rough-media-stackarrow is-prev','aria-label':'前の写真・動画',title:'前へ'}),button(icon('chevron-right'),()=>go(1),{class:'rough-media-stackarrow is-next','aria-label':'次の写真・動画',title:'次へ'}),count]:[])),
+  el('div',{class:'rough-media-stack'+(many?' is-many':'')},frame,...(many?[button(icon('chevron-left'),()=>go(-1),{class:'rough-media-stackarrow is-prev','aria-label':'前の'+what,title:'前へ'}),button(icon('chevron-right'),()=>go(1),{class:'rough-media-stackarrow is-next','aria-label':'次の'+what,title:'次へ'}),count]:[])),
   el('span',{class:'rough-media-stacktext',text:mediaText(list)}));
 }
 // The photos and videos beside a form: one big picture to look at while filling it in.

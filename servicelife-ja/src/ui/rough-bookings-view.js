@@ -712,6 +712,7 @@ function cappedHistory(b){
 }
 // What was asked on one line: the service, its photos, the amount and the quote, so the quote can be
 // attached while looking at the photos, without scrolling down.
+// Each item has a fixed place whatever the booking; a long service name wraps inside its own column.
 function pickStrip(b,redraw){
  const cell=(k,...v)=>el('div',{class:'rough-bk-stripcell'},el('span',{class:'rough-bk-striplabel',text:k}),el('div',{class:'rough-bk-stripval'},...v));
  const q=b.quote!=null;
