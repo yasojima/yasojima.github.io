@@ -1,7 +1,7 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {toast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
-import {mediaStrip,mediaText} from './rough-media.js';
+import {mediaStrip,mediaPanel,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
@@ -270,7 +270,7 @@ function zoomable(slot,file){
  return slot;
 }
 // The PDF viewer, laid out as Gmail and Google Drive open an attached PDF: the page alone on a dark screen,
-// the file name and print at the top, the zoom at the bottom. A press beside the page closes it.
+// the file name, zoom and print at the top. A press beside the page closes it.
 const VIEWER_ICONS={close:'<path d="M6 6l12 12M18 6L6 18"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'};
 const viewerIcon=k=>{const s=el('span',{class:'rough-viewer-icon','aria-hidden':'true'});s.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+VIEWER_ICONS[k]+'</svg>';return s;};
 const ZOOMS=[.5,.75,1,1.25,1.5,2];
@@ -281,7 +281,7 @@ function docLightbox(page,file,{print=false,tip=''}={}){
  // The whole page always fits the height: the controls sit in the top bar, so nothing takes room below.
  let fit=1,scale=0,moved=false;
  const fitButton=tool('fit','ページ全体を表示',()=>{scale=fit;moved=true;apply();});
- const apply=()=>{copy.style.zoom=String(scale);pct.textContent=Math.round(scale*100)+'%';fitButton.disabled=Math.abs(scale-fit)<.001;};
+ const apply=()=>{copy.style.zoom=String(scale);pct.textContent=Math.round(scale*100)+'%';fitButton.disabled=Math.abs(scale-fit)<.001;stage.dataset.zoomed=scale>fit+.001?'1':'';};
  const step=up=>{const next=up?ZOOMS.find(z=>z>scale+.001):[...ZOOMS].reverse().find(z=>z<scale-.001);if(next){scale=next;moved=true;apply();}};
  const measure=()=>{copy.style.zoom='1';fit=Math.min((stage.clientWidth-32)/copy.offsetWidth,(stage.clientHeight-32)/copy.offsetHeight,1);if(!moved)scale=fit;apply();};
  const node=el('dialog',{class:'rough-viewer','aria-label':file});
@@ -290,6 +290,21 @@ function docLightbox(page,file,{print=false,tip=''}={}){
    el('span',{class:'rough-viewer-zoom'},el('span',{class:'rough-viewer-pages',text:'1 / 1'}),el('span',{class:'rough-viewer-sep'}),tool('minus','縮小',()=>step(false)),pct,tool('plus','拡大',()=>step(true)),el('span',{class:'rough-viewer-sep'}),fitButton),
    el('span',{class:'rough-viewer-right'},tip?infoTip(tip,'この書類の説明'):null,print?button([viewerIcon('print'),'印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-viewer-tool rough-viewer-wide'}):null)),
   stage);
+ // Zoom at a point, keeping that point under the pointer: a click on the page (the magnifier),
+ // a pinch on a trackpad (ctrl + wheel). A drag on an enlarged page moves it.
+ const zoomAt=(next,x,y)=>{const r=copy.getBoundingClientRect(),fx=(x-r.left)/r.width,fy=(y-r.top)/r.height;
+  scale=Math.min(3,Math.max(.25,next));moved=true;apply();
+  const n=copy.getBoundingClientRect(),st=stage.getBoundingClientRect();
+  stage.scrollLeft+=n.left+fx*n.width-x;stage.scrollTop+=n.top+fy*n.height-y;};
+ const big=()=>scale>fit+.001;
+ let press=null;
+ copy.addEventListener('pointerdown',e=>{if(e.button)return;press={x:e.clientX,y:e.clientY,l:stage.scrollLeft,t:stage.scrollTop,drag:false};copy.setPointerCapture(e.pointerId);});
+ copy.addEventListener('pointermove',e=>{if(!press)return;const dx=e.clientX-press.x,dy=e.clientY-press.y;if(!press.drag&&Math.hypot(dx,dy)>4&&big()){press.drag=true;stage.dataset.dragging='1';}
+  if(press.drag){stage.scrollLeft=press.l-dx;stage.scrollTop=press.t-dy;}});
+ copy.addEventListener('pointerup',e=>{const p=press;press=null;stage.dataset.dragging='';if(!p||p.drag)return;
+  if(big()){scale=fit;apply();}else zoomAt(Math.min(2,Math.max(1.5,fit*2)),e.clientX,e.clientY);});
+ copy.addEventListener('pointercancel',()=>{press=null;stage.dataset.dragging='';});
+ stage.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(scale*Math.exp(-e.deltaY*.01),e.clientX,e.clientY);},{passive:false});
  stage.addEventListener('click',e=>{if(e.target===stage)node.close();});
  node.addEventListener('keydown',e=>{if(e.key==='+'||e.key===';'||e.key==='=')step(true);else if(e.key==='-')step(false);else if(e.key==='0'){scale=fit;moved=true;apply();}});
  const watch=new ResizeObserver(measure);
@@ -302,7 +317,7 @@ function quoteDialog(b,redraw,then){
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
  roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
-  el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaStrip(b.media,b.name+' 様の写真・動画'),f),
+  el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
   el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:840,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}

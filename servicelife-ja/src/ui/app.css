@@ -483,7 +483,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-viewer-wide{height:36px;padding:0 14px 0 10px;border:1px solid #ffffff4d}.rough-viewer-icon{display:inline-flex}
 .rough-viewer .rough-info{background:#fff;color:#1565c0;border-color:#fff}
 .rough-viewer-stage{flex:1;min-height:0;overflow:auto;padding:16px}
-.rough-viewer-sheet{width:max-content;margin:0 auto}.rough-viewer-sheet .rough-doc-page{margin:0;box-shadow:0 2px 12px #00000080}
+.rough-viewer-sheet{width:max-content;margin:0 auto}.rough-viewer-sheet>.rough-doc-a4{cursor:zoom-in;touch-action:pan-x pan-y;user-select:none}.rough-viewer-stage[data-zoomed='1'] .rough-viewer-sheet>.rough-doc-a4{cursor:zoom-out}.rough-viewer-stage[data-dragging='1'] .rough-viewer-sheet>.rough-doc-a4{cursor:grabbing}.rough-viewer-sheet .rough-doc-page{margin:0;box-shadow:0 2px 12px #00000080}
 .rough-viewer-zoom{display:flex;align-items:center;gap:2px;height:36px;padding:0 4px 0 12px;border-radius:18px;background:#ffffff14;font-size:13px;white-space:nowrap}
 .rough-viewer-zoom .rough-viewer-tool{height:32px;min-width:32px;padding:0 6px}.rough-viewer-pages{padding-right:8px}.rough-viewer-pct{min-width:48px;text-align:center}.rough-viewer-sep{width:1px;height:24px;margin:0 6px;background:#ffffff40}
 .rough-docsplit-doc .rough-doc-fit{margin:8px 0 0}
@@ -760,3 +760,14 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 /* 現場: the address is the link to Google Maps, shown as a plain hyperlink (blue, underlined) so it reads as one at a glance. */
 .rough-tipbutton{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:#1565c0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .rough-tipbutton:hover,.rough-tipbutton:focus-visible{color:#0d47a1;outline:none}
+.rough-media-inline{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;margin:8px 0 16px}
+.rough-media.is-rail{flex-direction:column;flex-wrap:nowrap;gap:6px;margin:0;height:0;min-height:100%;overflow-y:auto;scrollbar-width:none}
+.rough-media.is-rail .rough-media-thumb{width:64px;height:48px}.rough-media.is-rail .rough-media-badge{font-size:9px;line-height:12px;padding:0 3px;right:2px;bottom:2px}
+.rough-media.is-rail .rough-media-play>span{width:20px;height:20px}
+.rough-media-inline .rough-media-big svg{width:100%;height:auto;max-height:none}
+.rough-media-stage.is-open{cursor:zoom-in}
+.rough-media-inline .rough-media-big .rough-media-arrow{width:32px;height:32px}
+.rough-media-inline .rough-media-view{position:relative}
+.rough-media-inline .rough-media-controls{position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:4px 10px 4px 4px;border-radius:8px;background:#000000a6;color:#fff;font-size:12px}
+.rough-media-inline .rough-media-controls button{height:28px;padding:0 10px;font-size:12px;border:1px solid #ffffff66;background:transparent;color:#fff}
+.rough-media-inline .rough-media-count{top:10px;bottom:auto}

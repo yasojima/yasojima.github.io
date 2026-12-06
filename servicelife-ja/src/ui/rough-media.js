@@ -42,19 +42,22 @@ export function mediaStrip(list,title){
  return el('div',{class:'rough-media'},list.map((m,i)=>thumb(m,i,x=>mediaDialog(list,x,title))));
 }
 // The viewer: one big picture with arrows to the next and previous ones,
-// a swipe on touch screens, the ← → keys, and the thumbnails below.
-export function mediaDialog(list,start,title){
+// a swipe on touch screens, the ← → keys, and the thumbnails.
+// In a dialog the thumbnails sit below; beside a form (rail) they stand in a column on the left,
+// and a press on the big picture opens it in the dialog.
+function mediaViewer(list,start,{rail=false,title=''}={}){
  let at=start;
  const many=list.length>1,stage=el('div',{class:'rough-media-stage'}),count=el('span',{class:'rough-media-count','aria-live':'polite'});
- const controls=el('div'),caption=el('p',{class:'root-setting-help'}),strip=el('div',{class:'rough-media'});
+ const controls=el('div'),caption=el('p',{class:'root-setting-help'}),strip=el('div',{class:'rough-media'+(rail?' is-rail':'')});
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
  const arrow=(d,label,ic)=>button(icon(ic),()=>go(d),{class:'rough-media-arrow is-'+(d<0?'prev':'next'),'aria-label':label,title:label});
  const big=el('div',{class:'rough-media-big'},stage,...(many?[arrow(-1,'前へ','chevron-left'),arrow(1,'次へ','chevron-right'),count]:[]));
- const view=el('div',{class:'rough-media-view'},big,controls,caption);
- let x0=null;
- big.addEventListener('pointerdown',e=>{x0=e.target.closest('button')?null:e.clientX;});
- big.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(many&&Math.abs(dx)>40)go(dx<0?1:-1);});
+ const view=el('div',{class:'rough-media-view'},big,controls,rail?null:caption);
+ let x0=null,swiped=false;
+ big.addEventListener('pointerdown',e=>{swiped=false;x0=e.target.closest('button')?null:e.clientX;});
+ big.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(many&&Math.abs(dx)>40){swiped=true;go(dx<0?1:-1);}});
  big.addEventListener('pointercancel',()=>{x0=null;});
+ if(rail){Object.assign(stage,{title:'押すと大きく見られます'});stage.classList.add('is-open');stage.addEventListener('click',()=>{if(!swiped)mediaDialog(list,at,title);});}
  function paint(){
   const m=list[at],moving=m.kind==='video',inStrip=strip.contains(document.activeElement);
   view.classList.remove('is-paused');
@@ -66,6 +69,17 @@ export function mediaDialog(list,start,title){
   if(inStrip)strip.children[at].focus();
  }
  paint();
- const node=roughDialog(title+'（'+mediaText(list)+'）',el('div',{},view,strip),{width:720,tip:'見本の写真・動画です。\nお客様が送った写真・動画の代わりに、絵（動画は動く絵）を表示しています。'});
- node.addEventListener('keydown',e=>{if(many&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){e.preventDefault();go(e.key==='ArrowLeft'?-1:1);}});
+ const root=rail?el('div',{class:'rough-media-inline'},strip,view):el('div',{},view,strip);
+ root.keys=e=>{if(many&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){e.preventDefault();e.stopPropagation();go(e.key==='ArrowLeft'?-1:1);}};
+ if(rail)root.addEventListener('keydown',root.keys);
+ return root;
+}
+export function mediaDialog(list,start,title){
+ const v=mediaViewer(list,start);
+ roughDialog(title+'（'+mediaText(list)+'）',v,{width:720,tip:'見本の写真・動画です。\nお客様が送った写真・動画の代わりに、絵（動画は動く絵）を表示しています。'}).addEventListener('keydown',v.keys);
+}
+// The photos and videos beside a form: one big picture to look at while filling it in.
+export function mediaPanel(list,title){
+ if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
+ return mediaViewer(list,0,{rail:true,title});
 }
