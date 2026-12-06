@@ -51,8 +51,9 @@ function mediaViewer(list,start,{rail=false,title=''}={}){
  const controls=el('div'),caption=el('p',{class:'root-setting-help'}),strip=el('div',{class:'rough-media'+(rail?' is-rail':'')});
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
  const arrow=(d,label,ic)=>button(icon(ic),()=>go(d),{class:'rough-media-arrow is-'+(d<0?'prev':'next'),'aria-label':label,title:label});
- const big=el('div',{class:'rough-media-big'},stage,...(many?[arrow(-1,'前へ','chevron-left'),arrow(1,'次へ','chevron-right'),count]:[]));
- const view=el('div',{class:'rough-media-view'},big,controls,rail?null:caption);
+ // The play controls sit on the picture, so a video keeps the same frame size as a photo.
+ const big=el('div',{class:'rough-media-big'},stage,controls,...(many?[arrow(-1,'前へ','chevron-left'),arrow(1,'次へ','chevron-right'),count]:[]));
+ const view=el('div',{class:'rough-media-view'},big,rail?null:caption);
  let x0=null,swiped=false;
  big.addEventListener('pointerdown',e=>{swiped=false;x0=e.target.closest('button')?null:e.clientX;});
  big.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(many&&Math.abs(dx)>40){swiped=true;go(dx<0?1:-1);}});
