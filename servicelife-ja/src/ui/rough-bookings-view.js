@@ -581,13 +581,14 @@ function nextBox(b,redraw){
 }
 // One wished time. The order and 日時を確定 share the top line; under the time, that day's bookings,
 // the drive and who works sit under labels, every time in the same fixed column so they line up.
-function slotCard(b,x,i,redraw){
+// 案A's cards say only 確定 (the date is right beside it); the screen reader still hears which date.
+function slotCard(b,x,i,redraw,short=false){
  const l=legs(b,x),near=a=>areasOf(b).includes(a),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
  const row=(k,...v)=>[el('dt',{text:k}),el('dd',{},...v)];
  const leg=(v,word)=>el('span',{class:'rough-bk-leg'},...(v.at?[tm(v.at[0]),el('span',{text:v.at[1]+word})]:[el('span',{class:'rough-bk-legwide',text:'事務所から'})]),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'}));
  return el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
   el('div',{class:'rough-bk-slothead'},el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
-   button('日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn'})),
+   button(short?'確定':'日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn','aria-label':when(x.at)+'で日時を確定'})),
   el('strong',{class:'rough-bk-slotwhen',text:when(x.at)}),
   x.full?el('p',{class:'rough-bk-warn rough-bk-slotfull',text:'この時間は満了です'}):null,
   el('dl',{class:'rough-bk-slotinfo'},
@@ -597,7 +598,7 @@ function slotCard(b,x,i,redraw){
 }
 // The open candidate that adds the least driving to its day.
 const shortest=b=>{const open=b.slots.filter(x=>!x.full).map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
-const otherDate=(b,redraw)=>el('div',{class:'rough-bk-other'},button('他の日時を提案',()=>propose(b,redraw)),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
+const otherDate=(b,redraw,short=false)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw,{withPlace=true}={}){
  const s=statusOf(b);
@@ -610,7 +611,7 @@ function parts(b,redraw,{withPlace=true}={}){
   ['マーカー',b.markers.length?el('span',{class:'rough-bk-who'},b.markers.map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
  out.request=section('依頼内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],...(withPlace?placeRows(b):[]),['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
  out.when=s==='pick'?el('section',{class:'rough-bk-part rough-bk-pick','aria-label':'予約日時の候補'},
-  el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,redraw))),
+  el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,redraw,!withPlace))),
   withPlace?otherDate(b,redraw):null)
   :section('予約日時',el('div',{class:'rough-bk-line'},el('p',{class:'rough-bk-when',text:when(b.at)+(s==='offered'?'（提案中）':'')}),
    ['offered','unpaid','fixed'].includes(s)&&b.status!=='cancelled'?button(icon('edit'),()=>changeDate(b,redraw),{class:'rough-icon-button','aria-label':'予約日時を変更',title:'予約日時を変更'}):null));
@@ -753,7 +754,7 @@ function twoColumns(b,ui,fixed=false){
   const act=!b.staff?button('割り当てを決定',()=>assign(b,ui.redraw),{class:'primary'}):s==='fixed'?button('作業を完了',()=>finish(b,ui.redraw),{class:'primary'}):null;
   if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
  }
- return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b),headPlace(b,!p.cancelled&&s==='pick'?otherDate(b,ui.redraw):null)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
+ return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b),headPlace(b,!p.cancelled&&s==='pick'?otherDate(b,ui.redraw,true):null)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
   ...(statusOf(b)==='pick'?pickLayout(b,p,ui.redraw,fixed):[el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b)))]),p.sample);
 }
 
