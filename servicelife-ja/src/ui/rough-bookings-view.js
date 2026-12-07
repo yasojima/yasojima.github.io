@@ -956,6 +956,11 @@ async function confirmAssign(b,redraw){
  const mark=hold(b);b.staff=staff;b.car=car;delete b.pick;
  note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを確定しました');
 }
+// The step card while assigning a confirmed date: its own card, so moving on from 日時の候補 visibly turns the page.
+function assignCard(b,r){
+ return el('section',{class:'rough-bk-part','aria-label':'スタッフの割り当て'},partHead('スタッフの割り当て',button('日時を変更',()=>changeDate(b,r))),
+  el('div',{class:'rough-bk-stats'},label('予約日時',when(b.at)),pickStat(b,'staff','スタッフ',staffSelect(b)),pickStat(b,'car','車両',carSelect())));
+}
 function visitCard(b,r){
  const s=statusOf(b),gone=b.status==='cancelled',edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  const can=!gone&&['offered','unpaid','fixed'].includes(s),working=!gone&&s!=='offered',picking=working&&['unpaid','fixed'].includes(s)&&!b.staff;
@@ -1040,12 +1045,11 @@ function jobPage(b,ui){
  const step=stepAt(b),before=SEEN_STEP.get(b.no),from=!gone&&before!=null&&step>before?before:null;SEEN_STEP.set(b.no,step);
  // Right under the top: when it happens. Before the date is decided the customer's times, after it the visits
  // (予約 → 日時 → 訪問). Then Jobber's order: profit, line items, labour, expenses, billing, the trade's records.
- const when=gone?null:s==='pick'?whenCard(b,p,r):visitCard(b,r);
+ const when=gone?null:s==='pick'?whenCard(b,p,r):s==='fixed'&&!b.staff?assignCard(b,r):visitCard(b,r);
  const work=[profitCard(b,r),itemsCard(b,r),laborCard(b,r),expenseCard(b,r),billCard(b,r),paperCard(b,r)];
  const head=jobHead(b,ui,from),main=el('div',{class:'rough-bk-jobmain'},head,gone?p.next:null,when,...work.filter(Boolean));
- // After moving on, the place to touch next lights up once: the choices on the card below, or else the top-right button.
- if(from!=null){const go=head.querySelector('.rough-bk-jobacts .primary');const spot=when&&(when.querySelector('.rough-bk-pickstat')||!go)?when:go;
-  if(spot){spot.classList.add('rough-bk-glow');setTimeout(()=>{const y=spot.getBoundingClientRect();if(y.top<0||y.bottom>innerHeight)spot.scrollIntoView({block:'center',behavior:'smooth'});},700);}}
+ // After moving on, the card under the name is the next step's card; it comes in from the side like a turned page.
+ if(from!=null&&when){when.classList.add('rough-bk-turn');setTimeout(()=>{const y=when.getBoundingClientRect();if(y.top<0||y.top>innerHeight-120)when.scrollIntoView({block:'start',behavior:'smooth'});},500);}
  return el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},main,el('aside',{class:'rough-bk-jobside'},notesCard(b,r))),p.sample);
 }
 
