@@ -741,13 +741,16 @@ addEventListener('hashchange',async e=>{
 },true);
 addEventListener('beforeunload',e=>{if(hasUnsaved())e.preventDefault();});
 
-export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip='',left=null}){
+// quietOnTop: a side window of an operation screen (予約一覧). Opened on top of another window it closes
+// without asking, so the base window is the one place that asks (本人「一括りにして一つ聞く」).
+export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip='',left=null,quietOnTop=false}){
+ const quiet=quietOnTop&&!!document.querySelector('dialog[open]');
  const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog','aria-label':title,style:'width:'+(typeof width==='number'?width+'px':width)});
  const byPointer=lastInput==='pointer';let first='',asking=false,closed=false;
  const finish=()=>{if(closed)return;closed=true;unsaved.delete(dirty);openEditors.delete(node);node.close();node.remove();clearRing(byPointer);};
  const close=finish;
  const dirty=()=>!!onSave&&node.isConnected&&formState(node)!==first;
- const leave=async()=>{if(asking)return;if(onSave){asking=true;const changed=dirty(),yes=await askLeave(changed?'保存せずに閉じますか？':'このまま閉じますか？',changed);asking=false;if(!yes)return;}close();};
+ const leave=async()=>{if(asking)return;if(onSave&&!quiet){asking=true;const changed=dirty(),yes=await askLeave(changed?'保存せずに閉じますか？':'このまま閉じますか？',changed);asking=false;if(!yes)return;}close();};
  const error=el('div',{class:'rough-error',hidden:true,role:'alert'});
  const footer=el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,button(onSave?'キャンセル':'閉じる',leave));
  if(onSave)footer.append(button([icon('save'),' '+saveLabel],()=>{const problem=onSave();if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
@@ -755,7 +758,7 @@ export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)leave();}});
  node.addEventListener('cancel',e=>{if(e.target===node){e.preventDefault();leave();}});
  node.addEventListener('close',finish,{once:true});
- document.body.append(node);node.showModal();first=formState(node);unsaved.add(dirty);if(onSave)openEditors.add(node);return node;
+ document.body.append(node);node.showModal();first=formState(node);if(!quiet)unsaved.add(dirty);if(onSave&&!quiet)openEditors.add(node);return node;
 }
 function checks(items,selected,name){return el('div',{class:'rough-week'},items.map(([value,label])=>{const box=el('input',{type:'checkbox',name,value:String(value)});box.checked=selected.includes(value);return el('label',{class:'rough-check'},box,label);}));}
 const checked=(root,name)=>[...root.querySelectorAll('input[name="'+name+'"]:checked')].map(x=>Number(x.value));

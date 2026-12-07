@@ -329,7 +329,7 @@ function quoteDialog(b,redraw,then){
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
  roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
@@ -521,7 +521,7 @@ function customerCheck(b,v,rest,done){
   el('div',{class:'rough-cust-table'},row('受付番号',b.no),row('作業日',workDays(b).map(when).join('、')),row('作業の内容',b.service),row('作業の場所',b.address+(b.to?' → '+b.to:'')),row('金額（GST込み）',money(v)),
    taken(b)>0?row('お支払い済み',money(taken(b))):null,rest>0?row('お支払いいただく金額',money(rest),true):rest<0?row('ご返金する金額',money(-rest),true):row('お支払いいただく金額','ありません（お支払い済み）',true)),
   fn,agree,agreeError,
-  el('p',{class:'rough-cust-note',text:'このあと、'+(rest>0?'お支払いの方法をスタッフがご案内します。':'領収書をメールでお送りします。')})),{width:560,saveLabel:'確認しました',onSave(){
+  el('p',{class:'rough-cust-note',text:'このあと、'+(rest>0?'お支払いの方法をスタッフがご案内します。':'領収書をメールでお送りします。')})),{width:560,quietOnTop:true,saveLabel:'確認しました',onSave(){
   const x=name.value.trim();fn.setError('');agreeError.hidden=true;
   if(!x){fn.setError('お名前を入力してください。');name.focus();return '入力を確認してください。';}
   if(!ok.checked){agreeError.textContent='内容と金額を確認したら、チェックを入れてください。';agreeError.hidden=false;ok.focus();return '入力を確認してください。';}
@@ -829,7 +829,7 @@ const lines=(heads,rows,n=heads.length)=>el('div',{class:'rough-bk-linescroll'},
 const label=(k,v)=>el('div',{class:'rough-bk-stat'},el('span',{text:k}),el('strong',{},v));
 // While choosing the date, attaching a quote takes Jobber's main button spot at the top right, so it is on the
 // first screen; the dialog shows the photos and videos beside the amount.
-const attachQuote=(b,r)=>el('span',{class:'rough-bk-who'},infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明'),button([icon('file-pdf'),' 見積書を添付'],()=>quoteDialog(b,r),{class:'rough-bk-pdf'}));
+const attachQuote=(b,r)=>el('span',{class:'rough-bk-who'},button([icon('file-pdf'),' 見積書を添付'],()=>quoteDialog(b,r),{class:'rough-bk-pdf'}));
 function jobHead(b,ui){
  const s=statusOf(b),gone=b.status==='cancelled',r=ui.redraw,working=!gone&&b.at&&s!=='offered';
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
