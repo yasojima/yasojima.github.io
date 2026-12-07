@@ -731,7 +731,7 @@ function pickRequest(b,redraw){
 function pickLayout(b,p,redraw,fixed){
  const cols=(main,side,cls='')=>el('div',{class:'rough-bk-cols'+cls},el('div',{class:'rough-bk-colmain'},...[main].flat()),el('div',{class:'rough-bk-colside'},side));
  if(!fixed)return [el('div',{class:'rough-bk-wide'},p.when),cols(p.request,cappedHistory(b),' is-capped'),cols(p.quote,p.customer)];
- return [el('div',{class:'rough-bk-wide'},p.when),cols([pickRequest(b,redraw),p.customer],cappedHistory(b),' is-capped')];
+ return [el('div',{class:'rough-bk-wide'},p.when),cols(pickRequest(b,redraw),cappedHistory(b),' is-capped'),cols(p.customer,null)];
 }
 function history(b){
  return section('途中経過',
