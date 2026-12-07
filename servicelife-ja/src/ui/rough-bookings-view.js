@@ -21,7 +21,7 @@ const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日
 const NOW=+new Date(2026,11,7,18,0),T=x=>+new Date('2026-'+x.replace(' ','T'));
 const money=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
 // day: that day's other bookings, as [time, area].
-const slot=(at,day,staff,full=false)=>({at,day,staff,full});
+const slot=(at,day,staff)=>({at,day,staff});
 // The area (suburb) of an address: the part after the street.
 const areaOf=a=>(a||'').split(',')[1]?.trim()||'';
 const areasOf=b=>[areaOf(b.address),...(b.to?[areaOf(b.to)]:[])].filter(Boolean);
@@ -54,11 +54,11 @@ const sent=(type,t)=>({type,t});
 const received=got=>[sent('booking-reply',got),sent('booking-notice',got)];
 const BASE=[
  {no:'R-0000001024',id:'C-000124',name:'Emma Wilson',phone:'+61 2 5550 0124',mail:'emma.wilson@example.com',isNew:true,flag:'見積のみ',markers:[],service:'不用品回収 2トン車',price:550,address:'24 Crown Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 09:30'),media:[{kind:'photo',subject:'sofa'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'fridge'},{kind:'video',subject:'room',length:'0:18'}],found:'Google検索',status:'pick',slots:[slot('2026-12-14T10:00',[['9:00','Chatswood'],['14:00','Parramatta']],['Alex Morgan','Priya Nair']),slot('2026-12-15T13:00',[],['Alex Morgan']),slot('2026-12-16T09:00',[['9:00','Surry Hills']],['Priya Nair','Marcus Bell'])]},
- {no:'R-0000001023',id:'C-000123',name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'見積のみ',markers:[],service:'引っ越し 単身',price:660,address:'8 King Street, Newtown, NSW 2042',to:'12 Albion Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['9:00','Glebe'],['11:00','Newtown'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],[],true),slot('2026-12-19T11:00',[['13:00','Redfern']],['Alex Morgan','Marcus Bell'])]},
- {no:'R-0000001022',id:'C-000098',name:'Olivia Brown',phone:'+61 2 5550 0122',mail:'olivia.brown@example.com',flag:'見積のみ',markers:[],service:'不用品回収 軽トラ',price:165,address:'71 Glebe Point Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-06 13:40'),media:[{kind:'photo',subject:'mattress'},{kind:'photo',subject:'boxes'}],slots:[slot('2026-12-10T10:00',[['9:00','Pyrmont'],['10:00','Ultimo'],['13:00','Glebe']],[],true),slot('2026-12-11T10:00',[['10:00','Manly'],['14:00','Bondi']],[],true)],found:'広告媒体',status:'offered',at:'2026-12-17T10:00',late:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-06 13:40')),sent('date-confirm',T('12-06 15:05'))]},
+ {no:'R-0000001023',id:'C-000123',name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'見積のみ',markers:[],service:'引っ越し 単身',price:660,address:'8 King Street, Newtown, NSW 2042',to:'12 Albion Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['9:00','Glebe'],['11:00','Newtown'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-19T11:00',[['13:00','Redfern']],['Alex Morgan','Marcus Bell'])]},
+ {no:'R-0000001022',id:'C-000098',name:'Olivia Brown',phone:'+61 2 5550 0122',mail:'olivia.brown@example.com',flag:'見積のみ',markers:[],service:'不用品回収 軽トラ',price:165,address:'71 Glebe Point Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-06 13:40'),media:[{kind:'photo',subject:'mattress'},{kind:'photo',subject:'boxes'}],slots:[slot('2026-12-10T10:00',[['9:00','Pyrmont'],['10:00','Ultimo'],['13:00','Glebe']],['Priya Nair']),slot('2026-12-11T10:00',[['10:00','Manly'],['14:00','Bondi']],['Priya Nair'])],found:'広告媒体',status:'offered',at:'2026-12-17T10:00',late:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-06 13:40')),sent('date-confirm',T('12-06 15:05'))]},
  {no:'R-0000001021',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'利用あり',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00',[['14:00','Pyrmont']],['Alex Morgan','Priya Nair']),slot('2026-12-15T09:00',[],['Alex Morgan','Marcus Bell']),slot('2026-12-16T13:00',[['9:00','Chatswood'],['11:00','Manly']],['Priya Nair'])],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
  {no:'R-0000001020',id:'C-000052',name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'利用あり',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00',[['9:00','Bondi']],['Alex Morgan','Priya Nair']),slot('2026-12-15T10:00',[],['Priya Nair']),slot('2026-12-17T14:00',[['10:00','Paddington']],['Alex Morgan'])],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
- {no:'R-0000001019',id:'C-000031',name:'James Martin',phone:'+61 2 5550 0119',mail:'james.martin@example.com',flag:'利用あり',markers:[],service:'引っ越し 2寝室',price:1320,address:'40 Miller Street, Pyrmont, NSW 2009',to:'7 Bridge Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-04 16:30'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'fridge'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-12T09:00',[['11:00','Balmain']],['Marcus Bell','Alex Morgan']),slot('2026-12-13T09:00',[],[],true),slot('2026-12-18T09:00',[],['Alex Morgan','Priya Nair'])],found:'Google検索',status:'fixed',at:'2026-12-12T09:00',paid:true,working:['Marcus Bell','Alex Morgan'],mails:[...received(T('12-04 16:30')),sent('payment-link',T('12-04 17:00')),sent('booking-fixed',T('12-04 20:41'))]},
+ {no:'R-0000001019',id:'C-000031',name:'James Martin',phone:'+61 2 5550 0119',mail:'james.martin@example.com',flag:'利用あり',markers:[],service:'引っ越し 2寝室',price:1320,address:'40 Miller Street, Pyrmont, NSW 2009',to:'7 Bridge Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-04 16:30'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'fridge'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-12T09:00',[['11:00','Balmain']],['Marcus Bell','Alex Morgan']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-18T09:00',[],['Alex Morgan','Priya Nair'])],found:'Google検索',status:'fixed',at:'2026-12-12T09:00',paid:true,working:['Marcus Bell','Alex Morgan'],mails:[...received(T('12-04 16:30')),sent('payment-link',T('12-04 17:00')),sent('booking-fixed',T('12-04 20:41'))]},
  {no:'R-0000001018',id:'C-000012',name:'Amelia White',phone:'+61 2 5550 0118',mail:'amelia.white@example.com',flag:'利用あり',markers:['要注意'],service:'不用品回収 軽トラ',price:165,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-02 11:00'),media:[{kind:'photo',subject:'sofa'}],found:'Google検索',status:'done',at:'2026-12-06T10:00',staff:'Alex Morgan',car:CARS[0],paid:true,working:['Alex Morgan'],mails:[...received(T('12-02 11:00')),sent('payment-link',T('12-02 11:20')),sent('booking-fixed',T('12-02 13:02'))]},
  {no:'R-0000001016',id:'C-000020',name:'Mia Clark',phone:'+61 2 5550 0116',mail:'mia.clark@example.com',flag:'利用あり',markers:['定期'],service:'ハウスクリーニング 定期（2週間ごと）',price:180,address:'60 Park Street, Sydney, NSW 2000',kind:'個人宅',got:T('11-01 09:00'),media:[],found:'Google検索',status:'unpaid',at:'2026-12-15T10:00',staff:'Priya Nair',car:CARS[0],failed:true,recurring:true,working:['Priya Nair'],mails:[]}];
 // More finished and fixed samples, so the list shows about a page (25 rows) of bookings.
@@ -371,7 +371,7 @@ async function testSend(b,type,files=[],extra={}){
 }
 async function choose(b,s,redraw){
  const quoted=b.quote!=null,ask=!before()&&changed(b),dep=deposit()&&!b.recurring,next=before()?'payment-link':ask?'quote-yes':'booking-fixed';
- const lines=[when(s.at)+' で日時を確定しますか？',...(s.full?['この時間は満了です。']:[]),
+ const lines=[when(s.at)+' で日時を確定しますか？',
   before()?(dep?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'見積書で金額を直したため、お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。',
   quoted?'お客様に、次の2通のメールが自動で届きます（見積書の送付 → '+mailLabel(next)+'）。':'お客様に、次のメールが自動で届きます。'];
  if(!await confirmPopup('予約日時の確認',lines,{tip:quoteNote(b),left:quoteButton(b,{redraw,then:()=>choose(b,s,redraw)}),extra:el('div',{},mailsShown(b,quoted,mailWith(b,next,[],{...baseOf(b),linked:new Date(dateMailAt(b,quoted)),offered:new Date(dateMailAt(b,quoted)),visit:new Date(s.at)},values(b,s.at))))}))return;
@@ -412,7 +412,7 @@ function changeDate(b,redraw){
   el('p',{class:'rough-bk-nowdate',text:'今の予約日時：'+when(old)}),
   el('h3',{text:'変更先'}),
   el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'変更先'},
-   ...others.map((x,i)=>option(pickers[i],when(x.at),'お客様の第'+(b.slots.indexOf(x)+1)+'希望・'+(x.full?'この時間は満了です':'出勤：'+(x.staff.join('・')||'なし')),x.full||!x.staff.length)),
+   ...others.map((x,i)=>option(pickers[i],when(x.at),'お客様の第'+(b.slots.indexOf(x)+1)+'希望・'+'出勤：'+(x.staff.join('・')||'なし'),!x.staff.length)),
    option(otherPick,'お客様の希望にない日時',''),otherBox),
   choiceError,el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'日時を変更',tip:'間違えて確定した時や、お客様の都合で変える時に使います。\nお客様の希望の日時に変えると、すぐに変わり、お客様にお知らせのメールが届きます。\n希望にない日時は、お客様に確認のメールが届き、「はい」が押されると決まります。',onSave(){
   const c=chosen();
@@ -586,18 +586,17 @@ function slotCard(b,x,i,redraw,short=false){
  const l=legs(b,x),near=a=>areasOf(b).includes(a),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
  const row=(k,...v)=>[el('dt',{text:k}),el('dd',{},...v)];
  const leg=(v,word)=>el('span',{class:'rough-bk-leg'},...(v.at?[tm(v.at[0]),el('span',{text:v.at[1]+word})]:[el('span',{class:'rough-bk-legwide',text:'事務所から'})]),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'}));
- return el('div',{class:'rough-bk-slot'+(x.full?' is-full':'')},
+ return el('div',{class:'rough-bk-slot'},
   el('div',{class:'rough-bk-slothead'},el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
    button(short?'確定':'日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn','aria-label':when(x.at)+'で日時を確定'})),
   el('strong',{class:'rough-bk-slotwhen',text:when(x.at)}),
-  x.full?el('p',{class:'rough-bk-warn rough-bk-slotfull',text:'この時間は満了です'}):null,
   el('dl',{class:'rough-bk-slotinfo'},
    ...row('その日の予約',x.day.length?x.day.map(([t,a])=>el('span',{class:'rough-bk-leg'+(near(a)?' rough-bk-near':'')},tm(t),el('span',{text:a+(near(a)?'（同じエリア）':'')}))):el('span',{class:'rough-bk-leg'},el('span',{class:'rough-bk-legwide',text:'なし'}))),
    ...(l.before?row('移動の目安',leg(l.before,' から'),l.after?leg(l.after,' へ'):null):[]),
-   ...(x.full?[]:row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
+   ...row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'}))));
 }
 // The open candidate that adds the least driving to its day.
-const shortest=b=>{const open=b.slots.filter(x=>!x.full).map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
+const shortest=b=>{const open=b.slots.map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
 const otherDate=(b,redraw,short=false)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw,{withPlace=true}={}){
@@ -655,8 +654,8 @@ function stageBody(b,k,redraw){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),line=(label,v)=>el('div',{class:'rough-bk-kv'},el('span',{text:label}),el('strong',{},v));
  if(k==='got')return [line('受付日時',fmt(b.got)),line('サービス',clipText(b.service)),line('写真・動画',mediaText(b.media))];
  if(k==='date'){
-  if(s==='pick')return [line('見積書',b.quote==null?button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):'添付する（'+money(b.quote)+'）'),el('div',{class:'rough-bk-minislots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-minislot'+(x.full?' is-full':'')},
-    el('span',{text:'第'+(i+1)+'希望'}),el('strong',{text:when(x.at)}),el('small',{class:x.full||!x.staff.length?'rough-bk-warn':'',text:x.full?'満了':'出勤 '+x.staff.length+'人・予約 '+x.day.length+'件'}),
+  if(s==='pick')return [line('見積書',b.quote==null?button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):'添付する（'+money(b.quote)+'）'),el('div',{class:'rough-bk-minislots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-minislot'},
+    el('span',{text:'第'+(i+1)+'希望'}),el('strong',{text:when(x.at)}),el('small',{class:!x.staff.length?'rough-bk-warn':'',text:'出勤 '+x.staff.length+'人・予約 '+x.day.length+'件'}),
     button('日時を確定',()=>choose(b,x,redraw),{class:'primary'})))),button('他の日時を提案',()=>propose(b,redraw),{class:'rough-link-button'})];
   return [line('予約日時',when(b.at)+(s==='offered'?'（提案中）':'')),s==='offered'?line('返事の期日',d.reply):null];
  }
