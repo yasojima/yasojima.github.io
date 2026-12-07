@@ -763,7 +763,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-table.rough-bk-full th:last-child,.rough-bk-table.rough-bk-full td.rough-bk-quick{padding-left:14px;padding-right:14px}
 .rough-bk-table.rough-bk-full tr>:nth-child(n+6){padding-left:0;padding-right:0}.rough-bk-table.rough-bk-full tr>:nth-child(6){padding-left:16px;padding-right:8px}.rough-bk-table.rough-bk-full tr>:first-child{padding-right:4px}.rough-bk-table.rough-bk-full tr>:nth-child(-n+5){padding-right:4px}.rough-bk-table.rough-bk-full tr>:nth-child(8){padding-left:0;padding-right:24px;text-align:center}
 .rough-bk-pickform{width:max-content;max-width:100%;margin:0 auto}
-.rough-bookings .rough-icon-button.rough-bk-map{width:32px;height:32px;padding:0;border-radius:4px}.rough-bookings .rough-icon-button.rough-bk-map:hover{background:#eceff1;opacity:1}.rough-bookings .rough-icon-button.rough-bk-map i{font-size:22px}
+.rough-bookings .rough-icon-button.rough-bk-map{width:32px;height:32px;padding:0;border-radius:4px}.rough-bookings .rough-icon-button.rough-bk-map:hover{background:#eceff1;opacity:1}.rough-bookings .rough-icon-button.rough-bk-map i{font-size:19px}
 .rough-bookings .rough-bk-place .rough-icon-button.rough-bk-map{margin:-6px 0}
 /* 現場: the address is the link to Google Maps, shown as a plain hyperlink (blue, underlined) so it reads as one at a glance. */
 .rough-tipbutton{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;color:#1565c0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
