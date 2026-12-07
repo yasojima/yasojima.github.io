@@ -154,7 +154,7 @@
     "src/domain/report-pdf.js": "7fd9c0edf893f3596f3db8f312dda93d0a7370df990f03a1ad6cf3f31da3debb",
     "src/ui/access-denied-view.js": "7730c3531b71b9d06ed79c023d28c3501aa5914f907356dc8f0de74c694bc42a",
     "src/ui/admin-tools-view.js": "2057b7e2a9cb86d0d02506a6d10cefc3b6f10d7fd9267196c6d0389c2765ea45",
-    "src/ui/app.css": "ad3a1bb1be6c1c5961e42872712be96eb354ea47ab2816a8ff7093b20ef7b618",
+    "src/ui/app.css": "f20e6107a13d67d0a521d42183709555792a0bc08e47fcee458e6ef5bdca1c43",
     "src/ui/bi-view.js": "b61e8a5c100143c7c2405c450b288595ac8bad1d3a9caad42632e474beb7a93c",
     "src/ui/bi.css": "ed8caababb070590365eebf4ef690663f801923950a53eb593b7496c28dd7993",
     "src/ui/billing-view.js": "e6083d8a40367899684d306f98b9736d6529a3fbf87ab78963c0479cab87142b",
