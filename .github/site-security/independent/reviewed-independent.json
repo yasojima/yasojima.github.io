@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "implementation": "independent",
-  "review": "予約：流れの帯をやめ名前の上に段階、住所を1行、段階名の変更",
+  "review": "予約：割り当てでスタッフと車両を選ぶ",
   "files": {
     "brand.svg": "a925c818826626b8f99c57328c41d7b9470ef80e34dae3ba587cbbbb8522bff9",
     "data/admin-tools.json": "54bb3f202070249ec22ada3d095fdf210419ba82036927bc2b9d2ade698754bd",
@@ -133,7 +133,7 @@
     "lib/quill.snow.min.css": "caef0fed92b61c4a1c45b6c40b66094d0296ece46b195d096f8a1657675c7959",
     "lib/webfonts/fa-solid-900.woff2": "9fc85f3a4544ab0d570c7f8f9bbb88db8d92c359b2707580ea8b07c75673eae2",
     "lib/webfonts/inter-latin.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-    "manifest.json": "a9c7c3f20d90fe5f7168c2f6a5441f7e65f4272c518ab5ab69c12c13dac9975d",
+    "manifest.json": "653f11441be3652c0d54ff29c9574a4442ab9e491576909ccc58b7cb47d6b2e9",
     "src/app.js": "130cd1aff6f67e618cd6546864808462c1037d8615adb6c3a58c64694fdd91a5",
     "src/core/approved-data.js": "9e3aa48f092e6d091bb18fba7378fa657ab8bc79c1d1890959f60b0d009f5f99",
     "src/core/data-reader.js": "5e368af7adb72e200e0d32b7bfcfbb04b3d7647d9003ab0e68d9e5fe55b3d409",
@@ -305,7 +305,7 @@
     "src/ui/root-settings-content.js": "faab96a2c03e590b110134d84bd63a2cd2d988137cebe9f0bd2558d72a2e6bd4",
     "src/ui/root-settings-dialogs.js": "b92f957d90e78cbd6f0650de1220d5ecd98abe2d8d79d05eafb3be2c00c5609a",
     "src/ui/root-settings-view.js": "9e04096ac266429996133dd88b353862f1b47f098a7ff7c37c1e3fd6c02986f0",
-    "src/ui/rough-bookings-view.js": "76295cc8d7066a5e66b93efb353e4d9999a54b56125ed5e334041fce848eb448",
+    "src/ui/rough-bookings-view.js": "03603a37275b3cc9196b877e60ecb602a777417825a845b2eb6c14dca29cf186",
     "src/ui/rough-media.js": "2f05eb6a4a06579531bf4296662daaa37b43c595686348f59e794f9c9806bb91",
     "src/ui/rough-mode.js": "77aeeff6a1e42c0183a39771493aea400f80ac4436479a1605b29179454993d6",
     "src/ui/rough-settings-view.js": "4c6f1518018098e08e3bfbbe9e69bf20b16478bc176309e58f37af1f039ffcea",
@@ -397,6 +397,7 @@
     "7946239376b21d208388854a08f0fa7b9fc1180e8d14ba42e71b0f5e6302ab9f",
     "7b08f5a4b9b6c5be767de093a5892698e4fca3685fad0b465fb1fde19afa0b45",
     "8069fbba449c3bd1a562976094a0dc4e4e2a57314aa4fca78a9364dc08da346b",
+    "8362e791e54766605049b8e2e1d9dfdea8ddf0bc83d6665556b1cbf6e2e3b66b",
     "83db27b22e5e003d7b4ec82367d95a534b34ac1fce6a4551da5fceb0c18d757b",
     "860885611fb6047d8e2a4f415fc80fcfc7e1dabc76465dcfc035528acf468d7f",
     "87824ff6e2cff9cef0b26adc550ae493d564cdc83679d4990fe041619512fbe5",
@@ -477,7 +478,6 @@
     "fa989be7feb1bbd4e0bf49ae79379a0868403d681067e041ab3e921ee9fcbde5",
     "fb0aa4a6c0282f07b8b63ca7c7457b63429bce1bd3d4dbff75379dc1e209f6bb",
     "fc7b6e000dd2923adac8db90cc29d7d5ff8c2296093c76d2c045c7fda0a39cca",
-    "fc81003b53e07dda57f60a318b73f62bf6e97bd479d399829c8ac84e131e7f8b",
     "ff9aae2d315b5d1c0fa38781b2c9aa81a3a20a3ac85bcfd556147028b0ca7ed8"
   ],
   "virtual_links": []

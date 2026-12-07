@@ -484,18 +484,28 @@ function assignExtra(b,x,redraw){
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(x.at)}),field('割り当て',who,292)),{saveLabel:'割り当てを保存',tip:'追加した日ごとに、行く人やチームを決めます。\n本番では、その日に働ける人だけを選べます。',onSave(){
   const mark=hold(b);x.staff=who.value;note(b,when(x.at)+' の割り当てを '+(x.staff?whoLabel(x.staff):'なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを保存しました');}});
 }
+// Staff, then the vehicle, in one window and in that order, so following the screen top to bottom leaves nothing out.
+// Both must be chosen (the vehicle may be なし) before it saves; either can be changed later from the visit card.
 function assign(b,redraw){
- const working=b.working||[],teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p));
- const who=el('select',{'aria-label':'割り当て'},el('option',{value:''},'割り当てなし'),
+ const working=b.working||[],teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p)),first=!b.staff;
+ const who=el('select',{'aria-label':'スタッフ'},el('option',{value:''},'選んでください'),
   teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)))):null,
   people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p))):null);
  who.value=canWork(b.staff,working)?b.staff:'';
+ const car=el('select',{'aria-label':'車両'},el('option',{value:''},'選んでください'),CARS.map(c=>el('option',{value:c},c)),el('option',{value:'none'},'なし'));
+ car.value=b.car||(first?'':'none');
  const members=el('p',{class:'root-setting-help rough-bk-members'});
  const show=()=>{members.textContent=teamOf(who.value)?'メンバー：'+membersText(who.value):'';members.hidden=!teamOf(who.value);};
  who.addEventListener('change',show);show();
+ const fWho=field('スタッフ',who,292),fCar=field('車両',car,292);
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
-  field('割り当て',who,292),members,teams.length||people.length?null:el('p',{class:'root-setting-help',text:'この予約日時に働ける人がいません。'})),{saveLabel:'割り当てを保存',tip:'その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。',onSave(){
-  const mark=hold(b);b.staff=who.value;note(b,'割り当てを '+(b.staff?whoLabel(b.staff):'なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを保存しました');}});
+  fWho,members,teams.length||people.length?null:el('p',{class:'root-setting-help',text:'この予約日時に働ける人がいません。'}),fCar),
+  {saveLabel:first?'割り当てを確定':'割り当てを保存',tip:'スタッフは、その時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「現場スタッフ一覧」で決めます。\n車両を使わない時は「なし」を選んでください。',onSave(){
+  fWho.setError(who.value?'':'スタッフを選んでください。');fCar.setError(car.value?'':'車両を選んでください。');
+  if(!who.value){who.focus();return '入力を確認してください。';}
+  if(!car.value){car.focus();return '入力を確認してください。';}
+  const mark=hold(b);b.staff=who.value;b.car=car.value==='none'?'':car.value;
+  note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを'+(first?'確定':'保存')+'しました');}});
 }
 function assignCar(b,redraw){
  const car=el('select',{'aria-label':'車両'},el('option',{value:''},'なし'),CARS.map(c=>el('option',{value:c},c)));car.value=b.car||'';
@@ -627,7 +637,7 @@ const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...cu
 // The one thing the vendor does next on this booking.
 function nextAction(b,redraw){
  const s=statusOf(b);
- if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを決定',()=>assign(b,redraw),{class:'primary'});
+ if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを確定',()=>assign(b,redraw),{class:'primary'});
  if(s==='fixed')return button('作業を完了',()=>finish(b,redraw),{class:'primary'});
  if(s==='done'&&!b.paid)return button('受け取りを記録',()=>record(b,redraw),{class:b.docs?.invoice||monthly(b)?'':'primary'});
  if(s==='done'&&refundable(b)-amount(b)>0.004)return button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'});
@@ -743,7 +753,7 @@ function stageBody(b,k,redraw){
  }
  if(k==='fixed'){
   if(!b.at||['pick','offered'].includes(s))return [el('p',{class:'rough-bk-later',text:'予約日時が決まると、割り当てを決められます。'})];
-  return [line('割り当て',b.staff?whoLabel(b.staff):el('span',{class:'rough-bk-warn',text:'まだ決まっていません'})),line('車両',b.car||'なし'),s==='done'?null:button(b.staff?'割り当てを変更':'割り当てを決定',()=>assign(b,redraw),{class:b.staff?'rough-link-button':'primary'})];
+  return [line('割り当て',b.staff?whoLabel(b.staff):el('span',{class:'rough-bk-warn',text:'まだ決まっていません'})),line('車両',b.car||'なし'),s==='done'?null:button(b.staff?'割り当てを変更':'割り当てを確定',()=>assign(b,redraw),{class:b.staff?'rough-link-button':'primary'})];
  }
  if(k==='done')return s==='done'?[line('作業','完了')]:s==='fixed'&&!b.staff?[line('予約日時',when(b.at)),el('p',{class:'rough-bk-later',text:'割り当てが決まった後に、作業完了にします。'})]:s==='fixed'?[line('予約日時',when(b.at)),button('作業を完了',()=>finish(b,redraw),{class:'primary'})]:[el('p',{class:'rough-bk-later',text:'確定した後に、作業完了にします。'})];
  if(k==='take')return s==='done'?[line('確定金額',money(amount(b))),taken(b)?line('受け取り済み',money(taken(b))):null,!b.paid?line('残り',money(left(b))):null,line('支払い',payTag(b)),!b.paid?button('受け取りを記録',()=>record(b,redraw),{class:'primary'}):null]:[el('p',{class:'rough-bk-later',text:monthly(b)?'毎月決まった日に、その月の分をまとめて請求します。':deposit()&&!b.recurring?'作業の後に、残りをその場で受け取ります。':'作業の後に、その場で受け取ります。'})];
@@ -1025,7 +1035,7 @@ function quickActs(b,redraw){
  if(b.status==='cancelled'){if(refundable(b)>0.004)add('返金',()=>refund(b,redraw),'is-refund');return out;}
  if(s==='pick')add('他の日時を提案',()=>propose(b,redraw));
  if(['offered','unpaid','fixed'].includes(s))add('日時を変更',()=>changeDate(b,redraw));
- if(['unpaid','fixed'].includes(s)){add(b.staff?'割り当てを変更':'割り当てを決定',()=>assign(b,redraw));add('車両を変更',()=>assignCar(b,redraw));}
+ if(['unpaid','fixed'].includes(s)){add(b.staff?'割り当てを変更':'割り当てを確定',()=>assign(b,redraw));add('車両を変更',()=>assignCar(b,redraw));}
  if(s==='fixed'&&b.staff)add('作業を完了',()=>finish(b,redraw));
  if(!b.paid&&(s==='unpaid'||s==='done'))add('受け取りを記録',()=>record(b,redraw));
  if(refundable(b)>0.004)add('返金',()=>refund(b,redraw),'is-refund');
