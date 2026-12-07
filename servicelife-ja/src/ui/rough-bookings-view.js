@@ -666,7 +666,8 @@ function slotCard(b,x,i,redraw,short=false){
 }
 // The open candidate that adds the least driving to its day.
 const shortest=b=>{const open=b.slots.map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
-const otherDate=(b,redraw,short=false)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
+// 案A keeps the surface to the button; the window it opens explains it (tip=false).
+const otherDate=(b,redraw,short=false,tip=true)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),!tip?null:infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw,{withPlace=true}={}){
  const s=statusOf(b);
@@ -840,7 +841,6 @@ function jobHead(b,ui){
  const client=el('div',{class:'rough-bk-client'},
   el('div',{class:'rough-bk-clientname'},el('strong',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
   el('div',{class:'rough-bk-clientid'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'}),
-   infoTip('顧客IDを押すと、顧客名簿で電話番号・メール・きっかけ・これまでの予約・返金などを見られます。\nマーカーは、顧客名簿で付けます。','顧客IDの説明'),
    el('span',{class:'rough-flag',text:b.flag}),...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))),
   ...placeRows(b).map(([label,value])=>el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:label}),value)),
   home?el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:'登録の住所'}),el('span',{text:home})):null);
@@ -874,8 +874,7 @@ function profitCard(b,r){
 // What was asked, as Jobber's line items (cost and price per unit), then the totals, with the photos and videos under it.
 function itemsCard(b,r){
  const q=b.quote!=null,pick=statusOf(b)==='pick',cost=unitCost(b);
- const tools=!pick||!q?null:el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,r),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,r),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}),
-   infoTip('日時を確定すると、「見積書の送付」のメールに添付して送ります。'+(!before()&&changed(b)?'\n金額を直したため、お客様の「はい」を待ちます。':''),'見積書の送信の説明'));
+ const tools=!pick||!q?null:el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,r),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,r),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}));
  const foot=(k,v,strong=false)=>el('tr',{class:strong?'is-total':''},el('td',{colspan:4,text:k}),numCell(v));
  const table=lines([['サービス'],['数量',1],['原価',1],['単価',1],['合計',1]],[el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:b.service}),el('span',{class:'rough-bk-itemnote',text:'予約フォームの料金表から'})),numCell('1'),numCell(money(cost)),numCell(money(b.price)),numCell(money(b.price))),
   ...(b.extra||[]).filter(x=>x.ok&&x.add>0).map(x=>el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:'追加の作業（'+md(x.at)+'）'}),el('span',{class:'rough-bk-itemnote',text:'日時を追加'})),numCell('1'),numCell('—'),numCell(money(x.add)),numCell(money(x.add))))]);
@@ -923,12 +922,11 @@ function visitCard(b,r){
  const who=!working?el('span',{class:'rough-bk-none',text:'—'}):b.staff?whoNode(b.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'});
  const row=el('tr',{},el('td',{},el('strong',{text:when(b.at)})),el('td',{},clipText(b.service)),el('td',{},gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b)),
   el('td',{},el('span',{class:'rough-bk-who'},who,working&&s!=='done'?edit('割り当てを編集',()=>assign(b,r)):null)),
-  el('td',{class:'is-num'},s==='fixed'&&b.staff&&!(b.extra||[]).length?button(icon('check'),()=>finish(b,r),{class:'rough-icon-button','aria-label':'作業を完了',title:'作業を完了'}):null,can?edit('予約日時を変更',()=>changeDate(b,r)):null));
+  el('td',{class:'is-num'},null));
  const more=gone?[]:(b.extra||[]).map(x=>el('tr',{},el('td',{},el('strong',{text:when(x.at)})),el('td',{},clipText(b.service+'（続き）')),
   el('td',{},el('span',{class:'rough-bk-status is-'+(x.ok&&!(payFirst(x)&&!x.paid)?'done':'waiting'),text:!x.ok?'お客様の返事待ち':payFirst(x)&&!x.paid?'お客様の支払い待ち':'予約確定'})),
   el('td',{},el('span',{class:'rough-bk-who'},x.staff?whoNode(x.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'}),s==='done'?null:edit('割り当てを編集',()=>assignExtra(b,x,r)))),
-  el('td',{class:'is-num'},s==='fixed'&&x===b.extra[b.extra.length-1]&&settled(x)&&(x.staff||b.staff)?button(icon('check'),()=>finish(b,r),{class:'rough-icon-button','aria-label':'作業を完了',title:'作業を完了'}):null,
-   s==='done'?null:button(icon('trash'),()=>dropExtra(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'追加の日時を削除',title:'削除'}))));
+  el('td',{class:'is-num'},s==='done'?null:button(icon('trash'),()=>dropExtra(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'追加の日時を削除',title:'削除'}))));
  const canAdd=!gone&&s==='fixed';
  // Proposed, not yet agreed: not a visit until the customer says 「はい」 (予約 → 日時 → 訪問).
  return el('section',{class:'rough-bk-part'},partHead(s==='offered'?'提案した日時':'訪問',canAdd?button('日時を追加',()=>addDate(b,r)):null,can?button('日時を変更',()=>changeDate(b,r)):null),
@@ -954,7 +952,7 @@ function billCard(b,r){
  const body=tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1]],docRows)
   :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)}))):[emptyRow(2,'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
-  partHead(['支払い・書類',b.final==null?infoTip('作業を完了する時に、確定金額を入れます。\nその場で受け取った時は、領収書（PDF）をメールで送ります。\n受け取らなかった時は、請求書（PDF）と決済リンクをメールで送ります。','書類の説明'):null],...acts),
+  partHead('支払い・書類',...acts),
   el('div',{class:'rough-bk-stats'},label('支払いの時期',howPay(b)),dep?label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))):null,label('受け取り済み',money(taken(b))),b.refunded?label('返金済み',money(b.refunded)):null),
   el('div',{class:'rough-bk-tabs',role:'tablist'},[['docs','書類'],['remind','催促']].map(([k,t])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===k),class:tab===k?'is-on':'',onclick:()=>go(k)},t))),
   body);
@@ -990,7 +988,7 @@ function notesCard(b,r){
 }
 // The wished times, where Jobber lists the visits; 他の日時を提案 sits at the card's top right like its edit button.
 function whenCard(b,p,r){
- p.when.setAttribute('aria-label','日時の候補');p.when.querySelector('h3')?.replaceWith(partHead('日時の候補',otherDate(b,r)));
+ p.when.setAttribute('aria-label','日時の候補');p.when.querySelector('h3')?.replaceWith(partHead('日時の候補',otherDate(b,r,false,false)));
  return el('div',{class:'rough-bk-wide is-a'},p.when);
 }
 function jobPage(b,ui){
