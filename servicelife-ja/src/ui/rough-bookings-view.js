@@ -486,13 +486,16 @@ function assignExtra(b,x,redraw){
 }
 // Staff, then the vehicle, in one window and in that order, so following the screen top to bottom leaves nothing out.
 // Both must be chosen (the vehicle may be なし) before it saves; either can be changed later from the visit card.
+const staffSelect=b=>{const working=b.working||[],teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p));
+ return el('select',{'aria-label':'スタッフ'},el('option',{value:''},'選んでください'),
+  teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)))):null,
+  people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p))):null);};
+const carSelect=()=>el('select',{'aria-label':'車両'},el('option',{value:''},'選んでください'),CARS.map(c=>el('option',{value:c},c)),el('option',{value:'none'},'なし'));
 function assign(b,redraw){
  const working=b.working||[],teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p)),first=!b.staff;
- const who=el('select',{'aria-label':'スタッフ'},el('option',{value:''},'選んでください'),
-  teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)))):null,
-  people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p))):null);
+ const who=staffSelect(b);
  who.value=canWork(b.staff,working)?b.staff:'';
- const car=el('select',{'aria-label':'車両'},el('option',{value:''},'選んでください'),CARS.map(c=>el('option',{value:c},c)),el('option',{value:'none'},'なし'));
+ const car=carSelect();
  car.value=b.car||(first?'':'none');
  const members=el('p',{class:'root-setting-help rough-bk-members'});
  const show=()=>{members.textContent=teamOf(who.value)?'メンバー：'+membersText(who.value):'';members.hidden=!teamOf(who.value);};
@@ -635,9 +638,10 @@ const place=(text,label)=>el('span',{class:'rough-bk-place'},el('span',{text}),m
 const placeRows=b=>[[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],...(b.to?[['搬入先',place(b.to,'搬入先')]]:[])];
 const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...customerMarks(b));
 // The one thing the vendor does next on this booking.
-function nextAction(b,redraw){
+// 案A chooses staff and vehicle on the visit card (inline), so the top-right button only confirms what is chosen there.
+function nextAction(b,redraw,inline=false){
  const s=statusOf(b);
- if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを確定',()=>assign(b,redraw),{class:'primary'});
+ if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを確定',()=>inline?confirmAssign(b,redraw):assign(b,redraw),{class:'primary'});
  if(s==='fixed')return button('作業を完了',()=>finish(b,redraw),{class:'primary'});
  if(s==='done'&&!b.paid)return button('受け取りを記録',()=>record(b,redraw),{class:b.docs?.invoice||monthly(b)?'':'primary'});
  if(s==='done'&&refundable(b)-amount(b)>0.004)return button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'});
@@ -854,7 +858,7 @@ function jobHead(b,ui){
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  const acts=el('div',{class:'rough-bk-jobacts'},
   button(icon('history'),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}),
-  gone?null:s!=='pick'?nextAction(b,r):b.quote==null?attachQuote(b,r):null);
+  gone?null:s!=='pick'?nextAction(b,r,true):b.quote==null?attachQuote(b,r):null);
  const home=b.home&&b.home!==b.address?b.home:null;
  const client=el('div',{class:'rough-bk-client'},
   el('div',{class:'rough-bk-clientname'},el('strong',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
@@ -934,12 +938,28 @@ function expenseCard(b,r){
   lines([['品目'],['説明'],['日付'],['金額',1]],rows.length?rows:[emptyRow(4,'この予約の経費を、ここにまとめて記録できます。')]));
 }
 // Jobber's scheduled visits: the booked time, what is done, its state and who is assigned, changed from the row.
+// While assigning (スタッフの割り当て), the two choices sit on the card; nothing is saved until 割り当てを確定.
+function pickStat(b,key,label,select){
+ const v=b.pick?.[key];select.value=v&&[...select.options].some(o=>o.value===v)?v:'';select.dataset.pick=key;
+ const error=el('p',{class:'rough-field-error',role:'alert',hidden:true});
+ select.addEventListener('change',()=>{b.pick={...b.pick,[key]:select.value};error.hidden=true;select.classList.remove('is-invalid');});
+ return el('div',{class:'rough-bk-stat rough-bk-pickstat'},el('span',{text:label}),select,error);
+}
+async function confirmAssign(b,redraw){
+ const sel=k=>document.querySelector('.rough-bk-pickstat select[data-pick="'+k+'"]'),miss=[];
+ for(const [k,text] of [['staff','スタッフを選んでください。'],['car','車両を選んでください。']]){const x=sel(k);if(x&&!x.value){miss.push(x);x.classList.add('is-invalid');const e=x.nextElementSibling;e.textContent=text;e.hidden=false;}}
+ if(miss.length){miss[0].focus();return;}
+ const staff=b.pick.staff,car=b.pick.car==='none'?'':b.pick.car;
+ if(!await confirmPopup('割り当ての確認',['この内容で割り当てを確定しますか？','スタッフ：'+whoLabel(staff)+(teamOf(staff)?'（'+membersText(staff)+'）':''),'車両：'+(car||'なし')]))return;
+ const mark=hold(b);b.staff=staff;b.car=car;delete b.pick;
+ note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを確定しました');
+}
 function visitCard(b,r){
  const s=statusOf(b),gone=b.status==='cancelled',edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
- const can=!gone&&['offered','unpaid','fixed'].includes(s),working=!gone&&s!=='offered';
- const who=!working?el('span',{class:'rough-bk-none',text:'—'}):b.staff?whoNode(b.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'});
+ const can=!gone&&['offered','unpaid','fixed'].includes(s),working=!gone&&s!=='offered',picking=working&&['unpaid','fixed'].includes(s)&&!b.staff;
+ const who=!working||picking?el('span',{class:'rough-bk-none',text:'—'}):b.staff?whoNode(b.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'});
  const row=el('tr',{},el('td',{},el('strong',{text:when(b.at)})),el('td',{},clipText(b.service)),el('td',{},gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b)),
-  el('td',{},el('span',{class:'rough-bk-who'},who,working&&s!=='done'?edit('割り当てを編集',()=>assign(b,r)):null)),
+  el('td',{},el('span',{class:'rough-bk-who'},who,working&&!picking&&s!=='done'?edit('割り当てを編集',()=>assign(b,r)):null)),
   el('td',{class:'is-num'},null));
  const more=gone?[]:(b.extra||[]).map(x=>el('tr',{},el('td',{},el('strong',{text:when(x.at)})),el('td',{},clipText(b.service+'（続き）')),
   el('td',{},el('span',{class:'rough-bk-status is-'+(x.ok&&!(payFirst(x)&&!x.paid)?'done':'waiting'),text:!x.ok?'お客様の返事待ち':payFirst(x)&&!x.paid?'お客様の支払い待ち':'予約確定'})),
@@ -948,7 +968,9 @@ function visitCard(b,r){
  const canAdd=!gone&&s==='fixed';
  // Proposed, not yet agreed: not a visit until the customer says 「はい」 (予約 → 日時 → 訪問).
  return el('section',{class:'rough-bk-part'},partHead(s==='offered'?'提案した日時':'訪問',canAdd?button('日時を追加',()=>addDate(b,r)):null,can?button('日時を変更',()=>changeDate(b,r)):null),
-  s==='offered'?null:el('div',{class:'rough-bk-stats'},label('最初の訪問',day(b.at)),label('車両',el('span',{class:'rough-bk-who'},el('span',{text:b.car||'なし'}),working&&s!=='done'?edit('車両を編集',()=>assignCar(b,r)):null))),
+  s==='offered'?null:el('div',{class:'rough-bk-stats'},label('最初の訪問',day(b.at)),
+   picking?pickStat(b,'staff','スタッフ',staffSelect(b)):null,
+   picking?pickStat(b,'car','車両',carSelect()):label('車両',el('span',{class:'rough-bk-who'},el('span',{text:b.car||'なし'}),working&&s!=='done'?edit('車両を編集',()=>assignCar(b,r)):null))),
   lines([['日時'],['内容'],['状態'],['割り当て'],['',1]],[row,...more]));
 }
 // Money and papers, as Jobber's billing card: how it is paid, then the documents and the reminders in two tabs.
