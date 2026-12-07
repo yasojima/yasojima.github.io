@@ -442,7 +442,7 @@ function mailDates(r,base=SAMPLE_BASE){
 }
 function mailContext(r=state.payments.rules,base){
  const d=mailDates(r,base),company=Object.fromEntries(COMPANY_FIELDS.map(([k,l])=>[l,state.company[k]]));
- return {before:takesUpfront(),deposit:payTiming()==='deposit',unpaid:r.unpaid,values:{...MAIL_SAMPLE,'決済の金額':money(payTiming()==='deposit'?depositOf(SAMPLE_TOTAL,r):SAMPLE_TOTAL),'請求金額':money(payTiming()==='deposit'?SAMPLE_TOTAL-depositOf(SAMPLE_TOTAL,r):payTiming()==='before'?0:SAMPLE_TOTAL),...company,[STAFF_TOKEN]:LOGIN_STAFF,'返事の期日':d.reply?deadline(d.reply):'','決済の期日':d.endText,'催促の日時':d.chase?deadline(d.chase):'','キャンセルの日時':d.stop?deadline(d.stop):''}};
+ return {before:takesUpfront(),deposit:payTiming()==='deposit'&&!base?.whole,unpaid:r.unpaid,values:{...MAIL_SAMPLE,'決済の金額':money(payTiming()==='deposit'?depositOf(SAMPLE_TOTAL,r):SAMPLE_TOTAL),'請求金額':money(payTiming()==='deposit'?SAMPLE_TOTAL-depositOf(SAMPLE_TOTAL,r):payTiming()==='before'?0:SAMPLE_TOTAL),...company,[STAFF_TOKEN]:LOGIN_STAFF,'返事の期日':d.reply?deadline(d.reply):'','決済の期日':d.endText,'催促の日時':d.chase?deadline(d.chase):'','キャンセルの日時':d.stop?deadline(d.stop):''}};
 }
 const autoMail=type=>AUTO_MAILS.find(m=>m.type===type);
 function mailText(type,c,first=false){
