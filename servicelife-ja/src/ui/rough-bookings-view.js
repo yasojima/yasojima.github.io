@@ -736,9 +736,11 @@ function flow(b){
 // then the step's name. No status pill beside it: the pill repeated the step name, and whose turn it is shows in the
 // 状態 column of the visit table right below.
 // When every step is done, all segments are filled and the last step's name stands alone.
-const stageNow=b=>{const f=flow(b),i=f.findIndex(x=>x.state==='is-now'),n=f.length,end=i<0;
- return el('span',{class:'rough-bk-stagenow','aria-label':'予約の流れ '+n+'段階中'+(end?n:i+1)+'番目'},
-  withTip(el('span',{class:'rough-bk-stagesegs'},f.map(x=>el('i',{class:end?'is-done':x.state}))),
+// from: the step this booking was on before the last action; the segments filled since then grow in, so moving on is seen.
+const stepAt=b=>{const f=flow(b),i=f.findIndex(x=>x.state==='is-now');return i<0?f.length:i;};
+const stageNow=(b,from=null)=>{const f=flow(b),i=f.findIndex(x=>x.state==='is-now'),n=f.length,end=i<0,moved=from!=null;
+ return el('span',{class:'rough-bk-stagenow'+(moved?' is-advanced':''),'aria-label':'予約の流れ '+n+'段階中'+(end?n:i+1)+'番目'},
+  withTip(el('span',{class:'rough-bk-stagesegs'},f.map((x,k)=>el('i',{class:(end?'is-done':x.state)+(moved&&k>=from&&k<=(end?n-1:i)?' is-grow':''),style:moved?'--grow-delay:'+(k-from)*0.25+'s':null}))),
    f.map((x,k)=>(end||x.state==='is-done'?'✓ ':k===i?'▶ ':'　 ')+x.name).join('\n')),el('span',{text:f[end?n-1:i].name}));};
 const stageBar=b=>el('ol',{class:'rough-bk-steps','aria-label':'予約の流れ'},flow(b).map((x,i)=>el('li',{class:x.state},el('span',{text:x.state==='is-done'?'✓':String(i+1)}),x.name)));
 // What each stage card shows (案A).
@@ -853,7 +855,7 @@ const label=(k,v)=>el('div',{class:'rough-bk-stat'},el('span',{text:k}),el('stro
 // While choosing the date, attaching a quote takes Jobber's main button spot at the top right, so it is on the
 // first screen; the dialog shows the photos and videos beside the amount.
 const attachQuote=(b,r)=>el('span',{class:'rough-bk-who'},button([icon('file-pdf'),' 見積書を添付'],()=>quoteDialog(b,r),{class:'rough-bk-pdf'}));
-function jobHead(b,ui){
+function jobHead(b,ui,from=null){
  const s=statusOf(b),gone=b.status==='cancelled',r=ui.redraw,working=!gone&&b.at&&s!=='offered';
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  const acts=el('div',{class:'rough-bk-jobacts'},
@@ -870,7 +872,7 @@ function jobHead(b,ui){
  const facts=brief([['受付番号',b.no],['受付日時',fmt(b.got)],recurringOn()?['種類',kindOf(b)]:null,
   ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null]);
  return el('section',{class:'rough-bk-jobhead'},
-  el('div',{class:'rough-bk-jobtop'},icon('tools'),gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):stageNow(b),acts),
+  el('div',{class:'rough-bk-jobtop'},icon('tools'),gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):stageNow(b,from),acts),
   el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
   el('div',{class:'rough-bk-jobgrid'},client,facts));
 }
@@ -1031,13 +1033,19 @@ function whenCard(b,p,r){
  p.when.setAttribute('aria-label','日時の候補');p.when.querySelector('h3')?.replaceWith(partHead('日時の候補',otherDate(b,r,false,false)));
  return el('div',{class:'rough-bk-wide is-a'},p.when);
 }
+// The step each open booking was last drawn at, to see when an action moved it on (not on first open, not on undo).
+const SEEN_STEP=new Map();
 function jobPage(b,ui){
  const r=ui.redraw,p=parts(b,r,{withPlace:false}),s=statusOf(b),gone=p.cancelled;
+ const step=stepAt(b),before=SEEN_STEP.get(b.no),from=!gone&&before!=null&&step>before?before:null;SEEN_STEP.set(b.no,step);
  // Right under the top: when it happens. Before the date is decided the customer's times, after it the visits
  // (予約 → 日時 → 訪問). Then Jobber's order: profit, line items, labour, expenses, billing, the trade's records.
  const when=gone?null:s==='pick'?whenCard(b,p,r):visitCard(b,r);
  const work=[profitCard(b,r),itemsCard(b,r),laborCard(b,r),expenseCard(b,r),billCard(b,r),paperCard(b,r)];
- const main=el('div',{class:'rough-bk-jobmain'},jobHead(b,ui),gone?p.next:null,when,...work.filter(Boolean));
+ const head=jobHead(b,ui,from),main=el('div',{class:'rough-bk-jobmain'},head,gone?p.next:null,when,...work.filter(Boolean));
+ // After moving on, the place to touch next lights up once: the choices on the card below, or else the top-right button.
+ if(from!=null){const go=head.querySelector('.rough-bk-jobacts .primary');const spot=when&&(when.querySelector('.rough-bk-pickstat')||!go)?when:go;
+  if(spot){spot.classList.add('rough-bk-glow');setTimeout(()=>{const y=spot.getBoundingClientRect();if(y.top<0||y.bottom>innerHeight)spot.scrollIntoView({block:'center',behavior:'smooth'});},700);}}
  return el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},main,el('aside',{class:'rough-bk-jobside'},notesCard(b,r))),p.sample);
 }
 
