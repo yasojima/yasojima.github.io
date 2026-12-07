@@ -91,7 +91,7 @@ function oneStack(list,title){
  let at=0;
  const frame=el('button',{type:'button',class:'rough-media-stackpic',onclick:()=>mediaDialog(list,at,title)}),count=el('span',{class:'rough-media-stackcount','aria-live':'polite'});
  const paint=()=>{const m=list[at];
-  frame.replaceChildren(...[picture(m,false),m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,el('span',{class:'rough-media-badge',text:m.kind==='video'?'動画 '+m.length:'写真'})].filter(Boolean));
+  frame.replaceChildren(...[picture(m,false),m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,m.kind==='video'?el('span',{class:'rough-media-badge',text:m.length}):null].filter(Boolean));
   frame.setAttribute('aria-label',name(m,at)+'を大きく見る');frame.title=name(m,at)+'（押すと大きく見られます）';count.textContent=(at+1)+' / '+list.length;};
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
  const many=list.length>1,what=list[0].kind==='video'?'動画':'写真';paint();

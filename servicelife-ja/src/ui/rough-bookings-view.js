@@ -597,6 +597,7 @@ function slotCard(b,x,i,redraw){
 }
 // The open candidate that adds the least driving to its day.
 const shortest=b=>{const open=b.slots.filter(x=>!x.full).map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
+const otherDate=(b,redraw)=>el('div',{class:'rough-bk-other'},button('他の日時を提案',()=>propose(b,redraw)),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw,{withPlace=true}={}){
  const s=statusOf(b);
@@ -610,7 +611,7 @@ function parts(b,redraw,{withPlace=true}={}){
  out.request=section('依頼内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],...(withPlace?placeRows(b):[]),['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
  out.when=s==='pick'?el('section',{class:'rough-bk-part rough-bk-pick','aria-label':'予約日時の候補'},
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,redraw))),
-  el('div',{class:'rough-bk-other'},button('他の日時を提案',()=>propose(b,redraw)),infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明')))
+  withPlace?otherDate(b,redraw):null)
   :section('予約日時',el('div',{class:'rough-bk-line'},el('p',{class:'rough-bk-when',text:when(b.at)+(s==='offered'?'（提案中）':'')}),
    ['offered','unpaid','fixed'].includes(s)&&b.status!=='cancelled'?button(icon('edit'),()=>changeDate(b,redraw),{class:'rough-icon-button','aria-label':'予約日時を変更',title:'予約日時を変更'}):null));
  out.staff=b.at&&s!=='offered'?el('div',{},
@@ -710,29 +711,27 @@ function cappedHistory(b){
  requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight;});
  return h;
 }
-// What was asked on one line: the service, its photos, the amount and the quote, so the quote can be
-// attached while looking at the photos, without scrolling down.
-// Each item has a fixed place whatever the booking; a long service name wraps inside its own column,
-// and the photos and videos, whose width depends on how many kinds came, come last.
-// The bundles say what they are (写真 5枚), so they need no name, and the other items sit on their middle.
-function pickStrip(b,redraw){
- const cell=(k,...v)=>el('div',{class:'rough-bk-stripcell'},el('span',{class:'rough-bk-striplabel',text:k}),el('div',{class:'rough-bk-stripval'},...v));
+// What was asked, under the wished times on the left: the service, the amount and the quote as rows,
+// and the photo and video bundles beside them, so the quote can be attached while looking at the photos.
+function pickRequest(b,redraw){
  const q=b.quote!=null;
- return el('section',{class:'rough-bk-part rough-bk-strip','aria-label':'依頼内容'},
-  cell('サービス内容',el('span',{text:b.service})),
-  cell('金額',el('span',{class:'rough-bk-who'},el('strong',{text:money(b.quote??b.price)}),infoTip('GST込みの金額です。\n'+(q?'見積書で直した金額です（料金表の金額は '+money(b.price)+'）。':'予約フォームで出た料金表の金額です。'),'金額の説明'))),
-  cell('見積書',q?el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,redraw),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}),
-    infoTip('日時を確定すると、「見積書の送付」のメールに添付して送ります。'+(!before()&&changed(b)?'\n金額を直したため、お客様の「はい」を待ちます。':''),'見積書の送信の説明'))
-   :el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明'))),
-  el('div',{class:'rough-bk-stripcell is-media'},mediaStack(b.media,b.name+' 様の写真・動画')));
+ return el('section',{class:'rough-bk-part rough-bk-ask'},el('h3',{},'依頼内容'),
+  el('div',{class:'rough-bk-askbody'},
+   brief([['サービス内容',b.service],
+    ['金額',el('span',{class:'rough-bk-who'},el('strong',{text:money(b.quote??b.price)}),infoTip('GST込みの金額です。\n'+(q?'見積書で直した金額です（料金表の金額は '+money(b.price)+'）。':'予約フォームで出た料金表の金額です。'),'金額の説明'))],
+    ['見積書',q?el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,redraw),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}),
+      infoTip('日時を確定すると、「見積書の送付」のメールに添付して送ります。'+(!before()&&changed(b)?'\n金額を直したため、お客様の「はい」を待ちます。':''),'見積書の送信の説明'))
+     :el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明'))]]),
+   mediaStack(b.media,b.name+' 様の写真・動画')));
 }
-// Choosing the date: what was asked on one line, then the wished times side by side, then the history
-// and the customer, so a 13-inch screen shows the photos, the quote and every 日時を確定 without scrolling.
-// 案A shows the addresses in its header; the other plans keep the full request below.
+// Choosing the date: the wished times first, as the widest and heaviest row, then the request and the
+// customer on the left and the history on the right, so a 13-inch screen shows every 日時を確定, the
+// photos and the quote without scrolling. 案A puts 他の日時を提案 at the end of its address line.
+// The other plans keep the full request below.
 function pickLayout(b,p,redraw,fixed){
- const cols=(main,side,cls='')=>el('div',{class:'rough-bk-cols'+cls},el('div',{class:'rough-bk-colmain'},main),el('div',{class:'rough-bk-colside'},side));
+ const cols=(main,side,cls='')=>el('div',{class:'rough-bk-cols'+cls},el('div',{class:'rough-bk-colmain'},...[main].flat()),el('div',{class:'rough-bk-colside'},side));
  if(!fixed)return [el('div',{class:'rough-bk-wide'},p.when),cols(p.request,cappedHistory(b),' is-capped'),cols(p.quote,p.customer)];
- return [pickStrip(b,redraw),el('div',{class:'rough-bk-wide'},p.when),cols(p.customer,cappedHistory(b),' is-capped')];
+ return [el('div',{class:'rough-bk-wide'},p.when),cols([pickRequest(b,redraw),p.customer],cappedHistory(b),' is-capped')];
 }
 function history(b){
  return section('途中経過',
@@ -746,7 +745,7 @@ const fixedHead=b=>el('div',{class:'rough-bk-fixedhead'},
  el('span',{class:'rough-bk-headtag'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
  el('h2',{class:'rough-bk-title'},clipText(b.name,'rough-bk-titlename')));
 // Under the booking number line, the address the staff go to (left under the name, so a long name has room).
-const headPlace=b=>el('div',{class:'rough-bk-headplace'},placeRows(b).map(([label,value])=>el('span',{class:'rough-bk-headplacecell'},el('span',{class:'rough-bk-headcell',text:label}),value)));
+const headPlace=(b,end)=>el('div',{class:'rough-bk-headplace'+(end?' has-end':'')},...placeRows(b).map(([label,value])=>el('span',{class:'rough-bk-headplacecell'},el('span',{class:'rough-bk-headcell',text:label}),value)),end||null);
 function twoColumns(b,ui,fixed=false){
  const p=parts(b,ui.redraw,{withPlace:!fixed}),s=statusOf(b);
  // 案A has no 「次にすること」 box; its one button sits under the staff section instead.
@@ -754,7 +753,7 @@ function twoColumns(b,ui,fixed=false){
   const act=!b.staff?button('割り当てを決定',()=>assign(b,ui.redraw),{class:'primary'}):s==='fixed'?button('作業を完了',()=>finish(b,ui.redraw),{class:'primary'}):null;
   if(act)p.staff=el('div',{},p.staff,el('div',{class:'rough-bk-staffact'},act));
  }
- return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b),headPlace(b)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
+ return el('div',{class:'rough-bk-detail2'},...(fixed?[p.cancelled?null:stageBar(b),fixedHead(b),headPlace(b,!p.cancelled&&s==='pick'?otherDate(b,ui.redraw):null)]:[el('h2',{class:'rough-bk-title'},whoLine(b)),p.head,p.cancelled?null:stageBar(b)]),fixed&&!p.cancelled?null:p.next,
   ...(statusOf(b)==='pick'?pickLayout(b,p,ui.redraw,fixed):[el('div',{class:'rough-bk-cols'},el('div',{class:'rough-bk-colmain'},...pick(p,['when','staff','pay','quote','customer','request'])),el('div',{class:'rough-bk-colside'},history(b)))]),p.sample);
 }
 
