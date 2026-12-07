@@ -1,6 +1,6 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
+import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,withTip,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaStack,mediaPanel,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
@@ -713,11 +713,19 @@ const MAIL_STAGE={'date-add':'date','quote-mail':'date','quote-yes':'date','invo
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=deposit()&&!b.recurring;
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
- const names={got:'受付',date:'予約日時',pay:dep?'一部入金':'支払い',fixed:'確定・割り当て',done:'作業完了',take:dep?'残りの受け取り':'受け取り'};
+ const names={got:'受付',date:'日時を選択',pay:dep?'一部入金':'支払い',fixed:'スタッフの割り当て',done:'作業終了',take:'支払い完了'};
  const here={pick:'date',offered:'date',unpaid:'pay',fixed:b.staff?'done':'fixed',done:b.paid?null:keys.includes('take')?'take':'done'}[s];
  const now=b.status==='cancelled'?-1:here?keys.indexOf(here):keys.length;
  return keys.map((k,i)=>({k,name:names[k],state:b.status==='cancelled'?(i<=1?'is-done':'is-off'):i<now?'is-done':i===now?'is-now':''}));
 }
+// 案A shows where this booking is now in place of the bar: one short segment per step (hover or tap lists every step),
+// then the step's name. No status pill beside it: the pill repeated the step name, and whose turn it is shows in the
+// 状態 column of the visit table right below.
+// When every step is done, all segments are filled and the last step's name stands alone.
+const stageNow=b=>{const f=flow(b),i=f.findIndex(x=>x.state==='is-now'),n=f.length,end=i<0;
+ return el('span',{class:'rough-bk-stagenow','aria-label':'予約の流れ '+n+'段階中'+(end?n:i+1)+'番目'},
+  withTip(el('span',{class:'rough-bk-stagesegs'},f.map(x=>el('i',{class:end?'is-done':x.state}))),
+   f.map((x,k)=>(end||x.state==='is-done'?'✓ ':k===i?'▶ ':'　 ')+x.name).join('\n')),el('span',{text:f[end?n-1:i].name}));};
 const stageBar=b=>el('ol',{class:'rough-bk-steps','aria-label':'予約の流れ'},flow(b).map((x,i)=>el('li',{class:x.state},el('span',{text:x.state==='is-done'?'✓':String(i+1)}),x.name)));
 // What each stage card shows (案A).
 function stageBody(b,k,redraw){
@@ -848,7 +856,7 @@ function jobHead(b,ui){
  const facts=brief([['受付番号',b.no],['受付日時',fmt(b.got)],recurringOn()?['種類',kindOf(b)]:null,
   ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null]);
  return el('section',{class:'rough-bk-jobhead'},
-  el('div',{class:'rough-bk-jobtop'},icon('tools'),gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),acts),
+  el('div',{class:'rough-bk-jobtop'},icon('tools'),gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):stageNow(b),acts),
   el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
   el('div',{class:'rough-bk-jobgrid'},client,facts));
 }
@@ -998,7 +1006,7 @@ function jobPage(b,ui){
  const when=gone?null:s==='pick'?whenCard(b,p,r):visitCard(b,r);
  const work=[profitCard(b,r),itemsCard(b,r),laborCard(b,r),expenseCard(b,r),billCard(b,r),paperCard(b,r)];
  const main=el('div',{class:'rough-bk-jobmain'},jobHead(b,ui),gone?p.next:null,when,...work.filter(Boolean));
- return el('div',{class:'rough-bk-detail2'},gone?null:stageBar(b),el('div',{class:'rough-bk-jobwrap'},main,el('aside',{class:'rough-bk-jobside'},notesCard(b,r))),p.sample);
+ return el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},main,el('aside',{class:'rough-bk-jobside'},notesCard(b,r))),p.sample);
 }
 
 // ---- the three layouts compared in this rough ----
