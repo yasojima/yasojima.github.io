@@ -9,18 +9,30 @@ const MENU = [
     ['/appointments/', '予約一覧'],
     ['/customers/', '顧客名簿'],
     ['/chat/', '社内チャット'],
+    ['/my-contest/', '自分のコンテスト成績'],
   ]],
   ['現場管理', [
     ['/tech-team/', '現場スタッフ一覧'],
     ['/licenses/', '資格・許可証'],
     ['/time-tracking/', '作業時間の記録'],
     ['/tech-team/leaderboard/', 'スタッフ別の実績順位'],
+    ['/contest/', 'スタッフ向けの業績コンテスト'],
   ]],
   ['営業・請求', [
     ['/billing/', '請求・入金管理'],
     ['/reports/', '集計レポート'],
     ['/expenses/', '経費'],
     ['/satisfaction/', '顧客満足度'],
+  ]],
+  // Provisional contents of the special-documents section: shown only to vendors
+  // with it switched on (vendorHides), until the section is rebuilt for them.
+  ['特殊な資格・提出書類', [
+    ['/compliance/pa-reporting/', 'ペンシルベニア州の四半期報告'],
+    ['/compliance/reports/pa-dept-ag/', 'ペンシルベニア州農務局'],
+    ['/compliance/reports/nj-dep/', 'ニュージャージー州環境保護局'],
+    ['/compliance/reports/ny-dec/', 'ニューヨーク州環境保全局'],
+    ['/compliance/reports/md-mda/', 'メリーランド州農務局'],
+    ['/compliance/reports/de-dda/', 'デラウェア州農務局'],
   ]],
   ['システム', [
     ['/admin-tools/audit-log/', 'ログ監視'],
