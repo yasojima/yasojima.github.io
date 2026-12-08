@@ -760,7 +760,7 @@ const MAIL_STAGE={'date-add':'date','quote-mail':'date','quote-yes':'date','invo
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=deposit()&&!b.recurring;
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
- const names={got:'受付',date:'日時を選択',pay:dep?'一部入金':'支払い',fixed:'スタッフの割り当て',done:'作業終了',take:'支払い完了'};
+ const names={got:'受付',date:'日時選択',pay:dep?'一部入金':'支払い',fixed:'スタッフの割り当て',done:'作業終了',take:'支払い完了'};
  const here={pick:'date',offered:'date',unpaid:'pay',fixed:b.staff?'done':'fixed',done:b.paid?null:keys.includes('take')?'take':'done'}[s];
  const now=b.status==='cancelled'?-1:here?keys.indexOf(here):keys.length;
  return keys.map((k,i)=>({k,name:names[k],state:b.status==='cancelled'?(i<=1?'is-done':'is-off'):i<now?'is-done':i===now?'is-now':''}));
@@ -931,7 +931,7 @@ function profitCard(b,r){
 }
 // What was asked, as Jobber's line items (cost and price per unit), then the totals, with the photos and videos under it.
 // While choosing the date: the attached quote, its amount to fix and taking it off; or attaching one.
-function itemsCard(b,r,title='料金の明細'){
+function itemsCard(b,r,title='料金明細'){
  const q=b.quote!=null,cost=unitCost(b);
  const foot=(k,v,strong=false)=>el('tr',{class:strong?'is-total':''},el('td',{colspan:4,text:k}),numCell(v));
  const table=lines([['サービス'],['数量',1],['原価',1],['単価',1],['合計',1]],[el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:b.service}),el('span',{class:'rough-bk-itemnote',text:'予約フォームの料金表から'})),numCell('1'),numCell(money(cost)),numCell(money(b.price)),numCell(money(b.price))),
