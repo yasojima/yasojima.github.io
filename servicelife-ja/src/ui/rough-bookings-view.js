@@ -669,10 +669,9 @@ const place=(text,label)=>el('span',{class:'rough-bk-place'},el('span',{text}),m
 const placeRows=b=>[[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],...(b.to?[['搬入先',place(b.to,'搬入先')]]:[])];
 const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...customerMarks(b));
 // The one thing the vendor does next on this booking.
-// 案A chooses staff and vehicle on the visit card (inline), so the top-right button only confirms what is chosen there.
-function nextAction(b,redraw,inline=false){
+function nextAction(b,redraw){
  const s=statusOf(b);
- if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを確定',()=>inline?confirmAssign(b,redraw):assign(b,redraw),{class:'primary'});
+ if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを確定',()=>assign(b,redraw),{class:'primary'});
  if(s==='fixed')return button('作業を完了',()=>finish(b,redraw),{class:'primary'});
  if(s==='done'&&!b.paid)return button('受け取りを記録',()=>record(b,redraw),{class:b.docs?.invoice||monthly(b)?'':'primary'});
  if(s==='done'&&refundable(b)-amount(b)>0.004)return button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'});
@@ -880,8 +879,7 @@ function jobHead(b,ui){
  const s=statusOf(b),gone=b.status==='cancelled',r=ui.redraw,working=!gone&&b.at&&s!=='offered';
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  const acts=el('div',{class:'rough-bk-jobacts'},
-  button(icon('history'),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}),
-  gone?null:s!=='pick'?nextAction(b,r,true):b.quote==null?attachQuote(b,r):null);
+  button(icon('history'),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}));
  const home=b.home&&b.home!==b.address?b.home:null;
  const client=el('div',{class:'rough-bk-client'},
   el('div',{class:'rough-bk-clientname'},el('strong',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
@@ -917,14 +915,14 @@ function profitCard(b,r){
    el('span',{class:'rough-bk-pie',role:'img','aria-label':'原価・人件費・経費・利益の割合',style:'background:conic-gradient('+stops+')'})));
 }
 // What was asked, as Jobber's line items (cost and price per unit), then the totals, with the photos and videos under it.
-function itemsCard(b,r){
+function itemsCard(b,r,title='依頼内容'){
  const q=b.quote!=null,pick=statusOf(b)==='pick',cost=unitCost(b);
- const tools=!pick||!q?null:el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,r),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,r),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}));
+ const tools=!pick?null:!q?attachQuote(b,r):el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,r),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,r),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}));
  const foot=(k,v,strong=false)=>el('tr',{class:strong?'is-total':''},el('td',{colspan:4,text:k}),numCell(v));
  const table=lines([['サービス'],['数量',1],['原価',1],['単価',1],['合計',1]],[el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:b.service}),el('span',{class:'rough-bk-itemnote',text:'予約フォームの料金表から'})),numCell('1'),numCell(money(cost)),numCell(money(b.price)),numCell(money(b.price))),
   ...(b.extra||[]).filter(x=>x.ok&&x.add>0).map(x=>el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:'追加の作業（'+md(x.at)+'）'}),el('span',{class:'rough-bk-itemnote',text:'日時を追加'})),numCell('1'),numCell('—'),numCell(money(x.add)),numCell(money(x.add))))]);
  table.querySelector('table').append(el('tfoot',{},foot('原価の合計',money(cost)),q?foot('見積書で直した金額',money(b.quote)):null,b.final!=null?foot('確定金額',money(b.final)):null,foot('合計（GST込み）',money(amount(b)),true)));
- return el('section',{class:'rough-bk-part rough-bk-ask rough-bk-items'},partHead('依頼内容',tools),table,
+ return el('section',{class:'rough-bk-part rough-bk-ask rough-bk-items'},partHead(title,tools),table,
   el('div',{class:'rough-bk-mediarow'},el('span',{class:'rough-bk-clientlabel',text:'写真・動画'}),mediaStack(b.media,b.name+' 様の写真・動画')));
 }
 function laborDialog(b,r){
@@ -976,39 +974,55 @@ async function confirmAssign(b,redraw){
  const mark=hold(b);b.staff=staff;b.car=car;delete b.pick;
  note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを確定しました');
 }
-// The booking's steps, top to bottom on the one page, as the numbered steps of 決済と請求 (2026-12-08 本人): nothing
-// turns or slides, so after looking away the ✓ marks still say how far it has come. A done step is one line with
-// what was decided and its change button; the step now open shows its choices; later steps are names only.
-// Each step stands on its own (no save for the whole page); the top-right button confirms the step open now.
-function flowSteps(b,r){
- const s=statusOf(b),d=bookingDateText(baseOf(b)),f=flow(b),keys=f.map(x=>x.k);
+// The whole booking on one long page, as Jobber's job page (2026-12-08 本人): every step is its own full card, top to
+// bottom, from 受付 to 支払い完了, and the page scrolls. The step numbers sit outside the cards on the left, as the
+// numbered steps of 決済と請求, so the ✓ marks say how far it has come after looking away. Nothing folds on its own;
+// a done card is hidden only when someone presses 隠す, as 利益を隠す. Each card confirms or changes its own step
+// (no save for the whole page).
+const HIDE_STORE='sukimakun-preview-bkhide';
+const hiddenSteps=()=>{try{return JSON.parse(sessionStorage.getItem(HIDE_STORE)||'{}');}catch{return {};}};
+const isHidden=(b,k)=>(hiddenSteps()[b.no]||[]).includes(k);
+function flipHidden(b,k,r){
+ const all=hiddenSteps(),mine=new Set(all[b.no]||[]);if(mine.has(k))mine.delete(k);else mine.add(k);all[b.no]=[...mine];
+ try{sessionStorage.setItem(HIDE_STORE,JSON.stringify(all));}catch{/* this view only */}r();
+}
+function flowCards(b,r){
+ const s=statusOf(b),d=bookingDateText(baseOf(b)),f=flow(b),keys=f.map(x=>x.k),dep=deposit()&&!b.recurring;
  const wait=b.pending?(keys.includes(b.pending.stage)?b.pending.stage:f.filter(x=>x.state==='is-done').at(-1)?.k):null;
  const failed=(b.mails||[]).filter(m=>m.failed||m.sending),failAt=failed.length?(keys.includes(failed[0].from)?failed[0].from:keys[1]):null;
  const text=(t,cls='')=>el('span',{class:cls,text:t});
- const sum={
-  got:()=>[text(fmt(b.got))],
-  date:()=>s==='pick'?[]:[el('strong',{text:when(b.at)}),s==='offered'?pill(b):null,s==='offered'?text((b.late?'返事の期日を過ぎています':'返事の期日 '+d.reply),b.late?'rough-bk-warn':'rough-bk-stepnote'):null],
-  pay:()=>[s==='unpaid'?pill(b):payTag(b),text(money(deposit()&&!b.recurring?(b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b):amount(b))),
-   s==='unpaid'?text(b.overdue||b.failed?'決済の期日を過ぎています':'決済の期日 '+d.pay,b.overdue||b.failed?'rough-bk-warn':'rough-bk-stepnote'):null],
-  fixed:()=>b.staff?[el('span',{class:'rough-bk-who rough-bk-tight'},whoNode(b.staff),el('span',{text:'・'+(b.car||'車両なし')}))]:[],
-  done:()=>s==='done'?[text(b.final!=null?'確定金額 '+money(b.final):'完了')]:[],
-  take:()=>s==='done'?[payTag(b),!b.paid?text('残り '+money(left(b))):null]:[]};
- const tools={
-  date:()=>[s==='pick'?button('他の日時を提案',()=>propose(b,r)):null,s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
-  fixed:()=>[b.staff&&s!=='done'?button('割り当てを変更',()=>assign(b,r)):null]};
- const body={
-  date:()=>s==='pick'?el('div',{class:'rough-bk-wide is-a rough-bk-pick'},el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,r,true)))):extras(b,r),
-  fixed:()=>['unpaid','fixed'].includes(s)&&!b.staff?el('div',{class:'rough-bk-stats'},pickStat(b,'staff','スタッフ',staffSelect(b)),pickStat(b,'car','車両',carSelect())):null};
+ const later=t=>el('p',{class:'rough-bk-later',text:t});
  const mailLine=k=>k===wait?el('div',{class:'rough-bk-mailwait'},icon('envelope'),text('お客様へのメールは '+hm(b.pending.until)+' に送ります'),button('取り消す',()=>takeBack(b,r)))
   :k===failAt?el('div',{class:'rough-bk-mailwait is-failed',role:'alert'},text('！ お客様へのメールを送れませんでした'),button(failed.some(m=>m.sending)?'送信中…':'もう一度送る',()=>resend(b,r),failed.some(m=>m.sending)?{disabled:true}:{})):null;
- return el('section',{class:'rough-bk-part rough-bk-flowpart','aria-label':'予約の流れ'},el('ol',{class:'rough-pay-steps rough-bk-flowsteps'},f.map((x,i)=>{
+ const card=(title,tools,...kids)=>el('section',{class:'rough-bk-part'},partHead(title,...tools),...kids);
+ // The cards of each step; the first card's title is the step's name.
+ const cards={
+  got:t=>[itemsCard(b,r,t)],
+  date:t=>[card(t,s==='pick'?[button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
+   mailLine('date'),
+   s==='pick'?el('div',{class:'rough-bk-wide is-a rough-bk-pick'},el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,r,true))))
+    :el('div',{class:'rough-bk-stats'},label(s==='offered'?'提案した日時':'予約日時',when(b.at)),s==='offered'?label('お客様',pill(b)):null,s==='offered'?label('返事の期日',b.late?text('過ぎています','rough-bk-warn'):d.reply):null),
+   s==='pick'?null:extras(b,r))],
+  pay:t=>dep?[card(t,[s==='unpaid'?button('受け取りを記録',()=>record(b,r)):null],mailLine('pay'),el('div',{class:'rough-bk-stats'},label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))),label('支払い',s==='unpaid'?pill(b):payTag(b)),
+    s==='unpaid'?label('決済の期日',b.overdue||b.failed?text('過ぎています','rough-bk-warn'):d.pay):null))]:[billCard(b,r,t)],
+  fixed:t=>{const picking=['unpaid','fixed'].includes(s)&&!b.staff,open=b.at&&!['pick','offered'].includes(s);
+   return [card(t,[picking?button('割り当てを確定',()=>confirmAssign(b,r),{class:'primary'}):b.staff&&s!=='done'?button('割り当てを変更',()=>assign(b,r)):null],
+    mailLine('fixed'),!open?later('予約日時が決まると、スタッフと車両を選べます。')
+     :el('div',{class:'rough-bk-stats'},...(picking?[pickStat(b,'staff','スタッフ',staffSelect(b)),pickStat(b,'car','車両',carSelect())]:[label('スタッフ',whoNode(b.staff)),label('車両',b.car||'なし')])))];},
+  done:t=>[card(t,[s==='fixed'&&b.staff?button('作業を完了',()=>finish(b,r),{class:'primary'}):null],mailLine('done'),
+    s==='done'?el('div',{class:'rough-bk-stats'},label('確定金額',money(b.final??amount(b))),label('お客様の確認',b.signed||(b.absent?'立ち会いなし':'—'))):s==='fixed'&&b.staff?null:later('割り当てが決まった後に、作業を完了にします。')),
+   laborCard(b,r),expenseCard(b,r),paperCard(b,r)],
+  take:t=>[billCard(b,r,t)]};
+ return el('ol',{class:'rough-bk-flowcards','aria-label':'予約の流れ'},f.map((x,i)=>{
   // Prepaid: staff can be assigned before the customer pays, so that step may be done ahead of the payment.
-  const inside=body[x.k]?.()||null,ahead=x.state===''&&x.k==='fixed'&&!!b.staff,done=x.state==='is-done'||ahead;
-  const cls=done?'is-done':x.state==='is-now'||inside?'is-now':'is-later';
-  return el('li',{class:'rough-pay-step '+cls,'aria-current':x.state==='is-now'?'step':null},el('span',{class:'rough-pay-step-no','aria-hidden':'true',text:done?'✓':String(i+1)}),
-   el('div',{class:'rough-bk-stepmain'},el('div',{class:'rough-bk-stephead'},el('h3',{text:x.name}),cls==='is-later'?null:el('div',{class:'rough-bk-stepsum'},...(sum[x.k]?.()||[]).filter(Boolean)),
-     el('div',{class:'rough-bk-steptools'},...(tools[x.k]?.()||[]).filter(Boolean))),mailLine(x.k),inside));
- })));
+  const ahead=x.state===''&&x.k==='fixed'&&!!b.staff,done=x.state==='is-done'||ahead,hide=done&&isHidden(b,x.k);
+  const toggle=done?button([hide?'見る':'隠す',' ',icon('chevron-down')],()=>flipHidden(b,x.k,r),{class:'rough-bk-profittoggle rough-bk-steptoggle'+(hide?'':' is-open'),'aria-expanded':String(!hide),'aria-label':x.name+'を'+(hide?'見る':'隠す')}):null;
+  const title=[x.name,toggle].filter(Boolean);
+  // A hidden card still shows a mail waiting or failed, so 取り消す and もう一度送る are never out of sight.
+  const body=hide?[el('section',{class:'rough-bk-part is-folded'},partHead(title),mailLine(x.k))]:cards[x.k](title).filter(Boolean);
+  return el('li',{class:'rough-bk-flowitem '+(done?'is-done':x.state==='is-now'?'is-now':'is-later'),'aria-current':x.state==='is-now'?'step':null},
+   el('span',{class:'rough-bk-flowno','aria-hidden':'true',text:done?'✓':String(i+1)}),el('div',{class:'rough-bk-flowbody'},...body));
+ }));
 }
 // Dates added after the first (日時を追加): each with its own state, who works and its delete.
 function extras(b,r){
@@ -1021,9 +1035,10 @@ function extras(b,r){
 }
 // Money and papers, as Jobber's billing card: how it is paid, then the documents and the reminders in two tabs.
 const BILL_STORE='sukimakun-preview-bkbilltab';
-function billCard(b,r){
+function billCard(b,r,title='支払い・書類'){
  const s=statusOf(b),dep=deposit()&&!b.recurring,acts=[];
- if(!b.paid&&(s==='unpaid'||s==='done'))acts.push(button('受け取りを記録',()=>record(b,r)));
+ // 一部入金 records its deposit on its own step card; this card takes the rest.
+ if(!b.paid&&(s==='done'||(s==='unpaid'&&!dep)))acts.push(button('受け取りを記録',()=>record(b,r)));
  if(refundable(b)>0.004)acts.push(button('返金',()=>refund(b,r),{class:'rough-bk-refund'}));
  acts.push(button('請求の設定',()=>toast('本番では、設定の「決済と請求」が開きます'),{class:'rough-bk-setlink'}));
  let tab='docs';try{tab=sessionStorage.getItem(BILL_STORE)==='remind'?'remind':'docs';}catch{/* first tab */}
@@ -1038,7 +1053,7 @@ function billCard(b,r){
  const body=tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1]],docRows)
   :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)}))):[emptyRow(2,'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
-  partHead('支払い・書類',...acts),
+  partHead(title,...acts),
   el('div',{class:'rough-bk-stats'},label('支払いの時期',howPay(b)),dep?label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))):null,label('受け取り済み',money(taken(b))),b.refunded?label('返金済み',money(b.refunded)):null),
   el('div',{class:'rough-bk-tabs',role:'tablist'},[['docs','書類'],['remind','催促']].map(([k,t])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===k),class:tab===k?'is-on':'',onclick:()=>go(k)},t))),
   body);
@@ -1074,10 +1089,9 @@ function notesCard(b,r){
 }
 function jobPage(b,ui){
  const r=ui.redraw,p=parts(b,r,{withPlace:false}),gone=p.cancelled;
- // Right under the top: the booking's steps. Then Jobber's order: profit, line items, labour, expenses, billing, the trade's records.
- const steps=gone?null:flowSteps(b,r);
- const work=[profitCard(b,r),itemsCard(b,r),laborCard(b,r),expenseCard(b,r),billCard(b,r),paperCard(b,r)];
- const head=jobHead(b,ui),main=el('div',{class:'rough-bk-jobmain'},head,gone?p.next:null,steps,...work.filter(Boolean));
+ // Under the top: profit, then the steps from 受付 to 支払い完了. A cancelled booking has no steps to take: its cards stand plain.
+ const head=jobHead(b,ui),main=el('div',{class:'rough-bk-jobmain'},head,gone?p.next:null,profitCard(b,r),
+  ...(gone?[itemsCard(b,r),laborCard(b,r),expenseCard(b,r),billCard(b,r),paperCard(b,r)].filter(Boolean):[flowCards(b,r)]));
  return el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},main,el('aside',{class:'rough-bk-jobside'},notesCard(b,r))),p.sample);
 }
 
