@@ -30,7 +30,7 @@ function picture(m,moving){
 }
 const name=(m,i)=>(m.kind==='video'?'動画':'写真')+(i+1)+'：'+LABELS[m.subject];
 // The photo and video marks: small green tiles (local PNG files next to the other icons).
-const kindIcon=k=>tileIcon(k,26);
+const kindIcon=k=>tileIcon(k,32);
 // Photos and videos as an icon and a count each; a press opens the viewer at the first of that kind.
 export function mediaCounts(list,open){
  const kinds=[['photo','写真','枚'],['video','動画','本']].map(([k,word,unit])=>[k,word,unit,list.filter(m=>m.kind===k).length]).filter(x=>x[3]);

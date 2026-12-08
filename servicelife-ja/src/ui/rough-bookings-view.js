@@ -892,11 +892,11 @@ function jobHead(b){
 // The papers as small tiles (local PNG files next to the other icons): the quote is the red PDF.
 const DOC_ART={quote:'doc-pdf',invoice:'doc-invoice',receipt:'doc-receipt'};
 const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
-const docMark=(b,k)=>button([docArt(k,28),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
+const docMark=(b,k)=>button([docArt(k,32),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
 function quoteMark(b,r,pick){
  const has=b.quote!=null;if(!pick&&!has)return null;
  const what=pick?(has?'見積書を見る・直す':'見積書を添付'):'見積書を見る';
- return button([docArt('quote',30),el('span',{class:'rough-bk-pdfbadge'+(has?' is-on':''),text:has?'✓':'+'})],()=>pick?quoteDialog(b,r):openDoc(b,'quote'),{class:'rough-bk-pdfmark','aria-label':what,title:what});
+ return button([docArt('quote',36),el('span',{class:'rough-bk-pdfbadge'+(has?' is-on':''),text:has?'✓':'+'})],()=>pick?quoteDialog(b,r):openDoc(b,'quote'),{class:'rough-bk-pdfmark','aria-label':what,title:what});
 }
 function reception(b,r,pick=false){
  const home=b.home&&b.home!==b.address?b.home:null;
