@@ -54,7 +54,7 @@ const sent=(type,t)=>({type,t});
 const received=got=>[sent('booking-reply',got),sent('booking-notice',got)];
 const BASE=[
  {no:'R-0000001024',id:'C-000124',name:'Emma Wilson',phone:'+61 2 5550 0124',mail:'emma.wilson@example.com',isNew:true,flag:'見積のみ',markers:[],service:'不用品回収 2トン車',price:550,address:'24 Crown Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 09:30'),media:[{kind:'photo',subject:'sofa'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'fridge'},{kind:'video',subject:'room',length:'0:18'}],found:'Google検索',status:'pick',slots:[slot('2026-12-14T10:00',[['9:00','Chatswood'],['14:00','Parramatta']],['Alex Morgan','Priya Nair']),slot('2026-12-15T13:00',[],['Alex Morgan']),slot('2026-12-16T09:00',[['9:00','Surry Hills']],['Priya Nair','Marcus Bell'])]},
- {no:'R-0000001023',id:'C-000123',name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'見積のみ',markers:[],service:'引っ越し 単身',price:660,address:'8 King Street, Newtown, NSW 2042',to:'12 Albion Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'},{kind:'video',subject:'stairs',length:'0:24'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['9:00','Glebe'],['11:00','Newtown'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-19T11:00',[['13:00','Redfern']],['Alex Morgan','Marcus Bell'])]},
+ {no:'R-0000001023',id:'C-000123',name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'見積のみ',markers:[],service:'引っ越し 単身',price:660,address:'8 King Street, Newtown, NSW 2042',to:'12 Albion Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'},{kind:'video',subject:'stairs',length:'0:24'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['8:00','Newtown'],['11:00','Glebe'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-19T11:00',[['8:00','Manly'],['14:00','Manly']],['Alex Morgan','Marcus Bell'])]},
  {no:'R-0000001022',id:'C-000098',name:'Olivia Brown',phone:'+61 2 5550 0122',mail:'olivia.brown@example.com',flag:'見積のみ',markers:[],service:'不用品回収 軽トラ',price:165,address:'71 Glebe Point Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-06 13:40'),media:[{kind:'photo',subject:'mattress'},{kind:'photo',subject:'boxes'}],slots:[slot('2026-12-10T10:00',[['9:00','Pyrmont'],['10:00','Ultimo'],['13:00','Glebe']],['Priya Nair']),slot('2026-12-11T10:00',[['10:00','Manly'],['14:00','Bondi']],['Priya Nair'])],found:'広告媒体',status:'offered',at:'2026-12-17T10:00',late:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-06 13:40')),sent('date-confirm',T('12-06 15:05'))]},
  {no:'R-0000001021',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'利用あり',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00',[['14:00','Pyrmont']],['Alex Morgan','Priya Nair']),slot('2026-12-15T09:00',[],['Alex Morgan','Marcus Bell']),slot('2026-12-16T13:00',[['9:00','Chatswood'],['11:00','Manly']],['Priya Nair'])],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
  {no:'R-0000001020',id:'C-000052',name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'利用あり',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00',[['9:00','Bondi']],['Alex Morgan','Priya Nair']),slot('2026-12-15T10:00',[],['Priya Nair']),slot('2026-12-17T14:00',[['10:00','Paddington']],['Alex Morgan'])],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,working:['Alex Morgan','Priya Nair'],mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
@@ -695,24 +695,36 @@ function nextBox(b,redraw){
   el('div',{class:'rough-bk-nextrow'},el('p',{class:'rough-bk-nexttext',text}),b.status==='cancelled'?(refundable(b)>0.004?button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'}):null):nextAction(b,redraw)));
 }
 // One wished time. The order and 日時を確定 share the top line; under the time, that day's bookings,
-// the drive and who works sit under labels, every time in the same fixed column so they line up.
+// the route from the office with each drive, the driving this time adds to the day (one number, as ServiceTitan
+// shows it) and who works sit under labels, every time in the same fixed column so they line up.
 // 案A's cards say only 確定 (the date is right beside it); the screen reader still hears which date.
 // 案A leaves out who works: the assignment step lists only the people who can work that time.
+// That day's bookings with this candidate put in its place (area null), so the list shows where it falls.
+const dayWith=x=>{const d=new Date(x.at),mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
+ return [...x.day,[d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),null]].sort((p,q)=>mins(p[0])-mins(q[0]));};
+// The day as the crew drives it: each stop in time order with the drive to it. The first drive starts at the
+// office (会社情報); the office itself is not listed.
+// This booking is driven to at its pick-up and left from its drop-off.
+function route(b,x){
+ const out=[];let at=areaOf(companySnapshot().address);
+ for(const [t,a] of dayWith(x)){const to=a??areaOf(b.address);out.push({t,label:a??'この予約（'+areasOf(b).join('→')+'）',me:a==null,m:at?drive(at,to):null});at=a??areaOf(b.to||b.address);}
+ return out;
+}
 function slotCard(b,x,i,redraw,short=false){
- const l=legs(b,x),near=a=>areasOf(b).includes(a),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
+ const l=legs(b,x),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
  const row=(k,...v)=>[el('dt',{text:k}),el('dd',{},...v)];
- const leg=(v,word)=>el('span',{class:'rough-bk-leg'},...(v.at?[tm(v.at[0]),el('span',{text:v.at[1]+word})]:[el('span',{class:'rough-bk-legwide',text:'事務所から'})]),el('strong',{class:'rough-bk-mins',text:'約'+v.m+'分'}));
  return el('div',{class:'rough-bk-slot'},
   el('div',{class:'rough-bk-slothead'},el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
    button(short?'確定':'日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn','aria-label':when(x.at)+'で日時を確定'})),
   el('strong',{class:'rough-bk-slotwhen',text:when(x.at)}),
   el('dl',{class:'rough-bk-slotinfo'},
-   ...row('その日の予約',x.day.length?x.day.map(([t,a])=>el('span',{class:'rough-bk-leg'+(near(a)?' rough-bk-near':'')},tm(t),el('span',{text:a+(near(a)?'（同じエリア）':'')}))):el('span',{class:'rough-bk-leg'},el('span',{class:'rough-bk-legwide',text:'なし'}))),
-   ...(l.before?row('移動の目安',leg(l.before,' から'),l.after?leg(l.after,' へ'):null):[]),
+   el('dd',{class:'rough-bk-route','aria-label':'車の移動と予約の順'},route(b,x).flatMap(r=>[r.m!=null?el('span',{class:'rough-bk-hop',text:'移動 '+r.m+'分'}):null,
+    el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},tm(r.t),el('span',{text:r.label}))])),
+   ...(l.extra!=null?row('増える移動',el('strong',{class:'rough-bk-extra',text:'+'+Math.max(0,l.extra)+'分'})):[]),
    ...(short?[]:row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
 }
-// The open candidate that adds the least driving to its day.
-const shortest=b=>{const open=b.slots.map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]?.[0]||null;};
+// The open candidate that adds the least driving to its day (none when two are equal).
+const shortest=b=>{const open=b.slots.map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]&&!(open[1]&&open[1][1]===open[0][1])?open[0][0]:null;};
 // 案A keeps the surface to the button; the window it opens explains it (tip=false).
 const otherDate=(b,redraw,short=false,tip=true)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),!tip?null:infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
