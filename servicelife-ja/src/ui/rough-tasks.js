@@ -1,12 +1,13 @@
 // Tasks (made in 社内チャット) and reminders (made on the dashboard), shared by both
 // screens so a task is entered once and shows in both places. Sample rows only,
 // kept in this browser tab; nothing is saved on a server.
-const STORE='sukimakun-preview-tasks';
+const STORE='sukimakun-preview-tasks-2';
 const TASKS=[
- {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',due:'2026-12-07',room:'genba',done:false},
- {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',due:'2026-12-10',room:'genba',done:false},
- {id:'t3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'',due:'2026-12-12',room:'all',done:false},
- {id:'t4',text:'Grace Kingさんの処分費の領収書を経費に入れる',who:'Priya Nair',due:'2026-12-06',room:'office',done:true},
+ {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false},
+ {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',by:'Marcus Bell',due:'2026-12-10',room:'genba',done:false},
+ {id:'t3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'Alex Morgan',by:'Alex Morgan',due:'2026-12-12',room:'all',done:false},
+ {id:'t5',text:'1トン車の荷台のロープを買い足す',who:'Marcus Bell',by:'Alex Morgan',due:'2026-12-05',room:'genba',done:false},
+ {id:'t4',text:'Grace Kingさんの処分費の領収書を経費に入れる',who:'Priya Nair',by:'Alex Morgan',due:'2026-12-06',room:'office',done:true},
 ];
 const REMINDERS=[
  {id:'r1',text:'週の売上と予約の数を確認する',due:'2026-12-07',repeat:'week',done:[]},
