@@ -30,16 +30,6 @@ const areaText=b=>areasOf(b).join(' → ');
 // sample works it out from rough positions of each suburb (no outside request).
 const PLACES={'Balmain':[-33.858,151.179],'Bondi':[-33.891,151.263],'Chatswood':[-33.797,151.183],'Glebe':[-33.879,151.186],'Manly':[-33.797,151.285],'Newtown':[-33.897,151.179],'Paddington':[-33.884,151.231],'Parramatta':[-33.815,151.003],'Pyrmont':[-33.870,151.194],'Redfern':[-33.893,151.204],'Surry Hills':[-33.885,151.211],'Sydney':[-33.868,151.209],'Ultimo':[-33.879,151.197]};
 const drive=(a,b)=>{if(a===b)return 5;const p=PLACES[a],q=PLACES[b];if(!p||!q)return null;const km=Math.hypot((p[0]-q[0])*111,(p[1]-q[1])*92.6);return Math.max(5,Math.round(5+km*2.8));};
-// The bookings just before and just after a candidate time, and the drive to and from them.
-// With nothing earlier that day, the crew starts from the office (the address in 会社情報).
-function legs(b,x){
- const at=new Date(x.at),mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;},me=at.getHours()*60+at.getMinutes(),[from,to]=[areaOf(b.address),areaOf(b.to||b.address)];
- const before=x.day.filter(([t])=>mins(t)<me).at(-1),after=x.day.find(([t])=>mins(t)>me),office=areaOf(companySnapshot().address);
- const prev=before?before[1]:office;if(!prev)return {before:null,after:null,extra:null};
- const out={before:{at:before||null,m:drive(prev,from)},after:after&&{at:after,m:drive(to,after[1])}};
- // the driving this booking adds to the day: the way in, the way on, minus the drive it replaces
- out.extra=out.before.m+(out.after?out.after.m-drive(prev,after[1]):0);return out;
-}
 const CARS=['軽トラ（AB12CD）','1トン車（EF34GH）','2トン車（JK56LM）'];
 // Teams are made from the registered staff (in production, in 設定 › 利用者と権限). One person
 // may be in more than one team. A booking is assigned to one person or one team; the vehicle is separate.
@@ -711,7 +701,7 @@ function route(b,x){
  return out;
 }
 function slotCard(b,x,i,redraw,short=false){
- const l=legs(b,x),tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
+ const tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
  const row=(k,...v)=>[el('dt',{text:k}),el('dd',{},...v)];
  return el('div',{class:'rough-bk-slot'},
   el('div',{class:'rough-bk-slothead'},el('span',{class:'rough-bk-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
@@ -720,11 +710,13 @@ function slotCard(b,x,i,redraw,short=false){
   el('dl',{class:'rough-bk-slotinfo'},
    el('dd',{class:'rough-bk-route','aria-label':'車の移動と予約の順'},route(b,x).flatMap((r,k)=>[k&&r.m!=null?el('span',{class:'rough-bk-hop'+(r.me?' is-in':'')},el('span',{class:'rough-bk-dots','aria-hidden':'true'}),el('span',{text:'移動 '+r.m+'分'})):null,
     el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},tm(r.t),el('span',{text:r.label}))])),
-   ...(l.extra!=null?row('増える移動',el('strong',{class:'rough-bk-extra',text:'+'+Math.max(0,l.extra)+'分'})):[]),
    ...(short?[]:row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
 }
-// The open candidate that adds the least driving to its day (none when two are equal).
-const shortest=b=>{const open=b.slots.map(x=>[x,legs(b,x).extra]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]&&!(open[1]&&open[1][1]===open[0][1])?open[0][0]:null;};
+// The drive into this booking from the booking before it that day (none on a day where it comes first:
+// the leg from the office is not shown, so it is not compared either).
+const moveIn=(b,x)=>{const r=route(b,x),k=r.findIndex(s=>s.me);return k>0?r[k].m:null;};
+// The open candidate with the shortest drive into it (none when two are equal).
+const shortest=b=>{const open=b.slots.map(x=>[x,moveIn(b,x)]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]&&!(open[1]&&open[1][1]===open[0][1])?open[0][0]:null;};
 // 案A keeps the surface to the button; the window it opens explains it (tip=false).
 const otherDate=(b,redraw,short=false,tip=true)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),!tip?null:infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
 const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
