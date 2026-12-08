@@ -598,7 +598,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-bk-candidates{color:#c25700;font-weight:600}
 .rough-bk-status{display:inline-block;font-size:11px;font-weight:600;line-height:14px;padding:2px 8px;border-radius:10px;white-space:nowrap;background:#e3f2fd;color:#1565c0}.rough-bk-status.is-needs{background:#fff3e0;color:#c25700}.rough-bk-status.is-waiting{background:#fff8e1;color:#8a6100}.rough-bk-status.is-done{background:#e8f5e9;color:#1b5e20}.rough-bk-status.is-finished{background:#eceff1;color:#546e7a}
 .rough-bk-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12px;color:var(--subtle);margin-bottom:12px}
-.rough-bk-brief{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:0 0 22px}.rough-bk-brief>div{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:20px;min-width:0}.rough-bk-brief dt{width:112px;flex:none;color:var(--subtle)}.rough-bk-brief dd{margin:0;overflow-wrap:anywhere}
+.rough-bk-brief{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:0 0 22px}.rough-bk-brief>div{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:20px;min-width:0}.rough-bk-brief dt{width:112px;flex:none;color:var(--subtle)}.rough-bk-brief dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .rough-bk-slots{display:grid;gap:8px;margin:12px 0}.rough-bk-slot{display:grid;grid-template-columns:60px 180px minmax(0,1fr) auto;align-items:center;gap:14px;border:1px solid var(--border);border-radius:8px;padding:12px 14px}.rough-bk-order{font-size:12px;color:var(--subtle)}.rough-bk-slot strong{font-size:14px;font-weight:600}.rough-bk-info{display:grid;font-size:12px;line-height:19px;color:var(--subtle);overflow-wrap:anywhere}.rough-bk-warn{color:#c62828}
 .rough-bk-other{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:12px;color:var(--subtle)}.rough-bk-when{font-size:16px;font-weight:600;margin:8px 0}.rough-bk-next{white-space:pre-line;font-size:13px;line-height:21px;background:#f7faf7;border-left:3px solid #a5d6a7;padding:10px 14px;margin:0}
 .rough-confirm .rough-mail{max-height:38vh;overflow:auto;font-size:12px}
@@ -841,3 +841,5 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-widepage .rough-bk-detail2 .rough-bk-flowbody .rough-bk-part h3 .rough-bk-steptoggle{font-size:13px;font-weight:600;margin-left:6px}
 .rough-bk-flowbody .rough-bk-mailwait{margin:0 0 10px}.rough-bk-flowbody .rough-bk-pick .rough-bk-slots{margin:0}
 .rough-bk-flowbody .rough-bk-leg>span{min-width:0;overflow-wrap:anywhere}
+.rough-bk-jobtop.is-title{align-items:center}.rough-bk-widepage .rough-bk-jobmain .rough-bk-jobtop.is-title .rough-bk-jobtitle{margin:0;min-width:0}
+@container (max-width:600px){.rough-bk-flowbody .rough-bk-jobgrid{grid-template-columns:minmax(0,1fr)}}
