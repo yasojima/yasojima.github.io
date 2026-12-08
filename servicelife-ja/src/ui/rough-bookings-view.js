@@ -1,6 +1,6 @@
 import {el,button,select,icon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,withTip,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
+import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaStack,mediaPanel,mediaText} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
@@ -89,7 +89,7 @@ MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
  BASE.push({no:'R-000000'+String(n).padStart(4,'0'),id:'C-000'+(300+i),name,phone:'+61 2 5550 0'+(300+i),mail,flag:'利用あり',markers:[],service,price,address,kind:'個人宅',got,media:[],found:'Google検索',
   status:done?'done':'fixed',at,staff,car:CARS[car],paid:true,working:teamOf(staff)||[staff],mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],...more(got)});
 });
-const MUTABLE=['extra','labor','expenses','notes','papers','status','at','working','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','absent','refunds','seen'];
+const MUTABLE=['extra','labor','expenses','notes','papers','status','at','working','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','absent','refunds','seen','pending'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -211,6 +211,7 @@ export function needsAction(){
  for(const b of visible()){
   const s=statusOf(b);
   if(b.status==='cancelled'&&!b.seen)add(b,b.cancelBy==='customer'?'お客様がキャンセル':'自動でキャンセル',(b.cancelBy==='customer'?'お客様が予約をキャンセルしました。':'催促の後も決済がなく、予約が自動でキャンセルされました。')+(refundable(b)>0.004?'受け取ったお金を返すかどうかを決めてください。':''));
+  if((b.mails||[]).some(m=>m.failed))add(b,'メールの送信失敗','お客様へのメールを送れませんでした。予約の流れから、もう一度送ってください。');
   if(s==='pick')add(b,'日時を決める','お客様が希望した日時から、予約日時を決めてください。');
   if(s==='offered'&&b.late)add(b,'返事の期日切れ','提案した日時へのお客様の返事が、期日までにありませんでした。');
   if(s==='unpaid'&&b.failed)add(b,'引き落としの失敗','定期の自動引き落としに失敗しました。お金を受け取るまで訪問しません。');
@@ -357,16 +358,44 @@ const quoteButton=(b,again)=>b.quote==null?button('提示金額を編集',e=>{co
 // ---- actions on one booking (each one ends in redraw) ----
 // A sent mail keeps a copy of itself as sent (company details and signature of that moment).
 const copyOf=(b,type,t,extra={},base={})=>mailExample(type,{...values(b),...extra},{...baseOf(b),...base,...(type==='payment-link'?{linked:new Date(t)}:{}),...(['date-confirm','quote-yes'].includes(type)?{offered:new Date(t)}:{})}).outerHTML;
-// While a step can still be taken back, its mails wait; they go out when the undo time is over.
+// While a step can still be taken back, its mails wait; they go out when the wait is over.
 let held=null;
 const sendOut=fn=>{if(held)held.push(fn);else fn();};
+// A step that mails the customer waits 10 minutes before the server sends (2026-12-08 本人): a slip is noticed in that
+// time and taken back from the step's line, where the wait stays shown until it ends. There is no send-now button:
+// the server sends each mail once, and only a failed send shows a retry. The sample has no clock that runs 10 minutes;
+// its 見本の操作 ends the wait, sent or failed.
+const MAIL_WAIT=6e5;
+const SENDS=new Map(); // test-mail sends waiting, by booking (this tab only)
+function release(b,ok=true){
+ if(!b.pending)return;
+ for(const m of b.mails||[])if(m.wait){delete m.wait;if(!ok)m.failed=true;}
+ delete b.pending;const fns=SENDS.get(b.no)||[];SENDS.delete(b.no);if(ok)fns.forEach(f=>f());
+}
 // Remember the booking just before a step that moves it on, and start holding that step's mails.
 const hold=b=>{held=[];return {b,was:structuredClone(Object.fromEntries(MUTABLE.map(k=>[k,b[k]])))};};
-// After the step: 15 seconds to take it back. 元に戻す puts the booking back and sends nothing.
+// After the step: with mails, the 10-minute wait on the step's line; without, 15 seconds of 元に戻す in the corner.
 function offerUndo(mark,redraw,text){
- const mails=held||[];held=null;
- undoToast(text,{onUndo:()=>{Object.assign(mark.b,mark.was);redraw();toast('受付番号 '+mark.b.no+'：元に戻しました（メールは送っていません）');},onDone:()=>mails.forEach(f=>f())});
+ const fns=held||[];held=null;const b=mark.b,fresh=(b.mails||[]).slice((mark.was.mails||[]).length);
+ if(!fresh.length){undoToast(text,{onUndo:()=>{Object.assign(b,mark.was);redraw();toast('受付番号 '+b.no+'：元に戻しました');}});return;}
+ // A step that mails while another still waits: the earlier one is sent now, as the new step stands on it.
+ if(b.pending){release(b);mark.was.pending=undefined;for(const m of mark.was.mails||[])delete m.wait;}
+ const stage=b.events?.at(-1)?.stage||'date';for(const m of fresh){m.wait=true;m.from=stage;}
+ b.pending={stage,until:fresh[0].t+MAIL_WAIT,text:text.replace(/^受付番号 \S+：/,''),was:mark.was};
+ SENDS.set(b.no,fns);redraw();toast(text+'（お客様へのメールは10分後に送ります）');
 }
+async function takeBack(b,redraw){
+ const p=b.pending;if(!p)return;
+ const also=b.staff&&b.staff!==p.was.staff?['その後に決めた割り当ても、元に戻ります。']:[];
+ if(!await confirmPopup('取り消しの確認',['「'+p.text+'」を取り消しますか？','お客様へのメールは送られません。',...also]))return;
+ Object.assign(b,p.was);delete b.pending;SENDS.delete(b.no);redraw();toast('受付番号 '+b.no+'：取り消しました（メールは送っていません）');
+}
+// Only after the server reports a failed send; the button stays off until the answer comes.
+function resend(b,redraw){
+ for(const m of b.mails||[])if(m.failed){delete m.failed;m.sending=true;}
+ redraw();setTimeout(()=>{for(const m of b.mails||[])delete m.sending;redraw();toast('受付番号 '+b.no+'：お客様へのメールを送りました');},900);
+}
+const mailState=m=>m.wait?'（送信待ち）':m.sending?'（送信中）':m.failed?'（送信できませんでした）':'';
 const log=(b,t,...types)=>{b.mails=[...(b.mails||[]),...types.map(x=>({...sent(x,t),html:copyOf(b,x,t)}))];if(mailTestOn())for(const type of types)sendOut(()=>testSend(b,type));};
 // One mail with PDFs attached by the server (the attachment is not a separate step).
 // The sample mails were sent before this screen opened: they get their copy the first time they are shown.
@@ -615,6 +644,7 @@ function refund(b,redraw){
 // flow can be followed in the sample.
 function sampleSteps(b,redraw){
  const s=statusOf(b),out=[],step=(text,fn)=>out.push(button(text,()=>{fn();redraw();toast('見本：'+text);},{class:'rough-bk-sample-step'}));
+ if(b.pending){step('10分たつ（メールが送られる）',()=>release(b,true));step('10分たつ（送信に失敗する）',()=>release(b,false));return frameSample(out);}
  if(s==='offered')step('お客様が「はい」を押す',()=>{note(b,'お客様が「はい」を押しました','','date');b.late=false;if(before()&&!taken(b)){b.status='unpaid';log(b,later(b),'payment-link');}else{b.status='fixed';log(b,later(b),'booking-fixed');}});
  const open=b.status==='done'||b.status==='cancelled'?[]:b.extra||[];
  for(const x of open.filter(y=>!y.ok))step('お客様が '+when(x.at)+' に「はい」を押す',()=>{x.ok=true;note(b,'お客様が追加の予約日時 '+when(x.at)+' に「はい」を押しました','','date');
@@ -625,8 +655,9 @@ function sampleSteps(b,redraw){
  if(s==='done'&&!b.paid&&b.docs?.invoice)step('お客様が請求書から決済する',()=>{const sum=left(b);note(b,'お客様の決済（'+money(sum)+'）が完了しました','paid','take');settle(b,'決済リンク',sum,'作業完了後');sendReceipt(b);});
  if(s==='unpaid'&&!b.overdue&&!b.failed)step('決済の期日を過ぎる',()=>{note(b,'決済の期日を過ぎました','warn','pay');b.overdue=true;log(b,+(bookingDates(baseOf(b)).chase||later(b)),'payment-remind');});
  if(s==='unpaid'&&b.overdue&&unpaidRule()==='cancel')step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');b.status='cancelled';log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
- return out.length?el('section',{class:'rough-bk-sample'},el('strong',{text:'見本の操作'}),el('span',{text:'お客様や決済会社の動きの代わりです。押すと、届くメールが「送信したメール」に増えます。'}),el('div',{},out)):null;
+ return frameSample(out);
 }
+const frameSample=out=>out.length?el('section',{class:'rough-bk-sample'},el('strong',{text:'見本の操作'}),el('span',{text:'お客様や決済会社、サーバーの動きの代わりです。押すと、届くメールが「送信したメール」に増えます。'}),el('div',{},out)):null;
 
 // ---- one booking: the same parts in every layout ----
 const brief=rows=>el('dl',{class:'rough-bk-brief'},rows.filter(Boolean).map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v))));
@@ -732,16 +763,6 @@ function flow(b){
  const now=b.status==='cancelled'?-1:here?keys.indexOf(here):keys.length;
  return keys.map((k,i)=>({k,name:names[k],state:b.status==='cancelled'?(i<=1?'is-done':'is-off'):i<now?'is-done':i===now?'is-now':''}));
 }
-// 案A shows where this booking is now in place of the bar: one short segment per step (hover or tap lists every step),
-// then the step's name. No status pill beside it: the pill repeated the step name, and whose turn it is shows in the
-// 状態 column of the visit table right below.
-// When every step is done, all segments are filled and the last step's name stands alone.
-// from: the step this booking was on before the last action; the segments filled since then grow in, so moving on is seen.
-const stepAt=b=>{const f=flow(b),i=f.findIndex(x=>x.state==='is-now');return i<0?f.length:i;};
-const stageNow=(b,from=null)=>{const f=flow(b),i=f.findIndex(x=>x.state==='is-now'),n=f.length,end=i<0,moved=from!=null;
- return el('span',{class:'rough-bk-stagenow'+(moved?' is-advanced':''),'aria-label':'予約の流れ '+n+'段階中'+(end?n:i+1)+'番目'},
-  withTip(el('span',{class:'rough-bk-stagesegs'},f.map((x,k)=>el('i',{class:(end?'is-done':x.state)+(moved&&k>=from&&k<=(end?n-1:i)?' is-grow':''),style:moved?'--grow-delay:'+(k-from)*0.25+'s':null}))),
-   f.map((x,k)=>(end||x.state==='is-done'?'✓ ':k===i?'▶ ':'　 ')+x.name).join('\n')),el('span',{text:f[end?n-1:i].name}));};
 const stageBar=b=>el('ol',{class:'rough-bk-steps','aria-label':'予約の流れ'},flow(b).map((x,i)=>el('li',{class:x.state},el('span',{text:x.state==='is-done'?'✓':String(i+1)}),x.name)));
 // What each stage card shows (案A).
 function stageBody(b,k,redraw){
@@ -774,7 +795,7 @@ function timeline(b){
 const toWhom=m=>m.type==='booking-notice'?'御社':'お客様';
 const logRow=(b,x)=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
  el('span',{class:'rough-bk-time',text:fmt(x.t)}),
- x.mail?el('span',{class:'rough-bk-histtext'},icon('envelope'),' ',mailLabel(x.mail.type)+(mailLabel(x.mail.type).includes('あて')?'':'（'+toWhom(x.mail)+'あて）'),x.mail.files?.length?el('span',{class:'rough-bk-clip',title:'添付：'+x.mail.files.map(k=>fileName(b,k)).join('、')},' ',icon('paperclip'),' '+x.mail.files.map(k=>DOC_NAMES[k]).join('・')):null):el('span',{class:'rough-bk-histtext',text:x.text}),
+ x.mail?el('span',{class:'rough-bk-histtext'},icon('envelope'),' ',mailLabel(x.mail.type)+(mailLabel(x.mail.type).includes('あて')?'':'（'+toWhom(x.mail)+'あて）')+mailState(x.mail),x.mail.files?.length?el('span',{class:'rough-bk-clip',title:'添付：'+x.mail.files.map(k=>fileName(b,k)).join('、')},' ',icon('paperclip'),' '+x.mail.files.map(k=>DOC_NAMES[k]).join('・')):null):el('span',{class:'rough-bk-histtext',text:x.text}),
  x.mail?button('詳細',()=>roughDialog(mailLabel(x.mail.type)+'（受付番号 '+b.no+'）',mailWith(b,x.mail.type,x.mail.files,undefined,undefined,true,x.mail.html),{width:640}),{class:'rough-link-button'}):null);
 // What has just happened and what the booking is waiting for (案A).
 function nowLine(b){
@@ -855,7 +876,7 @@ const label=(k,v)=>el('div',{class:'rough-bk-stat'},el('span',{text:k}),el('stro
 // While choosing the date, attaching a quote takes Jobber's main button spot at the top right, so it is on the
 // first screen; the dialog shows the photos and videos beside the amount.
 const attachQuote=(b,r)=>el('span',{class:'rough-bk-who'},button([icon('file-pdf'),' 見積書を添付'],()=>quoteDialog(b,r),{class:'rough-bk-pdf'}));
-function jobHead(b,ui,from=null){
+function jobHead(b,ui){
  const s=statusOf(b),gone=b.status==='cancelled',r=ui.redraw,working=!gone&&b.at&&s!=='offered';
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  const acts=el('div',{class:'rough-bk-jobacts'},
@@ -872,7 +893,7 @@ function jobHead(b,ui,from=null){
  const facts=brief([['受付番号',b.no],['受付日時',fmt(b.got)],recurringOn()?['種類',kindOf(b)]:null,
   ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null]);
  return el('section',{class:'rough-bk-jobhead'},
-  el('div',{class:'rough-bk-jobtop'},icon('tools'),gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):stageNow(b,from),acts),
+  el('div',{class:'rough-bk-jobtop'},icon('tools'),gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):null,acts),
   el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
   el('div',{class:'rough-bk-jobgrid'},client,facts));
 }
@@ -939,8 +960,7 @@ function expenseCard(b,r){
  return el('section',{class:'rough-bk-part'},partHead('経費',addButton('経費を追加',()=>expenseDialog(b,r))),
   lines([['品目'],['説明'],['日付'],['金額',1]],rows.length?rows:[emptyRow(4,'この予約の経費を、ここにまとめて記録できます。')]));
 }
-// Jobber's scheduled visits: the booked time, what is done, its state and who is assigned, changed from the row.
-// While assigning (スタッフの割り当て), the two choices sit on the card; nothing is saved until 割り当てを確定.
+// While assigning (スタッフの割り当て), the two choices sit in the step; nothing is saved until 割り当てを確定.
 function pickStat(b,key,label,select){
  const v=b.pick?.[key];select.value=v&&[...select.options].some(o=>o.value===v)?v:'';select.dataset.pick=key;
  const error=el('p',{class:'rough-field-error',role:'alert',hidden:true});
@@ -956,29 +976,48 @@ async function confirmAssign(b,redraw){
  const mark=hold(b);b.staff=staff;b.car=car;delete b.pick;
  note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを確定しました');
 }
-// The step card while assigning a confirmed date: its own card, so moving on from 日時の候補 visibly turns the page.
-function assignCard(b,r){
- return el('section',{class:'rough-bk-part','aria-label':'スタッフの割り当て'},partHead('スタッフの割り当て',button('日時を変更',()=>changeDate(b,r))),
-  el('div',{class:'rough-bk-stats'},label('予約日時',when(b.at)),pickStat(b,'staff','スタッフ',staffSelect(b)),pickStat(b,'car','車両',carSelect())));
+// The booking's steps, top to bottom on the one page, as the numbered steps of 決済と請求 (2026-12-08 本人): nothing
+// turns or slides, so after looking away the ✓ marks still say how far it has come. A done step is one line with
+// what was decided and its change button; the step now open shows its choices; later steps are names only.
+// Each step stands on its own (no save for the whole page); the top-right button confirms the step open now.
+function flowSteps(b,r){
+ const s=statusOf(b),d=bookingDateText(baseOf(b)),f=flow(b),keys=f.map(x=>x.k);
+ const wait=b.pending?(keys.includes(b.pending.stage)?b.pending.stage:f.filter(x=>x.state==='is-done').at(-1)?.k):null;
+ const failed=(b.mails||[]).filter(m=>m.failed||m.sending),failAt=failed.length?(keys.includes(failed[0].from)?failed[0].from:keys[1]):null;
+ const text=(t,cls='')=>el('span',{class:cls,text:t});
+ const sum={
+  got:()=>[text(fmt(b.got))],
+  date:()=>s==='pick'?[]:[el('strong',{text:when(b.at)}),s==='offered'?pill(b):null,s==='offered'?text((b.late?'返事の期日を過ぎています':'返事の期日 '+d.reply),b.late?'rough-bk-warn':'rough-bk-stepnote'):null],
+  pay:()=>[s==='unpaid'?pill(b):payTag(b),text(money(deposit()&&!b.recurring?(b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b):amount(b))),
+   s==='unpaid'?text(b.overdue||b.failed?'決済の期日を過ぎています':'決済の期日 '+d.pay,b.overdue||b.failed?'rough-bk-warn':'rough-bk-stepnote'):null],
+  fixed:()=>b.staff?[el('span',{class:'rough-bk-who rough-bk-tight'},whoNode(b.staff),el('span',{text:'・'+(b.car||'車両なし')}))]:[],
+  done:()=>s==='done'?[text(b.final!=null?'確定金額 '+money(b.final):'完了')]:[],
+  take:()=>s==='done'?[payTag(b),!b.paid?text('残り '+money(left(b))):null]:[]};
+ const tools={
+  date:()=>[s==='pick'?button('他の日時を提案',()=>propose(b,r)):null,s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
+  fixed:()=>[b.staff&&s!=='done'?button('割り当てを変更',()=>assign(b,r)):null]};
+ const body={
+  date:()=>s==='pick'?el('div',{class:'rough-bk-wide is-a rough-bk-pick'},el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,r,true)))):extras(b,r),
+  fixed:()=>['unpaid','fixed'].includes(s)&&!b.staff?el('div',{class:'rough-bk-stats'},pickStat(b,'staff','スタッフ',staffSelect(b)),pickStat(b,'car','車両',carSelect())):null};
+ const mailLine=k=>k===wait?el('div',{class:'rough-bk-mailwait'},icon('envelope'),text('お客様へのメールは '+hm(b.pending.until)+' に送ります'),button('取り消す',()=>takeBack(b,r)))
+  :k===failAt?el('div',{class:'rough-bk-mailwait is-failed',role:'alert'},text('！ お客様へのメールを送れませんでした'),button(failed.some(m=>m.sending)?'送信中…':'もう一度送る',()=>resend(b,r),failed.some(m=>m.sending)?{disabled:true}:{})):null;
+ return el('section',{class:'rough-bk-part rough-bk-flowpart','aria-label':'予約の流れ'},el('ol',{class:'rough-pay-steps rough-bk-flowsteps'},f.map((x,i)=>{
+  // Prepaid: staff can be assigned before the customer pays, so that step may be done ahead of the payment.
+  const inside=body[x.k]?.()||null,ahead=x.state===''&&x.k==='fixed'&&!!b.staff,done=x.state==='is-done'||ahead;
+  const cls=done?'is-done':x.state==='is-now'||inside?'is-now':'is-later';
+  return el('li',{class:'rough-pay-step '+cls,'aria-current':x.state==='is-now'?'step':null},el('span',{class:'rough-pay-step-no','aria-hidden':'true',text:done?'✓':String(i+1)}),
+   el('div',{class:'rough-bk-stepmain'},el('div',{class:'rough-bk-stephead'},el('h3',{text:x.name}),cls==='is-later'?null:el('div',{class:'rough-bk-stepsum'},...(sum[x.k]?.()||[]).filter(Boolean)),
+     el('div',{class:'rough-bk-steptools'},...(tools[x.k]?.()||[]).filter(Boolean))),mailLine(x.k),inside));
+ })));
 }
-function visitCard(b,r){
- const s=statusOf(b),gone=b.status==='cancelled',edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
- const can=!gone&&['offered','unpaid','fixed'].includes(s),working=!gone&&s!=='offered',picking=working&&['unpaid','fixed'].includes(s)&&!b.staff;
- const who=!working||picking?el('span',{class:'rough-bk-none',text:'—'}):b.staff?whoNode(b.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'});
- const row=el('tr',{},el('td',{},el('strong',{text:when(b.at)})),el('td',{},clipText(b.service)),el('td',{},gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b)),
-  el('td',{},el('span',{class:'rough-bk-who'},who,working&&!picking&&s!=='done'?edit('割り当てを編集',()=>assign(b,r)):null)),
-  el('td',{class:'is-num'},null));
- const more=gone?[]:(b.extra||[]).map(x=>el('tr',{},el('td',{},el('strong',{text:when(x.at)})),el('td',{},clipText(b.service+'（続き）')),
+// Dates added after the first (日時を追加): each with its own state, who works and its delete.
+function extras(b,r){
+ const s=statusOf(b),list=b.extra||[];if(!list.length)return null;
+ const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
+ return lines([['追加の日時'],['状態'],['割り当て'],['',1]],list.map(x=>el('tr',{},el('td',{},el('strong',{text:when(x.at)})),
   el('td',{},el('span',{class:'rough-bk-status is-'+(x.ok&&!(payFirst(x)&&!x.paid)?'done':'waiting'),text:!x.ok?'お客様の返事待ち':payFirst(x)&&!x.paid?'お客様の支払い待ち':'予約確定'})),
   el('td',{},el('span',{class:'rough-bk-who'},x.staff?whoNode(x.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'}),s==='done'?null:edit('割り当てを編集',()=>assignExtra(b,x,r)))),
-  el('td',{class:'is-num'},s==='done'?null:button(icon('trash'),()=>dropExtra(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'追加の日時を削除',title:'削除'}))));
- const canAdd=!gone&&s==='fixed';
- // Proposed, not yet agreed: not a visit until the customer says 「はい」 (予約 → 日時 → 訪問).
- return el('section',{class:'rough-bk-part'},partHead(s==='offered'?'提案した日時':'訪問',canAdd?button('日時を追加',()=>addDate(b,r)):null,can?button('日時を変更',()=>changeDate(b,r)):null),
-  s==='offered'?null:el('div',{class:'rough-bk-stats'},label('最初の訪問',day(b.at)),
-   picking?pickStat(b,'staff','スタッフ',staffSelect(b)):null,
-   picking?pickStat(b,'car','車両',carSelect()):label('車両',el('span',{class:'rough-bk-who'},el('span',{text:b.car||'なし'}),working&&s!=='done'?edit('車両を編集',()=>assignCar(b,r)):null))),
-  lines([['日時'],['内容'],['状態'],['割り当て'],['',1]],[row,...more]));
+  el('td',{class:'is-num'},s==='done'?null:button(icon('trash'),()=>dropExtra(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'追加の日時を削除',title:'削除'})))));
 }
 // Money and papers, as Jobber's billing card: how it is paid, then the documents and the reminders in two tabs.
 const BILL_STORE='sukimakun-preview-bkbilltab';
@@ -1033,23 +1072,12 @@ function notesCard(b,r){
   list.length?el('ol',{class:'rough-bk-notelist'},list.map(x=>el('li',{},el('p',{text:x.text}),el('span',{text:x.who+'・'+fmt(x.t)}))))
    :el('button',{type:'button',class:'rough-bk-noteempty',onclick:add},el('span',{class:'rough-bk-noteicon'},icon('file-alt')),'自分やスタッフへの社内メモを残せます'));
 }
-// The wished times, where Jobber lists the visits; 他の日時を提案 sits at the card's top right like its edit button.
-function whenCard(b,p,r){
- p.when.setAttribute('aria-label','日時の候補');p.when.querySelector('h3')?.replaceWith(partHead('日時の候補',otherDate(b,r,false,false)));
- return el('div',{class:'rough-bk-wide is-a'},p.when);
-}
-// The step each open booking was last drawn at, to see when an action moved it on (not on first open, not on undo).
-const SEEN_STEP=new Map();
 function jobPage(b,ui){
- const r=ui.redraw,p=parts(b,r,{withPlace:false}),s=statusOf(b),gone=p.cancelled;
- const step=stepAt(b),before=SEEN_STEP.get(b.no),from=!gone&&before!=null&&step>before?before:null;SEEN_STEP.set(b.no,step);
- // Right under the top: when it happens. Before the date is decided the customer's times, after it the visits
- // (予約 → 日時 → 訪問). Then Jobber's order: profit, line items, labour, expenses, billing, the trade's records.
- const when=gone?null:s==='pick'?whenCard(b,p,r):s==='fixed'&&!b.staff?assignCard(b,r):visitCard(b,r);
+ const r=ui.redraw,p=parts(b,r,{withPlace:false}),gone=p.cancelled;
+ // Right under the top: the booking's steps. Then Jobber's order: profit, line items, labour, expenses, billing, the trade's records.
+ const steps=gone?null:flowSteps(b,r);
  const work=[profitCard(b,r),itemsCard(b,r),laborCard(b,r),expenseCard(b,r),billCard(b,r),paperCard(b,r)];
- const head=jobHead(b,ui,from),main=el('div',{class:'rough-bk-jobmain'},head,gone?p.next:null,when,...work.filter(Boolean));
- // After moving on, the card under the name is the next step's card; it comes in from the side like a turned page.
- if(from!=null&&when){when.classList.add('rough-bk-turn');setTimeout(()=>{const y=when.getBoundingClientRect();if(y.top<0||y.top>innerHeight-120)when.scrollIntoView({block:'start',behavior:'smooth'});},500);}
+ const head=jobHead(b,ui),main=el('div',{class:'rough-bk-jobmain'},head,gone?p.next:null,steps,...work.filter(Boolean));
  return el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},main,el('aside',{class:'rough-bk-jobside'},notesCard(b,r))),p.sample);
 }
 

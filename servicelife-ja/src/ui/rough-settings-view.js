@@ -299,7 +299,7 @@ export function tipButton(text,tip,onPress,cls='',label=text){
  node.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideClip();});
  return node;
 }
-// Any small mark that shows a fuller note on hover or tap (the steps above a booking's name).
+// Any small mark that shows a fuller note on hover or tap.
 export function withTip(node,tip){return hoverTip(node,()=>showTip(node,tip));}
 export function tipText(text,tip,cls=''){return withTip(el('span',{class:'rough-clip rough-tiptext '+cls,text}),tip);}
 export function infoTip(text,label){
