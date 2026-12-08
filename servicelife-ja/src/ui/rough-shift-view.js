@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText} from './rough-settings-view.js';
 import {sampleBookings,teamOf,NOW} from './rough-bookings-view.js';
 
-// Rough of シフト: who works which day and from when to when. Each person has a usual week;
+// Rough of 勤怠: who works which day and from when to when. Each person has a usual week;
 // a single day can be changed (休み・時間を変える). In production 予約一覧 offers only the people
 // working at the booked time. Sample rows only, kept in this browser tab.
 const STORE='sukimakun-preview-shifts';
@@ -81,7 +81,7 @@ export function roughShiftView(){
      ...days.map(d=>cell(who,d)),el('td',{class:'is-num',text:hoursText(days.reduce((n,d)=>n+hoursOf(shiftOf(who,d)),0))})))),
    el('tfoot',{},el('tr',{},el('th',{scope:'row',text:'出勤の人数'}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:people().filter(w=>shiftOf(w,d)).length+'人'})),el('td',{})))));
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：シフト'})),bar,grid);
+ node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：勤怠'})),bar,grid);
  paint();
- return {title:'シフト',titleIcon:'calendar-alt',node,mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'勤怠',titleIcon:'calendar-alt',node,mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
