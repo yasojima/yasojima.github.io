@@ -1,6 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText} from './rough-settings-view.js';
 import {sampleBookings,teamOf,NOW} from './rough-bookings-view.js';
+import {solo} from './rough-tasks.js';
 
 // Rough of 勤怠: who works which day and from when to when. Each person has a usual week;
 // a single day can be changed (休み・時間を変える). In production 予約一覧 offers only the people
@@ -23,7 +24,9 @@ const DAYS={'Marcus Bell|2026-12-11':{off:true}};
 const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS)});
 let state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}};
-const people=()=>Object.keys(state.usual);
+// A one-person business shows only that person (the signed-in one, else the first).
+let me='';
+const people=()=>{const all=Object.keys(state.usual);return solo()?[all.includes(me)?me:all[0]]:all;};
 // The shift of one person on one day: the day's own change, else the usual week.
 const shiftOf=(who,date)=>{const own=state.days[who+'|'+date];if(own)return own.off?null:own;return state.usual[who][new Date(date+'T12:00').getDay()];};
 const hoursOf=s=>{if(!s)return 0;const [a,b]=[s.from,s.to].map(t=>{const [h,m]=t.split(':').map(Number);return h*60+m;});return Math.max(0,b-a)/60;};
@@ -63,7 +66,8 @@ function usualDialog(who,redraw){
   keep();redraw();toast(who+'：いつもの勤務を保存しました');}});
 }
 
-export function roughShiftView(){
+export function roughShiftView(name=''){
+ me=name;
  const node=el('section',{class:'dashboard-content rough-tool rough-shift'});
  let monday=mondayOf(NOW);
  const label=el('strong',{class:'rough-shift-range'}),grid=el('div',{class:'table-scroll'});
@@ -79,9 +83,10 @@ export function roughShiftView(){
    el('thead',{},el('tr',{},el('th',{scope:'col',text:'スタッフ'}),...days.map(d=>el('th',{scope:'col',class:d===today?'is-today':'',text:head(d)})),el('th',{scope:'col',class:'is-num',text:'週の合計'}))),
    el('tbody',{},people().map(who=>el('tr',{},el('th',{scope:'row'},el('div',{class:'rough-shift-name'},clipText(who),button(icon('edit'),()=>usualDialog(who,paint),{class:'rough-icon-button','aria-label':who+'のいつもの勤務を編集',title:'いつもの勤務を編集'}))),
      ...days.map(d=>cell(who,d)),el('td',{class:'is-num',text:hoursText(days.reduce((n,d)=>n+hoursOf(shiftOf(who,d)),0))})))),
-   el('tfoot',{},el('tr',{},el('th',{scope:'row',text:'出勤の人数'}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:people().filter(w=>shiftOf(w,d)).length+'人'})),el('td',{})))));
+   solo()?'':el('tfoot',{},el('tr',{},el('th',{scope:'row',text:'出勤の人数'}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:people().filter(w=>shiftOf(w,d)).length+'人'})),el('td',{})))));
  }
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：勤怠'})),bar,grid);
  paint();
- return {title:'勤怠',titleIcon:'calendar-alt',node,mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ const onVendor=()=>paint();addEventListener('vendor-settings',onVendor);
+ return {title:'勤怠',titleIcon:'calendar-alt',node,mount(){},dispose(){removeEventListener('vendor-settings',onVendor);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

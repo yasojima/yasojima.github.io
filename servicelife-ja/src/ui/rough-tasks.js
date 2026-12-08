@@ -1,7 +1,8 @@
 // Tasks (made in 社内チャット) and reminders (made on the dashboard), shared by both
 // screens so a task is entered once and shows in both places. Sample rows only,
 // kept in this browser tab; nothing is saved on a server.
-const STORE='sukimakun-preview-tasks-2';
+import {vendorSetting} from '../core/vendor-settings.js';
+const STORE='sukimakun-preview-tasks-3';
 const TASKS=[
  {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false},
  {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',by:'Marcus Bell',due:'2026-12-10',room:'genba',done:false},
@@ -9,16 +10,24 @@ const TASKS=[
  {id:'t5',text:'1トン車の荷台のロープを買い足す',who:'Marcus Bell',by:'Alex Morgan',due:'2026-12-05',room:'genba',done:false},
  {id:'t4',text:'Grace Kingさんの処分費の領収書を経費に入れる',who:'Priya Nair',by:'Alex Morgan',due:'2026-12-06',room:'office',done:true},
 ];
+// A one-person business: everything sits in マイチャット (room 'me'), with no 担当 or 依頼者.
+const SOLO=[
+ {id:'s1',text:'1トン車の荷台のロープを買い足す',who:'',due:'2026-12-05',room:'me',done:false},
+ {id:'s2',text:'2トン車のタイヤの点検を予約する',who:'',due:'2026-12-10',room:'me',done:false},
+ {id:'s3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'',due:'2026-12-12',room:'me',done:false},
+];
 const REMINDERS=[
  {id:'r1',text:'週の売上と予約の数を確認する',due:'2026-12-07',repeat:'week',done:[]},
  {id:'r2',text:'車両保険の更新',due:'2026-12-15',repeat:'year',done:[]},
  {id:'r3',text:'1トン車の登録（Rego）の更新',due:'2026-12-20',repeat:'year',done:[]},
  {id:'r4',text:'月末の経費の締め',due:'2026-12-31',repeat:'month',done:[]},
 ];
-const fresh=()=>({tasks:structuredClone(TASKS),reminders:structuredClone(REMINDERS),next:10});
+const fresh=()=>({tasks:structuredClone([...TASKS,...SOLO]),reminders:structuredClone(REMINDERS),next:10});
 let state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-tasks'));};
-export const tasks=()=>state.tasks;
+export const solo=()=>vendorSetting('staff')==='solo';
+// The tasks of the current pattern (1人 or 複数).
+export const tasks=()=>state.tasks.filter(t=>(t.room==='me')===solo());
 export const reminders=()=>state.reminders;
 export const newId=p=>p+(state.next++);
 export function saveTask(t){if(!state.tasks.includes(t))state.tasks.push(t);keep();}
