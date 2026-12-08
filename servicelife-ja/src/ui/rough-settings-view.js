@@ -921,7 +921,7 @@ export function bookingDocument(key,d){
    el('tbody',{},d.rows.map(r=>row(r[0],r[1],r[1]?r[2]:'',r[2])))),
   el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+'（GST込み）'}),el('span',{text:d.total}))),
   notes.length?el('div',{class:'rough-doc-notes'},notes.map(x=>el('p',{class:'rough-pre',text:x}))):null,
-  d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
+  d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),d.sign.img?el('img',{class:'rough-doc-signimg',src:d.sign.img,alt:'お客様のサイン'}):null,el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
   el('p',{class:'rough-doc-ask',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}),
   el('div',{class:'rough-doc-foot'},el('span',{text:d.no+'・'+label+' '+d.total}),el('span',{text:'1 / 1 ページ'})));
 }

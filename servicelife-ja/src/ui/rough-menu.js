@@ -40,9 +40,13 @@ const MENU = [
   ]],
 ];
 
-// Only the screens this role could open in the original menu are shown.
+// Screens every role opens in the new screens, even where the original menu had them only for
+// some roles: each screen limits by role what is shown and what can be changed.
+const EVERYONE = ['/dashboard/', '/chat/', '/tech-team/', '/expenses/'];
+export const roughOpens = (role, path) => EVERYONE.includes(path);
+// Only the screens this role could open in the original menu (and the shared ones) are shown.
 export function roughMenu(catalog, role) {
-  const allowed = new Set((catalog.menus[role] || []).map(item => item.route));
+  const allowed = new Set([...(catalog.menus[role] || []).map(item => item.route), ...EVERYONE]);
   return MENU.flatMap(([group, items]) => items
     .filter(([route]) => allowed.has(route))
     .map(([route, label]) => ({ group, route, label })));

@@ -1,6 +1,8 @@
 import {el,button,icon} from './elements.js';
-import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
-import {needsAction,bookingHref,when,sampleBookings,NOW} from './rough-bookings-view.js';
+import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
+import {needsAction,bookingHref,when,sampleBookings,NOW,teamOf,money} from './rough-bookings-view.js';
+import {expenseAlerts,expenseHref} from './rough-expenses-view.js';
+import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
 import {tasks,saveTask,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel} from './rough-tasks.js';
 
 // Dashboard rough: what needs action now (対応が必要), what is due today / this week /
@@ -32,21 +34,59 @@ function reminderDialog(r){
   toast(r?'リマインダーを変更しました':'リマインダーを追加しました');}});
 }
 
-export function roughTodoView(){
+// Bookings this person goes to (alone or in a team).
+const involves=(b,me)=>!!b.staff&&(b.staff===me||(teamOf(b.staff)||[]).includes(me));
+export function roughTodoView(me='',role='company_admin'){
+ const admin=role==='company_admin'||soloStaff();
+ const myBookings=()=>sampleBookings().filter(b=>admin||involves(b,me));
+ const myTasks=()=>tasks().filter(t=>admin||t.who===me);
+ const kpis=el('div',{class:'dashboard-kpis rough-dash-kpis'});
+ // 勤務開始・勤務終了 (in the app, the top of its first screen). The phone app also checks its
+ // notifications here; the sample shows that check with the person's last known state.
+ const work=el('article',{class:'dashboard-card rough-dash-work'});
+ async function press(){
+  const date=range('day')[0],p=punchOf(me,date),now=new Date(NOW),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(!p&&staffInfo(me)?.notify&&!await confirmPopup('スマホの通知がオフです',['このままでは、キャンセルや日時の変更の知らせが届きません。','通知をオンにしてから始めてください（アプリでは、ここから通知の設定を開きます）。'],{go:true}))return;
+  if(p&&!await confirmPopup('勤務を終了しますか？',['今日の勤務：'+p.from+' 〜 '+hm],{go:true}))return;
+  punch(me,date,hm);toast(p?'勤務を終了しました（'+hm+'）':'勤務を開始しました（'+hm+'）');
+ }
+ function paintWork(){
+  const date=range('day')[0],s=shiftOf(me,date),p=punchOf(me,date);
+  work.replaceChildren(el('h3',{},icon('clock'),' 勤務'),
+   el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:'今日の予定：'+(s?s.from+' 〜 '+s.to:'休み')})),
+   p&&p.to?'':button(p?'勤務終了':'勤務開始',press,{class:p?'rough-work-end':'primary'}));
+ }
  const node=el('section',{class:'dashboard-content rough-todo rough-tool'}),tbody=el('tbody');
  let period='week';
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
  function paint(){
-  const items=needsAction();
+  const items=needsAction().filter(({b})=>admin||involves(b,me)),money2=expenseAlerts(me,role);
   tbody.replaceChildren(...items.map(({b,kind,text})=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:kind})),el('td',{text:b.no}),el('td',{},clipText(b.name)),el('td',{text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),el('td',{},clipText(text)),
-   el('td',{},el('a',{class:'rough-todo-open',href:bookingHref(b.no),text:'予約一覧で開く'})))));
-  if(!items.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
+   el('td',{},el('a',{class:'rough-todo-open',href:bookingHref(b.no),text:'予約一覧で開く'})))),
+   ...money2.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
+    el('td',{},el('a',{class:'rough-todo-open',href:expenseHref(x.id),text:'経費で開く'})))));
+  paintWork();
+  // The numbers of each section, each opening that screen.
+  const day0=range('day')[0],[mf,mt]=range('month');
+  // Same as 集計レポート: money received this month, less refunds made this month.
+  const inMonth=p=>{const d=ymd(new Date(p.t));return d>=mf&&d<=mt;};
+  const sales=sampleBookings().reduce((n,b)=>n+(b.pays||[]).filter(inMonth).reduce((m,p)=>m+p.sum,0)-(b.refunds||[]).filter(inMonth).reduce((m,r)=>m+r.sum,0),0);
+  const late=myTasks().filter(t=>!t.done&&t.due&&t.due<day0).length;
+  kpis.replaceChildren(...[
+   ['今日の予約',myBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===day0).length+'件','#/appointments/?rough=1'],
+   admin?['今月の売上',money(Math.round(sales*100)/100),'#/reports/?rough=1']:null,
+   ['対応が必要',(items.length+money2.length)+'件',null],
+   soloStaff()?null:[admin?'確認待ちの経費':'修正を頼まれた経費',money2.length+'件','#/expenses/?rough=1'],
+   ['期日を過ぎたタスク',late+'件','#/chat/?rough=1'],
+  ].filter(Boolean).map(([k,v,href])=>href?el('a',{class:'dashboard-kpi rough-dash-kpi',href},el('small',{text:k}),el('strong',{text:v})):el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
+  if(!items.length&&!money2.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
   tabs.replaceChildren(...PERIODS.map(([v,l])=>button(l,()=>{period=v;paint();},{class:'rough-dash-tab'+(v===period?' is-on':''),role:'tab','aria-selected':String(v===period)})));
   // 期日を過ぎて済んでいないタスク・リマインダーは、どの期間でも上に出す。
   const [from,to]=range(period),today=range('day')[0],rows=[];
-  for(const b of sampleBookings())if(b.status!=='cancelled'&&b.at&&b.at.slice(0,10)>=from&&b.at.slice(0,10)<=to)rows.push({date:b.at.slice(0,10),kind:'予約',text:b.at.slice(11,16).replace(/^0/,'')+'　'+b.name+'　'+b.service,href:bookingHref(b.no)});
-  for(const t of tasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:t.text+(t.who?'（'+t.who+'）':''),late:t.due<today,check:()=>{t.done=true;saveTask(t);toast('タスクを完了にしました');}});
-  for(const r of reminders())for(const x of reminderDates(r,'2000-01-01',to))if(!x.done&&(x.date>=from||x.date<today))rows.push({date:x.date,kind:'リマインダー',text:r.text,late:x.date<today,check:()=>{tickReminder(r,x.date,true);toast('リマインダーを済みにしました');}});
+  for(const b of myBookings())if(b.status!=='cancelled'&&b.at&&b.at.slice(0,10)>=from&&b.at.slice(0,10)<=to)rows.push({date:b.at.slice(0,10),kind:'予約',text:b.at.slice(11,16).replace(/^0/,'')+'　'+b.name+'　'+b.service,href:bookingHref(b.no)});
+  for(const t of myTasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:t.text+(t.who?'（'+t.who+'）':''),late:t.due<today,check:()=>{t.done=true;saveTask(t);toast('タスクを完了にしました');}});
+  // Reminders are the business's (insurance, rego, month end): shown to 管理者権限以上.
+  if(admin)for(const r of reminders())for(const x of reminderDates(r,'2000-01-01',to))if(!x.done&&(x.date>=from||x.date<today))rows.push({date:x.date,kind:'リマインダー',text:r.text,late:x.date<today,check:()=>{tickReminder(r,x.date,true);toast('リマインダーを済みにしました');}});
   rows.sort((a,b)=>a.date.localeCompare(b.date)||a.kind.localeCompare(b.kind));
   dueBody.replaceChildren(...rows.map(r=>el('tr',{class:r.late?'is-late':''},
    el('td',{class:'rough-dash-check'},r.check?el('input',{type:'checkbox','aria-label':'済みにする：'+r.text,onchange:r.check}):null),
@@ -59,14 +99,14 @@ export function roughTodoView(){
    button(icon('trash'),async()=>{if(!await askDelete(r.text))return;removeReminder(r);toast('リマインダーを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'リマインダーを削除',title:'リマインダーを削除'}));}));
   if(!reminders().length)remList.append(el('li',{class:'rough-chat-empty',text:'リマインダーはありません。'}));
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：ダッシュボード'})),
+ node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：ダッシュボード'})),me?work:null,kpis,
   el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('bell'),' 対応が必要'),
    el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳しく',''].map(text=>el('th',{scope:'col',text})))),tbody))),
-  el('div',{class:'dashboard-two rough-dash-two'},
+  el('div',{class:'dashboard-two rough-dash-two'+(admin?'':' is-one')},
    el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clipboard-check'),' やること'),tabs),
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),
-   el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList)));
+   !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList)));
  paint();
- const onChange=()=>paint();addEventListener('vendor-settings',onChange);addEventListener('rough-tasks',onChange);
- return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){removeEventListener('vendor-settings',onChange);removeEventListener('rough-tasks',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
+ return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

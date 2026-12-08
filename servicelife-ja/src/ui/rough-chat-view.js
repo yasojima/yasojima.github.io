@@ -2,13 +2,15 @@ import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,askDelete} from './rough-settings-view.js';
 import {NOW} from './rough-bookings-view.js';
 import {tasks,saveTask,removeTask,newId,solo} from './rough-tasks.js';
+import {STAFF as STAFF_LIST} from './rough-staff.js';
 
 // Rough of 社内チャット, laid out like Chatwork: the chat list on the left (チャット / 自分宛て),
 // messages in the middle, the chat's 概要 and its tasks on the right. Tasks (担当・依頼者・期日)
 // also show on the dashboard. A one-person business has only マイチャット (its own notes and
 // tasks), like Chatwork's. Sample rows only, kept in this browser tab; nothing is sent.
 const STORE='sukimakun-preview-chat-3';
-const STAFF=['Alex Morgan','Priya Nair','Marcus Bell'];
+// Everyone registered in 勤怠 (rough-staff.js).
+const STAFF=STAFF_LIST.map(x=>x.name);
 const GROUPS=[
  {id:'all',label:'全体のお知らせ',about:'会社全体へのお知らせ。休み・決まりごとの連絡はここに書きます。'},
  {id:'genba',label:'現場',about:'現場の連絡（車両・鍵・資材・作業の引き継ぎ）。'},

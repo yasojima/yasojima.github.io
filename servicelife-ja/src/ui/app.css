@@ -870,8 +870,15 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-shift-who{margin:0;font-size:14px}.rough-shift-alert{margin:0;color:#c62828;font-size:13px;font-weight:600}
 .rough-shift-day h4{margin:4px 0 6px;font-size:13px}.rough-shift-day ul{margin:0;padding:0;list-style:none}.rough-shift-day li{display:flex;gap:10px;font-size:13px;line-height:22px;min-width:0}.rough-shift-day p{margin:0;font-size:13px;color:var(--subtle)}.rough-shift-at{font-variant-numeric:tabular-nums;font-weight:600;flex:none}
 .rough-shift-usual{display:flex;align-items:center;gap:8px}.rough-shift-usual .rough-check{width:84px}.rough-shift-usual input[type=time]{width:120px}
-.rough-exp-kpis{grid-template-columns:repeat(3,minmax(0,220px))}
-.booking-table.rough-exp-table{table-layout:fixed;min-width:760px}.rough-exp-col-day{width:96px}.rough-exp-col-no{width:136px}.rough-exp-col-sum{width:110px}.rough-exp-col-item{width:22%}.rough-exp-table col:last-child{width:84px}
+.rough-exp-kpis{grid-template-columns:repeat(4,minmax(0,200px))}
+.booking-table.rough-exp-table{table-layout:fixed;min-width:760px}.rough-exp-table th:nth-child(1){width:96px}.rough-exp-table th:nth-child(2){width:136px}.rough-exp-table th:nth-child(3){width:104px}.rough-exp-table th:nth-child(5){width:20%}.rough-exp-table th:nth-child(6){width:112px}.rough-exp-table th:last-child{width:84px}.rough-exp-table.is-solo th:nth-child(5){width:84px}
+.rough-exp-state{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rough-exp-state i{width:8px;height:8px;border-radius:50%;background:#9e9e9e;flex:none}.rough-exp-state.is-wait i{background:#f9a825}.rough-exp-state.is-fix{color:#c62828;font-weight:600}.rough-exp-state.is-fix i{background:#e53935}.rough-exp-state.is-ok i{background:#1565c0}.rough-exp-state.is-paid i{background:#43a047}
+.rough-exp-notice{margin:0 0 12px;color:#c62828;font-weight:600;font-size:13px}.rough-exp-reason{margin:0;padding:10px 12px;border-left:3px solid #e53935;background:#fff5f5;font-size:13px;line-height:1.6}
+.rough-exp-filters{flex-wrap:wrap}.rough-exp-period{display:inline-flex;align-items:center;gap:6px}.rough-exp-period input{width:150px}
+.rough-exp-split{display:grid;grid-template-columns:repeat(2,minmax(0,360px));gap:16px;margin-top:16px}.rough-exp-sum h3{margin:0 0 8px;font-size:14px}.rough-exp-sum .booking-table td{padding:8px 12px}.rough-exp-sum .is-num{text-align:right;font-variant-numeric:tabular-nums;width:110px}.rough-exp-sum tbody tr{cursor:default}
+.rough-exp-dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;margin:0;font-size:13px}.rough-exp-dl dt{color:var(--subtle)}.rough-exp-dl dd{margin:0;overflow-wrap:anywhere}.rough-exp-dl a{color:#1565c0;text-decoration:underline}
+.rough-shift-tag{flex:none;font-size:11px;color:var(--subtle);border:1px solid #d5d9de;border-radius:4px;padding:0 4px;line-height:16px}.rough-shift-muted{flex:none;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:600;color:#c62828}.rough-shift-muted img,.rough-shift-muted svg{width:12px;height:12px}
+.rough-shift-cell.is-view{display:flex;align-items:center;justify-content:center;cursor:default}.rough-shift-cell.is-view:hover{background:#f1f8f1}.rough-shift-cell.is-view.is-off:hover{background:#fff}
 .rough-exp-table th.is-num,.rough-exp-table td.is-num{text-align:right;font-variant-numeric:tabular-nums}.rough-exp-table td{text-overflow:clip}.rough-exp-table .rough-clip{display:block}.rough-exp-table tbody tr{cursor:default}.rough-exp-acts{text-align:right}.rough-exp-table a{color:#1565c0;text-decoration:underline}
 .rough-dash-two{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);margin-top:16px}.rough-dash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.rough-dash-head h3{margin:0}.rough-dash-head .primary{height:32px;padding:0 10px;font-size:12px}
 .rough-dash-tabs{display:inline-flex;border:1px solid #d5d9de;border-radius:8px;overflow:hidden}.rough-dash-tab{border:0;border-radius:0;background:#fff;padding:6px 14px;font-size:12px;color:var(--ink)}.rough-dash-tab+.rough-dash-tab{border-left:1px solid #d5d9de}.rough-dash-tab.is-on{background:#e8f5e9;color:#1b5e20;font-weight:700}
@@ -880,7 +887,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-dash-table a{color:#1565c0;text-decoration:underline}.rough-dash-rems{list-style:none;margin:0;padding:0}.rough-dash-rems>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border)}.rough-dash-rems>li:last-child{border-bottom:0}
 @media(max-width:1439px){.rough-todo-table .rough-clip{max-width:240px}}
 @media(max-width:1100px){.rough-dash-two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:768px){.rough-exp-kpis{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:768px){.rough-exp-kpis{grid-template-columns:minmax(0,1fr)}.rough-exp-split{grid-template-columns:minmax(0,1fr)}}
 /* ダッシュボードのカードの中の表：見出しは白地に灰色の文字と下線だけ（濃い緑の帯は一覧の画面だけ） */
 .rough-todo .booking-table thead{background:none;color:var(--subtle)}.rough-todo .booking-table th{border-bottom:2px solid var(--border);padding-top:6px;padding-bottom:8px}
 /* 社内チャット（Chatworkの並び：左に一覧、真ん中にメッセージ、右に概要とタスク） */
@@ -916,3 +923,30 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-chat-panel.is-solo{grid-template-columns:minmax(0,1fr) 300px}
 @media(max-width:768px){.rough-chat-panel{grid-template-columns:minmax(0,1fr);height:auto}.rough-chat-rooms{max-height:200px}.rough-chat-feed{max-height:50vh}.rough-chat-side{border-left:0;border-top:1px solid var(--border)}}
 @media(max-width:768px){.rough-chat-panel.is-solo{grid-template-columns:minmax(0,1fr)}}
+/* 集計レポートの叩き台：グラフ（外の部品を使わず箱で描く）と、その横の数値 */
+.rough-rep-bar{flex-wrap:wrap;align-items:center}.rough-rep-csv{margin-left:auto;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.rough-rep-kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:16px}.rough-rep-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:16px;align-items:start}.rough-rep-stack{display:grid;gap:16px}
+.rough-rep-scroll{max-height:240px;overflow-y:auto;margin-top:12px}.booking-table.rough-rep-table{table-layout:fixed}.rough-rep-table th.is-num,.rough-rep-table td.is-num{text-align:right;font-variant-numeric:tabular-nums}.rough-rep-table tbody tr{cursor:default}.rough-rep-table td{padding-top:8px;padding-bottom:8px}
+.rough-rep-ads th:nth-child(1){width:auto}.rough-rep-ads th:nth-child(n+2):nth-child(-n+6){width:104px}.rough-rep-ads th:last-child{width:84px}.rough-rep-acts{text-align:right}.rough-rep-tools{display:inline-flex;gap:8px;align-items:center}.rough-rep-tools .primary{height:32px;padding:0 10px;font-size:12px}.rough-rep-tools a.rough-side{height:32px;display:inline-flex;align-items:center;padding:0 10px;font-size:12px;border-radius:6px;text-decoration:none}
+.rough-rep-sub{margin:4px 0 8px;font-size:13px;color:var(--subtle)}.rough-rep-made{margin-top:8px}.rough-rep-linkbox{width:100%}
+.rough-chart-cols{display:flex;align-items:flex-end;gap:3px;height:170px;padding:8px 0 0;border-bottom:1px solid var(--border)}.rough-chart-col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding-bottom:18px}
+.rough-chart-bar{display:block;width:100%;max-width:28px;background:#43a047;border-radius:3px 3px 0 0}.rough-chart-bar.is-minus{background:#e53935}.rough-chart-col:hover .rough-chart-bar{background:#2e7d32}.rough-chart-col small{position:absolute;bottom:0;font-size:11px;color:var(--subtle);white-space:nowrap}
+.rough-chart-rows{display:grid;gap:8px}.rough-chart-row{display:grid;grid-template-columns:minmax(0,130px) minmax(60px,1fr) auto;gap:10px;align-items:center;font-size:13px}.rough-chart-label .rough-clip{display:block}.rough-chart-track{height:12px;background:#f1f3f4;border-radius:6px;overflow:hidden}.rough-chart-fill{display:block;height:100%;background:#43a047;border-radius:6px}.rough-chart-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:96px}
+@media(max-width:1279px){.rough-rep-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rough-rep-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:768px){.rough-rep-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rough-rep-csv{margin-left:0}}
+.rough-dash-kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}a.rough-dash-kpi{color:inherit;text-decoration:none}a.rough-dash-kpi:hover{background:#f5f6f7}
+@media(max-width:1100px){.rough-dash-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:768px){.rough-dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rough-rep-kpis .dashboard-kpi strong{font-size:24px;white-space:nowrap}.rough-rep-ads th:last-child{width:96px}.rough-rep-ads td.rough-rep-acts{overflow:visible;text-overflow:clip}
+.rough-foot-left{gap:8px}.rough-dash-two.is-one{grid-template-columns:minmax(0,1fr)}
+/* お客様のサイン（現場の端末で指で書く）と、書類の確認欄のサイン */
+.rough-cust-signfield{display:grid;gap:6px}.rough-cust-signlabel{font-size:13px;font-weight:600}
+.rough-sign-box{position:relative;border:1px solid #c7ccd1;border-radius:8px;background:#fff;height:150px}.rough-sign-pad{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-radius:8px}
+.rough-sign-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa0a6;font-size:14px;pointer-events:none}.rough-sign-box.is-used .rough-sign-hint{display:none}
+.rough-sign-box::after{content:'';position:absolute;left:16px;right:16px;bottom:34px;border-bottom:1px dashed #c7ccd1;pointer-events:none}
+.rough-sign-clear{position:absolute;right:8px;top:8px;height:28px;padding:0 10px;font-size:12px}
+.rough-bk-signimg{display:block;height:48px;margin:4px 0 8px;border:1px solid var(--border);border-radius:6px;background:#fff}
+.rough-doc-signimg{display:block;height:56px;margin:6px auto 0;max-width:280px;object-fit:contain}
+.rough-shift-bar .rough-dash-tabs{margin-left:auto}.rough-shift-cell.is-missing{color:#c62828;border-color:#ef9a9a}
+.rough-dash-work{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}.rough-dash-work h3{margin:0}.rough-dash-worknow{display:grid;gap:2px;font-size:13px;color:var(--subtle)}.rough-dash-worknow strong{font-size:15px;color:var(--ink)}.rough-dash-work .primary,.rough-dash-work .rough-work-end{margin-left:auto;height:44px;padding:0 22px;font-size:15px}
+.rough-work-end{background:#fff;border:1px solid #1b5e20;color:#1b5e20;font-weight:600;border-radius:6px}
+.rough-bill-table{min-width:880px}.rough-bill-table th:nth-child(n+3):nth-child(-n+6){width:110px}.rough-bill-table th:nth-child(7){width:140px}.rough-bill-table th:nth-child(8){width:auto}.rough-exp-state.is-cancel{color:var(--subtle)}

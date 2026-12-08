@@ -1,76 +1,168 @@
 import {el,button,icon,select} from './elements.js';
-import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
-import {sampleBookings,expensesOf,money,NOW,bookingHref} from './rough-bookings-view.js';
+import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
+import {sampleBookings,expensesOf,money,NOW,bookingHref,TEAMS,CARS} from './rough-bookings-view.js';
+import {soloStaff} from './rough-staff.js';
+import {media,mediumName} from './rough-ads.js';
+import {documentLink} from '../core/local-files.js';
 
-// Rough of 経費: the expenses entered on each booking (予約一覧 › 作業を終了), gathered here,
-// and the business's own expenses that belong to no booking, added here. Both use the same
-// fields (品目・説明・日付・金額). Sample rows only, kept in this browser tab.
-const STORE='sukimakun-preview-expenses';
+// Rough of 経費. Two kinds of rows:
+// - 予約の経費: entered on a booking (予約一覧 › 作業を終了) and gathered here; changed on the booking.
+// - 事業の経費: applied for here (申請) and checked by 管理者権限以上: 確認待ち → 承認済み → 支払済み,
+//   or 修正依頼 with a reason → the applicant fixes it and sends it again (確認待ち).
+// General staff see and change only their own 確認待ち・修正依頼. A one-person business has no
+// approval: what it enters is simply recorded. Sample rows only, kept in this browser tab.
+const STORE='sukimakun-preview-expenses-2';
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const at=s=>+new Date(s+'T12:00');
+export const STATES={wait:['確認待ち','is-wait'],fix:['修正依頼','is-fix'],ok:['承認済み','is-ok'],paid:['支払済み','is-paid']};
+export const KINDS=['燃料（ガソリン代）','車両の整備','処分費','消耗品','広告','事務所の家賃','通信費'];
+const ROUTES=['責任者','経理部'];
+const PAYS=['立替（現金）','立替（カード）','会社払い'];
 const OWN=[
- {id:'e1',item:'燃料',memo:'軽トラ・1トン車の給油（12月第1週）',t:at('2026-12-04'),sum:186.4},
- {id:'e2',item:'車両の整備',memo:'2トン車のオイル交換',t:at('2026-12-02'),sum:139},
- {id:'e3',item:'広告',memo:'Google広告（12月分）',t:at('2026-12-01'),sum:300},
- {id:'e4',item:'事務所の家賃',memo:'12月分',t:at('2026-12-01'),sum:1450},
- {id:'e5',item:'燃料',memo:'軽トラ・1トン車の給油（11月第4週）',t:at('2026-11-27'),sum:172.8},
- {id:'e6',item:'消耗品',memo:'軍手・養生テープ',t:at('2026-11-20'),sum:58.5},
+ {id:'e1',kind:'燃料（ガソリン代）',memo:'Caltex Alexandria・1トン車の給油',t:at('2026-12-04'),sum:186.4,by:'Marcus Bell',route:'責任者',pay:'立替（カード）',team:'Aチーム',car:CARS[1],state:'wait'},
+ {id:'e2',kind:'車両の整備',memo:'2トン車のオイル交換（Ultra Tune Redfern）',t:at('2026-12-02'),sum:139,by:'Alex Morgan',route:'経理部',pay:'会社払い',team:'',car:CARS[2],state:'ok'},
+ {id:'e3',kind:'広告',memo:'Google広告（12月分）',t:at('2026-12-01'),sum:300,by:'Alex Morgan',route:'経理部',pay:'会社払い',team:'',car:'',ad:'google',state:'paid'},
+ {id:'e4',kind:'事務所の家賃',memo:'12月分',t:at('2026-12-01'),sum:1450,by:'Jordan Rivera',route:'経理部',pay:'会社払い',team:'',car:'',state:'paid'},
+ {id:'e5',kind:'燃料（ガソリン代）',memo:'BP Chatswood・軽トラの給油',t:at('2026-12-03'),sum:72.8,by:'Kevin Doyle',route:'責任者',pay:'立替（現金）',team:'',car:CARS[0],state:'fix',reason:'領収書の金額（$62.80）と合いません。金額を直すか、領収書を付け直してください。'},
+ {id:'e6',kind:'消耗品',memo:'Bunnings・軍手と養生テープ',t:at('2026-12-05'),sum:58.5,by:'Priya Nair',route:'責任者',pay:'立替（現金）',team:'Bチーム',car:'',state:'wait'},
+ {id:'e7',kind:'広告',memo:'Facebook広告（12月分）',t:at('2026-12-03'),sum:150,by:'Alex Morgan',route:'経理部',pay:'会社払い',team:'',car:'',ad:'facebook',state:'paid'},
+ {id:'e8',kind:'広告',memo:'チラシの印刷と配布（2,000枚）',t:at('2026-12-02'),sum:220,by:'Alex Morgan',route:'経理部',pay:'会社払い',team:'',car:'',ad:'flyer',state:'paid'},
+ {id:'e9',kind:'広告',memo:'Google広告（11月分）',t:at('2026-11-01'),sum:280,by:'Alex Morgan',route:'経理部',pay:'会社払い',team:'',car:'',ad:'google',state:'paid'},
+ {id:'e10',kind:'燃料（ガソリン代）',memo:'軽トラ・1トン車の給油（11月第4週）',t:at('2026-11-27'),sum:172.8,by:'Marcus Bell',route:'責任者',pay:'立替（カード）',team:'Aチーム',car:CARS[1],state:'paid'},
 ];
-const fresh=()=>({own:structuredClone(OWN),next:10});
-let state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
-const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}};
+const fresh=()=>({own:structuredClone(OWN),next:20});
+const state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
+const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-expenses'));};
+// Receipts are kept only while the page is open (an object URL of the chosen file).
+const receipts=new Map();
 const round2=n=>Math.round(n*100)/100;
-const monthOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1);};
-const monthText=m=>{const [y,mo]=m.split('-');return y+'年'+Number(mo)+'月';};
-// Date in fixed two-digit slots so the rows line up (same as 予約一覧).
-const dateCell=t=>{const d=new Date(t),n=v=>el('span',{class:'rough-bk-num',text:String(v)});return el('span',{class:'rough-bk-listwhen','aria-label':(d.getMonth()+1)+'/'+d.getDate()},n(d.getMonth()+1),'/',n(d.getDate()),'（'+WEEK[d.getDay()]+'）');};
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const dateCell=t=>{const d=new Date(t),n=v=>el('span',{class:'rough-bk-num',text:String(v)});return el('span',{class:'rough-bk-listwhen','aria-label':(d.getMonth()+1)+'/'+d.getDate()},n(d.getMonth()+1),'/',n(d.getDate()),'（'+WEEK[d.getDay()]+'）');};
+const dayText=t=>{const d=new Date(t);return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';};
+const isAdmin=role=>role==='company_admin';
+const mine=(x,me)=>x.by===me;
+const canEdit=(x,me,role)=>soloStaff()||isAdmin(role)||(mine(x,me)&&['wait','fix'].includes(x.state));
 // Every expense as one row: from a booking (no = 受付番号) or the business's own (own = the row).
-const rows=()=>[
- ...sampleBookings().flatMap(b=>expensesOf(b).map(x=>({...x,no:b.no}))),
- ...state.own.map(x=>({...x,own:x})),
-].sort((a,b)=>b.t-a.t);
-
-function ownDialog(x,redraw){
- const item=el('input',{type:'text'}),memo=el('input',{type:'text'}),day=el('input',{type:'date'}),sum=el('input',{type:'number',min:'0.01',step:'0.01'});
- item.value=x?.item||'';memo.value=x?.memo||'';day.value=ymd(x?.t||NOW);sum.value=x?String(x.sum):'';
- const fItem=field('品目',item,292),fMemo=field('説明',memo,600),fDay=field('日付',day,292),fSum=field('金額（$）',sum,292);
- roughDialog(x?'経費を編集':'経費を追加',el('div',{class:'rough-form'},fItem,fMemo,fDay,fSum),{saveLabel:'経費を保存',tip:'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「経費」から入れると、ここにも出ます。',onSave(){
-  [fItem,fDay,fSum].forEach(f=>f.setError(''));const v=Number(sum.value);
-  if(!item.value.trim()){fItem.setError('品目を入れてください。');item.focus();return '入力を確認してください。';}
-  if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
-  if(!(v>0)){fSum.setError('金額を入れてください。');sum.focus();return '入力を確認してください。';}
-  const next={item:item.value.trim(),memo:memo.value.trim(),t:at(day.value),sum:round2(v)};
-  if(x)Object.assign(x,next);else state.own.push({id:'e'+state.next++,...next});
-  keep();redraw();toast(x?'経費を変更しました':'経費を追加しました');}});
+function rows(me,role){
+ const own=state.own.filter(x=>soloStaff()||isAdmin(role)||mine(x,me)).map(x=>({...x,own:x}));
+ const booked=isAdmin(role)||soloStaff()?sampleBookings().flatMap(b=>expensesOf(b).map(x=>({...x,kind:x.item,no:b.no,team:b.staff&&TEAMS[b.staff]?b.staff:'',car:b.car||'',state:'booked'}))):[];
+ return [...booked,...own].sort((a,b)=>b.t-a.t);
+}
+// For the dashboard and the menu: what needs this person's action.
+export function expenseAlerts(me,role){
+ if(soloStaff())return [];
+ if(isAdmin(role))return state.own.filter(x=>x.state==='wait').map(x=>({id:x.id,kind:'経費の確認',text:x.by+'：'+x.kind+'（'+money(x.sum)+'）',t:x.t}));
+ return state.own.filter(x=>mine(x,me)&&x.state==='fix').map(x=>({id:x.id,kind:'経費の修正',text:x.kind+'（'+money(x.sum)+'）：'+x.reason,t:x.t}));
+}
+export const expenseHref=id=>'#/expenses/?rough=1&id='+encodeURIComponent(id);
+// Ad spend per medium between two dates ('YYYY-MM-DD', inclusive), from 経費 of 種類「広告」.
+export function adSpend(from,to){
+ const out={};
+ for(const x of state.own)if(x.kind==='広告'&&x.ad&&x.state!=='fix'&&ymd(x.t)>=from&&ymd(x.t)<=to)out[x.ad]=round2((out[x.ad]||0)+x.sum);
+ return out;
 }
 
-export function roughExpensesView(){
+function stateNode(x){if(x.state==='booked')return el('span',{class:'rough-bk-none',text:'予約の経費'});const [label,cls]=STATES[x.state];return el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),label);}
+
+function applyDialog(x,me,redraw,{again=false}={}){
+ const kind=el('select',{},el('option',{value:''},'選んでください'),KINDS.map(k=>el('option',{value:k},k)),el('option',{value:'other'},'自分で入力'));
+ const other=el('input',{type:'text',placeholder:'例：駐車料金'});
+ const known=!x||KINDS.includes(x.kind);kind.value=x?(known?x.kind:'other'):'';other.value=x&&!known?x.kind:'';
+ const ad=el('select',{},el('option',{value:''},'選んでください'),media().map(m=>el('option',{value:m.key},m.name)));ad.value=x?.ad||'';
+ const day=el('input',{type:'date'}),sum=el('input',{type:'number',min:'0.01',step:'0.01'});day.value=ymd(x?.t||NOW);sum.value=x?String(x.sum):'';
+ const route=el('select',{},el('option',{value:''},'選んでください'),ROUTES.map(r=>el('option',{value:r},r)));route.value=x?.route||'';
+ const pay=el('select',{},PAYS.map(r=>el('option',{value:r},r)));pay.value=x?.pay||PAYS[0];
+ const memo=el('textarea',{rows:'3',placeholder:'支払先・業務の目的など'});memo.value=x?.memo||'';
+ const team=el('select',{},el('option',{value:''},'なし'),Object.keys(TEAMS).map(t=>el('option',{value:t},t)));team.value=x?.team||'';
+ const car=el('select',{},el('option',{value:''},'なし'),CARS.map(c=>el('option',{value:c},c)));car.value=x?.car||'';
+ const file=el('input',{type:'file',accept:'application/pdf,image/jpeg,image/png'}),had=x&&receipts.get(x.id);
+ const fileNow=el('small',{class:'root-setting-help',text:had?'添付済み：'+had.name+'（選び直すと差し替えます）':x?.receipt?'添付済み：'+x.receipt+'（見本のため中身はありません）':''});
+ const fKind=field('種類',kind,292),fOther=field('種類の名前',other,292),fAd=field('広告の媒体',ad,292,null,'集計レポートの「広告の媒体」で、媒体ごとの広告費として数えます。'),fDay=field('支払日',day,292),fSum=field('金額（$・GST込み）',sum,292),fRoute=field('承認先',route,292);
+ const solo=soloStaff();
+ const sync=()=>{fOther.hidden=kind.value!=='other';fAd.hidden=kind.value!=='広告';};kind.addEventListener('change',sync);sync();
+ const reason=x?.state==='fix'?el('p',{class:'rough-exp-reason',role:'note'},el('strong',{text:'修正の理由：'}),x.reason):null;
+ const body=el('div',{class:'rough-form'},reason,el('div',{class:'root-setting-row'},fKind,fOther),fAd,el('div',{class:'root-setting-row'},fDay,fSum),
+  el('div',{class:'root-setting-row'},field('支払方法',pay,292),solo?null:fRoute),field('用途・備考',memo,600),
+  el('div',{class:'root-setting-row'},solo?null:field('チーム',team,292),field('車両',car,292)),field('領収書（PDF・JPEG・PNG）',el('div',{},file,fileNow),600));
+ roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,saveLabel:again?'再提出':x?'経費を保存':solo?'経費を保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
+  [fKind,fOther,fAd,fDay,fSum,fRoute].forEach(f=>f.setError(''));const v=Number(sum.value);
+  const bad=[[!kind.value,fKind,kind,'種類を選んでください。'],[kind.value==='other'&&!other.value.trim(),fOther,other,'種類の名前を入れてください。'],[kind.value==='広告'&&!ad.value,fAd,ad,'広告の媒体を選んでください。'],
+   [!day.value,fDay,day,'支払日を入れてください。'],[!(v>0),fSum,sum,'金額を入れてください。'],[!solo&&!route.value,fRoute,route,'承認先を選んでください。']].filter(([b])=>b);
+  bad.forEach(([,f,,m])=>f.setError(m));if(bad.length){bad[0][2].focus();return '入力を確認してください。';}
+  const next={kind:kind.value==='other'?other.value.trim():kind.value,ad:kind.value==='広告'?ad.value:'',t:at(day.value),sum:round2(v),route:solo?'':route.value,pay:pay.value,memo:memo.value.trim(),team:solo?'':team.value,car:car.value};
+  const f=file.files[0];
+  const isNew=!x;
+  if(x){Object.assign(x,next);if(x.state==='fix'){x.state='wait';delete x.reason;}}
+  else{x={id:'e'+state.next++,by:me,state:solo?'ok':'wait',...next};state.own.push(x);}
+  if(f){const old=receipts.get(x.id);if(old)URL.revokeObjectURL(old.url);receipts.set(x.id,{name:f.name,url:URL.createObjectURL(f),type:f.type});x.receipt=f.name;}
+  keep();redraw();toast(again?'再提出しました（確認待ち）':!solo&&isNew?'申請しました（確認待ち）':'経費を保存しました');}});
+}
+
+function fixDialog(x,redraw){
+ const reason=el('textarea',{rows:'4',placeholder:'例：領収書の金額と合いません。'}),f=field('修正の理由',reason,520);
+ roughDialog('修正を依頼',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:x.by+'：'+x.kind+'（'+money(x.sum)+'）'}),f),{width:600,quietOnTop:true,saveLabel:'修正を依頼',tip:'申請した人に、理由と、この明細を開くリンクが届きます。\n直して再提出されると、また「確認待ち」になります。',onSave(){
+  f.setError('');if(!reason.value.trim()){f.setError('修正の理由を入れてください。');reason.focus();return '入力を確認してください。';}
+  x.state='fix';x.reason=reason.value.trim();keep();document.querySelectorAll('dialog.rough-exp-detail').forEach(d=>d.close());redraw();toast(x.by+'さんに修正を依頼しました');}});
+}
+
+function detailDialog(x,me,role,redraw){
+ const r=receipts.get(x.id),admin=isAdmin(role)&&!soloStaff();
+ const line=(k,v)=>[el('dt',{text:k}),el('dd',{},v||'—')];
+ const body=el('div',{class:'rough-form'},x.state==='fix'?el('p',{class:'rough-exp-reason',role:'note'},el('strong',{text:'修正の理由：'}),x.reason):null,
+  el('dl',{class:'rough-exp-dl'},...(soloStaff()?[]:line('対応状況',stateNode(x))),...line('種類',x.kind+(x.ad?'（'+mediumName(x.ad)+'）':'')),...line('支払日',dayText(x.t)),...line('金額',money(x.sum)+'（GST込み）'),
+   ...(soloStaff()?[]:line('申請者',x.by)),...(soloStaff()?[]:line('承認先',x.route)),...line('支払方法',x.pay),...line('用途・備考',x.memo),...(soloStaff()?[]:line('チーム',x.team)),...line('車両',x.car),
+   ...line('領収書',r?documentLink(el('a',{target:'_blank',rel:'noopener',text:r.name}),r.url):x.receipt?x.receipt+'（見本のため開けません）':'')));
+ const again=x.state==='fix'&&mine(x,me),left=[];
+ if(canEdit(x,me,role)&&!again)left.push(button('編集',()=>{d.close();applyDialog(x,me,redraw);},{class:'rough-side'}));
+ if(admin&&x.state==='wait')left.push(button('修正を依頼',()=>fixDialog(x,redraw),{class:'rough-side'}));
+ const d=roughDialog('経費の明細',body,{width:600,left:left.length?left:null});
+ d.classList.add('rough-exp-detail');
+ const foot=d.querySelector('footer'),act=(label,cls,run)=>foot.append(button(label,run,{class:cls}));
+ if(again)act('修正して再提出','primary',()=>{d.close();applyDialog(x,me,redraw,{again});});
+ if(admin&&x.state==='wait')act('承認','primary',()=>{x.state='ok';keep();d.close();redraw();toast(x.by+'さんの経費を承認しました');});
+ if(admin&&x.state==='ok')act('支払済みにする','primary',async()=>{if(!await confirmPopup('支払済みにしますか？',[x.by+'：'+money(x.sum)+'（'+x.pay+'）'],{tip:'立替の分を本人に払った時や、会社が支払った時に押します。\nスキマくんはお金を動かしません。',go:true}))return;x.state='paid';keep();d.close();redraw();toast('支払済みにしました');});
+}
+
+export function roughExpensesView(me='',role='company_admin',query=new URLSearchParams()){
  const node=el('section',{class:'bookings-content rough-tool rough-expenses'});
- const months=[...new Set([monthOf(NOW),...rows().map(r=>monthOf(r.t))])].sort().reverse();
- const view={month:monthOf(NOW),kind:''};
- const kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'});
- const filters=el('div',{class:'filters',role:'search','aria-label':'経費を絞り込む'},
-  select('月',months.map(m=>({value:m,label:monthText(m)})),view.month,v=>{view.month=v;paint();}),
-  select('区分',[{value:'',label:'すべての経費'},{value:'booking',label:'予約の経費'},{value:'own',label:'事業の経費'}],'',v=>{view.kind=v;paint();}));
+ const now=new Date(NOW),first=ymd(new Date(now.getFullYear(),now.getMonth(),1,12)),last=ymd(new Date(now.getFullYear(),now.getMonth()+1,0,12));
+ const view={from:first,to:last,kind:'',team:'',car:'',state:''};
+ const kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),split=el('div',{class:'rough-exp-split'}),notice=el('p',{class:'rough-exp-notice',hidden:true});
+ const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
+ from.addEventListener('change',()=>{view.from=from.value;paint();});to.addEventListener('change',()=>{view.to=to.value;paint();});
+ const filters=el('div',{class:'filters rough-exp-filters',role:'search','aria-label':'経費を絞り込む'},el('span',{class:'rough-exp-period'},from,'〜',to),
+  select('区分',[{value:'',label:'すべての経費'},{value:'booking',label:'予約の経費'},{value:'own',label:'事業の経費'}],'',v=>{view.kind=v;paint();}),
+  soloStaff()?null:select('チーム',[{value:'',label:'すべてのチーム'},...Object.keys(TEAMS).map(t=>({value:t,label:t})),{value:'-',label:'チームなし'}],'',v=>{view.team=v;paint();}),
+  select('車両',[{value:'',label:'すべての車両'},...CARS.map(c=>({value:c,label:c})),{value:'-',label:'車両なし'}],'',v=>{view.car=v;paint();}),
+  soloStaff()?null:select('対応状況',[{value:'',label:'すべての対応状況'},...Object.entries(STATES).map(([value,[label]])=>({value,label}))],'',v=>{view.state=v;paint();}));
+ const match=(v,x)=>!v||(v==='-'?!x:x===v);
  function paint(){
-  const inMonth=rows().filter(r=>monthOf(r.t)===view.month),shown=inMonth.filter(r=>!view.kind||(view.kind==='own'?!!r.own:!!r.no));
+  const all=rows(me,role).filter(r=>ymd(r.t)>=view.from&&ymd(r.t)<=view.to);
+  const shown=all.filter(r=>(!view.kind||(view.kind==='own'?!!r.own:!!r.no))&&match(view.team,r.team)&&match(view.car,r.car)&&(!view.state||r.state===view.state));
   const total=list=>money(round2(list.reduce((n,r)=>n+r.sum,0)));
-  kpis.replaceChildren(...[[monthText(view.month)+'の経費',total(inMonth)],['予約の経費',total(inMonth.filter(r=>r.no))],['事業の経費',total(inMonth.filter(r=>r.own))]].map(([k,v])=>el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
+  const fixes=state.own.filter(x=>mine(x,me)&&x.state==='fix').length,waits=state.own.filter(x=>x.state==='wait').length;
+  notice.hidden=soloStaff()||!(isAdmin(role)?waits:fixes);
+  notice.textContent=isAdmin(role)?'！ 確認待ちの経費が '+waits+' 件あります。':'！ 修正を頼まれた経費が '+fixes+' 件あります。';
+  kpis.replaceChildren(...[['期間の経費',total(shown)],['予約の経費',total(shown.filter(r=>r.no))],['事業の経費',total(shown.filter(r=>r.own))],...(soloStaff()?[]:[['確認待ち',shown.filter(r=>r.state==='wait').length+'件']])].map(([k,v])=>el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
+  const sum=(key,label)=>{const m=new Map();for(const r of shown){const k=r[key]||'なし';m.set(k,round2((m.get(k)||0)+r.sum));}
+   return el('article',{class:'dashboard-card rough-exp-sum'},el('h3',{text:label}),el('table',{class:'booking-table'},el('tbody',{},[...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>el('tr',{},el('td',{},clipText(k)),el('td',{class:'is-num',text:money(v)}))))));};
+  split.replaceChildren(...(soloStaff()?[sum('car','車両別')]:[sum('team','チーム別'),sum('car','車両別')]));
   tbody.replaceChildren(...shown.map(r=>el('tr',{},el('td',{},dateCell(r.t)),
    el('td',{},r.no?el('a',{href:bookingHref(r.no),text:r.no}):el('span',{class:'rough-bk-none',text:'—'})),
-   el('td',{class:'is-num',text:money(r.sum)}),el('td',{},clipText(r.item)),el('td',{},clipText(r.memo||'—')),
+   el('td',{class:'is-num',text:money(r.sum)}),el('td',{},clipText(r.kind)),...(soloStaff()?[]:[el('td',{},clipText(r.own?r.by:'—')),el('td',{},stateNode(r))]),
    el('td',{class:'rough-exp-acts'},r.own?el('div',{class:'rough-actions'},
-     button(icon('edit'),()=>ownDialog(r.own,paint),{class:'rough-icon-button','aria-label':'経費を編集',title:'経費を編集'}),
-     button(icon('trash'),async()=>{if(!await askDelete(r.own.item+'（'+money(r.own.sum)+'）'))return;state.own=state.own.filter(x=>x!==r.own);keep();paint();toast('経費を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'経費を削除',title:'経費を削除'})):null))));
-  if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'この月の経費はありません。'})));
-  count.textContent='全'+shown.length+'件';
+     button(icon('eye'),()=>detailDialog(r.own,me,role,paint),{class:'rough-icon-button','aria-label':'明細を開く',title:'明細を開く'}),
+     canEdit(r.own,me,role)?button(icon('trash'),async()=>{if(!await askDelete(r.own.kind+'（'+money(r.own.sum)+'）'))return;state.own=state.own.filter(x=>x!==r.own);keep();paint();toast('経費を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'経費を削除',title:'経費を削除'}):null):null))));
+  if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:7,class:'empty',text:'この条件の経費はありません。'})));
+  count.textContent='全'+shown.length+'件・合計 '+total(shown);
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：経費'})),kpis,filters,
-  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-exp-table'},
-   el('colgroup',{},['rough-exp-col-day','rough-exp-col-no','rough-exp-col-sum','rough-exp-col-item','',''].map(c=>el('col',{class:c}))),
-   el('thead',{},el('tr',{},[['日付'],['受付番号'],['金額','is-num'],['品目'],['説明'],['']].map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),tbody)),
-  el('div',{class:'rough-bk-foot'},count));
+ const heads=[['支払日'],['受付番号'],['金額','is-num'],['種類'],...(soloStaff()?[]:[['申請者'],['対応状況']]),['']];
+ node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：経費'})),notice,kpis,filters,
+  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-exp-table'+(soloStaff()?' is-solo':'')},
+   el('thead',{},el('tr',{},heads.map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),tbody)),
+  el('div',{class:'rough-bk-foot'},count),split);
  paint();
- return {title:'経費',titleIcon:'receipt',node,add:()=>ownDialog(null,paint),addLabel:'経費を追加',mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ const open=query.get('id'),x=open&&state.own.find(y=>y.id===open);if(x)queueMicrotask(()=>detailDialog(x,me,role,paint));
+ const onChange=()=>paint();addEventListener('rough-expenses',onChange);
+ return {title:'経費',titleIcon:'receipt',node,add:()=>applyDialog(null,me,paint),addLabel:soloStaff()?'経費を追加':'経費を申請',mount(){},dispose(){removeEventListener('rough-expenses',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
