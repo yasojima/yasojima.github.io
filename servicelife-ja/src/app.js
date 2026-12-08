@@ -53,6 +53,8 @@ import {supportPagesView,supportRoutes} from './ui/support-pages-view.js';
 import {reportHubView} from './ui/report-hub-view.js';
 import { staffReportsView,staffReportNames } from './ui/staff-reports-view.js';
 import { viewportPreview } from './ui/viewport-preview.js';
+import { roughMode } from './ui/rough-mode.js';
+import { roughMenu } from './ui/rough-menu.js';
 
 disableConnections();
 viewportPreview();
@@ -120,7 +122,7 @@ async function render() {
     dispose();
     document.querySelectorAll('dialog.dialog').forEach(node => node.close());
     const accountName = catalog.accounts[catalog.defaultAccounts[place.role]]?.name || '';
-    const navItems = (catalog.menus[place.role] || []).filter(item => !vendorHides(item.route));
+    const navItems = (roughMode(place.query) ? roughMenu(catalog, place.role) : catalog.menus[place.role] || []).filter(item => !vendorHides(item.route));
     const menu = el('nav', { 'aria-label': '管理メニュー', class: 'menu' });
     menu.append(roleNavigation(catalog, place), vendorNavigation());
     let group = '';
@@ -133,7 +135,8 @@ async function render() {
     const view = owned ? (place.path==='/business-manager/'&&place.role!=='company_admin'?accessDeniedView(place.path,place.role,['company_admin']):inbox ? inboxView(inbox) : dashboard ? dashboardView(dashboard,place.query) : bi ? biView(bi) : csrDashboard ? csrDashboardView(csrDashboard) : contractDocuments ? contractDocumentsView(contractDocuments) : contracts ? contractsView(contracts) : maintenance ? maintenanceView(maintenance) : business ? businessView(business,place.role) : chat ? chatView(chat,place.query) : calendar ? calendarView(calendar,data) : fieldJob ? fieldJobView(fieldJob,place.query.get('appt')) : myDay ? myDayView(myDay) : users ? usersView(users) : staff ? teamView(staff,data.bookings) : myLeads ? myLeadsView(myLeads) : workforce ? workforceView(workforce,place.path) : leaderboard ? leaderboardView(leaderboard) : contest ? contestsView(contest,place.role) : tickets ? ticketsView(tickets) : leads ? leadsView(leads) : jobLogs ? jobLogsView(jobLogs,place.role) : engagement ? engagementView(engagement,place.path) : utilities ? utilitiesView(utilities,place.path,place.role) : communications ? communicationsView(communications,place.path) : drilldowns ? drilldownView(drilldowns,place.path,place.role) : support ? supportPagesView(support,place.path,place.role) : reportHub ? reportHubView(reportHub,place.role) : staffReport ? staffReportsView(staffReports,place.path,place.role) : compliance ? complianceView(compliance,place.path) : adminTools ? adminToolsView(adminTools,place.path) : rootSettings ? rootSettingsView(rootSettings,place.role,place.query) : lunch ? lunchView(lunch,place.path.split('/')[3]) : place.path==='/settings/'&&place.role!=='company_admin' ? accessDeniedView(place.path,place.role,['company_admin']) : financeSettings ? financeSettingsView(financeSettings,place.path,place.role,place.query) : disputes ? disputesView(disputes,place.path,place.role) : billing ? billingView(billing,invoices,payments,place.role,place.path) : payments ? paymentsView(payments,invoices,place.role,place.query) : invoices ? invoicesView(invoices,place.query) : customerMatch ? customerDetailView(customersData,histories,customerMatch[1],place.role) : treatmentRoute ? treatmentView(settingsData,place.path,place.role) : settingsData ? settingsView(settingsData,place.path,place.role) : resourceKind ? resourcesView(resourcesData,resourceKind) : locationMatch ? locationsView(locationData,locationMatch[1],place.role) : place.path === '/customers/' ? customersView(customersData,place.role,place.query) : place.path === '/reminders/' ? remindersView(data) : place.path === '/notifications/' ? notificationsView(notificationData,catalog,place.role) : bookingsView(data, place.query)) : null;
     app.classList.toggle('workspace-app',Boolean(view?.workspace));
     if(view?.workspace){const frame=workspaceFrame(view,place,accountName,catalog);app.replaceChildren(...frame.nodes);view.mount();dispose=()=>frame.dispose();document.title=view.title+'｜SUKIMAKUN';return;}
-    const title = view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
+    const menuLabel = roughMode(place.query) ? navItems.find(item => item.route === place.path)?.label : null;
+    const title = menuLabel || view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
     const hamburger = button(icon('bars'), () => { const open = sidebar.classList.toggle('open'); hamburger.setAttribute('aria-expanded', String(open)); }, { class: 'hamburger', 'aria-label': 'メニュー', 'aria-expanded': 'false' });
     let closePopover = null;
     const bell = button([tileIcon('bell', 34), el('span', { class: 'notification-count', text: data ? (data.notifications.count > 99 ? '99+' : data.notifications.count) : '' })], () => {

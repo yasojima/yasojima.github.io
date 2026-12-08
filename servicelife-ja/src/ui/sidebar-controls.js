@@ -2,6 +2,8 @@ import { el, button, icon } from './elements.js';
 import { routeHash, roleLanding } from '../core/router.js';
 import { VENDOR_SWITCHES, vendorSetting, setVendorSetting } from '../core/vendor-settings.js';
 import { confirmLeaveSettings } from './rough-settings-view.js';
+import { roughMode } from './rough-mode.js';
+import { roughMenu } from './rough-menu.js';
 
 export function roleNavigation(catalog, place, preservePage = false) {
   const roles = [
@@ -12,7 +14,10 @@ export function roleNavigation(catalog, place, preservePage = false) {
   return el('section', { class: 'sidebar-roles', 'aria-label': '権限' },
     el('div', { class: 'menu-group', text: '権限' }),
     roles.map(([role, label, glyph]) => button([icon(glyph), el('span', { text: label })], () => {
-      location.hash = routeHash(role, roleLanding(catalog, role, preservePage ? place.path : null));
+      const landing = roleLanding(catalog, role, preservePage ? place.path : null);
+      // The new menu has no business-manager / CSR dashboard: land on its first screen instead.
+      const menu = roughMode(place.query) ? roughMenu(catalog, role) : null;
+      location.hash = routeHash(role, menu && !menu.some(item => item.route === landing) ? menu[0].route : landing);
     }, { class: 'sidebar-role-button', 'data-preview-role': role, 'aria-pressed': String(role === place.role) })));
 }
 
