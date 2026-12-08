@@ -412,7 +412,7 @@ async function choose(b,s,redraw){
  const lines=[when(s.at)+' で日時を確定しますか？',
   before()?(dep?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'見積書で金額を直したため、お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。',
   quoted?'お客様に、次の2通のメールが自動で届きます（見積書の送付 → '+mailLabel(next)+'）。':'お客様に、次のメールが自動で届きます。'];
- if(!await confirmPopup('予約日時の確認',lines,{tip:quoteNote(b),left:quoteButton(b,{redraw,then:()=>choose(b,s,redraw)}),extra:el('div',{},mailsShown(b,quoted,mailWith(b,next,[],{...baseOf(b),linked:new Date(dateMailAt(b,quoted)),offered:new Date(dateMailAt(b,quoted)),visit:new Date(s.at)},values(b,s.at))))}))return;
+ if(!await confirmPopup('予約日時の確認',lines,{go:true,tip:quoteNote(b),left:quoteButton(b,{redraw,then:()=>choose(b,s,redraw)}),extra:el('div',{},mailsShown(b,quoted,mailWith(b,next,[],{...baseOf(b),linked:new Date(dateMailAt(b,quoted)),offered:new Date(dateMailAt(b,quoted)),visit:new Date(s.at)},values(b,s.at))))}))return;
  const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;b.working=s.staff;log(b,sendQuote(b,quoted,t),next);redraw();
  offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
@@ -703,7 +703,7 @@ function nextBox(b,redraw){
 const dayWith=x=>{const d=new Date(x.at),mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
  return [...x.day,[d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),null]].sort((p,q)=>mins(p[0])-mins(q[0]));};
 // The day as the crew drives it: each stop in time order with the drive to it. The first drive starts at the
-// office (会社情報); the office itself is not listed.
+// office (会社情報); neither the office nor that first drive is listed (the ⓘ by 日時選択 says so).
 // This booking is driven to at its pick-up and left from its drop-off.
 function route(b,x){
  const out=[];let at=areaOf(companySnapshot().address);
@@ -718,7 +718,7 @@ function slotCard(b,x,i,redraw,short=false){
    button(short?'確定':'日時を確定',()=>choose(b,x,redraw),{class:'primary rough-bk-slotbtn','aria-label':when(x.at)+'で日時を確定'})),
   el('strong',{class:'rough-bk-slotwhen',text:when(x.at)}),
   el('dl',{class:'rough-bk-slotinfo'},
-   el('dd',{class:'rough-bk-route','aria-label':'車の移動と予約の順'},route(b,x).flatMap(r=>[r.m!=null?el('span',{class:'rough-bk-hop',text:'移動 '+r.m+'分'}):null,
+   el('dd',{class:'rough-bk-route','aria-label':'車の移動と予約の順'},route(b,x).flatMap((r,k)=>[k&&r.m!=null?el('span',{class:'rough-bk-hop'+(r.me?' is-in':'')},el('span',{class:'rough-bk-dots','aria-hidden':'true'}),el('span',{text:'移動 '+r.m+'分'})):null,
     el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},tm(r.t),el('span',{text:r.label}))])),
    ...(l.extra!=null?row('増える移動',el('strong',{class:'rough-bk-extra',text:'+'+Math.max(0,l.extra)+'分'})):[]),
    ...(short?[]:row('出勤',x.staff.length?x.staff.join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
@@ -902,7 +902,8 @@ function jobHead(b){
 // Enough to choose a date; the cost and price lines sit with the money, under the payment step.
 // The quote as one PDF mark: + to attach while the date is being chosen, ✓ once attached.
 // The papers as small tiles (local PNG files next to the other icons): the quote is the red PDF.
-const DOC_ART={quote:'doc-pdf',invoice:'doc-invoice',receipt:'doc-receipt'};
+// Every paper is a PDF: one page-shaped mark for all three (the name beside it says which).
+const DOC_ART={quote:'doc-pdf',invoice:'doc-pdf',receipt:'doc-pdf'};
 const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
 const docMark=(b,k)=>button([docArt(k,32),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
 function quoteMark(b,r,pick){
@@ -996,7 +997,7 @@ async function confirmAssign(b,redraw){
  for(const [k,text] of [['staff','スタッフを選んでください。'],['car','車両を選んでください。']]){const x=sel(k);if(x&&!x.value){miss.push(x);x.classList.add('is-invalid');const e=x.nextElementSibling;e.textContent=text;e.hidden=false;}}
  if(miss.length){miss[0].focus();return;}
  const staff=b.pick.staff,car=b.pick.car==='none'?'':b.pick.car;
- if(!await confirmPopup('割り当ての確認',['この内容で割り当てを確定しますか？','スタッフ：'+whoLabel(staff)+(teamOf(staff)?'（'+membersText(staff)+'）':''),'車両：'+(car||'なし')]))return;
+ if(!await confirmPopup('割り当ての確認',['この内容で割り当てを確定しますか？','スタッフ：'+whoLabel(staff)+(teamOf(staff)?'（'+membersText(staff)+'）':''),'車両：'+(car||'なし')],{go:true}))return;
  const mark=hold(b);b.staff=staff;b.car=car;delete b.pick;
  note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを確定しました');
 }
@@ -1026,7 +1027,7 @@ function flowCards(b,r){
  // The cards of each step; the first card's title is the step's name.
  const cards={
   got:t=>[card(t,[],reception(b,r,s==='pick'))],
-  date:t=>[card(t,s==='pick'?[button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
+  date:t=>[card(s==='pick'?[t,infoTip('移動の時間は、車での移動の目安です。\nその日の最初の予約へは、会社情報に登録した事業所の住所から計算します。\n本番ではGoogleマップで計算します（見本の数字は仮のものです）。','移動の時間の説明')]:t,s==='pick'?[button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
    mailLine('date'),
    s==='pick'?el('div',{class:'rough-bk-wide is-a rough-bk-pick'},el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,r,true))))
     :el('div',{class:'rough-bk-stats'},label(s==='offered'?'提案した日時':'予約日時',when(b.at)),s==='offered'?label('お客様',pill(b)):null,s==='offered'?label('返事の期日',b.late?text('過ぎています','rough-bk-warn'):d.reply):null),

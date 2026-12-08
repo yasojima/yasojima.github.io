@@ -352,8 +352,8 @@ function payConnected(p,redraw,link={location:p.locations?PAY_DEMO_LOCATIONS[0][
 const payBrief=rows=>el('div',{class:'rough-brief'},rows.map(([k,v,note,edit])=>el('div',{},el('span',{text:k}),el('strong',edit?{class:'rough-pay-value'}:{},edit?[el('span',{text:v}),edit]:v),note?el('small',{class:'rough-pay-note',text:note}):null)));
 async function connectProvider(p,redraw){
  const now=payCurrent(),change=now&&now!==p?['接続中の'+now.name+'から、'+p.name+'に変えます。','これから作る決済リンクは'+p.name+'になります。'+now.name+'で受けた支払いの記録は残ります。返金は'+now.name+'の画面で行います。']:[];
- if(p.by==='keys'){if(!change.length||await confirmPopup(p.name+'に変える',change))keysDialog(p,redraw);return;}
- if(await confirmPopup(change.length?p.name+'に変える':p.name+'と接続する',[...change,p.name+'の画面へ移動します。ログインして、接続を許可してください。'],{extra:el('div',{},payBrief(p.before),help('見本のため、「はい」を押すと、許可したことにして進みます。'))}))payConnected(p,redraw);
+ if(p.by==='keys'){if(!change.length||await confirmPopup(p.name+'に変える',change,{go:true}))keysDialog(p,redraw);return;}
+ if(await confirmPopup(change.length?p.name+'に変える':p.name+'と接続する',[...change,p.name+'の画面へ移動します。ログインして、接続を許可してください。'],{extra:el('div',{},payBrief(p.before),help('見本のため、「はい」を押すと、許可したことにして進みます。')),go:true}))payConnected(p,redraw);
 }
 function keysDialog(p,redraw){
  const key=input('',{autocomplete:'off',spellcheck:'false',maxlength:'200'}),pass=input('',{type:'password',autocomplete:'new-password',maxlength:'100'}),env=choice([['production','Production（本番用）'],['sandbox','Sandbox（テスト用）']],payLink(p)?.environment||'production');
@@ -401,7 +401,7 @@ function payItems(p,redraw){
  }
  return el('div',{},payBrief(rows),location);
 }
-const payTestButton=(p,redraw)=>button('接続をテスト',()=>{const d=new Date();payLink(p).tested=dateOnly(d)+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');redraw();},{'data-pay-focus':'test'});
+const payTestButton=(p,redraw)=>button('接続をテスト',()=>{const d=new Date();payLink(p).tested=dateOnly(d)+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');redraw();},{'data-pay-focus':'test',class:'rough-side'});
 const payTestResult=p=>el('div',{role:'status',class:'rough-pay-tested'},payLink(p)?.tested?el('span',{class:'rough-saved',text:'✓ 正常に接続されています（'+payLink(p).tested+' に確認・見本）'}):help('動作確認のみを行います。実際の入出金はありません。'));
 const payDisconnect=(p,redraw)=>button('接続を解除',()=>disconnectProvider(p,redraw),{class:'rough-danger-text'});
 const payRekey=(p,redraw)=>button('キーを変更',()=>keysDialog(p,redraw));
@@ -615,7 +615,7 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  nav.append(...tabs.map(([key,label])=>button(label,()=>openTab(key),{role:'tab','data-tab':key})));
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'company'},
   el('h2',{text:'会社情報'}),el('p',{class:'root-setting-description',text:'会社の基本情報・営業時間・休日を設定します。'}),nav,basic,holidays,reflect);
- const actionFor=r=>r.action==='signatures'?el('a',{href:signaturesHref,class:'rough-row-button rough-row-anchor','aria-label':'署名・発行者情報を開く'},'開く'):button('確認',()=>r.action==='calendar'?calendarDialog():documentDialog(r.key),{class:'rough-row-button'});
+ const actionFor=r=>r.action==='signatures'?el('a',{href:signaturesHref,class:'rough-row-button rough-row-anchor rough-side','aria-label':'署名・発行者情報を開く'},'開く'):button('確認',()=>r.action==='calendar'?calendarDialog():documentDialog(r.key),{class:'rough-row-button rough-side'});
  reflect.append(help('保存した会社情報は、次の場所に自動で反映されます。'),
   // Two-line rows (name over place) and item chips keep each row readable
   // when labels get longer, e.g. after translation.
@@ -652,7 +652,7 @@ function signaturesPanel(companyHref){
    sub('発行者情報'),
    help('見積書・請求書のPDFの右上に載る、発行する側の情報です。会社情報の値をそのまま使うので、この画面では編集しません。変更は会社情報で行います。'),
    listTable(['PDFに載る項目','今の内容','元になる項目'],issuerRows,'項目はありません。','rough-issuer-table'),
-   el('div',{class:'rough-column'},el('div',{class:'rough-toolbar'},...DOCUMENTS.map(([key,label])=>button([icon('file-invoice'),' '+label+'のPDFを確認'],()=>documentDialog(key))))),
+   el('div',{class:'rough-column'},el('div',{class:'rough-toolbar'},...DOCUMENTS.map(([key,label])=>button([icon('file-invoice'),' '+label+'のPDFを確認'],()=>documentDialog(key),{class:'rough-side'})))),
    help('タイムゾーンは発行日の基準、通貨は金額の表示に使います（会社情報の設定）。'));
  };
  draw();
@@ -708,7 +708,9 @@ document.addEventListener('keydown',e=>{if(!e.isComposing)lastInput='key';},true
 const clearRing=byPointer=>{if(byPointer)setTimeout(()=>{const a=document.activeElement;if(a&&a!==document.body&&!a.closest('dialog'))a.blur();});};
 // Small yes/no window used everywhere in settings, before deleting and before
 // losing unsaved input. Esc, × and いいえ all mean "do nothing".
-export function confirmPopup(title,lines,{extra=null,tip='',left=null}={}){
+// はい is red when something is lost or cannot be undone (削除・解除・取り消し・返金・入力を捨てる);
+// go: a plain yes with nothing lost (予約日時・割り当て・切り替え・何も変えずに閉じる) is blue.
+export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false}={}){
  return new Promise(resolve=>{
   const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog rough-confirm',role:'alertdialog','aria-label':title});
   const byPointer=lastInput==='pointer';let done=false;
@@ -717,14 +719,14 @@ export function confirmPopup(title,lines,{extra=null,tip='',left=null}={}){
   const no=button('いいえ',()=>finish(false));
   if(left)node.classList.add('has-left');
   node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null)),el('div',{class:'dialog-body'},lines.map(text=>el('p',{text})),extra),
-   el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,no,button('はい',()=>finish(true),{class:'rough-yes'})));
+   el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,no,button('はい',()=>finish(true),{class:'rough-yes'+(go?' is-go':'')})));
   node.addEventListener('close',()=>finish(false),{once:true});
   document.body.append(node);node.showModal();no.focus();
  });
 }
 const askDelete=(name,note='',extra=null)=>confirmPopup('削除の確認',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...(note?[note]:[])],{extra});
-const askChange=text=>confirmPopup('変更の確認',[text,'「はい」を押すと、すぐに切り替わります。']);
-const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('閉じる前の確認',['変更した内容はありません。',text]);
+const askChange=text=>confirmPopup('変更の確認',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
+const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('閉じる前の確認',['変更した内容はありません。',text],{go:true});
 // Everything on screen that can hold unsaved input registers here, so closing
 // a window, moving to another page, going back and closing the tab are all
 // checked the same way.
