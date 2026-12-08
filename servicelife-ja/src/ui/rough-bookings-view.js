@@ -1,7 +1,7 @@
-import {el,button,select,icon} from './elements.js';
+import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
-import {mediaStrip,mediaDialog,mediaPanel,mediaText} from './rough-media.js';
+import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
@@ -328,9 +328,9 @@ function quoteDialog(b,redraw,then){
  const f=field('見積もりの金額（$・GST込み）',input,292,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
- roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
+const dlg=roughDialog(b.quote==null?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:'見積書を添付',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:'見積書を添付',left:b.quote==null?null:button('添付をやめる',async()=>{if(await dropQuote(b,redraw))dlg.close();}),tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};note(b,'見積書（'+money(b.quote)+'）を添付することにしました','','date');redraw();
@@ -338,7 +338,7 @@ function quoteDialog(b,redraw,then){
 }
 async function dropQuote(b,redraw){
  if(!await confirmPopup('添付の取り消し',['見積書の添付をやめますか？','金額は予約フォームの金額（'+money(b.price)+'）に戻ります。']))return;
- b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');redraw();toast('受付番号 '+b.no+'：見積書の添付をやめました');
+ b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');redraw();toast('受付番号 '+b.no+'：見積書の添付をやめました');return true;
 }
 // With a quote attached, its own mail (with the PDF) goes just before the date mail.
 // Returns the time for the date mail: a minute after the quote mail, or now.
@@ -367,9 +367,10 @@ const sendOut=fn=>{if(held)held.push(fn);else fn();};
 // its 見本の操作 ends the wait, sent or failed.
 const MAIL_WAIT=6e5;
 const SENDS=new Map(); // test-mail sends waiting, by booking (this tab only)
-function release(b,ok=true){
+// at: when the held mails actually leave (the end of the wait, or the moment a later step sends them).
+function release(b,ok=true,at=b.pending?.until){
  if(!b.pending)return;
- for(const m of b.mails||[])if(m.wait){delete m.wait;if(!ok)m.failed=true;}
+ for(const m of b.mails||[])if(m.wait){delete m.wait;if(ok)m.sentAt=at;else m.failed=true;}
  delete b.pending;const fns=SENDS.get(b.no)||[];SENDS.delete(b.no);if(ok)fns.forEach(f=>f());
 }
 // Remember the booking just before a step that moves it on, and start holding that step's mails.
@@ -379,7 +380,7 @@ function offerUndo(mark,redraw,text){
  const fns=held||[];held=null;const b=mark.b,fresh=(b.mails||[]).slice((mark.was.mails||[]).length);
  if(!fresh.length){undoToast(text,{onUndo:()=>{Object.assign(b,mark.was);redraw();toast('受付番号 '+b.no+'：元に戻しました');}});return;}
  // A step that mails while another still waits: the earlier one is sent now, as the new step stands on it.
- if(b.pending){release(b);mark.was.pending=undefined;for(const m of mark.was.mails||[])delete m.wait;}
+ if(b.pending){release(b,true,fresh[0].t);mark.was.pending=undefined;for(const m of mark.was.mails||[])delete m.wait;}
  const stage=b.events?.at(-1)?.stage||'date';for(const m of fresh){m.wait=true;m.from=stage;}
  b.pending={stage,until:fresh[0].t+MAIL_WAIT,text:text.replace(/^受付番号 \S+：/,''),was:mark.was};
  SENDS.set(b.no,fns);redraw();toast(text+'（お客様へのメールは10分後に送ります）');
@@ -666,7 +667,9 @@ const openMap=()=>toast('本番では、この住所を行き先に入れたGoog
 const mapButton=label=>button(icon('map-road'),openMap,{class:'rough-icon-button rough-bk-map','aria-label':label+'をGoogleマップで開く',title:'Googleマップで開く'});
 const place=(text,label)=>el('span',{class:'rough-bk-place'},el('span',{text}),mapButton(label));
 // Where the work happens: the pickup and drop-off for a move, otherwise the one address.
-const placeRows=b=>[[b.to?'搬出元':'訪問先（'+b.kind+'）',place(b.address,b.to?'搬出元':'訪問先')],...(b.to?[['搬入先',place(b.to,'搬入先')]]:[])];
+const placeRows=(b,at=place)=>[[b.to?'搬出元':'訪問先（'+b.kind+'）',at(b.address,b.to?'搬出元':'訪問先')],...(b.to?[['搬入先',at(b.to,'搬入先')]]:[])];
+// The address itself as the link to Google Maps, as in the list's 現場.
+const placeLink=(text,label)=>button(text,openMap,{class:'rough-tipbutton rough-bk-placelink','aria-label':label+'：'+text+'（Googleマップで開く）',title:'Googleマップで開く'});
 const whoLine=b=>el('span',{class:'rough-bk-who'},el('span',{text:b.name}),...customerMarks(b));
 // The one thing the vendor does next on this booking.
 function nextAction(b,redraw){
@@ -874,28 +877,37 @@ const lines=(heads,rows,n=heads.length)=>el('div',{class:'rough-bk-linescroll'},
 const label=(k,v)=>el('div',{class:'rough-bk-stat'},el('span',{text:k}),el('strong',{},v));
 // While choosing the date, attaching a quote takes Jobber's main button spot at the top right, so it is on the
 // first screen; the dialog shows the photos and videos beside the amount.
-const attachQuote=(b,r)=>el('span',{class:'rough-bk-who'},button([icon('file-pdf'),' 見積書を添付'],()=>quoteDialog(b,r),{class:'rough-bk-pdf'}));
 // The page's top: the name and the history. A cancelled booking keeps its reception details here, as it has no steps.
 function jobHead(b){
  const gone=b.status==='cancelled';
  const acts=el('div',{class:'rough-bk-jobacts'},
-  button(icon('history'),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}));
+  button(tileIcon('history',30),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}));
  return el('section',{class:'rough-bk-jobhead'},
   el('div',{class:'rough-bk-jobtop is-title'},el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
    gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):null,acts),gone?reception(b):null);
 }
 // What came in (受付): who and where, the booking's numbers, the service and its photos and videos.
 // Enough to choose a date; the cost and price lines sit with the money, under the payment step.
-function reception(b){
+// The quote as one PDF mark: + to attach while the date is being chosen, ✓ once attached.
+// The papers as small tiles (local PNG files next to the other icons): the quote is the red PDF.
+const DOC_ART={quote:'doc-pdf',invoice:'doc-invoice',receipt:'doc-receipt'};
+const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
+const docMark=(b,k)=>button([docArt(k,28),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
+function quoteMark(b,r,pick){
+ const has=b.quote!=null;if(!pick&&!has)return null;
+ const what=pick?(has?'見積書を見る・直す':'見積書を添付'):'見積書を見る';
+ return button([docArt('quote',30),el('span',{class:'rough-bk-pdfbadge'+(has?' is-on':''),text:has?'✓':'+'})],()=>pick?quoteDialog(b,r):openDoc(b,'quote'),{class:'rough-bk-pdfmark','aria-label':what,title:what});
+}
+function reception(b,r,pick=false){
  const home=b.home&&b.home!==b.address?b.home:null;
  const client=el('div',{class:'rough-bk-client'},
-  el('div',{class:'rough-bk-clientname'},el('strong',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
+  el('div',{class:'rough-bk-clientname'},el('strong',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,quoteMark(b,r,pick)),
   el('div',{class:'rough-bk-clientid'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'}),
    el('span',{class:'rough-flag',text:b.flag}),...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))),
-  ...placeRows(b).map(([label,value])=>el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:label}),value)),
+  ...placeRows(b,placeLink).map(([label,value])=>el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:label}),value)),
   home?el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:'登録の住所'}),el('span',{text:home})):null);
  const facts=brief([['受付番号',b.no],['受付日時',fmt(b.got)],['サービス',clipText(b.service)],recurringOn()?['種類',kindOf(b)]:null,
-  ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null,['写真・動画',b.media.length?button(mediaText(b.media),()=>mediaDialog(b.media,0,b.name+' 様の写真・動画'),{class:'rough-link-button'}):'送られていません']]);
+  ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null,['写真・動画',b.media.length?mediaCounts(b.media,i=>mediaDialog(b.media,i,b.name+' 様の写真・動画')):'送られていません']]);
  return el('div',{class:'rough-bk-jobgrid'},client,facts);
 }
 // Jobber's profitability strip: price, less item cost, labour and expenses, is the profit; hidden with one click.
@@ -919,7 +931,6 @@ function profitCard(b,r){
 }
 // What was asked, as Jobber's line items (cost and price per unit), then the totals, with the photos and videos under it.
 // While choosing the date: the attached quote, its amount to fix and taking it off; or attaching one.
-const quoteTools=(b,r)=>b.quote==null?attachQuote(b,r):el('span',{class:'rough-bk-who'},docButton(b,'quote'),button(icon('edit'),()=>quoteDialog(b,r),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button(icon('times'),()=>dropQuote(b,r),{class:'rough-icon-button','aria-label':'見積書の添付をやめる',title:'添付をやめる'}));
 function itemsCard(b,r,title='料金の明細'){
  const q=b.quote!=null,cost=unitCost(b);
  const foot=(k,v,strong=false)=>el('tr',{class:strong?'is-total':''},el('td',{colspan:4,text:k}),numCell(v));
@@ -1002,8 +1013,8 @@ function flowCards(b,r){
  const moneyCards=t=>[billCard(b,r,t),itemsCard(b,r),profitCard(b,r)];
  // The cards of each step; the first card's title is the step's name.
  const cards={
-  got:t=>[card(t,[],reception(b))],
-  date:t=>[card(t,s==='pick'?[quoteTools(b,r),button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
+  got:t=>[card(t,[],reception(b,r,s==='pick'))],
+  date:t=>[card(t,s==='pick'?[button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
    mailLine('date'),
    s==='pick'?el('div',{class:'rough-bk-wide is-a rough-bk-pick'},el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,r,true))))
     :el('div',{class:'rough-bk-stats'},label(s==='offered'?'提案した日時':'予約日時',when(b.at)),s==='offered'?label('お客様',pill(b)):null,s==='offered'?label('返事の期日',b.late?text('過ぎています','rough-bk-warn'):d.reply):null),
@@ -1049,9 +1060,11 @@ function billCard(b,r,title='支払い・書類'){
  let tab='docs';try{tab=sessionStorage.getItem(BILL_STORE)==='remind'?'remind':'docs';}catch{/* first tab */}
  const go=k=>{try{sessionStorage.setItem(BILL_STORE,k);}catch{/* this view only */}r();};
  const sentWith=k=>(b.mails||[]).find(m=>m.files?.includes(k));
+ // A paper's mail that is still held is not sent yet; one that failed says so.
+ const sentCell=k=>{const m=sentWith(k);return m?.failed?el('td',{class:'rough-bk-sendfail',text:'送れませんでした'}):el('td',{text:!m?(k==='quote'?'日時を確定すると送ります':'—'):m.wait?'送信待ち':m.sending?'送信中':fmt(m.sentAt??m.t)});};
  const docs=[...(b.quote!=null?['quote']:[]),...['invoice','receipt'].filter(k=>b.docs?.[k])];
  const total=k=>k==='quote'?b.quote:amount(b),rest=k=>k==='quote'?'—':money(Math.max(0,left(b)-owedExtra(b)));
- const docRows=docs.map(k=>el('tr',{},el('td',{},docButton(b,k)),el('td',{text:sentWith(k)?fmt(sentWith(k).t):k==='quote'?'日時を確定すると送ります':'—'}),el('td',{},k==='quote'?el('span',{class:'rough-bk-none',text:'—'}):payTag(b)),numCell(money(total(k))),numCell(rest(k))));
+ const docRows=docs.map(k=>el('tr',{},el('td',{},docMark(b,k)),sentCell(k),el('td',{},k==='quote'?el('span',{class:'rough-bk-none',text:'—'}):payTag(b)),numCell(money(total(k))),numCell(rest(k))));
  if(!b.docs?.invoice&&!b.docs?.receipt&&b.status!=='cancelled')docRows.push(el('tr',{},el('td',{text:'請求書・領収書'}),el('td',{text:'作業を完了した時に作ります'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:'これから'})),numCell(money(amount(b))),numCell(money(Math.max(0,left(b)-owedExtra(b))))));
  if(b.status!=='cancelled'&&s!=='done')for(const x of (b.extra||[]).filter(payFirst))docRows.push(el('tr',{},el('td',{},clipText('追加の料金（'+md(x.at)+'・日時の前に決済）')),el('td',{text:'—'}),el('td',{},x.paid?el('span',{class:'rough-bk-status is-done',text:'支払い済み'}):el('span',{class:'rough-bk-status is-finished',text:!x.ok?'返事待ち':'これから'})),numCell(money(x.add)),numCell(money(x.paid?0:x.add))));
  const reminds=(b.mails||[]).filter(m=>m.type==='payment-remind');

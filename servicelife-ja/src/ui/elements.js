@@ -12,6 +12,8 @@ export function el(tag, options = {}, ...children) {
   return node;
 }
 export const icon = name => el('i', { class: 'fas fa-' + name, 'aria-hidden': 'true' });
+// The coloured tile marks (bell, history, photo, video): local PNG files in ./icons, named <name>-tile.png.
+export const tileIcon = (name, size) => el('img', { src: new URL('./icons/' + name + '-tile.png', import.meta.url).href, width: size, height: size, alt: '', class: 'tile-icon' });
 export const button = (text, action, options = {}) => el('button', { type: 'button', onclick: action, ...options }, text);
 export function select(label, choices, value, change, attributes = {}) {
   const node = el('select', { 'aria-label': label, onchange: event => change(event.target.value), ...attributes },

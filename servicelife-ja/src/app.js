@@ -1,6 +1,6 @@
 import { readSnapshot, disableConnections } from './core/data-reader.js';
 import { parseRoute, routeHash, canOpen, supportsIndependent } from './core/router.js';
-import { el, button, icon, notice } from './ui/elements.js';
+import { el, button, icon, tileIcon, notice } from './ui/elements.js';
 import { bookingsView } from './ui/bookings-view.js';
 import { remindersView } from './ui/reminders-view.js';
 import { notificationsView, notificationPopover } from './ui/notifications-view.js';
@@ -136,7 +136,7 @@ async function render() {
     const title = view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
     const hamburger = button(icon('bars'), () => { const open = sidebar.classList.toggle('open'); hamburger.setAttribute('aria-expanded', String(open)); }, { class: 'hamburger', 'aria-label': 'メニュー', 'aria-expanded': 'false' });
     let closePopover = null;
-    const bell = button([icon('bell'), el('span', { class: 'notification-count', text: data ? (data.notifications.count > 99 ? '99+' : data.notifications.count) : '' })], () => {
+    const bell = button([tileIcon('bell', 34), el('span', { class: 'notification-count', text: data ? (data.notifications.count > 99 ? '99+' : data.notifications.count) : '' })], () => {
       if (closePopover && bell.getAttribute('aria-expanded') === 'true') { closePopover(); closePopover = null; }
       else closePopover = notificationPopover(bell, place.role);
     }, { class: 'bell', 'aria-label': '通知', 'aria-expanded':'false', disabled: !data });

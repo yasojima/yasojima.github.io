@@ -1,7 +1,7 @@
 // Stand-ins for the photos and videos a customer sends with the booking form.
 // The draft has no real media, so each one is a small drawing; a "video" is
 // the same drawing slowly panning, with a play bar. Nothing is loaded from outside.
-import {el,button,icon} from './elements.js';
+import {el,button,icon,tileIcon} from './elements.js';
 import {roughDialog} from './rough-settings-view.js';
 
 // The SVG namespace, read from a parsed element (no address written in the code).
@@ -29,6 +29,13 @@ function picture(m,moving){
  return s('svg',{viewBox:'0 0 160 120',role:'img','aria-label':(m.kind==='video'?'動画':'写真')+'：'+LABELS[m.subject]},scene);
 }
 const name=(m,i)=>(m.kind==='video'?'動画':'写真')+(i+1)+'：'+LABELS[m.subject];
+// The photo and video marks: small green tiles (local PNG files next to the other icons).
+const kindIcon=k=>tileIcon(k,26);
+// Photos and videos as an icon and a count each; a press opens the viewer at the first of that kind.
+export function mediaCounts(list,open){
+ const kinds=[['photo','写真','枚'],['video','動画','本']].map(([k,word,unit])=>[k,word,unit,list.filter(m=>m.kind===k).length]).filter(x=>x[3]);
+ return el('span',{class:'rough-media-kinds'},kinds.map(([k,word,unit,n])=>button([kindIcon(k),el('span',{text:'×'+n})],()=>open(list.findIndex(m=>m.kind===k)),{class:'rough-media-kind','aria-label':word+' '+n+unit+'を見る',title:word+' '+n+unit})));
+}
 export const mediaText=list=>{const p=list.filter(m=>m.kind==='photo').length,v=list.length-p;return [p?'写真 '+p+'枚':'',v?'動画 '+v+'本':''].filter(Boolean).join('・')||'なし';};
 
 function thumb(m,i,open,on=false){
@@ -47,7 +54,7 @@ export function mediaStrip(list,title){
 // and a press on the big picture opens it in the dialog.
 function mediaViewer(list,start,{rail=false,title=''}={}){
  let at=start;
- const many=list.length>1,stage=el('div',{class:'rough-media-stage'}),count=el('span',{class:'rough-media-count','aria-live':'polite'});
+ const many=list.length>1,stage=el('div',{class:'rough-media-stage'}),count=el('span',{class:'rough-media-kind','aria-live':'polite'});
  const controls=el('div'),caption=el('p',{class:'root-setting-help'}),strip=el('div',{class:'rough-media'+(rail?' is-rail':'')});
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
  const arrow=(d,label,ic)=>button(icon(ic),()=>go(d),{class:'rough-media-arrow is-'+(d<0?'prev':'next'),'aria-label':label,title:label});
