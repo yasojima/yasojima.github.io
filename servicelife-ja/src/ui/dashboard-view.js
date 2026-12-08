@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {dashboardTrend} from './dashboard-trend.js';
-import {roughTodoView} from './rough-bookings-view.js';
+import {roughTodoView} from './rough-dashboard-view.js';
 import {roughMode} from './rough-mode.js';
 const initials=name=>name.split(' ').map(p=>p[0]).slice(0,2).join('');
 export function dashboardView(data,query=new URLSearchParams()){

@@ -724,7 +724,7 @@ export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false}=
   document.body.append(node);node.showModal();no.focus();
  });
 }
-const askDelete=(name,note='',extra=null)=>confirmPopup('削除の確認',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...(note?[note]:[])],{extra});
+export const askDelete=(name,note='',extra=null)=>confirmPopup('削除の確認',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...(note?[note]:[])],{extra});
 const askChange=text=>confirmPopup('変更の確認',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
 const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('閉じる前の確認',['変更した内容はありません。',text],{go:true});
 // Everything on screen that can hold unsaved input registers here, so closing

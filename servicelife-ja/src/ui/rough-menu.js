@@ -12,7 +12,7 @@ const MENU = [
     ['/my-contest/', '自分のコンテスト成績'],
   ]],
   ['現場管理', [
-    ['/tech-team/', '現場スタッフ一覧'],
+    ['/tech-team/', 'シフト'],
     ['/licenses/', '資格・許可証'],
     ['/time-tracking/', '作業時間の記録'],
     ['/tech-team/leaderboard/', 'スタッフ別の実績順位'],

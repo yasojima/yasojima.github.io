@@ -338,9 +338,9 @@ h1 i{margin-right:4px}
 .rough-live .is-invalid,.rough-live .is-invalid:focus{border-color:#c74135!important;box-shadow:0 0 0 3px #c7413522}
 .rough-company .root-setting-field textarea{height:80px}
 /* Icon-only actions: just the icon, no frame (ServiceLife: border:none;background:none). */
-.rough-live .rough-icon-button,.rough-dialog .rough-icon-button,.rough-bookings .rough-icon-button{border:none;background:none;padding:4px;margin:0;display:inline-flex;align-items:center;justify-content:center;color:#1b5e20;line-height:1}
-.rough-live .rough-icon-button:hover,.rough-dialog .rough-icon-button:hover,.rough-bookings .rough-icon-button:hover{background:none;opacity:.7}
-.rough-live .rough-icon-button i,.rough-dialog .rough-icon-button i,.rough-bookings .rough-icon-button i{font-size:15px}
+.rough-live .rough-icon-button,.rough-dialog .rough-icon-button,.rough-bookings .rough-icon-button,.rough-tool .rough-icon-button{border:none;background:none;padding:4px;margin:0;display:inline-flex;align-items:center;justify-content:center;color:#1b5e20;line-height:1}
+.rough-live .rough-icon-button:hover,.rough-dialog .rough-icon-button:hover,.rough-bookings .rough-icon-button:hover,.rough-tool .rough-icon-button:hover{background:none;opacity:.7}
+.rough-live .rough-icon-button i,.rough-dialog .rough-icon-button i,.rough-bookings .rough-icon-button i,.rough-tool .rough-icon-button i{font-size:15px}
 .rough-live .rough-holiday-table{width:100%}
 .rough-live .rough-holiday-table td:last-child,.rough-live .rough-holiday-table th:last-child{width:74px;text-align:right}
 .rough-company .rough-toolbar{flex-wrap:wrap}
@@ -353,7 +353,7 @@ h1 i{margin-right:4px}
 .rough-confirm .rough-yes{background:#e53935;border-color:#e53935;color:#fff;font-weight:600}.rough-yes.is-go{background:#1565c0;border-color:#1565c0}
 .rough-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
 .rough-icon-slot{width:23px;height:23px;display:inline-block}
-.rough-live .rough-icon-delete{color:#e53935}
+.rough-live .rough-icon-delete,.rough-tool .rough-icon-delete{color:#e53935}
 .rough-doc{border:1px solid var(--border);border-radius:6px;padding:16px;margin:8px 0 16px;font-size:12px;line-height:19px}
 .rough-doc-head{display:flex;justify-content:space-between;gap:16px}
 .rough-doc-title{text-align:right}
@@ -856,3 +856,46 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-flowbody .rough-bk-jobgrid{align-items:stretch}.rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-client{align-content:space-between}
 .rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-brief>div{align-items:center}
 .rough-bk-brief dd:has(>.rough-media-kinds){display:flex;align-items:center}.rough-bookings .rough-bk-jobgrid>.rough-bk-brief>div{padding-top:clamp(7px,calc(7px + (100cqw - 984px) * 0.0370),12px);padding-bottom:clamp(7px,calc(7px + (100cqw - 984px) * 0.0370),12px)}
+/* シフト・経費・社内チャット・ダッシュボードの叩き台（?rough=1） */
+.rough-tool .rough-icon-button{min-width:28px;min-height:28px}
+.rough-shift-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px}.rough-shift-bar>button{height:34px;padding:0 14px}.rough-shift-range{margin-left:10px;font-size:15px}
+.booking-table.rough-shift-table{table-layout:fixed;min-width:900px}.rough-shift-table th:first-child{width:170px}.rough-shift-table th:last-child,.rough-shift-table td:last-child{width:90px}
+.rough-shift-table tbody th,.rough-shift-table tfoot th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px 6px 14px;border-bottom:1px solid var(--border);background:#fff}
+.rough-shift-table td{padding:6px;text-align:center}.rough-shift-table .is-num{text-align:right;padding-right:14px}.rough-shift-table th.is-today{background:#2e7d32}.rough-shift-table td.is-today{background:#f3f9f3}
+.rough-shift-table tbody tr{cursor:default}.rough-shift-table tbody tr:hover{background:none}.rough-shift-table tfoot td,.rough-shift-table tfoot th{font-size:12px;color:var(--subtle);border-bottom:0}
+.rough-shift-name{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}.rough-shift-name .rough-clip{display:block;min-width:0}
+.rough-shift-cell{width:100%;height:36px;border:1px solid #c8e6c9;background:#f1f8f1;border-radius:6px;font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rough-shift-cell:hover{background:#e3f1e3}.rough-shift-cell.is-off{background:#fff;border:1px dashed #d5d9de;color:var(--subtle);font-weight:400}.rough-shift-cell.is-off:hover{background:#f5f6f7}
+.rough-shift-cell.is-alert{background:#fff;border:1px solid #e53935;color:#c62828}.rough-shift-cell.is-changed{box-shadow:inset 3px 0 0 #1565c0}
+.rough-shift-who{margin:0;font-size:14px}.rough-shift-alert{margin:0;color:#c62828;font-size:13px;font-weight:600}
+.rough-shift-day h4{margin:4px 0 6px;font-size:13px}.rough-shift-day ul{margin:0;padding:0;list-style:none}.rough-shift-day li{display:flex;gap:10px;font-size:13px;line-height:22px;min-width:0}.rough-shift-day p{margin:0;font-size:13px;color:var(--subtle)}.rough-shift-at{font-variant-numeric:tabular-nums;font-weight:600;flex:none}
+.rough-shift-usual{display:flex;align-items:center;gap:8px}.rough-shift-usual .rough-check{width:84px}.rough-shift-usual input[type=time]{width:120px}
+.rough-exp-kpis{grid-template-columns:repeat(3,minmax(0,220px))}
+.booking-table.rough-exp-table{table-layout:fixed;min-width:760px}.rough-exp-col-day{width:96px}.rough-exp-col-no{width:136px}.rough-exp-col-sum{width:110px}.rough-exp-col-item{width:22%}.rough-exp-table col:last-child{width:84px}
+.rough-exp-table th.is-num,.rough-exp-table td.is-num{text-align:right;font-variant-numeric:tabular-nums}.rough-exp-table td{text-overflow:clip}.rough-exp-table .rough-clip{display:block}.rough-exp-table tbody tr{cursor:default}.rough-exp-acts{text-align:right}.rough-exp-table a{color:#1565c0;text-decoration:underline}
+.rough-chat-panel{display:grid;grid-template-columns:200px minmax(0,1fr) 290px;height:calc(100vh - 150px);min-height:420px;border:1px solid var(--border);border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 2px 10px #0000000c}
+.rough-chat-rooms{background:#f8f9fa;border-right:1px solid var(--border);overflow-y:auto;padding-bottom:12px}.rough-chat-rooms h3{margin:0;padding:16px 14px 4px;font-size:11px;color:var(--subtle)}
+.rough-chat-room{display:flex;align-items:center;gap:6px;width:100%;min-height:38px;border:0;border-left:3px solid transparent;border-radius:0;background:none;padding:8px 12px;text-align:left;font-size:13px;color:var(--ink)}
+.rough-chat-room:hover{background:#eceeef}.rough-chat-room.is-on{background:#e9ecef;border-left-color:#43a047;font-weight:700}.rough-chat-roomname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-room small{color:#fff;background:#43a047;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700}.rough-chat-mark{color:var(--subtle);font-weight:700;width:12px;flex:none}
+.rough-chat-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}.rough-chat-title{display:flex;align-items:center;gap:6px;margin:0;padding:12px 18px;font-size:15px;border-bottom:1px solid var(--border)}
+.rough-chat-feed{overflow-y:auto;padding:8px 18px}.rough-chat-msg{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0}
+.rough-chat-avatar{width:32px;height:32px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.rough-chat-msghead{display:flex;align-items:baseline;gap:8px;font-size:13px}.rough-chat-msghead time{font-size:11px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.rough-chat-msgbody p{margin:2px 0 0;font-size:14px;line-height:21px;white-space:pre-wrap;overflow-wrap:anywhere}.rough-chat-mention{background:#e8f5e9;color:#1b5e20;border-radius:4px;padding:0 3px;font-weight:600}
+.rough-chat-totask{color:#78909c!important}.rough-chat-empty{color:var(--subtle);font-size:13px;list-style:none;padding:8px 0}
+.rough-chat-compose{border-top:1px solid var(--border);padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;position:relative}
+.rough-chat-compose textarea{resize:none;font-size:14px;line-height:20px;min-height:44px}.rough-chat-send{display:flex;align-items:center;gap:6px}.rough-chat-send .primary{height:36px;padding:0 14px}
+.rough-chat-pick{position:absolute;bottom:100%;right:14px;display:grid;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 18px #0002;padding:4px;z-index:5}.rough-chat-pick[hidden]{display:none}.rough-chat-pick button{border:0;background:none;text-align:left;padding:7px 12px;font-size:13px}.rough-chat-pick button:hover{background:#f1f3f4}
+.rough-chat-tasks{border-left:1px solid var(--border);overflow-y:auto;padding:12px 14px}.rough-chat-taskhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.rough-chat-taskhead h2{margin:0;font-size:15px}.rough-chat-taskhead .primary{height:32px;padding:0 10px;font-size:12px}
+.rough-chat-tasklist{list-style:none;margin:0 0 8px;padding:0}.rough-chat-task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border)}.rough-chat-task>input{margin-top:3px;width:16px;height:16px;accent-color:#2e7d32}
+.rough-chat-tasktext{border:0;background:none;padding:0;text-align:left;font-size:13px;line-height:19px;color:var(--ink);font-weight:600;white-space:normal}.rough-chat-tasktext:hover{text-decoration:underline}.rough-chat-task.is-done .rough-chat-tasktext{color:var(--subtle);text-decoration:line-through;font-weight:400}
+.rough-chat-taskmeta{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px;font-size:11px;color:var(--subtle)}.rough-chat-taskmeta .is-late{color:#c62828;font-weight:700}.rough-chat-donebtn{width:100%;height:32px;font-size:12px}
+.rough-dash-two{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);margin-top:16px}.rough-dash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.rough-dash-head h3{margin:0}.rough-dash-head .primary{height:32px;padding:0 10px;font-size:12px}
+.rough-dash-tabs{display:inline-flex;border:1px solid #d5d9de;border-radius:8px;overflow:hidden}.rough-dash-tab{border:0;border-radius:0;background:#fff;padding:6px 14px;font-size:12px;color:var(--ink)}.rough-dash-tab+.rough-dash-tab{border-left:1px solid #d5d9de}.rough-dash-tab.is-on{background:#e8f5e9;color:#1b5e20;font-weight:700}
+.rough-dash-scroll{max-height:420px;overflow-y:auto}.booking-table.rough-dash-table{table-layout:fixed}.rough-dash-table th:nth-child(1){width:44px}.rough-dash-table th:nth-child(2){width:118px}.rough-dash-table th:nth-child(3){width:124px}.rough-dash-table .rough-dash-check{padding:0 0 0 14px;overflow:visible;text-overflow:clip}
+.rough-dash-table tbody tr{cursor:default}.rough-dash-table .rough-clip{display:block}.rough-dash-check input{width:16px;height:16px;accent-color:#2e7d32;margin:0}.rough-dash-late{color:#c62828;font-weight:700}
+.rough-dash-table a{color:#1565c0;text-decoration:underline}.rough-dash-rems{list-style:none;margin:0;padding:0}.rough-dash-rems>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border)}.rough-dash-rems>li:last-child{border-bottom:0}
+@media(max-width:1439px){.rough-todo-table .rough-clip{max-width:240px}}
+@media(max-width:1100px){.rough-chat-panel{grid-template-columns:170px minmax(0,1fr) 250px}.rough-dash-two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:768px){.rough-chat-panel{grid-template-columns:minmax(0,1fr);height:auto}.rough-chat-rooms{max-height:180px}.rough-chat-feed{max-height:50vh}.rough-chat-tasks{border-left:0;border-top:1px solid var(--border)}.rough-exp-kpis{grid-template-columns:minmax(0,1fr)}}

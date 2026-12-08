@@ -73,11 +73,14 @@ const MORE=[
  ['Ella Parker','不用品回収 2トン車',550,'6 Macquarie Street, Parramatta, NSW 2150','2026-12-22T08:00','Aチーム',2,false]];
 // The last item, when given, turns a row into another state: cancelled by the customer, a refund,
 // an amount raised on site and asked for with an invoice, or a payment link not yet due.
+// Some finished samples already have expenses (dump fees, boxes), so 経費 has rows to gather.
+const EXP={'Oliver Harris':[['処分費','ゴミ処理場（Alexandria）',48]],'Ava Thompson':[['梱包資材','段ボール10枚',25]],'Isla Walker':[['処分費','ゴミ処理場（Alexandria）',86],['駐車料金','現場の前のパーキング',12]],'Grace King':[['処分費','ゴミ処理場（Parramatta）',142]]};
 MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
  // Received four days before the booking, but never after "now" (a later booking was received a few days ago).
  const n=1015-i,got=Math.min(+new Date(at)-4*864e5,NOW-(2*864e5+i*3*36e5)),mail=name.toLowerCase().replace(' ','.')+'@example.com';
  BASE.push({no:'R-000000'+String(n).padStart(4,'0'),id:'C-000'+(300+i),name,phone:'+61 2 5550 0'+(300+i),mail,flag:'利用あり',markers:[],service,price,address,kind:'個人宅',got,media:[],found:'Google検索',
-  status:done?'done':'fixed',at,staff,car:CARS[car],paid:true,working:teamOf(staff)||[staff],mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],...more(got)});
+  status:done?'done':'fixed',at,staff,car:CARS[car],paid:true,working:teamOf(staff)||[staff],mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],
+  expenses:(EXP[name]||[]).map(([item,memo,sum])=>({item,memo,t:+new Date(at)+3*36e5,sum})),...more(got)});
 });
 const MUTABLE=['extra','labor','expenses','notes','papers','status','at','working','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','absent','refunds','seen','pending'];
 const STORE='sukimakun-preview-bookings';
@@ -214,6 +217,9 @@ export function needsAction(){
  return out;
 }
 export const bookingHref=no=>'#/appointments/?rough=1&no='+encodeURIComponent(no);
+// The same sample bookings for the other new screens (シフト・経費・ダッシュボード).
+export const sampleBookings=()=>visible();
+export {TEAMS,teamOf,money,NOW,expensesOf,when};
 
 function nextText(b){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),dep=deposit()&&!b.recurring,yes='お客様が「はい」を押すと'+(before()?(dep?'一部入金の':'')+'決済リンクが自動で送信されます。':'予約が自動で確定します。');
@@ -1307,20 +1313,3 @@ const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
  return {node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools.remove();removeEventListener('vendor-settings',onVendor);removeEventListener('popstate',onHistory);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
 
-// Dashboard rough: the list of what needs the vendor's action today.
-export function roughTodoView(){
- const node=el('section',{class:'dashboard-content rough-todo'}),tbody=el('tbody');
- function paint(){
-  const items=needsAction();
-  tbody.replaceChildren(...items.map(({b,kind,text})=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:kind})),el('td',{text:b.no}),el('td',{},clipText(b.name)),el('td',{text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),el('td',{},clipText(text)),
-   el('td',{},el('a',{class:'rough-todo-open',href:bookingHref(b.no),text:'予約一覧で開く'})))));
-  if(!items.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
- }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用のラフ：ダッシュボードの「対応が必要」'})),
-  el('p',{class:'rough-compare-note rough-pre',text:'御社が対応する必要のある予約だけを、サーバーが自動で並べます。対応が終わると自動で消えます。\nお客様へのお知らせとは別のものです。見本の予約一覧と同じデータを使っています。'}),
-  el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('bell'),' 対応が必要'),
-   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳しく',''].map(text=>el('th',{scope:'col',text})))),tbody))));
- paint();
- const onVendor=()=>paint();addEventListener('vendor-settings',onVendor);
- return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){removeEventListener('vendor-settings',onVendor);}};
-}
