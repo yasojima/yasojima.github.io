@@ -1055,3 +1055,8 @@ body.sidebar-mini .sidebar:hover .menu a>span,body.sidebar-mini .sidebar:hover .
 .rough-people-boxes[hidden]{display:none}
 .rough-fixed-table{table-layout:fixed;width:100%}
 .rough-fixed-table td{overflow:hidden;white-space:nowrap}
+/* 経費：AIで下書き（このMacの版だけ） */
+.rough-ai-go{display:flex;align-items:center;gap:14px;margin-top:4px}
+.rough-ai-status{margin:0;font-size:13px;color:#4a5a51}
+.rough-ai-note{margin:0 0 4px;padding:8px 12px;border-radius:6px;background:#eef4fb;color:#1f3b57;font-size:13px}
+.rough-ai-note[hidden]{display:none}

@@ -7,6 +7,7 @@ import {documentLink} from '../core/local-files.js';
 import {routeHash} from '../core/router.js';
 import {postMessage,dmId} from './rough-chat-store.js';
 import {work} from './rough-work-store.js';
+import {aiTestAvailable,expenseDraft} from '../core/test-ai.js';
 
 // Rough of 経費. Two kinds of rows:
 // - 予約の経費: entered on a booking (予約一覧 › 作業を終了) and gathered here; changed on the booking.
@@ -84,6 +85,26 @@ export function adSpend(from,to){
 
 function stateNode(x){if(x.state==='booked')return el('span',{class:'rough-bk-none',text:'予約の経費'});const [label,cls]=STATES[x.state];return el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),label);}
 
+// AIで下書き (this Mac only): the AI on this Mac reads a sentence and/or the receipt photo and fills
+// the form; the person checks it and presses 申請 as usual. Nothing is saved by the AI.
+const readImage=f=>new Promise(done=>{if(!f||!/^image\/(jpeg|png)$/.test(f.type)){done('');return;}const r=new FileReader();r.onload=()=>done(String(r.result).split(',')[1]||'');r.onerror=()=>done('');r.readAsDataURL(f);});
+function aiDraftDialog(file,fill){
+ const text=el('textarea',{rows:'4',placeholder:'例：昨日、BP Chatswoodで軽トラに給油。72.80ドル。'}),photo=file.files[0];
+ const status=el('p',{class:'rough-ai-status',role:'status'});
+ let d;
+ const go=button('下書きを作る',async()=>{
+  const image=await readImage(photo);
+  if(!text.value.trim()&&!image){status.textContent='文を書くか、領収書の写真（JPEG・PNG）を選んでください。';return;}
+  go.disabled=true;status.textContent='AIが下書きを作っています…（はじめの1回は30秒ほどかかります）';
+  const r=await expenseDraft({text:text.value.trim(),image,kinds:KINDS,cars:CARS,pays:PAYS,today:ymd(NOW)});
+  go.disabled=false;
+  if(!r.ok){status.textContent=r.reason;return;}
+  fill(r.draft);d.close();
+ },{class:'primary'});
+ d=roughDialog('AIで下書き',el('div',{class:'rough-form'},field('文で書く',text,520),
+  el('p',{class:'root-setting-help',text:photo?(/^image\//.test(photo.type)?'選んだ領収書の写真（'+photo.name+'）も読みます。':'PDFの領収書は読めません。写真（JPEG・PNG）なら読みます。'):'領収書の写真を先に選んでおくと、それも読みます。'}),
+  el('div',{class:'rough-ai-go'},go,status)),{width:600,quietOnTop:true,tip:'このMacの中のAI（Qwen）が、文や領収書の写真から下書きを作ります。外には送りません。\n下書きは入力欄に入るだけです。確かめてから申請してください。'});
+}
 function applyDialog(x,me,redraw,{again=false,preset={}}={}){
  const kind=el('select',{},el('option',{value:''},'選んでください'),KINDS.map(k=>el('option',{value:k},k)),el('option',{value:'other'},'自分で入力'));
  const other=el('input',{type:'text',placeholder:'例：駐車料金'});
@@ -104,7 +125,17 @@ function applyDialog(x,me,redraw,{again=false,preset={}}={}){
  const body=el('div',{class:'rough-form'},reason,el('div',{class:'root-setting-row'},fKind,fOther),fAd,el('div',{class:'root-setting-row'},fDay,fSum),
   el('div',{class:'root-setting-row'},field('支払方法',pay,292),solo?null:fRoute),field('用途・備考',memo,600),
   el('div',{class:'root-setting-row'},solo?null:field('チーム',team,292),field('車両',car,292)),field('領収書（PDF・JPEG・PNG）',el('div',{},file,fileNow),600));
- roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,saveLabel:again?'再提出':x?'経費を保存':solo?'経費を保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
+ const aiNote=el('p',{class:'rough-ai-note',hidden:true,role:'note',text:'AIの下書きを入れました。内容を確かめてから'+(solo?'保存':'申請')+'してください。'});body.prepend(aiNote);
+ const fillDraft=g=>{
+  if(KINDS.includes(g.kind)){kind.value=g.kind;}else if(g.kind&&g.kind!=='その他'){kind.value='other';other.value=g.kind;}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(g.day||''))day.value=g.day;
+  if(Number(g.sum)>0)sum.value=String(round2(Number(g.sum)));
+  if(g.memo)memo.value=g.memo;
+  if(CARS.includes(g.car))car.value=g.car;
+  if(PAYS.includes(g.pay))pay.value=g.pay;
+  sync();aiNote.hidden=false;toast('AIの下書きを入れました');};
+ const aiLeft=aiTestAvailable&&!x?button([icon('robot'),' AIで下書き'],()=>aiDraftDialog(file,fillDraft),{class:'rough-side'}):null;
+ roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,left:aiLeft,saveLabel:again?'再提出':x?'経費を保存':solo?'経費を保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
   [fKind,fOther,fAd,fDay,fSum,fRoute].forEach(f=>f.setError(''));const v=Number(sum.value);
   const bad=[[!kind.value,fKind,kind,'種類を選んでください。'],[kind.value==='other'&&!other.value.trim(),fOther,other,'種類の名前を入れてください。'],[kind.value==='広告'&&!ad.value,fAd,ad,'広告の媒体を選んでください。'],
    [!day.value,fDay,day,'支払日を入れてください。'],[!(v>0),fSum,sum,'金額を入れてください。'],[!solo&&!route.value,fRoute,route,'承認先を選んでください。']].filter(([b])=>b);
