@@ -81,7 +81,8 @@ const fits=only=>!only||(only==='upfront'?takesUpfront():only===payTiming());
 const QUOTE_MAILS=['quote-yes'];
 // A quote is not a mail of its own: it rides on the date mail, which then carries these lines.
 // It goes before the closing line (a greeting or a question) and leaves out the amount when the mail already has it.
-const QUOTE_LINES=['見積書（PDF）を添付しております。\n内容をご確認ください。','お見積もり金額：{金額}','金額は、お送りいただいた写真・動画を確認したうえでの概算です。\n当日の訪問にて現場の状況を改めて確認させていただき、\n請求金額をご相談させていただく場合がございます。\nあらかじめご了承ください。'];
+// One sentence per paragraph, never a break after 、: the English mail has no such break (2026-12-10 本人).
+const QUOTE_LINES=['見積書（PDF）を添付しております。\n内容をご確認ください。','お見積もり金額：{金額}','金額は、お送りいただいた写真・動画を確認したうえでの概算です。','当日の訪問にて現場の状況を改めて確認させていただき、請求金額をご相談させていただく場合がございます。','あらかじめご了承ください。'];
 const withQuote=body=>{const paras=body.split('\n\n'),last=paras.at(-1).trim(),closing=/[。？]$/.test(last)&&paras.length>2;
  const quote=QUOTE_LINES.filter(x=>!(x.includes('{金額}')&&/\{(決済の)?金額\}/.test(body))).join('\n\n');
  return closing?[paras.slice(0,-1).join('\n\n'),quote,paras.at(-1)]:[body,quote];};

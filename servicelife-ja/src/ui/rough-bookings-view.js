@@ -5,7 +5,7 @@ import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-m
 import {workingAt,STAFF,soloStaff,TEAMS} from './rough-staff.js';
 import {mediumName} from './rough-ads.js';
 import {CARS,missingFor} from './rough-assets.js';
-import {markerColor,flagName,quoteMarker} from './rough-settings-extra.js';
+import {markerColor,flagName,flagColor,quoteMarker} from './rough-settings-extra.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
@@ -949,12 +949,12 @@ function jobHead(b){
 const DOC_ART={quote:'doc-pdf',invoice:'doc-pdf',receipt:'doc-pdf'};
 const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
 const docMark=(b,k)=>button([docArt(k,32),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
-// フラグ・マーカー each have a fixed slot on the name line, kept even when empty, so they sit
-// in the same place on every booking. A second marker and more go into the first one's tip.
+// フラグ・マーカー sit after the customer ID, which has the same length for every customer, so they
+// keep the same place on every booking (the name line holds only the name). Each slot is kept even when empty. A second marker and more go into the first one's tip.
 function clientTags(b){
  const m=marksOf(b);
  return el('span',{class:'rough-bk-clienttags'},
-  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag rough-taglabel'},icon('flag'),el('span',{text:flagName(b.flag)}))),
+  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag rough-taglabel is-flag-'+flagColor(b.flag)},icon('flag'),el('span',{text:flagName(b.flag)}))),
   el('span',{class:'rough-bk-tagbox is-marker'},m.length?el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m[0]),title:m.join('、')},icon('tag'),el('span',{text:m[0]+(m.length>1?' +'+(m.length-1):'')})):null));
 }
 // The address always takes two lines (the second is empty when there is only one address), so the
@@ -969,8 +969,8 @@ function placeLines(b,home){
 function reception(b,r,pick=false){
  const home=b.home&&b.home!==b.address?b.home:null;
  const client=el('div',{class:'rough-bk-client'},
-  el('div',{class:'rough-bk-clientname'},el('strong',{},clipText(b.name)),clientTags(b)),
-  el('div',{class:'rough-bk-clientid'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'})),
+  el('div',{class:'rough-bk-clientname'},el('strong',{},clipText(b.name))),
+  el('div',{class:'rough-bk-clientid'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'}),clientTags(b)),
   ...placeLines(b,home));
  const facts=brief([['受付番号',b.no],['受付日時',fmt(b.got)],['サービス',clipText(b.service)],['広告の媒体',mediumName(b.via)],recurringOn()?['種類',kindOf(b)]:null,
   ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null,['写真・動画',b.media.length?mediaCounts(b.media,i=>mediaDialog(b.media,i,b.name+' 様の写真・動画')):'送られていません']]);
@@ -1247,8 +1247,8 @@ const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',s
 // フラグ and マーカー are plain text here (the list colours only 対応状況 and 支払い).
 // A second marker and more show as "+N"; the hover note lists them all.
 // A small flag or tag in front tells フラグ and マーカー apart at a glance.
-const tagLabel=(glyph,text)=>el('span',{class:'rough-taglabel'},icon(glyph),text);
-const listFlag=b=>{const n=flagName(b.flag);return n?tagLabel('flag',clipText(n)):none();};
+const tagLabel=(glyph,text,cls='')=>el('span',{class:'rough-taglabel'+cls},icon(glyph),text);
+const listFlag=b=>{const n=flagName(b.flag);return n?tagLabel('flag',clipText(n),' is-flag-'+flagColor(b.flag)):none();};
 const listMarkers=b=>{const m=marksOf(b);return !m.length?none():tagLabel('tag',m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]));};
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  b.at?el('td',{},listWhen(b.at)):el('td',{text:'日時未選択'}),

@@ -853,7 +853,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-pdfbadge{position:absolute;right:1px;bottom:1px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:var(--subtle);color:#fff;font-size:12px;font-weight:700;line-height:1;box-shadow:0 0 0 2px #fff}.rough-bk-pdfbadge.is-on{font-size:10px}
 .rough-bk-sendfail{color:#c62828;font-weight:600}
 .tile-icon{display:block}.bell{display:grid;place-items:center;border:0;background:none;box-shadow:none}.rough-bk-histbtn .tile-icon{border-radius:7.5px;box-shadow:0 0 0 1px #d3d9de}.bell:hover,.bell[aria-expanded=true]{background:none;filter:brightness(.96)}.rough-bookings .rough-icon-button.rough-bk-histbtn{width:36px;height:36px}.rough-bookings .rough-icon-button.rough-bk-histbtn:hover{filter:brightness(.96)}
-.rough-bk-flowbody .rough-bk-jobgrid{align-items:stretch}.rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-client{align-content:space-between}
+.rough-bk-flowbody .rough-bk-jobgrid{align-items:stretch}/* Rows from the top with a fixed gap (not spread out), so they sit at the same height on every booking whatever the right column's height. */.rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-client{align-content:start;row-gap:16px}
 .rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-brief>div{align-items:center}
 .rough-bk-brief dd:has(>.rough-media-kinds){display:flex;align-items:center}.rough-bookings .rough-bk-jobgrid>.rough-bk-brief>div{padding-top:clamp(7px,calc(7px + (100cqw - 984px) * 0.0370),12px);padding-bottom:clamp(7px,calc(7px + (100cqw - 984px) * 0.0370),12px)}
 /* シフト・経費・社内チャット・ダッシュボードの叩き台（?rough=1） */
@@ -1113,3 +1113,5 @@ body.sidebar-mini .rough-ai{left:80px}
 @keyframes rough-attach-pop{0%{transform:translateY(-14px) scale(.55);opacity:0}70%{transform:translateY(0) scale(1.05);opacity:1}100%{transform:none}}@keyframes rough-attach-said{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.rough-attach.is-new,.rough-attach.is-new .rough-bk-pdfbadge,.rough-attach-row .rough-attach-said{animation:none}}
 .rough-taglabel{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;vertical-align:middle}.rough-taglabel>.fas{flex:none;font-size:10px;color:var(--subtle)}.rough-marker.rough-taglabel{justify-content:center}.rough-marker.rough-taglabel>.fas{color:inherit}
+.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}.rough-bookings .rough-bk-clientid .rough-bk-idlink{flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin-left:0;order:0}
+.rough-taglabel.is-flag-blue>.fas{color:#1a56b0}.rough-taglabel.is-flag-green>.fas{color:#2e7d32}.rough-taglabel.is-flag-orange>.fas{color:#b45309}.rough-taglabel.is-flag-grey>.fas{color:#757575}.rough-taglabel>.fas.fa-flag{font-size:11px}
