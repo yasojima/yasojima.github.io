@@ -28,13 +28,15 @@ export function roughAssistant(){
   el('header',{class:'rough-ai-head'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},icon('robot')),el('div',{},el('strong',{text:'スキマくんAI'}),el('small',{text:'スキマくんの操作をお手伝いします'})),close),
   feed,el('div',{class:'rough-ai-compose'},box,send));
  const launcher=button(icon('robot'),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
- const root=el('div',{class:'rough-ai',hidden:true},panel,launcher);
+ // The launcher sits in the sidebar footer, beside ログアウト (2026-12-10 本人: the round button over the page was in the way).
+ const root=el('div',{class:'rough-ai',hidden:true},panel);
  document.body.append(root);
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey)return;e.preventDefault();submit();});
- panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();setOpen(false);launcher.focus();}});
+ // Esc closes it wherever the focus is, unless a dialog is open (that Esc belongs to the dialog).
+ document.addEventListener('keydown',e=>{if(!open||e.key!=='Escape'||e.isComposing||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
  const talk=()=>talks[who.me]||(talks[who.me]=[]);
- function setOpen(v){open=v;panel.hidden=!v;launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();box.focus();}}
+ function setOpen(v){open=v;panel.hidden=!v;launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const line=(k,v)=>el('div',{class:'rough-ai-line'},el('span',{text:k}),el('strong',{text:v}));
@@ -83,7 +85,9 @@ export function roughAssistant(){
  // Called on every page: shown on the new screens only, for the signed-in person.
  return next=>{
   root.hidden=!next;
-  if(!next){setOpen(false);return;}
+  if(!next){setOpen(false);launcher.remove();return;}
+  // The sidebar is drawn right after this call, so the launcher goes in once it is on the page.
+  requestAnimationFrame(()=>{const out=document.querySelector('.sidebar footer .logout');if(out&&out.previousSibling!==launcher)out.before(launcher);});
   who=next;if(open)paint();
  };
 }

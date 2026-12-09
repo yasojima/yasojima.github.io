@@ -1061,12 +1061,15 @@ body.sidebar-mini .sidebar:hover .menu a>span,body.sidebar-mini .sidebar:hover .
 .rough-ai-note{margin:0 0 4px;padding:8px 12px;border-radius:6px;background:#eef4fb;color:#1f3b57;font-size:13px}
 .rough-ai-note[hidden]{display:none}
 /* スキマくんAI：どの画面でも左下（左のメニューのすぐ右）に置く。開くと上に小窓が出る */
-.rough-ai{position:fixed;left:256px;bottom:16px;z-index:25;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.rough-ai{position:fixed;left:256px;bottom:12px;z-index:25;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .rough-ai[hidden]{display:none}
 body.sidebar-mini .rough-ai{left:80px}
 @media(max-width:768px){.rough-ai{left:16px}}
-.rough-ai-launcher{width:52px;height:52px;border-radius:50%;border:0;background:var(--sidebar);color:#fff;font-size:22px;display:grid;place-items:center;box-shadow:0 4px 14px #0003;cursor:pointer}
-.rough-ai-launcher:hover{filter:brightness(1.12)}
+.sidebar footer .rough-ai-launcher{margin-left:auto;flex:0 0 36px;width:36px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#fff;font-size:22px;display:grid;place-items:center;cursor:pointer}
+.sidebar footer:has(.rough-ai-launcher){gap:8px}.sidebar footer .rough-ai-launcher+.logout{margin-left:-6px}
+.sidebar footer .rough-ai-launcher:hover,.sidebar footer .rough-ai-launcher.is-open{background:#ffffff1c}
+/* The robot's artwork is already trimmed, so it needs no offset to sit in the middle. */.rough-ai-launcher .fas.fa-robot,.rough-ai-mark .fas.fa-robot{--sk-icon-x:0em;--sk-icon-y:0em}
+body.sidebar-mini .sidebar:not(:hover) footer{flex-direction:column;justify-content:center;gap:2px}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher{margin-left:0}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher+.logout{margin-left:0}
 .rough-ai-launcher img,.rough-ai-mark img{filter:brightness(0) invert(1);width:24px;height:24px}
 .rough-ai-panel{width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px #0003;overflow:hidden}
 .rough-ai-panel[hidden]{display:none}
@@ -1113,5 +1116,5 @@ body.sidebar-mini .rough-ai{left:80px}
 @keyframes rough-attach-pop{0%{transform:translateY(-14px) scale(.55);opacity:0}70%{transform:translateY(0) scale(1.05);opacity:1}100%{transform:none}}@keyframes rough-attach-said{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.rough-attach.is-new,.rough-attach.is-new .rough-bk-pdfbadge,.rough-attach-row .rough-attach-said{animation:none}}
 .rough-taglabel{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;vertical-align:middle}.rough-taglabel>.fas{flex:none;font-size:10px;color:var(--subtle)}.rough-marker.rough-taglabel{justify-content:center}.rough-marker.rough-taglabel>.fas{color:inherit}
-.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}.rough-bookings .rough-bk-clientid .rough-bk-idlink{flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin-left:0;order:0}
+.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}.rough-bookings .rough-bk-clientid .rough-bk-idlink{flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin:-6px 0;order:0;min-height:0}
 .rough-tagmark{flex:none;font-size:12px;line-height:1}
