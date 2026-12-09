@@ -114,6 +114,7 @@ function applyDialog(x,me,redraw,{again=false,preset={}}={}){
   if(g.memo)memo.value=g.memo;
   if(CARS.includes(g.car))car.value=g.car;
   if(PAYS.includes(g.pay))pay.value=g.pay;
+  if(!solo&&ROUTES.includes(g.route))route.value=g.route;
   sync();aiNote.hidden=false;if(say)toast('AIの下書きを入れました');};
  if(preset.draft)fillDraft(preset.draft,false);
  roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,saveLabel:again?'再提出':x?'経費を保存':solo?'経費を保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){

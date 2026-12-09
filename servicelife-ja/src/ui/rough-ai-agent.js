@@ -8,6 +8,7 @@ import {STAFF} from './rough-staff.js';
 import {KINDS,PAYS} from './rough-expenses-view.js';
 import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import {solo} from './rough-tasks.js';
+import {work} from './rough-work-store.js';
 
 export const JOBS=[['expense','経費の下書き','例：昨日BPで軽トラに給油、72.80ドル、カードで立替'],['task','タスクを頼む','例：Marcusに明日までに段ボール10枚を頼んで'],['booking','予約を探して開く','例：Noah Taylorさんの予約を開いて']];
 export const OUT_OF_SCOPE='スキマくんの操作以外のことには、お答えする仕組みがありません。';
@@ -57,7 +58,9 @@ async function expenseDraft(text){
  if(!r.ok)return r;
  const g=r.data,said=sumIn(text);
  const kind=KINDS.includes(g.kind)&&!(g.kind===KINDS.find(k=>k.startsWith('燃料'))&&!FUEL.test(text))?g.kind:'';
- const draft={kind,day:dayIn(text)||(isDay(g.day)?g.day:today()),sum:said||(Number(g.sum)>0?Math.round(Number(g.sum)*100)/100:0),memo:String(g.memo||'').slice(0,200),car:CARS.includes(g.car)&&named(g.car,text)?g.car:'',pay:PAYS.includes(g.pay)?g.pay:PAYS[0]};
+ const draft={kind,day:dayIn(text)||(isDay(g.day)?g.day:today()),sum:said||(Number(g.sum)>0?Math.round(Number(g.sum)*100)/100:0),memo:String(g.memo||'').slice(0,200),car:CARS.includes(g.car)&&named(g.car,text)?g.car:'',pay:PAYS.includes(g.pay)?g.pay:PAYS[0],
+  // 承認先 is required: the one the text names, otherwise the first in 設定 (shown on the card to check).
+  route:solo()?'':work.routes.find(r=>text.includes(r)||text.includes(r.replace(/部$/,'')))||work.routes[0]||''};
  const missing=[!draft.kind&&'種類',!draft.sum&&'金額'].filter(Boolean);
  return {ok:true,job:'expense',draft,missing};
 }
@@ -68,7 +71,7 @@ async function taskDraft(text,me){
   +'頼んでいる人は「'+me+'」です。whoは作業をする人で、名前が出てこなければ「'+me+'」にします。textはやることを短く書きます（「〜を頼んで」などの言い方と、日付・期限は外す）。期日がなければdueは空にします。'},{role:'user',content:text}],
   obj({who:{type:'string',enum:names},text:{type:'string'},due:{type:'string'}}));
  if(!r.ok)return r;
- const g=r.data,draft={who:names.includes(g.who)?g.who:me,text:String(g.text||'').trim().replace(/(を|の)?(頼む|頼んで|頼みます|お願い(します)?|依頼(する)?)[。．]?$/,'').trim().slice(0,200),due:dayIn(text)||(isDay(g.due)?g.due:'')};
+ const g=r.data,draft={who:names.includes(g.who)?g.who:me,text:String(g.text||'').trim().replace(/(を|の)?(頼む|頼んで|頼みます|お願い(します)?|依頼(する)?)[。．]?$/,'').replace(/(して)?(もらう|もらって|ください|おいて)[。．]?$/,'する').trim().slice(0,200),due:dayIn(text)||(isDay(g.due)?g.due:'')};
  return {ok:true,job:'task',draft,missing:draft.text?[]:['内容']};
 }
 

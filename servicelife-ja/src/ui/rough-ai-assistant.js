@@ -45,7 +45,7 @@ export function roughAssistant(){
   if(a.job==='other')return bubble('ai',el('p',{text:OUT_OF_SCOPE}),el('p',{class:'rough-ai-sub',text:'今できること：'+JOBS.map(j=>j[1]).join('・')}));
   if(a.job==='expense'){const d=a.draft;
    return bubble('ai',el('p',{text:'経費の下書きを作りました。確かめて'+(solo()?'保存':'申請')+'するだけです。'}),
-    el('div',{class:'rough-ai-card'},line('種類',d.kind||'（選んでください）'),line('支払日',dayText(d.day)),line('金額',d.sum?money(d.sum):'（入れてください）'),line('支払方法',d.pay),d.car?line('車両',d.car):'',d.memo?line('用途',d.memo):'',
+    el('div',{class:'rough-ai-card'},line('種類',d.kind||'（選んでください）'),line('支払日',dayText(d.day)),line('金額',d.sum?money(d.sum):'（入れてください）'),line('支払方法',d.pay),d.route?line('承認先',d.route):'',d.car?line('車両',d.car):'',d.memo?line('用途',d.memo):'',
      a.missing.length?el('p',{class:'rough-ai-warn',text:a.missing.join('・')+'が分かりませんでした。開いて入れてください。'}):'',
      button(solo()?'開いて保存':'開いて申請',()=>openExpenseDraft(d,who.me),{class:'primary'})));}
   if(a.job==='task'){const d=a.draft;
