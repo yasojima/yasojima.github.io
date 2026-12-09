@@ -70,15 +70,17 @@ const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','�
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
-const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-mail','見積書の送付'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['date-add','予約日時の追加'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
+const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['date-add','予約日時の追加'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
 // Which timing an automatic mail belongs to is owned by AUTO_MAILS below.
 // When the money is taken: 後払い (after), 一部入金 (deposit) or 全額前払い (before).
 // One switch we set per vendor; deposit and before both take money before the work.
 export const payTiming=()=>vendorSetting('timing');
 export const takesUpfront=()=>payTiming()!=='after';
 const fits=only=>!only||(only==='upfront'?takesUpfront():only===payTiming());
-// The quote mails exist only for a vendor who gives quotes (見積もり あり).
-const QUOTE_MAILS=['quote-mail','quote-yes'];
+// The quote mail exists only for a vendor who gives quotes (見積もり あり).
+const QUOTE_MAILS=['quote-yes'];
+// A quote is not a mail of its own: it rides on the date mail, which then carries these lines.
+const QUOTE_LINES='見積書（PDF）を添付しております。ご確認ください。\n\nお見積もり金額：{金額}\n\nこちらは現時点でのお見積もりです。\n現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。';
 const mailTypes=()=>MAIL_TYPES.filter(([type])=>fits(AUTO_MAILS.find(m=>m.type===type)?.only)&&(vendorSetting('quote')==='on'||!QUOTE_MAILS.includes(type)));
 export const mailLabel=type=>MAIL_TYPES.find(([t])=>t===type)[1];
 // Automatic mails: one definition of when each is sent, its first wording, the
@@ -88,8 +90,7 @@ const MAIL_BASE=['お客様の名前','受付番号','会社名','電話番号']
 const AUTO_MAILS=[
  {type:'booking-reply',when:()=>'お客様が予約フォームを送信した場合',subject:'ご予約を受け付けました（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nご予約の送信が完了しました。\n\n担当スタッフが内容を確認し、折り返しご連絡いたします。\n\n今しばらくお待ちください。\n\n受付番号：{受付番号}\n受付日時：{受付日時}\nご希望の日時：\n{希望日時}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'受付日時','希望日時'],need:()=>['受付番号','受付日時'],note:()=>['all','予約日時が決まりましたら、お知らせのメールが自動で届きます。']},
  {type:'booking-notice',when:()=>'お客様が予約フォームを送信した場合',to:'会社のメールアドレス',subject:'新しい予約が入りました（受付番号 {受付番号}）',body:'{お客様の名前} 様から新しい予約が入りました。\n\n受付番号：{受付番号}\n受付日時：{受付日時}\nご希望の日時：\n{希望日時}',links:['予約一覧で確認する'],tokens:[...MAIL_BASE,'受付日時','希望日時'],need:()=>['受付番号'],note:()=>['all','予約一覧で日時を確定すると、お客様へのメールが自動で届きます。']},
- {type:'quote-mail',when:()=>'見積書を添付して予約日時を確定した場合（日時のメールの直前に届きます）',subject:'お見積書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびは無料お見積もりのご依頼をいただき、誠にありがとうございます。\n\nお送りいただいた写真・動画を確認した範囲でのお見積もりを、添付のPDFにてお送りいたします。\n\nお見積もり金額：{金額}',links:[],tokens:[...MAIL_BASE,'金額'],need:()=>['金額'],note:()=>['all','こちらは現時点でのお見積もりです。\n現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。']},
- {type:'quote-yes',only:'after',when:()=>'見積書で金額を直して、予約日時を確定した場合（見積書の送付の直後に届きます）',subject:'予約日時とお見積もり金額のご確認',body:'{お客様の名前} 様\n\n予約日時とお見積もり金額をご確認ください。\n\n予約日時：{予約日時}\nお見積もり金額：{金額}\n\nこちらの内容でよろしいですか？',links:['内容を確認する'],tokens:[...MAIL_BASE,'予約日時','金額','返事の期日'],need:()=>['予約日時','金額','返事の期日'],note:()=>['all','{返事の期日}までに「はい」を押してください。\n「はい」を押すと、予約確定のメールが自動で届きます。']},
+ {type:'quote-yes',only:'after',when:()=>'見積書で金額を直して、予約日時を確定した場合（見積書を添付して届きます）',subject:'予約日時とお見積もり金額のご確認',body:'{お客様の名前} 様\n\n予約日時とお見積もり金額をご確認ください。\n\n予約日時：{予約日時}\nお見積もり金額：{金額}\n\nこちらの内容でよろしいですか？',links:['内容を確認する'],tokens:[...MAIL_BASE,'予約日時','金額','返事の期日'],need:()=>['予約日時','金額','返事の期日'],note:()=>['all','{返事の期日}までに「はい」を押してください。\n「はい」を押すと、予約確定のメールが自動で届きます。']},
  {type:'date-confirm',when:()=>'予約一覧で他の日時を提案した場合のみ',subject:'予約日時のご確認',body:'{お客様の名前} 様\n\n申し訳ございません。\n\nご希望の日時でのご予約が難しいため、次の日時をご提案いたします。\n\n予約日時：{提案した日時}\n\nこちらの日時に変更させていただいてもよろしいですか？',links:['日時を確認する'],tokens:[...MAIL_BASE,'提案した日時','返事の期日'],need:()=>['提案した日時','返事の期日'],note:c=>[c.before?'before':'after','{返事の期日}までに「はい」を押してください。\nお返事がない場合は、ほかのご予約で埋まり日時の変更をお願いすることがあります。\n'+(c.before?'「はい」を押すと、決済のご案内が自動で届きます。':'「はい」を押すと、予約確定のメールが自動で届きます。')]},
  {type:'payment-link',only:'upfront',when:()=>'予約一覧で予約日時を確定した後',also:()=>MAIL_AFTER_YES,subject:'決済のご案内',body:'{お客様の名前} 様\n\n予約日時が決まりました。\n\nご予約は決済が完了すると確定します。\n\n予約日時：{予約日時}\nお支払いの金額：{決済の金額}',links:['決済に進む'],tokens:[...MAIL_BASE,'予約日時','金額','決済の金額','決済の期日','催促の日時'],need:()=>['決済の金額','決済の期日'],note:c=>c.deposit?['deposit','こちらは、ご予約の金額 {金額} のうちの一部です。残りは、作業完了後にお支払いください。\n{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']:['all','{決済の期日}までに決済を完了してください。\n確認できない場合は、{催促の日時}ごろにもう一度ご案内のメールを自動でお送りします。']},
  {type:'booking-fixed',when:c=>c.deposit?'一部入金の決済が完了した場合':c.before?'決済が完了した場合':'予約一覧で予約日時を確定した後',also:c=>c.before?'':MAIL_AFTER_YES+(vendorSetting('quote')==='on'?'（見積書で金額を直した場合も、「はい」の後）':''),subject:'ご予約が確定しました',body:'{お客様の名前} 様\n\n{予約日時} のご予約が確定しました。\n\n当日はよろしくお願いいたします。',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','日時などに変更がある場合は、メールでお知らせします。']},
@@ -466,7 +467,7 @@ function mailText(type,c,first=false){
 const mailTokens=(type,c)=>{const t=autoMail(type).tokens;return typeof t==='function'?t(c):t;};
 const unknownTokens=(text,allowed)=>[...text.matchAll(/\{([^}]*)\}/g)].map(m=>m[1]).filter(t=>!allowed.includes(t));
 const filled=(text,values)=>text.split(/(\{[^}]+\})/).filter(Boolean).map(part=>{const t=/^\{([^}]+)\}$/.exec(part)?.[1];return !t?part:t in values?el('span',{class:'rough-linked',title:'「'+t+'」が自動で入ります'},values[t]||'—'):el('span',{class:'rough-unknown-token',title:'使えない差し込み項目です',text:part});});
-const mailParts=(type,text,c)=>[el('div',{class:'rough-mail-subject'},'件名：',filled(text.subject,c.values)),el('div',{class:'rough-mail-text'},filled(text.body,c.values)),autoMail(type).links.length?el('div',{class:'rough-mail-links'},autoMail(type).links.map(l=>el('span',{class:'rough-mail-button',text:l}))):null,text.note?el('div',{class:'rough-mail-text'},filled(text.note,c.values)):null];
+const mailParts=(type,text,c,quote=false)=>[el('div',{class:'rough-mail-subject'},'件名：',filled(text.subject,c.values)),el('div',{class:'rough-mail-text'},filled(text.body,c.values)),quote?el('div',{class:'rough-mail-text'},filled(QUOTE_LINES,c.values)):null,autoMail(type).links.length?el('div',{class:'rough-mail-links'},autoMail(type).links.map(l=>el('span',{class:'rough-mail-button',text:l}))):null,text.note?el('div',{class:'rough-mail-text'},filled(text.note,c.values)):null];
 // The finished mail as the customer gets it, shown inside the payment rules.
 // Read only: the wording is edited in one place, the template screen.
 function mailBox(type,context){
@@ -831,13 +832,13 @@ function tokenChips(tokens,target,sync){
 }
 const mailFrom=()=>el('div',{},'差出人：',linked(state.company.name,'会社情報の「会社名」'),' <',linked(state.company.email,'会社情報の「メールアドレス」'),'>');
 const mailSheet=(type,head,...body)=>el('div',{class:'rough-mail'},el('div',{class:'rough-mail-head'},mailFrom(),autoMail(type)?.to?el('div',{},'宛先：',linked(state.company.email,'会社情報の「メールアドレス」')):null,head),...body,el('div',{class:'rough-mail-sep',text:'――'}),renderSignature(signatureOf(type).body));
-const autoMailSheet=(type,text,c)=>{const [subject,...body]=mailParts(type,text,c).filter(Boolean);return mailSheet(type,subject,...body);};
+const autoMailSheet=(type,text,c,quote=false)=>{const [subject,...body]=mailParts(type,text,c,quote).filter(Boolean);return mailSheet(type,subject,...body);};
 // The finished mail for one booking, for screens outside settings.
-export function mailExample(type,values,base){const c=mailContext(state.payments.rules,base);c.values={...c.values,...values};return autoMailSheet(type,mailText(type,c),c);}
+export function mailExample(type,values,base,quote=false){const c=mailContext(state.payments.rules,base);c.values={...c.values,...values};return autoMailSheet(type,mailText(type,c),c,quote);}
 // Dates for one booking, from the same calculation as the rules screen.
 // Plain text of the same mail, for the test sending of the confirmation server.
-export function mailForSend(type,values,base){
- const sheet=mailExample(type,values,base),line=x=>x.matches('.rough-mail-links')?[...x.children].map(s=>'［'+s.textContent+'］').join('\n'):x.textContent.trim();
+export function mailForSend(type,values,base,quote=false){
+ const sheet=mailExample(type,values,base,quote),line=x=>x.matches('.rough-mail-links')?[...x.children].map(s=>'［'+s.textContent+'］').join('\n'):x.textContent.trim();
  const subject=sheet.querySelector('.rough-mail-subject').textContent.replace(/^件名：/,'');
  return {subject,text:[...sheet.children].filter(x=>!x.matches('.rough-mail-head')).map(line).filter(Boolean).join('\n\n')};
 }

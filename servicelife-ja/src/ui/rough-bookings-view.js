@@ -120,8 +120,8 @@ function fresh(){return BASE.map(b=>{
   x.quote=QUOTED[x.no];x.docs.quote=issue(x.got+18e5);
   const i=x.mails.findIndex(m=>DATE_MAILS.includes(m.type)),m=x.mails[i];
   // 後払いで金額を直した時は、見積書の後に「はい」を待ってから確定する。
-  if(m&&m.type==='booking-fixed'&&!pre(x)){const t=m.t-3*36e5;x.mails.splice(i,0,{...sent('quote-mail',t),files:['quote']},sent('quote-yes',t+6e4));x.yes=m.t-6e4;}
-  else if(m)x.mails.splice(i,0,{...sent('quote-mail',m.t-6e4),files:['quote']});
+  if(m&&m.type==='booking-fixed'&&!pre(x)){const t=m.t-3*36e5;x.mails.splice(i,0,{...sent('quote-yes',t),files:['quote']});x.yes=m.t-6e4;}
+  else if(m)m.files=['quote'];
  }
  const fixedAt=x.mails.find(m=>m.type==='booking-fixed')?.t;
  if(pre(x)&&x.paid)x.pays.push({t:fixedAt-6e4,how:'決済リンク',sum:upfrontSum(x),label:payLabel(x)});
@@ -205,7 +205,7 @@ const later=b=>Math.max(NOW,...(b.mails||[]).map(m=>m.t+6e5),...(b.events||[]).m
 const note=(b,text,kind='',stage='')=>{b.events=[...(b.events||[]),{t:later(b),text,kind,stage}];};
 // The customer's markers: the automatic 見積のみ (a quote was sent and nothing is paid yet) first,
 // then the ones the vendor put on.
-export const marksOf=b=>{const q=quoteMarker();return [...(q&&b.flag==='new'&&(b.mails||[]).some(m=>m.type==='quote-mail')?[q]:[]),...b.markers];};
+export const marksOf=b=>{const q=quoteMarker();return [...(q&&b.flag==='new'&&(b.mails||[]).some(m=>m.files?.includes('quote'))?[q]:[]),...b.markers];};
 const customerMarks=b=>[b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,...marksOf(b).map(m=>el('span',{class:'rough-marker is-'+markerColor(m),text:m}))];
 
 // What the vendor must act on. Each item disappears once it is dealt with.
@@ -271,7 +271,7 @@ function openDoc(b,k){
 const docButton=(b,k)=>button([icon('file-pdf'),' '+DOC_NAMES[k]],()=>openDoc(b,k),{class:'rough-bk-pdf'});
 // The mail as the customer gets it, with its attachments listed under the subject.
 function mailWith(b,type,files,base=baseOf(b),vals=values(b),clickable=true,html=''){
- const kept=html?Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild:null,sheet=kept||mailExample(type,vals,base);
+ const kept=html?Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild:null,sheet=kept||mailExample(type,vals,base,!!files?.includes('quote'));
  if(files?.length)sheet.querySelector('.rough-mail-head')?.append(el('div',{class:'rough-mail-attach'},icon('paperclip'),'添付：',
   files.map(k=>clickable?button(fileName(b,k),()=>openDoc(b,k),{class:'rough-link-button'}):el('span',{text:fileName(b,k)}))));
  return sheet;
@@ -354,11 +354,9 @@ async function dropQuote(b,redraw){
 // Returns the time for the date mail: a minute after the quote mail, or now.
 // The mails go out at the moment the vendor decides (t), so the dates shown before
 // deciding match the mails sent. Returns the time of the date mail.
-const sendQuote=(b,quoted,t)=>{if(!quoted)return t;logWith(b,t,'quote-mail',['quote']);return t+6e4;};
-const dateMailAt=(b,quoted)=>later(b)+(quoted?6e4:0);
-function mailsShown(b,quoted,dateMail){
- return el('div',{class:'rough-bk-mailset'},quoted?[el('p',{class:'rough-bk-mailno',text:'1通目：'+mailLabel('quote-mail')}),mailWith(b,'quote-mail',['quote'],baseOf(b),values(b),false),dateMail?el('p',{class:'rough-bk-mailno',text:'2通目'}):null]:null,dateMail);
-}
+// One mail: with a quote attached, the date mail carries it (2026-12-10 本人「1通で収めればいい」).
+const sendDate=(b,quoted,t,type)=>quoted?logWith(b,t,type,['quote']):log(b,t,type);
+const QUOTE_FILES=quoted=>quoted?['quote']:[];
 // The date dialogs are the mail being written: 見積書を添付 (footer left, only for a vendor who gives
 // quotes) opens the quote dialog over it; once attached, the quote shows as an attachment above the
 // mails, as in Gmail. Pressing it changes the amount, × takes it off. Both reopen the dialog with what
@@ -366,18 +364,19 @@ function mailsShown(b,quoted,dateMail){
 let justAttached=null;
 const quoteOn=()=>vendorSetting('quote')==='on';
 const reopen=(e,again)=>{const under=e.currentTarget.closest('dialog');return ()=>{under.close();again.then();};};
-const attachButton=(b,again)=>quoteOn()&&b.quote==null?button('見積書を添付',e=>quoteDialog(b,again.redraw,reopen(e,again))):null;
+// One place for the quote: ＋ before it is attached, ✓ after; pressing it opens the quote either way.
 function attachment(b,again){
- if(b.quote==null)return null;
- const fresh=justAttached===b.no;justAttached=null;
+ if(!quoteOn())return null;
+ const on=b.quote!=null,fresh=on&&justAttached===b.no;justAttached=null;
+ const say=on?'添付した見積書（押すと金額を直せます）':'見積書を添付する';
  return el('div',{class:'rough-attach-row'},
-  button([docArt('quote',40),el('span',{class:'rough-bk-pdfbadge is-on',text:'✓'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':''),'aria-label':'添付した見積書（押すと金額を直せます）',title:'添付した見積書（押すと金額を直せます）'}),
-  fresh?el('span',{class:'rough-attach-said',text:'見積書を添付しました'}):null);
+  button([docArt('quote',40),el('span',{class:'rough-bk-pdfbadge'+(on?' is-on':''),text:on?'✓':'+'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':''),'aria-label':say,title:say}),
+  el('span',{class:'rough-attach-said'+(on?'':' is-off')+(fresh?' is-new':''),text:on?'見積書を添付しました':'見積書を添付'}));
 }
 
 // ---- actions on one booking (each one ends in redraw) ----
 // A sent mail keeps a copy of itself as sent (company details and signature of that moment).
-const copyOf=(b,type,t,extra={},base={})=>mailExample(type,{...values(b),...extra},{...baseOf(b),...base,...(type==='payment-link'?{linked:new Date(t)}:{}),...(['date-confirm','quote-yes'].includes(type)?{offered:new Date(t)}:{})}).outerHTML;
+const copyOf=(b,type,t,extra={},base={},quote=false)=>mailExample(type,{...values(b),...extra},{...baseOf(b),...base,...(type==='payment-link'?{linked:new Date(t)}:{}),...(['date-confirm','quote-yes'].includes(type)?{offered:new Date(t)}:{})},quote).outerHTML;
 // While a step can still be taken back, its mails wait; they go out when the wait is over.
 let held=null;
 const sendOut=fn=>{if(held)held.push(fn);else fn();};
@@ -421,33 +420,35 @@ const log=(b,t,...types)=>{b.mails=[...(b.mails||[]),...types.map(x=>({...sent(x
 // One mail with PDFs attached by the server (the attachment is not a separate step).
 // The sample mails were sent before this screen opened: they get their copy the first time they are shown.
 const copySamples=()=>{for(const b of BOOKINGS)for(const m of b.mails||[])if(!m.html)m.html=copyOf(b,m.type,m.t);};
-const logWith=(b,t,type,files,extra={},base={})=>{b.mails=[...(b.mails||[]),{...sent(type,t),files,html:copyOf(b,type,t,extra,base)}];if(mailTestOn())sendOut(()=>testSend(b,type,files,extra,base));};
+const logWith=(b,t,type,files,extra={},base={})=>{b.mails=[...(b.mails||[]),{...sent(type,t),files,html:copyOf(b,type,t,extra,base,files.includes('quote'))}];if(mailTestOn())sendOut(()=>testSend(b,type,files,extra,base));};
 async function testSend(b,type,files=[],extra={},base={}){
- const m=mailForSend(type,{...values(b),...extra},{...baseOf(b),...base});if(files.length)m.text+='\n\n添付：'+files.map(k=>fileName(b,k)).join('、')+'（試験送信では、PDFは付きません）';
+ const m=mailForSend(type,{...values(b),...extra},{...baseOf(b),...base},files.includes('quote'));if(files.length)m.text+='\n\n添付：'+files.map(k=>fileName(b,k)).join('、')+'（試験送信では、PDFは付きません）';
  const result=await sendTestMail({...m,to:b.name+' <'+b.mail+'>'});
  toast(result.ok?'「'+mailLabel(type)+'」を試験用の受信アドレスに送りました':'試験送信できませんでした：'+result.reason);
 }
 async function choose(b,s,redraw){
  const quoted=b.quote!=null,ask=!before()&&changed(b),dep=deposit()&&!b.recurring,next=before()?'payment-link':ask?'quote-yes':'booking-fixed';
  const lines=[when(s.at)+' で日時を確定しますか？',
-  before()?(dep?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'見積書で金額を直したため、お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。',
-  quoted?'お客様に、次の2通のメールが自動で届きます（見積書の送付 → '+mailLabel(next)+'）。':'お客様に、次のメールが自動で届きます。'];
+  before()?(dep?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。'];
+ const tip=['「はい」を押すと、お客様に「'+mailLabel(next)+'」のメールが自動で届きます。',
+  quoteOn()?'見積書を添付すると、同じメールに付いて届きます。':'',
+  ask?'見積書で金額を直したため、お客様の「はい」を待ってから確定します。':''].filter(Boolean).join('\n');
  const again={redraw,then:()=>choose(b,s,redraw)};
- if(!await confirmPopup('予約日時の確認',lines,{go:true,left:attachButton(b,again),extra:el('div',{},attachment(b,again),mailsShown(b,quoted,mailWith(b,next,[],{...baseOf(b),linked:new Date(dateMailAt(b,quoted)),offered:new Date(dateMailAt(b,quoted)),visit:new Date(s.at)},values(b,s.at))))}))return;
- const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;log(b,sendQuote(b,quoted,t),next);redraw();
+ if(!await confirmPopup('予約日時の確認',lines,{go:true,tip,extra:el('div',{},attachment(b,again),mailWith(b,next,QUOTE_FILES(quoted),{...baseOf(b),linked:new Date(later(b)),offered:new Date(later(b)),visit:new Date(s.at)},values(b,s.at)))}))return;
+ const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;sendDate(b,quoted,t,next);redraw();
  offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
 function propose(b,redraw,typed={}){
  const quoted=b.quote!=null;
  const date=el('input',{type:'date',min:'2026-12-08',value:typed.date||''}),time=el('input',{type:'time',step:'300',value:typed.time||''}),preview=el('div',{class:'rough-preview-slot'});
  const f=[field('日付',date,200),field('時刻',time,200)];
- const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailsShown(b,quoted,mailWith(b,'date-confirm',[],{...baseOf(b),offered:new Date(dateMailAt(b,quoted))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'})));};
+ const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailWith(b,'date-confirm',QUOTE_FILES(quoted),{...baseOf(b),offered:new Date(later(b))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'}));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  const again={redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value})};
- roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',left:attachButton(b,again),tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。\nお客様が「はい」を押すと、次へ進みます。',onSave(){
+ roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。'+(quoteOn()?'\n見積書を添付すると、同じメールに付いて届きます。':'')+'\nお客様が「はい」を押すと、次へ進みます。',onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
-  const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;log(b,sendQuote(b,quoted,t),'date-confirm');redraw();
+  const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;sendDate(b,quoted,t,'date-confirm');redraw();
   offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }
 // Change a decided date (a wrong click, or the customer asks). Another of the
@@ -811,7 +812,7 @@ function parts(b,redraw,{withPlace=true}={}){
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
-const MAIL_STAGE={'date-add':'date','quote-mail':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
+const MAIL_STAGE={'date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=deposit()&&!b.recurring;
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
