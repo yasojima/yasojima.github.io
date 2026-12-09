@@ -1,7 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
 import {needsAction,bookingHref,when,sampleBookings,NOW,teamOf,money} from './rough-bookings-view.js';
-import {expenseAlerts,expenseHref} from './rough-expenses-view.js';
+import {expenseAlerts,expenseHref,askHref} from './rough-expenses-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
 import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref} from './rough-assets.js';
 import {tasks,saveTask,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel} from './rough-tasks.js';
@@ -69,7 +69,7 @@ export function roughTodoView(me='',role='company_admin'){
   tbody.replaceChildren(...items.map(({b,kind,text})=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:kind})),el('td',{text:b.no}),el('td',{},clipText(b.name)),el('td',{text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),el('td',{},clipText(text)),
    el('td',{},el('a',{class:'rough-todo-open',href:bookingHref(b.no),text:'予約一覧で開く'})))),
    ...money2.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
-    el('td',{},el('a',{class:'rough-todo-open',href:expenseHref(x.id),text:'経費で開く'})))),
+    el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:expenseHref(x.id),text:'経費で開く'}),el('a',{class:'rough-todo-open',href:askHref(x,me,role),text:'チャットで聞く'}))))),
    ...dues.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
     el('td',{},el('a',{class:'rough-todo-open',href:x.href,text:x.label})))));
   paintWork();

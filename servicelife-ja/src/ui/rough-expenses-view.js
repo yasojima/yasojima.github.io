@@ -4,6 +4,8 @@ import {sampleBookings,expensesOf,money,NOW,bookingHref,TEAMS,CARS} from './roug
 import {soloStaff} from './rough-staff.js';
 import {media,mediumName} from './rough-ads.js';
 import {documentLink} from '../core/local-files.js';
+import {routeHash} from '../core/router.js';
+import {postMessage,dmId} from './rough-chat-store.js';
 
 // Rough of 経費. Two kinds of rows:
 // - 予約の経費: entered on a booking (予約一覧 › 作業を終了) and gathered here; changed on the booking.
@@ -51,8 +53,18 @@ function rows(me,role){
 // For the dashboard and the menu: what needs this person's action.
 export function expenseAlerts(me,role){
  if(soloStaff())return [];
- if(isAdmin(role))return state.own.filter(x=>x.state==='wait').map(x=>({id:x.id,kind:'経費の確認',text:x.by+'：'+x.kind+'（'+money(x.sum)+'）',t:x.t}));
- return state.own.filter(x=>mine(x,me)&&x.state==='fix').map(x=>({id:x.id,kind:'経費の修正',text:x.kind+'（'+money(x.sum)+'）：'+x.reason,t:x.t}));
+ if(isAdmin(role))return state.own.filter(x=>x.state==='wait').map(x=>({id:x.id,by:x.by,kind:'経費の確認',text:x.by+'：'+x.kind+'（'+money(x.sum)+'）',t:x.t}));
+ return state.own.filter(x=>mine(x,me)&&x.state==='fix').map(x=>({id:x.id,by:x.by,kind:'経費の修正',text:x.kind+'（'+money(x.sum)+'）：'+x.reason,t:x.t}));
+}
+// For 社内チャット: the expense's card, who may see it, and the way to ask about it there.
+export const expenseById=id=>state.own.find(x=>x.id===id);
+export const canSeeExpense=(x,me,role)=>soloStaff()||isAdmin(role)||mine(x,me);
+export const expenseState=x=>stateNode(x);
+export function openExpense(id,me,role){const x=expenseById(id);if(x)detailDialog(x,me,role,()=>{});}
+// The manager asks the applicant directly; the applicant asks in 事務.
+export function askHref(x,me,role){
+ const room=isAdmin(role)&&x.by!==me?dmId(me,x.by):'office';
+ return routeHash(role,'/chat/',new URLSearchParams({rough:'1',room,ref:'expense:'+x.id}));
 }
 export const expenseHref=id=>'#/expenses/?rough=1&id='+encodeURIComponent(id);
 // All expenses between two dates (inclusive): the booking's and the business's own (not those sent back to fix).
@@ -104,11 +116,12 @@ function applyDialog(x,me,redraw,{again=false,preset={}}={}){
   keep();redraw();toast(again?'再提出しました（確認待ち）':!solo&&isNew?'申請しました（確認待ち）':'経費を保存しました');}});
 }
 
-function fixDialog(x,redraw){
+function fixDialog(x,me,redraw){
  const reason=el('textarea',{rows:'4',placeholder:'例：領収書の金額と合いません。'}),f=field('修正の理由',reason,520);
- roughDialog('修正を依頼',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:x.by+'：'+x.kind+'（'+money(x.sum)+'）'}),f),{width:600,quietOnTop:true,saveLabel:'修正を依頼',tip:'申請した人に、理由と、この明細を開くリンクが届きます。\n直して再提出されると、また「確認待ち」になります。',onSave(){
+ roughDialog('修正を依頼',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:x.by+'：'+x.kind+'（'+money(x.sum)+'）'}),f),{width:600,quietOnTop:true,saveLabel:'修正を依頼',tip:'申請した人との社内チャットに、理由とこの経費のカードが届きます。\n直して再提出されると、また「確認待ち」になります。',onSave(){
   f.setError('');if(!reason.value.trim()){f.setError('修正の理由を入れてください。');reason.focus();return '入力を確認してください。';}
-  x.state='fix';x.reason=reason.value.trim();keep();document.querySelectorAll('dialog.rough-exp-detail').forEach(d=>d.close());redraw();toast(x.by+'さんに修正を依頼しました');}});
+  x.state='fix';x.reason=reason.value.trim();keep();
+  postMessage(x.by!==me?dmId(me,x.by):'office',me,(x.by!==me?'@'+x.by+' ':'')+'経費の修正をお願いします。\n'+x.reason,{type:'expense',id:x.id});document.querySelectorAll('dialog.rough-exp-detail').forEach(d=>d.close());redraw();toast(x.by+'さんに修正を依頼しました');}});
 }
 
 function detailDialog(x,me,role,redraw){
@@ -120,7 +133,8 @@ function detailDialog(x,me,role,redraw){
    ...line('領収書',r?documentLink(el('a',{target:'_blank',rel:'noopener',text:r.name}),r.url):x.receipt?x.receipt+'（見本のため開けません）':'')));
  const again=x.state==='fix'&&mine(x,me),left=[];
  if(canEdit(x,me,role)&&!again)left.push(button('編集',()=>{d.close();applyDialog(x,me,redraw);},{class:'rough-side'}));
- if(admin&&x.state==='wait')left.push(button('修正を依頼',()=>fixDialog(x,redraw),{class:'rough-side'}));
+ if(admin&&x.state==='wait')left.push(button('修正を依頼',()=>fixDialog(x,me,redraw),{class:'rough-side'}));
+ if(!soloStaff()&&((admin&&x.state==='wait')||(mine(x,me)&&x.state==='fix')))left.push(button('チャットで聞く',()=>{d.close();location.hash=askHref(x,me,role);},{class:'rough-side'}));
  const d=roughDialog('経費の明細',body,{width:600,left:left.length?left:null});
  d.classList.add('rough-exp-detail');
  const foot=d.querySelector('footer'),act=(label,cls,run)=>foot.append(button(label,run,{class:cls}));

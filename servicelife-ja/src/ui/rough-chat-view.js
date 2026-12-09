@@ -1,14 +1,17 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,askDelete} from './rough-settings-view.js';
-import {NOW} from './rough-bookings-view.js';
 import {tasks,saveTask,removeTask,newId,solo} from './rough-tasks.js';
 import {STAFF as STAFF_LIST} from './rough-staff.js';
+import {chat,keepChat,postMessage,T,dmId} from './rough-chat-store.js';
+import {expenseById,openExpense,expenseState,expenseAlerts,canSeeExpense} from './rough-expenses-view.js';
+import {NOW,money} from './rough-bookings-view.js';
 
 // Rough of 社内チャット, laid out like Chatwork: the chat list on the left (チャット / 自分宛て),
 // messages in the middle, the chat's 概要 and its tasks on the right. Tasks (担当・依頼者・期日)
 // also show on the dashboard. A one-person business has only マイチャット (its own notes and
-// tasks), like Chatwork's. Sample rows only, kept in this browser tab; nothing is sent.
-const STORE='sukimakun-preview-chat-3';
+// tasks), like Chatwork's. A message can carry a card of an expense (用事を貼る, or 「チャットで聞く」
+// from the dashboard and the expense): the card shows the expense as it is now and opens it, so
+// once it is approved the card says so and the dashboard row is gone. Sample rows only.
 // Everyone registered in 勤怠 (rough-staff.js).
 const STAFF=STAFF_LIST.map(x=>x.name);
 const GROUPS=[
@@ -16,21 +19,7 @@ const GROUPS=[
  {id:'genba',label:'現場',about:'現場の連絡（車両・鍵・資材・作業の引き継ぎ）。'},
  {id:'office',label:'事務',about:'経費・請求・お客様への連絡など、事務の連絡。'},
 ];
-const T=s=>+new Date('2026-'+s.replace(' ','T'));
-const MESSAGES=[
- {room:'all',who:'Alex Morgan',t:T('12-05 17:40'),text:'@全員 年末年始は12月29日〜1月3日を休みにします。予約フォームにも出します。'},
- {room:'all',who:'Priya Nair',t:T('12-05 17:52'),text:'了解です！'},
- {room:'genba',who:'Marcus Bell',t:T('12-07 16:20'),text:'@Alex Morgan 明日のHenry Wrightさんの引っ越し、2トン車の鍵は事務所に置いておきます。'},
- {room:'genba',who:'Alex Morgan',t:T('12-07 16:32'),text:'ありがとう。7:30に取りに行きます。'},
- {room:'genba',who:'Priya Nair',t:T('12-07 17:05'),text:'段ボール10枚、明日の朝に届ける件をタスクに入れました。@Marcus Bell お願いします。'},
- {room:'office',who:'Priya Nair',t:T('12-06 10:00'),text:'Grace Kingさんの処分費の領収書、経費に入れました。'},
- {room:'me',who:'',t:T('12-06 18:10'),text:'来週の見積もりは、写真が届いたものから先に返す。'},
- {room:'me',who:'',t:T('12-07 17:30'),text:'明日のHenry Wrightさん：7:30に事務所で2トン車の鍵を取る。'},
- {room:'dm:Marcus Bell',who:'Marcus Bell',t:T('12-07 12:00'),text:'12月11日（金）、家の用事で休みをもらえますか？シフトは休みに変えてあります。'},
-];
-const fresh=()=>({messages:structuredClone(MESSAGES),seen:{},enter:false});
-let state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
-const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}};
+const state=chat,keep=keepChat;
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
 const dueText=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';};
@@ -48,11 +37,11 @@ function richText(text,names){
  return out;
 }
 
-export function roughChatView(me){
+export function roughChatView(me,role='company_admin',query=new URLSearchParams()){
  const names=[...new Set([me,...STAFF].filter(Boolean))],others=names.filter(n=>n!==me);
  const one=solo();
  const rooms=()=>one?[{id:'me',label:'マイチャット',about:'自分用のメモとタスクの場所です。やることをタスクにすると、ダッシュボードの「やること」にも出ます。',members:[me]}]
-  :[...GROUPS.map(g=>({...g,group:true,members:names})),...others.map(n=>({id:'dm:'+n,label:n,about:'',members:[me,n]}))];
+  :[...GROUPS.map(g=>({...g,group:true,members:names})),...others.map(n=>({id:dmId(me,n),label:n,about:'',members:[me,n]}))];
  const roomOf=id=>rooms().find(r=>r.id===id);
  const toMe=m=>m.who!==me&&(m.text.includes('@'+me)||m.text.includes('@全員'));
  let room=one?'me':'genba',tab='chats',onlyMine=false,showDone=false;
@@ -63,12 +52,32 @@ export function roughChatView(me){
  const enter=el('input',{type:'checkbox'});enter.checked=state.enter;enter.addEventListener('change',()=>{state.enter=enter.checked;keep();paintHint();});
  const send=button('送信',()=>post(),{class:'primary rough-chat-sendbtn'});
  const pick=el('div',{class:'rough-chat-pick',hidden:true});
- const to=button([icon('at'),' 宛先'],()=>{pick.replaceChildren(...['全員',...roomOf(room).members.filter(n=>n!==me)].map(n=>button('@'+n,()=>{insert('@'+n+' ');pick.hidden=true;})));pick.hidden=!pick.hidden;},{class:'rough-chat-tool','aria-label':'宛先を指定する'});
+ const to=button([icon('at'),' 宛先'],()=>{cards.hidden=true;pick.replaceChildren(...['全員',...roomOf(room).members.filter(n=>n!==me)].map(n=>button('@'+n,()=>{insert('@'+n+' ');pick.hidden=true;})));pick.hidden=!pick.hidden;},{class:'rough-chat-tool','aria-label':'宛先を指定する'});
  const insert=text=>{const s=box.selectionStart??box.value.length,e=box.selectionEnd??s;box.value=box.value.slice(0,s)+text+box.value.slice(e);box.focus();box.selectionStart=box.selectionEnd=s+text.length;};
  const paintHint=()=>{box.placeholder='ここにメッセージ内容を入力\n（'+(state.enter?'Enterキーで送信、Shift + Enterキーで改行':'Shift + Enterキーで送信')+'）';};
  // As in Chatwork: Shift+Enter sends, unless 「Enterで送信」 is on. Enter that confirms Japanese input never sends.
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;if(state.enter?!e.shiftKey:e.shiftKey){e.preventDefault();post();}});
- function post(){const text=box.value.trim();if(!text)return;state.messages.push({room,who:me,t:Math.max(NOW,...state.messages.map(m=>m.t))+6e4,text});box.value='';keep();paint();feed.scrollTop=feed.scrollHeight;}
+ function post(){const text=box.value.trim();if(!text&&!attach)return;postMessage(room,one?'':me,text,attach);box.value='';attach=null;paintAttach();paint();feed.scrollTop=feed.scrollHeight;}
+ // A card waiting to be sent with the next message (用事を貼る, or opened from 「チャットで聞く」).
+ let attach=null;const chip=el('div',{class:'rough-chat-attach',hidden:true});
+ const paintAttach=()=>{chip.hidden=!attach;if(!attach)return chip.replaceChildren();const x=expenseById(attach.id);
+  chip.replaceChildren(icon('receipt'),el('span',{text:'経費：'+(x?x.kind+'（'+money(x.sum)+'）':'—')}),button('×',()=>{attach=null;paintAttach();},{class:'rough-icon-button','aria-label':'貼るのをやめる',title:'貼るのをやめる'}));};
+ const cards=el('div',{class:'rough-chat-pick',hidden:true});
+ const paste=button([icon('clipboard-list'),' 用事を貼る'],()=>{const list=expenseAlerts(me,role);
+  cards.replaceChildren(...(list.length?list.map(a=>button(a.kind+'：'+a.text,()=>{attach={type:'expense',id:a.id};paintAttach();cards.hidden=true;box.focus();})):[el('span',{class:'rough-chat-empty',text:'今の用事はありません。'})]));
+  pick.hidden=true;cards.hidden=!cards.hidden;},{class:'rough-chat-tool','aria-label':'用事のカードを貼る'});
+ // The card in a message: the expense as it is now. Someone who may not see it gets only a line.
+ function refCard(ref){
+  if(ref?.type!=='expense')return '';const x=expenseById(ref.id);
+  if(!x)return el('div',{class:'rough-chat-ref is-gone',text:'この経費は削除されました。'});
+  if(!canSeeExpense(x,me,role))return el('div',{class:'rough-chat-ref is-gone',text:'経費のカード（権限がないため表示できません）'});
+  return el('div',{class:'rough-chat-ref'},
+   el('div',{class:'rough-chat-reftop'},icon('receipt'),el('strong',{text:'経費'}),expenseState(x)),
+   el('div',{class:'rough-chat-refmain',text:x.kind+'　'+money(x.sum)}),
+   el('div',{class:'rough-chat-refsub',text:'申請：'+x.by+(x.memo?'　'+x.memo:'')}),
+   x.state==='fix'?el('div',{class:'rough-chat-refsub is-fix',text:'修正の理由：'+x.reason}):'',
+   button('明細を開く',()=>openExpense(x.id,me,role),{class:'rough-side rough-chat-refopen'}));
+ }
  const lastSeen=id=>state.seen[id]||T('12-07 12:30');
  const unread=id=>state.messages.filter(m=>m.room===id&&m.who!==me&&m.t>lastSeen(id)).length;
  const open=id=>{state.seen[room]=Math.max(NOW,...state.messages.map(m=>m.t));room=id;keep();paint();feed.scrollTop=feed.scrollHeight;};
@@ -103,8 +112,8 @@ export function roughChatView(me){
   head.replaceChildren(r.group?groupMark():avatar(r.label),el('h2',{text:r.label}),one?'':el('span',{class:'rough-chat-members','aria-label':'メンバー '+r.members.length+'人'},...r.members.slice(0,5).map(n=>avatar(n,'is-small'))));
   const msgs=state.messages.filter(m=>m.room===room).map(m=>m.room==='me'?{...m,who:me}:m).sort((a,b)=>a.t-b.t);
   feed.replaceChildren(...(msgs.length?msgs.map(m=>el('article',{class:'rough-chat-msg'},avatar(m.who),
-   el('div',{class:'rough-chat-msgbody'},el('div',{class:'rough-chat-msghead'},el('strong',{text:m.who}),el('time',{text:stamp(m.t)})),el('p',{},...richText(m.text,names)),
-    el('div',{class:'rough-chat-msgacts'},button([icon('clipboard-check'),' タスクにする'],()=>taskDialog(null,m.text),{class:'rough-chat-act'}))))):[el('p',{class:'rough-chat-empty',text:'まだメッセージはありません。'})]));
+   el('div',{class:'rough-chat-msgbody'},el('div',{class:'rough-chat-msghead'},el('strong',{text:m.who}),el('time',{text:stamp(m.t)})),m.text?el('p',{},...richText(m.text,names)):'',refCard(m.ref),
+    el('div',{class:'rough-chat-msgacts'},m.text?button([icon('clipboard-check'),' タスクにする'],()=>taskDialog(null,m.text),{class:'rough-chat-act'}):'')))):[el('p',{class:'rough-chat-empty',text:'まだメッセージはありません。'})]));
   const mineOnly=list=>onlyMine?list.filter(t=>t.who===me):list;
   const all=tasks().filter(t=>one||t.room===room),openT=mineOnly(all.filter(t=>!t.done)).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),done=mineOnly(all.filter(t=>t.done));
   const mineBox=el('input',{type:'checkbox'});mineBox.checked=onlyMine;mineBox.addEventListener('change',()=>{onlyMine=mineBox.checked;paint();});
@@ -121,8 +130,11 @@ export function roughChatView(me){
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：社内チャット'})),
   el('div',{class:'rough-chat-panel'+(one?' is-solo':'')},one?'':el('div',{class:'rough-chat-left'},tabs,list),
    el('section',{class:'rough-chat-main'},head,feed,el('div',{class:'rough-chat-compose'},
-    el('div',{class:'rough-chat-toolbar'},one?'':to,el('label',{class:'rough-check rough-chat-enter'},enter,'Enterで送信'),send),pick,box)),side));
- paint();
- const onTasks=()=>paint();addEventListener('rough-tasks',onTasks);
- return {title:'社内チャット',titleIcon:'comments',node,mount(){feed.scrollTop=feed.scrollHeight;},dispose(){removeEventListener('rough-tasks',onTasks);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+    el('div',{class:'rough-chat-toolbar'},one?'':to,paste,el('label',{class:'rough-check rough-chat-enter'},enter,'Enterで送信'),send),pick,cards,chip,box)),side));
+ const askRoom=query.get('room'),askRef=/^expense:(.+)$/.exec(query.get('ref')||'');
+ if(askRoom&&roomOf(askRoom))room=askRoom;
+ if(askRef&&expenseById(askRef[1])){attach={type:'expense',id:askRef[1]};const x=expenseById(askRef[1]);if(!one&&x.by!==me&&!box.value)box.value='@'+x.by+' ';}
+ paintAttach();paint();
+ const onTasks=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses'];EVENTS.forEach(e=>addEventListener(e,onTasks));
+ return {title:'社内チャット',titleIcon:'comments',node,mount(){feed.scrollTop=feed.scrollHeight;if(attach)box.focus();},dispose(){EVENTS.forEach(e=>removeEventListener(e,onTasks));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
