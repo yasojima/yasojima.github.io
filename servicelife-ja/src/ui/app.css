@@ -751,7 +751,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-info:hover{background:#e3f2fd}.rough-info:focus{outline:none}.rough-info:focus-visible{background:#bbdefb}
 .rough-bk-who>.rough-info,.rough-bk-part h3>.rough-info{margin-left:0}
 .rough-bk-foot{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}.rough-bk-foot[hidden]{display:none}.rough-bk-foot .pagination{justify-content:flex-start;margin:14px 0}.rough-bk-foot .pagination:empty{display:none}.rough-bk-foot .count{margin-left:auto}
-.booking-table.rough-bk-full{table-layout:fixed;min-width:1160px}.rough-bk-full .rough-bk-col-when{width:132px}.rough-bk-full .rough-bk-col-who{width:10.4%}.rough-bk-full .rough-bk-col-flag{width:80px}.rough-bk-full .rough-bk-col-marker{width:124px}.rough-bk-full .rough-bk-col-service{width:11.6%}@media(min-width:1440px){.rough-bk-full .rough-bk-col-service{width:14.6%}}.rough-bk-full .rough-bk-col-staff{width:9.8%}.rough-bk-full .rough-bk-col-state{width:137px}.rough-bk-full .rough-bk-col-pay{width:101px}.rough-bk-full .rough-bk-col-quick{width:72px}
+.booking-table.rough-bk-full{table-layout:fixed;min-width:1160px}.rough-bk-full .rough-bk-col-when{width:132px}.rough-bk-full .rough-bk-col-who{width:9.9%}.rough-bk-full .rough-bk-col-flag{width:92px}.rough-bk-full .rough-bk-col-marker{width:134px}.rough-bk-full .rough-bk-col-service{width:10.9%}@media(min-width:1440px){.rough-bk-full .rough-bk-col-service{width:14.6%}}.rough-bk-full .rough-bk-col-staff{width:9.3%}.rough-bk-full .rough-bk-col-state{width:137px}.rough-bk-full .rough-bk-col-pay{width:101px}.rough-bk-full .rough-bk-col-quick{width:72px}
 .rough-bk-table.rough-bk-full td .rough-clip{max-width:100%}.rough-bk-table.rough-bk-full td.rough-bk-site{padding-right:4px}.rough-bk-table.rough-bk-full td.is-center{padding-left:8px;padding-right:8px}
 .rough-bk-listwhen{font-variant-numeric:tabular-nums}.rough-bk-num{display:inline-block;width:2ch;text-align:center}
 /* A sortable heading: the whole cell is the button, like ServiceLife's lists. */
@@ -1095,10 +1095,10 @@ body.sidebar-mini .rough-ai{left:80px}
 .rough-bk-clientname>strong{flex:1 1 auto;min-width:0;display:flex}
 .rough-bk-clienttags{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto}
 .rough-bk-tagbox{display:flex;align-items:center;white-space:nowrap}
-.rough-bk-tagbox.is-flag{width:72px}.rough-bk-tagbox.is-marker{width:132px}
+.rough-bk-tagbox.is-flag{width:88px}.rough-bk-tagbox.is-marker{width:144px}
 /* 狭い幅：NEW・フラグ・マーカーは名前の下の行の決まった枠に */
 .rough-bk-client{container:bkclient/inline-size}
-@container bkclient (max-width:340px){.rough-bk-clientname{flex-wrap:wrap;row-gap:6px}.rough-bk-clientname>strong{flex:1 0 calc(100% - 60px)}.rough-bk-clienttags{order:3;margin-left:0}}
+@container bkclient (max-width:340px){.rough-bk-clientname{flex-wrap:wrap;row-gap:6px}.rough-bk-clientname>strong{flex:1 0 calc(100% - 60px)}.rough-bk-clienttags{order:3;margin-left:0;min-width:0;max-width:100%}.rough-bk-tagbox.is-marker{width:auto;flex:1 1 0;min-width:0;max-width:144px}}
 .rough-bookings .rough-bk-clientname .rough-bk-pdfmark{margin-left:0}
 .rough-bookings .rough-bk-pdfmark.is-empty{visibility:hidden}
 .rough-bk-clientname>strong,.rough-bk-clienttags{min-height:28px;align-items:center}
@@ -1112,3 +1112,4 @@ body.sidebar-mini .rough-ai{left:80px}
 @keyframes rough-attach-badge{from{transform:scale(0)}to{transform:none}}
 @keyframes rough-attach-pop{0%{transform:translateY(-14px) scale(.55);opacity:0}70%{transform:translateY(0) scale(1.05);opacity:1}100%{transform:none}}@keyframes rough-attach-said{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.rough-attach.is-new,.rough-attach.is-new .rough-bk-pdfbadge,.rough-attach-row .rough-attach-said{animation:none}}
+.rough-taglabel{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;vertical-align:middle}.rough-taglabel>.fas{flex:none;font-size:10px;color:var(--subtle)}.rough-marker.rough-taglabel{justify-content:center}.rough-marker.rough-taglabel>.fas{color:inherit}

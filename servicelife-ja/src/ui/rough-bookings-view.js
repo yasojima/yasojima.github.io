@@ -953,8 +953,8 @@ const docMark=(b,k)=>button([docArt(k,32),el('span',{text:DOC_NAMES[k]})],()=>op
 function clientTags(b){
  const m=marksOf(b);
  return el('span',{class:'rough-bk-clienttags'},
-  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag',text:flagName(b.flag)})),
-  el('span',{class:'rough-bk-tagbox is-marker'},m.length?el('span',{class:'rough-marker is-'+markerColor(m[0]),text:m[0]+(m.length>1?' +'+(m.length-1):''),title:m.join('、')}):null));
+  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag rough-taglabel'},icon('flag'),el('span',{text:flagName(b.flag)}))),
+  el('span',{class:'rough-bk-tagbox is-marker'},m.length?el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m[0]),title:m.join('、')},icon('tag'),el('span',{text:m[0]+(m.length>1?' +'+(m.length-1):'')})):null));
 }
 // The address always takes two lines (the second is empty when there is only one address), so the
 // evenly spread rows sit at the same height on every booking. A moving job whose home address also
@@ -1245,10 +1245,13 @@ const siteTip=b=>b.to?'搬出元：'+b.address+'\n搬入先：'+b.to:b.address;
 const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',siteText(b)+'（'+(b.to?'搬出元を':'')+'Googleマップで開く）');
 // フラグ and マーカー are plain text here (the list colours only 対応状況 and 支払い).
 // A second marker and more show as "+N"; the hover note lists them all.
-const listMarkers=b=>{const m=marksOf(b);return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]);};
+// A small flag or tag in front tells フラグ and マーカー apart at a glance.
+const tagLabel=(glyph,text)=>el('span',{class:'rough-taglabel'},icon(glyph),text);
+const listFlag=b=>{const n=flagName(b.flag);return n?tagLabel('flag',clipText(n)):none();};
+const listMarkers=b=>{const m=marksOf(b);return !m.length?none():tagLabel('tag',m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]));};
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  b.at?el('td',{},listWhen(b.at)):el('td',{text:'日時未選択'}),
- el('td',{class:'customer-name'},clipText(b.name)),el('td',{},flagName(b.flag)||none()),el('td',{},listMarkers(b)),el('td',{},clipText(b.service)),el('td',{},listStaff(b)),
+ el('td',{class:'customer-name'},clipText(b.name)),el('td',{},listFlag(b)),el('td',{},listMarkers(b)),el('td',{},clipText(b.service)),el('td',{},listStaff(b)),
  el('td',{class:'rough-bk-site'},siteCell(b)),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
 const FULL_HEADS=['予約日時','氏名','フラグ','マーカー','サービス内容','割り当て','現場',['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
 // 予約日時 sorts newest or oldest first, like ServiceLife's sortable headings. Before the first
