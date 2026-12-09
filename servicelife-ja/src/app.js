@@ -76,6 +76,10 @@ viewportPreview();
 const app = document.getElementById('app');
 const catalogPromise = readSnapshot('data/catalog.json');
 let dispose = () => {}, generation = 0;
+// The left menu is built again on every screen change; keep where it was scrolled to,
+// so choosing an item low in the menu does not jump the menu back to the top.
+const menuScroll = () => document.querySelector('.sidebar nav')?.scrollTop || 0;
+const keepMenuScroll = top => { const nav = document.querySelector('.sidebar nav'); if (nav) nav.scrollTop = top; };
 async function render() {
   const current = ++generation;
   try {
@@ -150,7 +154,7 @@ async function render() {
     const roughView = !hidden && roughMode(place.query) && (owned || roughOpens(place.role, place.path)) ? roughViews[place.path] : null;
     const view = roughView ? roughView(accountName, place.role, place.query) : owned ? (place.path==='/business-manager/'&&place.role!=='company_admin'?accessDeniedView(place.path,place.role,['company_admin']):inbox ? inboxView(inbox) : dashboard ? dashboardView(dashboard,place.query) : bi ? biView(bi) : csrDashboard ? csrDashboardView(csrDashboard) : contractDocuments ? contractDocumentsView(contractDocuments) : contracts ? contractsView(contracts) : maintenance ? maintenanceView(maintenance) : business ? businessView(business,place.role) : chat ? chatView(chat,place.query) : calendar ? calendarView(calendar,data) : fieldJob ? fieldJobView(fieldJob,place.query.get('appt')) : myDay ? myDayView(myDay) : users ? usersView(users) : staff ? teamView(staff,data.bookings) : myLeads ? myLeadsView(myLeads) : workforce ? workforceView(workforce,place.path) : leaderboard ? leaderboardView(leaderboard) : contest ? contestsView(contest,place.role) : tickets ? ticketsView(tickets) : leads ? leadsView(leads) : jobLogs ? jobLogsView(jobLogs,place.role) : engagement ? engagementView(engagement,place.path) : utilities ? utilitiesView(utilities,place.path,place.role) : communications ? communicationsView(communications,place.path) : drilldowns ? drilldownView(drilldowns,place.path,place.role) : support ? supportPagesView(support,place.path,place.role) : reportHub ? reportHubView(reportHub,place.role) : staffReport ? staffReportsView(staffReports,place.path,place.role) : compliance ? complianceView(compliance,place.path) : adminTools ? adminToolsView(adminTools,place.path) : rootSettings ? rootSettingsView(rootSettings,place.role,place.query) : lunch ? lunchView(lunch,place.path.split('/')[3]) : place.path==='/settings/'&&place.role!=='company_admin' ? accessDeniedView(place.path,place.role,['company_admin']) : financeSettings ? financeSettingsView(financeSettings,place.path,place.role,place.query) : disputes ? disputesView(disputes,place.path,place.role) : billing ? billingView(billing,invoices,payments,place.role,place.path) : payments ? paymentsView(payments,invoices,place.role,place.query) : invoices ? invoicesView(invoices,place.query) : customerMatch ? customerDetailView(customersData,histories,customerMatch[1],place.role) : treatmentRoute ? treatmentView(settingsData,place.path,place.role) : settingsData ? settingsView(settingsData,place.path,place.role) : resourceKind ? resourcesView(resourcesData,resourceKind) : locationMatch ? locationsView(locationData,locationMatch[1],place.role) : place.path === '/customers/' ? customersView(customersData,place.role,place.query) : place.path === '/reminders/' ? remindersView(data) : place.path === '/notifications/' ? notificationsView(notificationData,catalog,place.role) : bookingsView(data, place.query)) : null;
     app.classList.toggle('workspace-app',Boolean(view?.workspace));
-    if(view?.workspace){const frame=workspaceFrame(view,place,accountName,catalog);app.replaceChildren(...frame.nodes);view.mount();dispose=()=>frame.dispose();document.title=view.title+'｜SUKIMAKUN';return;}
+    if(view?.workspace){const frame=workspaceFrame(view,place,accountName,catalog);const kept=menuScroll();app.replaceChildren(...frame.nodes);keepMenuScroll(kept);view.mount();dispose=()=>frame.dispose();document.title=view.title+'｜SUKIMAKUN';return;}
     const menuLabel = roughMode(place.query) ? navItems.find(item => item.route === place.path)?.label : null;
     const title = menuLabel || view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
     const hamburger = button(icon('bars'), () => { const open = sidebar.classList.toggle('open'); hamburger.setAttribute('aria-expanded', String(open)); }, { class: 'hamburger', 'aria-label': 'メニュー', 'aria-expanded': 'false' });
@@ -165,7 +169,9 @@ async function render() {
       bell);
     const pending = el('section', { class: 'migration-notice' }, el('h2', { text: !knownPath ? 'このページはありません' : hidden ? 'この業者には出していない画面です' : canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では予約一覧を利用できません' }),
       el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' }));
+    const kept = menuScroll();
     app.replaceChildren(sidebar, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
+    keepMenuScroll(kept);
     view?.mount(); dispose = () => { closePopover?.(); view?.dispose(); };
     document.title = title + '｜SUKIMAKUN';
   } catch (error) {
@@ -183,6 +189,7 @@ addEventListener('click', event => {
   location.hash = '#' + role + link.getAttribute('href').slice(1);
 });
 addEventListener('hashchange', render);
+
 addEventListener('vendor-settings', async event => {
   await render();
   document.querySelector('[data-vendor-switch="' + event.detail + '"][aria-pressed="true"]')?.focus({ preventScroll: true });
