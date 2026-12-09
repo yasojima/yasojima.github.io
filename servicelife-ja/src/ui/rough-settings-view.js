@@ -80,7 +80,11 @@ const fits=only=>!only||(only==='upfront'?takesUpfront():only===payTiming());
 // The quote mail exists only for a vendor who gives quotes (見積もり あり).
 const QUOTE_MAILS=['quote-yes'];
 // A quote is not a mail of its own: it rides on the date mail, which then carries these lines.
-const QUOTE_LINES='見積書（PDF）を添付しております。ご確認ください。\n\nお見積もり金額：{金額}\n\nこちらは現時点でのお見積もりです。\n現地の状況により、作業の内容・金額をご相談させていただく場合があります。あらかじめご了承ください。';
+// It goes before the closing line (a greeting or a question) and leaves out the amount when the mail already has it.
+const QUOTE_LINES=['見積書（PDF）を添付しております。\n内容をご確認ください。','お見積もり金額：{金額}','金額は、お送りいただいた写真・動画を確認したうえでの概算です。\n当日の訪問にて現場の状況を改めて確認させていただき、\n請求金額をご相談させていただく場合がございます。\nあらかじめご了承ください。'];
+const withQuote=body=>{const paras=body.split('\n\n'),last=paras.at(-1).trim(),closing=/[。？]$/.test(last)&&paras.length>2;
+ const quote=QUOTE_LINES.filter(x=>!(x.includes('{金額}')&&/\{(決済の)?金額\}/.test(body))).join('\n\n');
+ return closing?[paras.slice(0,-1).join('\n\n'),quote,paras.at(-1)]:[body,quote];};
 const mailTypes=()=>MAIL_TYPES.filter(([type])=>fits(AUTO_MAILS.find(m=>m.type===type)?.only)&&(vendorSetting('quote')==='on'||!QUOTE_MAILS.includes(type)));
 export const mailLabel=type=>MAIL_TYPES.find(([t])=>t===type)[1];
 // Automatic mails: one definition of when each is sent, its first wording, the
@@ -467,7 +471,7 @@ function mailText(type,c,first=false){
 const mailTokens=(type,c)=>{const t=autoMail(type).tokens;return typeof t==='function'?t(c):t;};
 const unknownTokens=(text,allowed)=>[...text.matchAll(/\{([^}]*)\}/g)].map(m=>m[1]).filter(t=>!allowed.includes(t));
 const filled=(text,values)=>text.split(/(\{[^}]+\})/).filter(Boolean).map(part=>{const t=/^\{([^}]+)\}$/.exec(part)?.[1];return !t?part:t in values?el('span',{class:'rough-linked',title:'「'+t+'」が自動で入ります'},values[t]||'—'):el('span',{class:'rough-unknown-token',title:'使えない差し込み項目です',text:part});});
-const mailParts=(type,text,c,quote=false)=>[el('div',{class:'rough-mail-subject'},'件名：',filled(text.subject,c.values)),el('div',{class:'rough-mail-text'},filled(text.body,c.values)),quote?el('div',{class:'rough-mail-text'},filled(QUOTE_LINES,c.values)):null,autoMail(type).links.length?el('div',{class:'rough-mail-links'},autoMail(type).links.map(l=>el('span',{class:'rough-mail-button',text:l}))):null,text.note?el('div',{class:'rough-mail-text'},filled(text.note,c.values)):null];
+const mailParts=(type,text,c,quote=false)=>[el('div',{class:'rough-mail-subject'},'件名：',filled(text.subject,c.values)),...(quote?withQuote(text.body):[text.body]).map(x=>el('div',{class:'rough-mail-text'},filled(x,c.values))),autoMail(type).links.length?el('div',{class:'rough-mail-links'},autoMail(type).links.map(l=>el('span',{class:'rough-mail-button',text:l}))):null,text.note?el('div',{class:'rough-mail-text'},filled(text.note,c.values)):null];
 // The finished mail as the customer gets it, shown inside the payment rules.
 // Read only: the wording is edited in one place, the template screen.
 function mailBox(type,context){
