@@ -53,6 +53,7 @@ import {supportPagesView,supportRoutes} from './ui/support-pages-view.js';
 import {reportHubView} from './ui/report-hub-view.js';
 import { staffReportsView,staffReportNames } from './ui/staff-reports-view.js';
 import { viewportPreview } from './ui/viewport-preview.js';
+import { roughAssistant } from './ui/rough-ai-assistant.js';
 import { roughMode } from './ui/rough-mode.js';
 import { roughShiftView } from './ui/rough-shift-view.js';
 import { roughExpensesView } from './ui/rough-expenses-view.js';
@@ -73,6 +74,7 @@ const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView
 
 disableConnections();
 viewportPreview();
+const assistant = roughAssistant();
 const app = document.getElementById('app');
 const catalogPromise = readSnapshot('data/catalog.json');
 let dispose = () => {}, generation = 0;
@@ -155,6 +157,7 @@ async function render() {
     dispose();
     document.querySelectorAll('dialog.dialog').forEach(node => node.close());
     const accountName = catalog.accounts[catalog.defaultAccounts[place.role]]?.name || '';
+    assistant(roughMode(place.query) ? { me: accountName, role: place.role } : null);
     const navItems = (roughMode(place.query) ? roughMenu(catalog, place.role) : catalog.menus[place.role] || []).filter(item => !vendorHides(item.route));
     const menu = el('nav', { 'aria-label': '管理メニュー', class: 'menu' });
     menu.append(roleNavigation(catalog, place), vendorNavigation());
