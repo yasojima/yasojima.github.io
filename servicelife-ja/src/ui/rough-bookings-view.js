@@ -336,9 +336,11 @@ function quoteDialog(b,redraw,then){
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
 const first=b.quote==null;
- roughDialog(first?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
+ // Taking the quote off is here (footer left), so the date dialog shows only the attached icon.
+ const drop=()=>{b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');redraw();toast('見積書の添付をやめました');dlg.close();if(then)setTimeout(then);};
+ const dlg=roughDialog(first?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'見積書を添付':'金額を保存',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'見積書を添付':'金額を保存',left:first?null:button('添付をやめる',drop),tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};if(first)justAttached=b.no;note(b,first?'見積書（'+money(b.quote)+'）を添付しました':'見積書の金額を '+money(b.quote)+' に直しました','','date');redraw();
@@ -368,11 +370,8 @@ const attachButton=(b,again)=>quoteOn()&&b.quote==null?button('見積書を添�
 function attachment(b,again){
  if(b.quote==null)return null;
  const fresh=justAttached===b.no;justAttached=null;
- const drop=e=>{const back=reopen(e,again);b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');again.redraw();toast('見積書の添付をやめました');back();};
  return el('div',{class:'rough-attach-row'},
-  el('div',{class:'rough-attach'+(fresh?' is-new':'')},
-   button([docArt('quote',28),el('span',{class:'rough-attach-name',text:'見積書'}),el('span',{class:'rough-attach-sum',text:money(b.quote)})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-attach-open','aria-label':'見積書（'+money(b.quote)+'）の金額を直す',title:'押すと金額を直せます'}),
-   button(icon('times'),drop,{class:'rough-icon-button rough-attach-drop','aria-label':'見積書の添付をやめる',title:'添付をやめる'})),
+  button([docArt('quote',40),el('span',{class:'rough-bk-pdfbadge is-on',text:'✓'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':''),'aria-label':'添付した見積書（押すと金額を直せます）',title:'添付した見積書（押すと金額を直せます）'}),
   fresh?el('span',{class:'rough-attach-said',text:'見積書を添付しました'}):null);
 }
 
