@@ -5,7 +5,7 @@ import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-m
 import {workingAt,STAFF,soloStaff,TEAMS} from './rough-staff.js';
 import {mediumName} from './rough-ads.js';
 import {CARS,missingFor} from './rough-assets.js';
-import {markerColor,flagName,flagColor,quoteMarker} from './rough-settings-extra.js';
+import {markerColor,flagName,quoteMarker} from './rough-settings-extra.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
@@ -949,13 +949,14 @@ function jobHead(b){
 const DOC_ART={quote:'doc-pdf',invoice:'doc-pdf',receipt:'doc-pdf'};
 const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
 const docMark=(b,k)=>button([docArt(k,32),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
+const tagMark=k=>el('span',{class:'rough-tagmark','aria-hidden':'true',text:k==='flag'?'🚩':'🏷️'});
 // フラグ・マーカー sit after the customer ID, which has the same length for every customer, so they
 // keep the same place on every booking (the name line holds only the name). Each slot is kept even when empty. A second marker and more go into the first one's tip.
 function clientTags(b){
  const m=marksOf(b);
  return el('span',{class:'rough-bk-clienttags'},
-  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag rough-taglabel is-flag-'+flagColor(b.flag)},icon('flag'),el('span',{text:flagName(b.flag)}))),
-  el('span',{class:'rough-bk-tagbox is-marker'},m.length?el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m[0]),title:m.join('、')},icon('tag'),el('span',{text:m[0]+(m.length>1?' +'+(m.length-1):'')})):null));
+  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag rough-taglabel'},tagMark('flag'),el('span',{text:flagName(b.flag)}))),
+  el('span',{class:'rough-bk-tagbox is-marker'},m.length?el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m[0]),title:m.join('、')},tagMark('tag'),el('span',{text:m[0]+(m.length>1?' +'+(m.length-1):'')})):null));
 }
 // The address always takes two lines (the second is empty when there is only one address), so the
 // evenly spread rows sit at the same height on every booking. A moving job whose home address also
@@ -1246,9 +1247,9 @@ const siteTip=b=>b.to?'搬出元：'+b.address+'\n搬入先：'+b.to:b.address;
 const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',siteText(b)+'（'+(b.to?'搬出元を':'')+'Googleマップで開く）');
 // フラグ and マーカー are plain text here (the list colours only 対応状況 and 支払い).
 // A second marker and more show as "+N"; the hover note lists them all.
-// A small flag or tag in front tells フラグ and マーカー apart at a glance.
-const tagLabel=(glyph,text,cls='')=>el('span',{class:'rough-taglabel'+cls},icon(glyph),text);
-const listFlag=b=>{const n=flagName(b.flag);return n?tagLabel('flag',clipText(n),' is-flag-'+flagColor(b.flag)):none();};
+// The familiar 🚩 and 🏷 in front tell フラグ and マーカー apart at a glance (2026-12-10 本人「変にオリジナルにしないで」).
+const tagLabel=(glyph,text)=>el('span',{class:'rough-taglabel'},tagMark(glyph),text);
+const listFlag=b=>{const n=flagName(b.flag);return n?tagLabel('flag',clipText(n)):none();};
 const listMarkers=b=>{const m=marksOf(b);return !m.length?none():tagLabel('tag',m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]));};
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  b.at?el('td',{},listWhen(b.at)):el('td',{text:'日時未選択'}),
