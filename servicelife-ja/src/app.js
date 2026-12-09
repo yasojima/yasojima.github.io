@@ -85,8 +85,9 @@ const keepMenuScroll = top => { const nav = document.querySelector('.sidebar nav
 // only the button opens and folds it.
 const MINI_STORE = 'sukimakun-sidebar-mini';
 const miniOn = () => { try { return localStorage.getItem(MINI_STORE) === '1'; } catch { return false; } };
-const applyMini = on => { document.body.classList.toggle('sidebar-mini', on); try { localStorage.setItem(MINI_STORE, on ? '1' : '0'); } catch { /* kept until reload */ } };
-applyMini(miniOn());
+// Written only when the button is pressed (opening a page stores nothing); unfolding removes it.
+const applyMini = on => { document.body.classList.toggle('sidebar-mini', on); try { if (on) localStorage.setItem(MINI_STORE, '1'); else localStorage.removeItem(MINI_STORE); } catch { /* kept until reload */ } };
+document.body.classList.toggle('sidebar-mini', miniOn());
 function miniToggle() {
   const on = document.body.classList.contains('sidebar-mini');
   const label = on ? 'メニューを広げる' : 'メニューを畳む';
