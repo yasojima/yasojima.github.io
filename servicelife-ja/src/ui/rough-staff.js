@@ -6,13 +6,16 @@ const STORE='sukimakun-preview-shifts-3';
 const pad=n=>String(n).padStart(2,'0');
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
 // notifications, as of the last time the app was opened (null = on).
+// pay: how the person is paid (時給 hour・日当 day・月給 month) and the amount, for 人件費 in 集計レポート
+// (sample figures; in production from 設定 › 利用者と権限).
 export const STAFF=[
- {name:'Alex Morgan',field:true,notify:null},
- {name:'Priya Nair',field:true,notify:null},
- {name:'Marcus Bell',field:true,notify:'2026-12-07'},
- {name:'Kevin Doyle',field:true,notify:null},
- {name:'Jordan Rivera',field:false,notify:null},
+ {name:'Alex Morgan',field:true,notify:null,pay:{how:'hour',rate:36}},
+ {name:'Priya Nair',field:true,notify:null,pay:{how:'hour',rate:34}},
+ {name:'Marcus Bell',field:true,notify:'2026-12-07',pay:{how:'day',rate:260}},
+ {name:'Kevin Doyle',field:true,notify:null,pay:{how:'hour',rate:30}},
+ {name:'Jordan Rivera',field:false,notify:null,pay:{how:'month',rate:5200}},
 ];
+export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
 // The usual week, Sunday first (getDay order). null = 休み.
 const USUAL={
@@ -48,4 +51,16 @@ export function punch(who,date,time){
  shiftState.punches=shiftState.punches||{};const k=who+'|'+date,p=shiftState.punches[k];
  if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to)p.to=time;
  keepShifts();return shiftState.punches[k];
+}
+// Days and hours worked between two dates ('YYYY-MM-DD'): the pressed times (実績) where there are
+// any, otherwise the planned shift (予定), up to the sample's today; planned only after it.
+export function workedBetween(who,from,to,today){
+ let days=0,minutes=0,actual=0;
+ const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+ for(const d=new Date(from+'T12:00');ymd(d)<=to;d.setDate(d.getDate()+1)){
+  const date=ymd(d),p=punchOf(who,date),s=shiftOf(who,date);
+  if(p&&p.to&&date<=today){days++;minutes+=m(p.to)-m(p.from);actual++;}
+  else if(s){days++;minutes+=m(s.to)-m(s.from);}
+ }
+ return {days,hours:Math.round(minutes/6)/10,actual};
 }

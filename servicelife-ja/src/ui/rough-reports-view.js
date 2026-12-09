@@ -2,7 +2,8 @@ import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete} from './rough-settings-view.js';
 import {sampleBookings,money,NOW,amount,taken,bookingHref,when} from './rough-bookings-view.js';
 import {media,mediumName,tagLink,addMedium,removeMedium,DIRECT} from './rough-ads.js';
-import {adSpend} from './rough-expenses-view.js';
+import {adSpend,expenseTotal} from './rough-expenses-view.js';
+import {STAFF,PAY_HOW,workedBetween,soloStaff,people} from './rough-staff.js';
 import {documentLink} from '../core/local-files.js';
 
 // Rough of 集計レポート (売上管理): from the same bookings as 予約一覧.
@@ -114,14 +115,33 @@ export function roughReportsView(){
     el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table rough-rep-ads'},
      el('thead',{},el('tr',{},[['媒体'],['受付','is-num'],['予約','is-num'],['売上','is-num'],['広告費','is-num'],['1件あたり','is-num'],['']].map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),el('tbody',{},rows))))];
  }
+ // 人件費と利益 (叩き台): staff pay is not decided per booking, so it is counted from 勤怠 — days and
+ // hours worked in the period × 時給・日当, and 月給 by the share of its month. How to count it is to be
+ // decided with the owner when 売上管理 is built (仕様書/売上管理.md「人件費の算出方法」).
+ function labour(){
+  // Only the days up to today: pay for days not yet worked has not been spent.
+  const today=ymd(NOW),until=view.to<today?view.to:today,days=Math.max(0,(Date.parse(until)-Date.parse(view.from))/864e5+1);
+  const rows=STAFF.filter(s=>people().includes(s.name)).map(s=>{const w=workedBetween(s.name,view.from,until,today),p=s.pay;
+   const monthDays=new Date(+view.from.slice(0,4),+view.from.slice(5,7),0).getDate();
+   const cost=round2(p.how==='hour'?w.hours*p.rate:p.how==='day'?w.days*p.rate:p.rate*Math.min(1,days/monthDays));
+   return {s,w,cost};});
+  const sales=round2(moves(view.from,view.to).reduce((n,x)=>n+x.sum,0)),spent=expenseTotal(view.from,view.to),staff=round2(rows.reduce((n,r)=>n+r.cost,0)),profit=round2(sales-spent-staff);
+  const card=(title,content,tip)=>el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},title,tip?infoTip(tip,title+'の説明'):null)),content);
+  return [el('div',{class:'dashboard-kpis rough-rep-kpis'},...[['売上',money(sales)],['経費',money(spent)],['人件費',money(staff)],['利益',money(profit)]].map(([k,v])=>el('article',{class:'dashboard-kpi'+(k==='利益'&&profit<0?' is-minus':'')},el('small',{text:k}),el('strong',{text:v})))),
+   el('div',{class:'rough-rep-grid'},
+    card('売上・経費・人件費・利益',bars([['売上',sales],['経費',spent],['人件費',staff],['利益',Math.max(0,profit)]].map(([label,value])=>({label,value})),x=>money(x.value)),'利益＝売上－経費－人件費。\n売上は受け取った日、経費は支払日で数えます。\n経費は、経費の画面の「予約の経費」と「事業の経費」の合計です（修正依頼中は除く）。'),
+    card(soloStaff()?'自分の人件費':'スタッフ別の人件費',el('div',{},bars(rows.map(r=>({label:r.s.name,value:r.cost})),x=>money(x.value)),
+     table([['スタッフ'],['払い方'],['単価','is-num'],['出勤日数','is-num'],['働いた時間','is-num'],['人件費','is-num']],rows.map(r=>el('tr',{},el('td',{},clipText(r.s.name)),el('td',{text:PAY_HOW[r.s.pay.how]}),num(money(r.s.pay.rate)),num(r.w.days+'日'),num(r.w.hours+'時間'),num(money(r.cost)))),'スタッフがいません。')),
+     '勤怠から数えます：期間のうち今日までの分を数えます。勤務開始・終了を押した日はその時刻（実績）、押していない日は予定の勤務です。\n時給は働いた時間×時給、日当は出勤日数×日当、月給は数えた日数の分だけ（その月の日数で割ります）。\n数え方は叩き台です。売上管理を作る時に決めます。'))];
+ }
  function paint(){
-  tabs.replaceChildren(...[['sales','売上'],['ads','広告の媒体']].map(([v,l])=>button(l,()=>{view.tab=v;paint();},{class:'rough-dash-tab'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
+  tabs.replaceChildren(...[['sales','売上'],['ads','広告の媒体'],['labour','人件費と利益']].map(([v,l])=>button(l,()=>{view.tab=v;paint();},{class:'rough-dash-tab'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);
   csvSlot.replaceChildren(csv());
-  body.replaceChildren(...(view.tab==='sales'?sales():ads()));
+  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():labour()));
  }
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：集計レポート'})),bar,body);
  paint();
- const onChange=()=>paint();['rough-ads','rough-expenses','vendor-settings'].forEach(e=>addEventListener(e,onChange));
- return {title:'集計レポート',titleIcon:'chart-bar',node,mount(){},dispose(){['rough-ads','rough-expenses','vendor-settings'].forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ const onChange=()=>paint();['rough-ads','rough-expenses','vendor-settings','rough-shifts'].forEach(e=>addEventListener(e,onChange));
+ return {title:'集計レポート',titleIcon:'chart-bar',node,mount(){},dispose(){['rough-ads','rough-expenses','vendor-settings','rough-shifts'].forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

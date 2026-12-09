@@ -950,3 +950,61 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-dash-work{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}.rough-dash-work h3{margin:0}.rough-dash-worknow{display:grid;gap:2px;font-size:13px;color:var(--subtle)}.rough-dash-worknow strong{font-size:15px;color:var(--ink)}.rough-dash-work .primary,.rough-dash-work .rough-work-end{margin-left:auto;height:44px;padding:0 22px;font-size:15px}
 .rough-work-end{background:#fff;border:1px solid #1b5e20;color:#1b5e20;font-weight:600;border-radius:6px}
 .rough-bill-table{min-width:880px}.rough-bill-table th:nth-child(n+3):nth-child(-n+6){width:110px}.rough-bill-table th:nth-child(7){width:140px}.rough-bill-table th:nth-child(8){width:auto}.rough-exp-state.is-cancel{color:var(--subtle)}
+/* 叩き台：車両の整備・資格・許可証・事業所の登録書類・予約スケジュール・ヘルプ・本日の予定 */
+.rough-link-text{border:0;background:none;padding:0;color:#1a56b0;text-decoration:underline;cursor:pointer;font:inherit;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-link-text:hover{color:#0d3c80}
+.rough-due{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rough-due i{width:8px;height:8px;border-radius:50%;background:#9e9e9e;flex:none}
+.rough-due.is-over{color:#c62828;font-weight:600}.rough-due.is-over i{background:#e53935}
+.rough-due.is-soon i{background:#f9a825}.rough-due.is-near i{background:#1565c0}.rough-due.is-ok i{background:#43a047}
+.rough-veh-alerts{list-style:none;margin:0 0 12px;padding:10px 14px;border:1px solid #f3d38a;background:#fffbeb;border-radius:8px;display:grid;gap:4px;font-size:13px}
+.rough-veh-alerts[hidden]{display:none}.rough-veh-alerts li.is-late,.rough-veh-alerts li.is-late .rough-link-text{color:#c62828}
+.rough-sub-inline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 8px}
+.rough-sub-inline h3,.rough-sub-inline h4{margin:0}
+.rough-veh-coming{margin:6px 0 0;padding-left:18px;font-size:13px;display:grid;gap:4px}
+.rough-veh-items td,.rough-veh-items th{font-size:12px}
+.rough-lic-ready{margin-top:16px}
+.rough-doc-files{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.rough-marker.is-orange{background:#fff3e0;color:#b45309}.rough-marker.is-blue{background:#e8f0fe;color:#1a56b0}.rough-marker.is-grey{background:#eeeeee;color:#555}
+.rough-sub-title{font-size:14px;margin:16px 0 8px}
+.dashboard-kpi.is-minus strong{color:#c62828}
+.rough-cal-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.rough-cal-title{font-size:15px;margin:0 8px}
+.rough-cal-legend{display:inline-flex;gap:12px;margin-left:auto;font-size:12px;flex-wrap:wrap}
+.rough-cal-key{display:inline-flex;align-items:center;gap:5px}.rough-cal-key i{width:10px;height:10px;border-radius:2px;background:#ccc}
+.rough-cal-key.is-waiting i{background:#fff4d6;border:1px solid #f9a825}.rough-cal-key.is-done i{background:#e8f5e9;border:1px solid #43a047}.rough-cal-key.is-finished i{background:#f1f1f1;border:1px solid #9e9e9e}.rough-cal-key.is-full i{background:repeating-linear-gradient(45deg,#eceff1 0 4px,#cfd8dc 4px 8px)}
+.rough-cal-pending{margin:0 0 8px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap}.rough-cal-pending:empty{display:none}
+.rough-cal-scroll{overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+.rough-cal-grid{display:grid;grid-template-columns:52px repeat(7,minmax(128px,1fr));grid-template-rows:auto 1fr;min-width:960px}
+.rough-cal-corner{border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;z-index:3}
+.rough-cal-head{border-bottom:1px solid var(--border);border-left:1px solid var(--border);padding:6px 6px 8px;display:grid;gap:4px;position:sticky;top:0;background:#fff;z-index:3;font-size:12px}
+.rough-cal-head.is-today .rough-cal-date strong{color:#fff;background:#2e7d32;border-radius:10px;padding:0 6px}
+.rough-cal-head.is-closed{background:#f5f5f5}
+.rough-cal-date{display:flex;align-items:baseline;gap:2px}.rough-cal-date strong{font-size:14px}
+.rough-cal-meta{display:flex;gap:8px;color:var(--subtle);flex-wrap:wrap}
+.rough-cal-fulltag{color:#455a64;font-weight:600}
+.rough-cal-closed{display:flex;gap:8px;color:#c62828;font-weight:600}.rough-cal-closed a{font-weight:400}
+.rough-cal-fulls{display:flex;align-items:center;gap:4px}.rough-cal-fulls small{color:var(--subtle);margin-right:2px}
+.rough-cal-full{height:24px;min-width:34px;padding:0 6px;font-size:11px;border:1px solid #d5d9de;background:#fff;border-radius:5px;cursor:pointer}
+.rough-cal-full.is-on{background:#455a64;border-color:#455a64;color:#fff}
+.rough-cal-full:disabled{opacity:.5;cursor:default}
+.rough-cal-times{display:grid;grid-auto-rows:46px}
+.rough-cal-time{font-size:11px;color:var(--subtle);text-align:right;padding:2px 6px 0 0;border-top:1px solid #f0f0f0}
+.rough-cal-col{position:relative;display:grid;grid-auto-rows:46px;border-left:1px solid var(--border)}
+.rough-cal-col.is-closed{background:#f5f5f5}
+.rough-cal-cell{border-top:1px solid #f0f0f0;position:relative}
+.rough-cal-cell.is-full{background:repeating-linear-gradient(45deg,#eceff1 0 6px,#e0e5e8 6px 12px)}
+.rough-cal-hour{position:absolute;inset:0;border:0;background:none;cursor:pointer;font-size:11px;color:#455a64;text-align:right;padding:2px 4px;display:block}
+.rough-cal-hour:hover{background:rgba(69,90,100,.06)}
+.rough-cal-event{position:absolute;z-index:2;border-radius:6px;padding:3px 6px;font-size:11px;line-height:15px;overflow:hidden;border:1px solid #9e9e9e;background:#f1f1f1;display:grid;align-content:start;gap:1px}
+.rough-cal-event.is-waiting{background:#fff4d6;border-color:#f9a825}.rough-cal-event.is-done{background:#e8f5e9;border-color:#43a047}.rough-cal-event.is-finished{background:#f1f1f1;border-color:#9e9e9e}
+.rough-cal-line{display:flex;gap:4px;align-items:center;min-width:0;white-space:nowrap}.rough-cal-line.is-sub{color:#555}
+.rough-cal-line a{color:#1a56b0}
+.rough-cal-dot{display:none}
+.rough-cal-need{position:absolute;right:3px;top:3px;background:#c62828;color:#fff;border-radius:8px;padding:0 6px;font-size:10px;line-height:15px}
+.rough-help-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:12px 0}
+.rough-help-card h3{margin:0 0 6px;font-size:15px}.rough-help-card p{margin:0 0 6px;font-size:13px}.rough-help-card ul{margin:0 0 6px;padding-left:18px;font-size:13px;display:grid;gap:3px}
+.rough-help-video{color:var(--subtle)}
+.rough-myday-shift{font-size:13px;margin:0 0 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rough-cal-fulls small{white-space:nowrap}
+.rough-dialog .rough-veh-items,.rough-dialog .booking-table{width:100%}

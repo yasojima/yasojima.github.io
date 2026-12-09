@@ -3,6 +3,7 @@ import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-s
 import {needsAction,bookingHref,when,sampleBookings,NOW,teamOf,money} from './rough-bookings-view.js';
 import {expenseAlerts,expenseHref} from './rough-expenses-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
+import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref} from './rough-assets.js';
 import {tasks,saveTask,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel} from './rough-tasks.js';
 
 // Dashboard rough: what needs action now (対応が必要), what is due today / this week /
@@ -61,10 +62,16 @@ export function roughTodoView(me='',role='company_admin'){
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
  function paint(){
   const items=needsAction().filter(({b})=>admin||involves(b,me)),money2=expenseAlerts(me,role);
+  // Due dates of vehicles, licences and the business's papers (6・3・1 months before, and overdue).
+  const dues=[...(admin?vehicleAlerts().map(a=>({kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両の整備で開く'})):[]),
+   ...licenceAlerts(admin?null:me).map(a=>({kind:'資格の期限',text:a.text,href:'#/licenses/?rough=1',label:'資格・許可証で開く'})),
+   ...(role==='company_admin'?docAlerts().map(a=>({kind:'書類の期限',text:a.text,href:'#/company-documents/?rough=1',label:'登録書類で開く'})):[])];
   tbody.replaceChildren(...items.map(({b,kind,text})=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:kind})),el('td',{text:b.no}),el('td',{},clipText(b.name)),el('td',{text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),el('td',{},clipText(text)),
    el('td',{},el('a',{class:'rough-todo-open',href:bookingHref(b.no),text:'予約一覧で開く'})))),
    ...money2.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
-    el('td',{},el('a',{class:'rough-todo-open',href:expenseHref(x.id),text:'経費で開く'})))));
+    el('td',{},el('a',{class:'rough-todo-open',href:expenseHref(x.id),text:'経費で開く'})))),
+   ...dues.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
+    el('td',{},el('a',{class:'rough-todo-open',href:x.href,text:x.label})))));
   paintWork();
   // The numbers of each section, each opening that screen.
   const day0=range('day')[0],[mf,mt]=range('month');
@@ -75,11 +82,11 @@ export function roughTodoView(me='',role='company_admin'){
   kpis.replaceChildren(...[
    ['今日の予約',myBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===day0).length+'件','#/appointments/?rough=1'],
    admin?['今月の売上',money(Math.round(sales*100)/100),'#/reports/?rough=1']:null,
-   ['対応が必要',(items.length+money2.length)+'件',null],
+   ['対応が必要',(items.length+money2.length+dues.length)+'件',null],
    soloStaff()?null:[admin?'確認待ちの経費':'修正を頼まれた経費',money2.length+'件','#/expenses/?rough=1'],
    ['期日を過ぎたタスク',late+'件','#/chat/?rough=1'],
   ].filter(Boolean).map(([k,v,href])=>href?el('a',{class:'dashboard-kpi rough-dash-kpi',href},el('small',{text:k}),el('strong',{text:v})):el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
-  if(!items.length&&!money2.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
+  if(!items.length&&!money2.length&&!dues.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
   tabs.replaceChildren(...PERIODS.map(([v,l])=>button(l,()=>{period=v;paint();},{class:'rough-dash-tab'+(v===period?' is-on':''),role:'tab','aria-selected':String(v===period)})));
   // 期日を過ぎて済んでいないタスク・リマインダーは、どの期間でも上に出す。
   const [from,to]=range(period),today=range('day')[0],rows=[];
@@ -107,6 +114,6 @@ export function roughTodoView(me='',role='company_admin'){
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),
    !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList)));
  paint();
- const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
+ const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
  return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

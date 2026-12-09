@@ -55,6 +55,12 @@ export function expenseAlerts(me,role){
  return state.own.filter(x=>mine(x,me)&&x.state==='fix').map(x=>({id:x.id,kind:'経費の修正',text:x.kind+'（'+money(x.sum)+'）：'+x.reason,t:x.t}));
 }
 export const expenseHref=id=>'#/expenses/?rough=1&id='+encodeURIComponent(id);
+// All expenses between two dates (inclusive): the booking's and the business's own (not those sent back to fix).
+export function expenseTotal(from,to){
+ const own=state.own.filter(x=>x.state!=='fix'&&ymd(x.t)>=from&&ymd(x.t)<=to).reduce((n,x)=>n+x.sum,0);
+ const booked=sampleBookings().flatMap(b=>expensesOf(b)).filter(x=>ymd(x.t)>=from&&ymd(x.t)<=to).reduce((n,x)=>n+x.sum,0);
+ return round2(own+booked);
+}
 // Ad spend per medium between two dates ('YYYY-MM-DD', inclusive), from 経費 of 種類「広告」.
 export function adSpend(from,to){
  const out={};
@@ -64,7 +70,7 @@ export function adSpend(from,to){
 
 function stateNode(x){if(x.state==='booked')return el('span',{class:'rough-bk-none',text:'予約の経費'});const [label,cls]=STATES[x.state];return el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),label);}
 
-function applyDialog(x,me,redraw,{again=false}={}){
+function applyDialog(x,me,redraw,{again=false,preset={}}={}){
  const kind=el('select',{},el('option',{value:''},'選んでください'),KINDS.map(k=>el('option',{value:k},k)),el('option',{value:'other'},'自分で入力'));
  const other=el('input',{type:'text',placeholder:'例：駐車料金'});
  const known=!x||KINDS.includes(x.kind);kind.value=x?(known?x.kind:'other'):'';other.value=x&&!known?x.kind:'';
@@ -74,7 +80,7 @@ function applyDialog(x,me,redraw,{again=false}={}){
  const pay=el('select',{},PAYS.map(r=>el('option',{value:r},r)));pay.value=x?.pay||PAYS[0];
  const memo=el('textarea',{rows:'3',placeholder:'支払先・業務の目的など'});memo.value=x?.memo||'';
  const team=el('select',{},el('option',{value:''},'なし'),Object.keys(TEAMS).map(t=>el('option',{value:t},t)));team.value=x?.team||'';
- const car=el('select',{},el('option',{value:''},'なし'),CARS.map(c=>el('option',{value:c},c)));car.value=x?.car||'';
+ const car=el('select',{},el('option',{value:''},'なし'),CARS.map(c=>el('option',{value:c},c)));car.value=x?.car||preset.car||'';
  const file=el('input',{type:'file',accept:'application/pdf,image/jpeg,image/png'}),had=x&&receipts.get(x.id);
  const fileNow=el('small',{class:'root-setting-help',text:had?'添付済み：'+had.name+'（選び直すと差し替えます）':x?.receipt?'添付済み：'+x.receipt+'（見本のため中身はありません）':''});
  const fKind=field('種類',kind,292),fOther=field('種類の名前',other,292),fAd=field('広告の媒体',ad,292,null,'集計レポートの「広告の媒体」で、媒体ごとの広告費として数えます。'),fDay=field('支払日',day,292),fSum=field('金額（$・GST込み）',sum,292),fRoute=field('承認先',route,292);
@@ -126,14 +132,14 @@ function detailDialog(x,me,role,redraw){
 export function roughExpensesView(me='',role='company_admin',query=new URLSearchParams()){
  const node=el('section',{class:'bookings-content rough-tool rough-expenses'});
  const now=new Date(NOW),first=ymd(new Date(now.getFullYear(),now.getMonth(),1,12)),last=ymd(new Date(now.getFullYear(),now.getMonth()+1,0,12));
- const view={from:first,to:last,kind:'',team:'',car:'',state:''};
+ const view={from:first,to:last,kind:'',team:'',car:CARS.includes(query.get('car'))?query.get('car'):'',state:''};
  const kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),split=el('div',{class:'rough-exp-split'}),notice=el('p',{class:'rough-exp-notice',hidden:true});
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
  from.addEventListener('change',()=>{view.from=from.value;paint();});to.addEventListener('change',()=>{view.to=to.value;paint();});
  const filters=el('div',{class:'filters rough-exp-filters',role:'search','aria-label':'経費を絞り込む'},el('span',{class:'rough-exp-period'},from,'〜',to),
   select('区分',[{value:'',label:'すべての経費'},{value:'booking',label:'予約の経費'},{value:'own',label:'事業の経費'}],'',v=>{view.kind=v;paint();}),
   soloStaff()?null:select('チーム',[{value:'',label:'すべてのチーム'},...Object.keys(TEAMS).map(t=>({value:t,label:t})),{value:'-',label:'チームなし'}],'',v=>{view.team=v;paint();}),
-  select('車両',[{value:'',label:'すべての車両'},...CARS.map(c=>({value:c,label:c})),{value:'-',label:'車両なし'}],'',v=>{view.car=v;paint();}),
+  select('車両',[{value:'',label:'すべての車両'},...CARS.map(c=>({value:c,label:c})),{value:'-',label:'車両なし'}],view.car,v=>{view.car=v;paint();}),
   soloStaff()?null:select('対応状況',[{value:'',label:'すべての対応状況'},...Object.entries(STATES).map(([value,[label]])=>({value,label}))],'',v=>{view.state=v;paint();}));
  const match=(v,x)=>!v||(v==='-'?!x:x===v);
  function paint(){
@@ -163,6 +169,7 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
   el('div',{class:'rough-bk-foot'},count),split);
  paint();
  const open=query.get('id'),x=open&&state.own.find(y=>y.id===open);if(x)queueMicrotask(()=>detailDialog(x,me,role,paint));
+ if(query.get('apply')==='1')queueMicrotask(()=>applyDialog(null,me,paint,{preset:{car:view.car}}));
  const onChange=()=>paint();addEventListener('rough-expenses',onChange);
  return {title:'経費',titleIcon:'receipt',node,add:()=>applyDialog(null,me,paint),addLabel:soloStaff()?'経費を追加':'経費を申請',mount(){},dispose(){removeEventListener('rough-expenses',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

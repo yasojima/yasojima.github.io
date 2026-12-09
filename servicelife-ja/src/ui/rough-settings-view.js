@@ -1,4 +1,5 @@
 import {el,button,icon} from './elements.js';
+import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
 import {routeHash} from '../core/router.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 
@@ -12,6 +13,7 @@ const MENU=[
  ['署名・書類',[['signatures','署名・発行者情報','signature']]],
  ['サービス・請求',[['services','サービスと料金','tags'],['payments','決済と請求','credit-card']]],
  ['スタッフ',[['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
+ ['顧客',[['status','ステータス管理','flag']]],
  ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms']]],
  ['その他',[['feedback','お客様からのご意見','star'],['commissions','歩合給','percent']]]];
 const WEEK=['日','月','火','水','木','金','土'];
@@ -116,6 +118,8 @@ export function ruleText(r){
  if(r.mode==='biweekly')return '隔週 '+dayNames(r.days)+'（'+slash(r.base)+'の週から2週間ごと）';
  return '毎月 '+[...r.weeks].sort((a,b)=>a-b).map(w=>'第'+w).join('・')+' '+dayNames(r.days);
 }
+// The company's day off on that date ('' when open), for 予約スケジュール.
+export const closedOn=date=>closedReason(date,state.regular,state.closures);
 const closureText=c=>c.from===c.to?slash(c.from):slash(c.from)+' ～ '+slash(c.to);
 export function closedReason(date,regular,closures){
  const key=ymd(date);
@@ -191,7 +195,7 @@ export function roughSettingsView(role,query){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(routeHash(role,'/users/')):section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(routeHash(role,'/users/')):section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

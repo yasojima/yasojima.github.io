@@ -61,9 +61,15 @@ import { roughTodoView } from './ui/rough-dashboard-view.js';
 import { roughReportsView } from './ui/rough-reports-view.js';
 import { roughBillingView } from './ui/rough-billing-view.js';
 import { roughMenu, roughOpens } from './ui/rough-menu.js';
+import { roughCalendarView } from './ui/rough-calendar-view.js';
+import { roughLicensesView } from './ui/rough-licenses-view.js';
+import { roughVehiclesView } from './ui/rough-vehicles-view.js';
+import { roughCompanyDocsView } from './ui/rough-company-docs-view.js';
+import { roughHelpView } from './ui/rough-help-view.js';
+import { roughMyDayView } from './ui/rough-myday-view.js';
 // New screens (?rough=1) that replace an original screen of the same route.
 // Each gets (signed-in name, role, query); the role decides what it shows and allows.
-const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView };
+const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/licenses/': roughLicensesView, '/vehicles/': roughVehiclesView, '/company-documents/': roughCompanyDocsView, '/help/': roughHelpView, '/my-day/': roughMyDayView };
 
 disableConnections();
 viewportPreview();
@@ -166,6 +172,16 @@ async function render() {
     if (current === generation) { dispose(); app.replaceChildren(el('p', { role: 'alert', class: 'fatal', text: '表示できませんでした：' + error.message })); }
   }
 }
+// Links inside the new screens are written for the company administrator ('#/…'); for the other
+// roles they open the same screen in that role, so following a link never switches the role.
+addEventListener('click', event => {
+  const link = event.target.closest?.('a[href^="#/"]');
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const { role } = parseRoute(location.hash);
+  if (role === 'company_admin') return;
+  event.preventDefault();
+  location.hash = '#' + role + link.getAttribute('href').slice(1);
+});
 addEventListener('hashchange', render);
 addEventListener('vendor-settings', async event => {
   await render();

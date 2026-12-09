@@ -14,6 +14,8 @@ const MENU = [
   ['現場管理', [
     ['/tech-team/', '勤怠'],
     ['/licenses/', '資格・許可証'],
+    ['/vehicles/', '車両の整備'],
+    ['/company-documents/', '事業所の登録書類'],
     ['/time-tracking/', '作業時間の記録'],
     ['/tech-team/leaderboard/', 'スタッフ別の実績順位'],
     ['/contest/', 'スタッフ向けの業績コンテスト'],
@@ -35,6 +37,7 @@ const MENU = [
     ['/compliance/reports/de-dda/', 'デラウェア州農務局'],
   ]],
   ['システム', [
+    ['/help/', 'ヘルプ'],
     ['/admin-tools/audit-log/', 'ログ監視'],
     ['/settings/', '設定'],
   ]],
@@ -42,11 +45,13 @@ const MENU = [
 
 // Screens every role opens in the new screens, even where the original menu had them only for
 // some roles: each screen limits by role what is shown and what can be changed.
-const EVERYONE = ['/dashboard/', '/chat/', '/tech-team/', '/expenses/'];
-export const roughOpens = (role, path) => EVERYONE.includes(path);
+const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/help/'];
+// Screens added in the new screens only (no original screen), with the roles that open them.
+const ADDED = { '/company-documents/': ['company_admin'] };
+export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);
 // Only the screens this role could open in the original menu (and the shared ones) are shown.
 export function roughMenu(catalog, role) {
-  const allowed = new Set([...(catalog.menus[role] || []).map(item => item.route), ...EVERYONE]);
+  const allowed = new Set([...(catalog.menus[role] || []).map(item => item.route), ...EVERYONE, ...Object.keys(ADDED).filter(path => ADDED[path].includes(role))]);
   return MENU.flatMap(([group, items]) => items
     .filter(([route]) => allowed.has(route))
     .map(([route, label]) => ({ group, route, label })));

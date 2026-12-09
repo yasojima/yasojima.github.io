@@ -2,8 +2,10 @@ import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
-import {workingAt,STAFF} from './rough-staff.js';
+import {workingAt,STAFF,soloStaff} from './rough-staff.js';
 import {mediumName} from './rough-ads.js';
+import {CARS,missingFor} from './rough-assets.js';
+import {markerColor} from './rough-settings-extra.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
@@ -34,7 +36,7 @@ const areaText=b=>areasOf(b).join(' → ');
 // sample works it out from rough positions of each suburb (no outside request).
 const PLACES={'Balmain':[-33.858,151.179],'Bondi':[-33.891,151.263],'Chatswood':[-33.797,151.183],'Glebe':[-33.879,151.186],'Manly':[-33.797,151.285],'Newtown':[-33.897,151.179],'Paddington':[-33.884,151.231],'Parramatta':[-33.815,151.003],'Pyrmont':[-33.870,151.194],'Redfern':[-33.893,151.204],'Surry Hills':[-33.885,151.211],'Sydney':[-33.868,151.209],'Ultimo':[-33.879,151.197]};
 const drive=(a,b)=>{if(a===b)return 5;const p=PLACES[a],q=PLACES[b];if(!p||!q)return null;const km=Math.hypot((p[0]-q[0])*111,(p[1]-q[1])*92.6);return Math.max(5,Math.round(5+km*2.8));};
-const CARS=['軽トラ（AB12CD）','1トン車（EF34GH）','2トン車（JK56LM）'];
+// The vehicles come from 車両の整備 (rough-assets.js).
 // Teams are made from the registered staff (in production, in 設定 › 利用者と権限). One person
 // may be in more than one team. A booking is assigned to one person or one team; the vehicle is separate.
 const TEAMS={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Priya Nair','Marcus Bell'],'Cチーム':['Alex Morgan','Priya Nair','Marcus Bell']};
@@ -202,7 +204,7 @@ const asksYes=b=>(lastSent(b,'quote-yes')||0)>(lastSent(b,'date-confirm')||0);
 const later=b=>Math.max(NOW,...(b.mails||[]).map(m=>m.t+6e5),...(b.events||[]).map(e=>e.t+6e4));
 // One line in the booking's history (経過).
 const note=(b,text,kind='',stage='')=>{b.events=[...(b.events||[]),{t:later(b),text,kind,stage}];};
-const customerMarks=b=>[b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))];
+const customerMarks=b=>[b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,...b.markers.map(m=>el('span',{class:'rough-marker is-'+markerColor(m),text:m}))];
 
 // What the vendor must act on. Each item disappears once it is dealt with.
 export function needsAction(){
@@ -215,8 +217,9 @@ export function needsAction(){
   if(s==='offered'&&b.late)add(b,'返事の期日切れ','提案した日時へのお客様の返事が、期日までにありませんでした。');
   if(s==='unpaid'&&b.failed)add(b,'引き落としの失敗','定期の自動引き落としに失敗しました。お金を受け取るまで訪問しません。');
   else if(s==='unpaid'&&b.overdue&&unpaidRule()==='keep')add(b,'決済の期日切れ','催促の後も決済がありません。自動でキャンセルしない設定のため、待つか取り消すかを決めてください。');
-  if(['unpaid','fixed'].includes(s)&&!b.staff)add(b,'割り当てがまだ','割り当て（個人またはチーム）が決まっていません。');
-  if(s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。');
+  // A one-person business does every job itself, so there is nothing to assign.
+  if(!soloStaff()&&['unpaid','fixed'].includes(s)&&!b.staff)add(b,'割り当てがまだ','割り当て（個人またはチーム）が決まっていません。');
+  if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。');
   if(s==='done'&&!b.paid&&!b.docs?.invoice&&!monthly(b))add(b,'受け取りの記録','作業は完了していますが、支払いの受け取りが記録されていません。');
   if(s==='done'&&taken(b)-(b.refunded||0)-amount(b)>0.004)add(b,'差額の返金','受け取った金額が確定金額より多いため、差額を返金してください。');
  }
@@ -225,7 +228,7 @@ export function needsAction(){
 export const bookingHref=no=>'#/appointments/?rough=1&no='+encodeURIComponent(no);
 // The same sample bookings for the other new screens (シフト・経費・ダッシュボード).
 export const sampleBookings=()=>visible();
-export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf};
+export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink};
 
 function nextText(b){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),dep=deposit()&&!b.recurring,yes='お客様が「はい」を押すと'+(before()?(dep?'一部入金の':'')+'決済リンクが自動で送信されます。':'予約が自動で確定します。');
@@ -519,8 +522,11 @@ function assignExtra(b,x,redraw){
 // Both must be chosen (the vehicle may be なし) before it saves; either can be changed later from the visit card.
 const staffSelect=(b,at=b.at)=>{const working=onShift(at),teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p));
  return el('select',{'aria-label':'スタッフ'},el('option',{value:''},'選んでください'),
-  teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)))):null,
-  people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p))):null);};
+  teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)+lacks(teamOf(t),b,at)))):null,
+  people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p+lacks([p],b,at)))):null);};
+// 資格による割り当て (設定 › 資格・許可証): a person without a valid licence the service needs is marked,
+// not hidden (whether to forbid it is still to be decided).
+const lacks=(who,b,at)=>{const m=[...new Set(who.flatMap(p=>missingFor(p,b.service,(at||'').slice(0,10)).map(x=>(who.length>1?p.split(' ')[0]+'：':'')+x)))];return m.length?'（！ '+m.join('・')+'）':'';};
 const carSelect=()=>el('select',{'aria-label':'車両'},el('option',{value:''},'選んでください'),CARS.map(c=>el('option',{value:c},c)),el('option',{value:'none'},'なし'));
 function assign(b,redraw){
  const working=onShift(b.at),teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p)),first=!b.staff;
