@@ -362,6 +362,8 @@ const QUOTE_FILES=quoted=>quoted?['quote']:[];
 // mails, as in Gmail. Pressing it changes the amount, × takes it off. Both reopen the dialog with what
 // was typed (again.then).
 let justAttached=null;
+// A vendor who gives quotes may still forget one: going on without it asks once (2026-12-10 本人「ヒューマンエラーをいかになくすか」).
+const goWithoutQuote=b=>!quoteOn()||b.quote!=null?Promise.resolve(true):confirmPopup('見積書が未添付です',[],{go:true,extra:el('div',{class:'rough-nopdf'},el('span',{class:'rough-nopdf-art'},docArt('quote',72),el('span',{class:'rough-bk-pdfbadge is-warn','aria-hidden':'true',text:'!'})),el('p',{text:'このまま進めてよろしいですか？'}))});
 const quoteOn=()=>vendorSetting('quote')==='on';
 const reopen=(e,again)=>{const under=e.currentTarget.closest('dialog');return ()=>{under.close();again.then();};};
 // One place for the quote: ＋ before it is attached, ✓ after; pressing it opens the quote either way.
@@ -435,6 +437,7 @@ async function choose(b,s,redraw){
   ask?'見積書で金額を直したため、お客様の「はい」を待ってから確定します。':''].filter(Boolean).join('\n');
  const again={redraw,then:()=>choose(b,s,redraw)};
  if(!await confirmPopup('予約日時の確認',lines,{go:true,tip,extra:el('div',{},attachment(b,again),mailWith(b,next,QUOTE_FILES(quoted),{...baseOf(b),linked:new Date(later(b)),offered:new Date(later(b)),visit:new Date(s.at)},values(b,s.at)))}))return;
+ if(!await goWithoutQuote(b))return choose(b,s,redraw);
  const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;sendDate(b,quoted,t,next);redraw();
  offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
@@ -445,9 +448,10 @@ function propose(b,redraw,typed={}){
  const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailWith(b,'date-confirm',QUOTE_FILES(quoted),{...baseOf(b),offered:new Date(later(b))},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'}));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  const again={redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value})};
- roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。'+(quoteOn()?'\n見積書を添付すると、同じメールに付いて届きます。':'')+'\nお客様が「はい」を押すと、次へ進みます。',onSave(){
+ roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。'+(quoteOn()?'\n見積書を添付すると、同じメールに付いて届きます。':'')+'\nお客様が「はい」を押すと、次へ進みます。',async onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
+  if(!await goWithoutQuote(b))return false;
   const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;sendDate(b,quoted,t,'date-confirm');redraw();
   offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }

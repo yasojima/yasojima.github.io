@@ -776,7 +776,8 @@ export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=
  const leave=async()=>{if(asking)return;if(onSave&&!quiet){asking=true;const changed=dirty(),yes=await askLeave(changed?'保存せずに閉じますか？':'このまま閉じますか？',changed);asking=false;if(!yes)return;}close();};
  const error=el('div',{class:'rough-error',hidden:true,role:'alert'});
  const footer=el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,button(onSave?'キャンセル':'閉じる',leave));
- if(onSave)footer.append(button([icon('save'),' '+saveLabel],()=>{const problem=onSave();if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
+ // onSave may ask first (a promise); false keeps the dialog open without a message.
+ if(onSave)footer.append(button([icon('save'),' '+saveLabel],async()=>{const problem=await onSave();if(problem===false)return;if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
  node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null),button('×',leave,{class:'close','aria-label':'閉じる'})),el('div',{class:'dialog-body'},error,body),footer);
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)leave();}});
  node.addEventListener('cancel',e=>{if(e.target===node){e.preventDefault();leave();}});
