@@ -370,12 +370,15 @@ const goWithoutQuote=b=>!quoteOn()||b.quote!=null?Promise.resolve(true):confirmP
 const quoteOn=()=>vendorSetting('quote')==='on';
 const reopen=(e,again)=>{const under=e.currentTarget.closest('dialog');return ()=>{under.close();again.then();};};
 // One place for the quote: ＋ before it is attached, ✓ after; pressing it opens the quote either way.
+const svgEl=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+// The ✓ draws itself after the icon lands: a ring goes around, fills, then the tick is drawn (2026-12-10 本人).
+const doneMark=()=>{const s=svgEl('svg',{viewBox:'0 0 20 20','aria-hidden':'true'});s.append(svgEl('circle',{class:'rough-ok-fill',cx:10,cy:10,r:10}),svgEl('circle',{class:'rough-ok-ring',cx:10,cy:10,r:8.8,pathLength:1,transform:'rotate(-90 10 10)'}),svgEl('path',{class:'rough-ok-tick',d:'M5.6 10.3l2.9 2.9 5.9-6',pathLength:1}));return s;};
 function attachment(b,again){
  if(!quoteOn())return null;
  const on=b.quote!=null,fresh=on&&justAttached===b.no,hint=!on&&nudgeQuote===b.no;justAttached=null;nudgeQuote=null;
  const say=on?'添付した見積書（押すと金額を直せます）':'見積書を添付する';
  return el('div',{class:'rough-attach-row'},
-  button([docArt('quote',40),el('span',{class:'rough-bk-pdfbadge'+(on?' is-on':''),text:on?'✓':'+'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':'')+(hint?' is-nudge':''),'aria-label':say,title:say}),
+  button([docArt('quote',40),on?el('span',{class:'rough-bk-pdfbadge is-on is-drawn'},doneMark()):el('span',{class:'rough-bk-pdfbadge',text:'+'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':'')+(hint?' is-nudge':''),'aria-label':say,title:say}),
   el('span',{class:'rough-attach-said'+(on?'':' is-off')+(fresh?' is-new':''),text:on?'見積書を添付しました':'見積書を添付'}));
 }
 
