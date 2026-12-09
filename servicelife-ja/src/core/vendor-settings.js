@@ -5,6 +5,8 @@
 const ON_OFF=[['off','なし'],['on','あり']];
 export const VENDOR_SWITCHES=[
   {key:'timing',label:'支払いの時期',choices:[['after','後払い'],['deposit','一部入金'],['before','全額前払い']],initial:'after'},
+  // Whether the vendor gives customers a free quote (見積書) before the work.
+  {key:'quote',label:'見積もり',choices:ON_OFF,initial:'on'},
   {key:'recurring',label:'定期利用',choices:ON_OFF,initial:'off'},
   {key:'special',label:'特殊な資格・提出書類',choices:ON_OFF,initial:'on'},
   // Not a switch we set: in production this follows the number of registered staff.

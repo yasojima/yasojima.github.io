@@ -1,6 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete} from './rough-settings-view.js';
-import {sampleBookings,money,NOW,amount,taken,bookingHref,when} from './rough-bookings-view.js';
+import {sampleBookings,money,NOW,amount,taken,bookingHref,when,marksOf} from './rough-bookings-view.js';
+import {flagName,quoteMarker} from './rough-settings-extra.js';
 import {media,mediumName,tagLink,addMedium,removeMedium,DIRECT} from './rough-ads.js';
 import {adSpend,expenseTotal} from './rough-expenses-view.js';
 import {STAFF,PAY_HOW,workedBetween,soloStaff,people} from './rough-staff.js';
@@ -75,14 +76,14 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  function csv(){
   const list=sampleBookings().filter(b=>b.at&&inRange(b.at,view.from,view.to));
   const lines=[['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','支払方法','広告の媒体','フラグ','対応状況'],
-   ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),b.flag,b.status==='cancelled'?'キャンセル':b.status])];
+   ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status])];
   const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
   return documentLink(el('a',{class:'rough-side rough-rep-csv',download:'売上_'+view.from+'_'+view.to+'.csv'},icon('download'),' CSVを出力'),URL.createObjectURL(blob));
  }
  function sales(){
   const m=moves(view.from,view.to),total=round2(m.reduce((n,x)=>n+x.sum,0));
   const booked=sampleBookings().filter(b=>got(b)&&b.at&&inRange(b.at,view.from,view.to)),asked=sampleBookings().filter(b=>inRange(b.got,view.from,view.to));
-  const kpis=el('div',{class:'dashboard-kpis rough-rep-kpis'},...[['売上',money(total)],['受付',asked.length+'件'],['見積のみ',asked.filter(b=>b.flag==='見積のみ').length+'件'],['予約',booked.length+'件'],['お客様',new Set(booked.map(b=>b.id)).size+'人'],['支払い済みの利用',booked.filter(b=>b.paid).length+'回']]
+  const kpis=el('div',{class:'dashboard-kpis rough-rep-kpis'},...[['売上',money(total)],['受付',asked.length+'件'],...(quoteMarker()?[[quoteMarker(),asked.filter(b=>marksOf(b).includes(quoteMarker())).length+'件']]:[]),['予約',booked.length+'件'],['お客様',new Set(booked.map(b=>b.id)).size+'人'],['支払い済みの利用',booked.filter(b=>b.paid).length+'回']]
    .map(([k,v])=>el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
   const by=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'まとめ方'},...[['day','日別'],['month','月別']].map(([v,l])=>button(l,()=>{view.by=v;paint();},{class:'rough-dash-tab'+(v===view.by?' is-on':''),role:'tab','aria-selected':String(v===view.by)})));
   const key=view.by==='day'?x=>ymd(x.t):x=>ymd(x.t).slice(0,7);
@@ -94,7 +95,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    card(view.by==='day'?'日別の売上':'月別の売上',by,el('div',{},columns(points,money),el('div',{class:'rough-rep-scroll'},table([['日付'],['件数','is-num'],['売上','is-num']],time.map(([k,v])=>el('tr',{},el('td',{text:k.replaceAll('-','/')}),num(v.n+'件'),num(money(v.sum)))),'この期間の売上はありません。'))),'受け取った日ごとの金額です（返金は返した日に引きます）。'),
    el('div',{class:'rough-rep-stack'},
     card('支払方法別',null,bars(tally(m,x=>x.how).map(([k,v])=>({label:k,value:v.sum,n:v.n})),x=>x.n+'件・'+money(x.value))),
-    card('フラグ別',null,bars(tally(m,x=>x.b.flag).map(([k,v])=>({label:k,value:v.sum,n:v.n})),x=>x.n+'件・'+money(x.value))),
+    card('フラグ別',null,bars(tally(m,x=>flagName(x.b.flag)).map(([k,v])=>({label:k,value:v.sum,n:v.n})),x=>x.n+'件・'+money(x.value))),
     card('問い合わせのきっかけ',null,bars(tally(asked,b=>b.found||'未回答').sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>({label:k,value:v.n})),x=>x.value+'件'),'予約フォームで、お客様が答えた「当社を知ったきっかけ」です（受付日で数えます）。')))];
  }
  function ads(){
