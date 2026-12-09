@@ -936,14 +936,30 @@ function quoteMark(b,r,pick){
  const what=pick?(has?'見積書を見る・直す':'見積書を添付'):'見積書を見る';
  return button([docArt('quote',36),el('span',{class:'rough-bk-pdfbadge'+(has?' is-on':''),text:has?'✓':'+'})],()=>pick?quoteDialog(b,r):openDoc(b,'quote'),{class:'rough-bk-pdfmark','aria-label':what,title:what});
 }
+// NEW・フラグ・マーカー each have a fixed slot on the name line, kept even when empty, so they sit
+// in the same place on every booking. A second marker and more go into the first one's tip.
+function clientTags(b){
+ const m=b.markers;
+ return el('span',{class:'rough-bk-clienttags'},
+  el('span',{class:'rough-bk-tagbox is-new'},b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null),
+  el('span',{class:'rough-bk-tagbox is-flag'},el('span',{class:'rough-flag',text:b.flag})),
+  el('span',{class:'rough-bk-tagbox is-marker'},m.length?el('span',{class:'rough-marker',text:m[0]+(m.length>1?' +'+(m.length-1):''),title:m.join('、')}):null));
+}
+// The address always takes two lines (the second is empty when there is only one address), so the
+// evenly spread rows sit at the same height on every booking. A moving job whose home address also
+// differs is the one case with a third line.
+function placeLines(b,home){
+ const line=(label,value)=>el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:label}),value);
+ const rows=[...placeRows(b,placeLink).map(([label,value])=>line(label,value)),...(home?[line('登録の住所',el('span',{text:home}))]:[])];
+ while(rows.length<2)rows.push(line('',el('span',{'aria-hidden':'true'})));
+ return rows;
+}
 function reception(b,r,pick=false){
  const home=b.home&&b.home!==b.address?b.home:null;
  const client=el('div',{class:'rough-bk-client'},
-  el('div',{class:'rough-bk-clientname'},el('strong',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null,quoteMark(b,r,pick)),
-  el('div',{class:'rough-bk-clientid'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'}),
-   el('span',{class:'rough-flag',text:b.flag}),...b.markers.map(m=>el('span',{class:'rough-marker',text:m}))),
-  ...placeRows(b,placeLink).map(([label,value])=>el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:label}),value)),
-  home?el('div',{class:'rough-bk-clientplace'},el('span',{class:'rough-bk-clientlabel',text:'登録の住所'}),el('span',{text:home})):null);
+  el('div',{class:'rough-bk-clientname'},el('strong',{},clipText(b.name)),clientTags(b),quoteMark(b,r,pick)||el('span',{class:'rough-bk-pdfmark is-empty','aria-hidden':'true'})),
+  el('div',{class:'rough-bk-clientid'},button(b.id,()=>toast('本番では、顧客名簿でこのお客様の詳しい情報が開きます（顧客名簿は、予約一覧の後に作ります）'),{class:'rough-bk-idlink',title:'顧客名簿で開く'})),
+  ...placeLines(b,home));
  const facts=brief([['受付番号',b.no],['受付日時',fmt(b.got)],['サービス',clipText(b.service)],['広告の媒体',mediumName(b.via)],recurringOn()?['種類',kindOf(b)]:null,
   ['支払いの時期',howPay(b)],recurringOn()?['自動の引き落とし',autoPay(b)]:null,['写真・動画',b.media.length?mediaCounts(b.media,i=>mediaDialog(b.media,i,b.name+' 様の写真・動画')):'送られていません']]);
  return el('div',{class:'rough-bk-jobgrid'},client,facts);

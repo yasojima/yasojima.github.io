@@ -1091,3 +1091,18 @@ body.sidebar-mini .rough-ai{left:80px}
 .rough-ai-compose{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--border)}
 .rough-ai-compose textarea{flex:1;resize:none;min-height:40px;max-height:120px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
 .rough-ai-send{height:40px}
+/* 受付のお客様の名前の行：名前は残りの幅で「…」、NEW・フラグ・マーカー・PDFは右の決まった枠（空でも場所を取る） */
+.rough-bk-clientname>strong{flex:1 1 auto;min-width:0;display:flex}
+.rough-bk-clienttags{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto}
+.rough-bk-tagbox{display:flex;align-items:center;white-space:nowrap}
+.rough-bk-tagbox.is-new{width:40px}.rough-bk-tagbox.is-flag{width:56px}.rough-bk-tagbox.is-marker{width:104px}
+/* 狭い幅：NEW・フラグ・マーカーは名前の下の行の決まった枠に */
+.rough-bk-client{container:bkclient/inline-size}
+@container bkclient (max-width:400px){.rough-bk-clientname{flex-wrap:wrap;row-gap:6px}.rough-bk-clientname>strong{flex:1 0 calc(100% - 60px)}.rough-bk-clienttags{order:3;margin-left:0}}
+.rough-bookings .rough-bk-clientname .rough-bk-pdfmark{margin-left:0}
+.rough-bookings .rough-bk-pdfmark.is-empty{visibility:hidden}
+.rough-bk-clientname>strong,.rough-bk-clienttags{min-height:28px;align-items:center}
+.rough-bk-clienttags{font-size:13px;line-height:20px}
+/* 住所の見出しは決まった幅：「搬出元」でも「訪問先（個人宅）」でも、住所が同じ位置から始まる */
+.rough-bk-widepage .rough-bk-jobmain .rough-bk-client{grid-template-columns:100px minmax(0,1fr)}
+.rough-bk-clientplace .rough-bk-clientlabel:empty+span{min-height:20px}
