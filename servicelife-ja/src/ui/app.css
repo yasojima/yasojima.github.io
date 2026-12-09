@@ -1008,3 +1008,14 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-myday-shift{font-size:13px;margin:0 0 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .rough-cal-fulls small{white-space:nowrap}
 .rough-dialog .rough-veh-items,.rough-dialog .booking-table{width:100%}
+/* 予約を開いたページ：13インチ（高さ760px以下）で、受付と日時の候補まで最初の画面に入るよう余白を詰める。並びは変えない */
+@media (max-height:760px){
+.rough-bookings.bookings-content{padding-top:14px}
+.rough-bookings .rough-bk-widepage .rough-bk-detail2 .rough-bk-jobmain>.rough-bk-jobhead{padding-top:4px;padding-bottom:4px}
+.rough-bookings .rough-bk-widepage .rough-bk-detail2 .rough-bk-flowbody>.rough-bk-part{margin-top:8px;padding-top:12px;padding-bottom:12px}
+.rough-bookings .rough-bk-widepage .rough-bk-detail2 .rough-bk-parthead{margin-bottom:6px}
+.rough-bookings .rough-bk-widepage .rough-bk-jobgrid>.rough-bk-brief>div{padding-top:4px;padding-bottom:4px}
+.rough-bookings .rough-bk-parttools>button:not(.rough-icon-button){padding-top:5px;padding-bottom:5px}
+.rough-bookings .rough-bk-flowno{margin-top:20px}
+.rough-bookings .rough-bk-flowitem:not(:last-child)::before{top:52px;bottom:-8px}
+}
