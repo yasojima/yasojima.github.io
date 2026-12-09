@@ -64,9 +64,9 @@ async function copy(text,name){
  catch{roughDialog('リンク',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'コピーできなかったため、下のリンクを選んでコピーしてください。'}),el('input',{type:'text',readonly:true,value:text,class:'rough-rep-linkbox'})),{width:560});}
 }
 
-export function roughReportsView(){
+export function roughReportsView(me='',role='company_admin',query=new URLSearchParams()){
  const node=el('section',{class:'bookings-content rough-tool rough-reports'});
- const now=new Date(NOW),view={from:ymd(new Date(now.getFullYear(),now.getMonth(),1,12)),to:ymd(new Date(now.getFullYear(),now.getMonth()+1,0,12)),tab:'sales',by:'day'};
+ const now=new Date(NOW),view={from:ymd(new Date(now.getFullYear(),now.getMonth(),1,12)),to:ymd(new Date(now.getFullYear(),now.getMonth()+1,0,12)),tab:['sales','ads','labour'].includes(query.get('tab'))?query.get('tab'):'sales',by:'day'};
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
  from.addEventListener('change',()=>{view.from=from.value;paint();});to.addEventListener('change',()=>{view.to=to.value;paint();});
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'集計の種類'}),body=el('div',{class:'rough-rep-body'});

@@ -2,7 +2,7 @@ import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,printDocument,fitPage,payTiming,takesUpfront,depositFor} from './rough-settings-view.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
-import {workingAt,STAFF,soloStaff} from './rough-staff.js';
+import {workingAt,STAFF,soloStaff,TEAMS} from './rough-staff.js';
 import {mediumName} from './rough-ads.js';
 import {CARS,missingFor} from './rough-assets.js';
 import {markerColor} from './rough-settings-extra.js';
@@ -39,7 +39,6 @@ const drive=(a,b)=>{if(a===b)return 5;const p=PLACES[a],q=PLACES[b];if(!p||!q)re
 // The vehicles come from 車両の整備 (rough-assets.js).
 // Teams are made from the registered staff (in production, in 設定 › 利用者と権限). One person
 // may be in more than one team. A booking is assigned to one person or one team; the vehicle is separate.
-const TEAMS={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Priya Nair','Marcus Bell'],'Cチーム':['Alex Morgan','Priya Nair','Marcus Bell']};
 const teamOf=name=>TEAMS[name]||null;
 const whoLabel=name=>teamOf(name)?name+'（'+teamOf(name).length+'人）':name;
 const membersText=name=>teamOf(name).join('・')+'（'+teamOf(name).length+'人）';

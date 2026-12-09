@@ -6,6 +6,7 @@ import {media,mediumName} from './rough-ads.js';
 import {documentLink} from '../core/local-files.js';
 import {routeHash} from '../core/router.js';
 import {postMessage,dmId} from './rough-chat-store.js';
+import {work} from './rough-work-store.js';
 
 // Rough of 経費. Two kinds of rows:
 // - 予約の経費: entered on a booking (予約一覧 › 作業を終了) and gathered here; changed on the booking.
@@ -17,8 +18,9 @@ const STORE='sukimakun-preview-expenses-2';
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const at=s=>+new Date(s+'T12:00');
 export const STATES={wait:['確認待ち','is-wait'],fix:['修正依頼','is-fix'],ok:['承認済み','is-ok'],paid:['支払済み','is-paid']};
-export const KINDS=['燃料（ガソリン代）','車両の整備','処分費','消耗品','広告','事務所の家賃','通信費'];
-const ROUTES=['責任者','経理部'];
+// The kinds and the approvers come from 設定 › 経費の種類と承認先.
+export const KINDS=work.kinds;
+const ROUTES=work.routes;
 const PAYS=['立替（現金）','立替（カード）','会社払い'];
 const OWN=[
  {id:'e1',kind:'燃料（ガソリン代）',memo:'Caltex Alexandria・1トン車の給油',t:at('2026-12-04'),sum:186.4,by:'Marcus Bell',route:'責任者',pay:'立替（カード）',team:'Aチーム',car:CARS[1],state:'wait'},

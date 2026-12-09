@@ -1,5 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
+import {staffPanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
+import {STAFF} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 
@@ -12,9 +14,10 @@ const MENU=[
  ['会社',[['company','会社情報','building']]],
  ['署名・書類',[['signatures','署名・発行者情報','signature']]],
  ['サービス・請求',[['services','サービスと料金','tags'],['payments','決済と請求','credit-card']]],
- ['スタッフ',[['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
- ['顧客',[['status','ステータス管理','flag']]],
- ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms']]],
+ ['スタッフ',[['staff','スタッフとチーム','people-group'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
+ ['顧客',[['status','ステータス管理','flag'],['ads','広告の媒体','bullhorn']]],
+ ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
+ ['経費',[['expense-kinds','経費の種類と承認先','receipt']]],
  ['その他',[['feedback','お客様からのご意見','star'],['commissions','歩合給','percent']]]];
 const WEEK=['日','月','火','水','木','金','土'];
 // Every service gets a random number once, like a serial number. It never
@@ -40,19 +43,22 @@ const state={
 // Sections that roles can be given access to: the front-side tools, matched
 // to the spec's section list. One definition for the settings matrix and,
 // later, for the server-side permission check.
-const ACCESS_SECTIONS=[['dashboard','ダッシュボード'],['bookings','予約一覧'],['calendar','予約カレンダー'],['customers','顧客名簿'],['field-staff','現場スタッフ一覧'],['billing','請求・入金管理'],['sales','売上管理'],['expenses','経費'],['vehicles','車両の整備'],['licenses','資格・許可証'],['documents','事業所の登録書類'],['templates','返信テンプレート'],['satisfaction','顧客満足度'],['users','利用者アカウント'],['audit','ログ監視'],['settings','設定']];
+const ACCESS_SECTIONS=[['dashboard','ダッシュボード'],['bookings','予約一覧'],['calendar','予約スケジュール'],['customers','顧客名簿'],['chat','社内チャット'],['field-staff','勤怠'],['billing','請求・入金管理'],['sales','集計レポート'],['expenses','経費'],['vehicles','車両の整備'],['licenses','資格・許可証'],['documents','事業所の登録書類'],['satisfaction','顧客満足度'],['users','スタッフとチーム'],['audit','ログ監視'],['settings','設定']];
 const LEVELS=[['none','使えない'],['view','見るだけ'],['edit','登録・変更'],['full','削除まで']];
 const LEVEL_MARK={none:'－',view:'見る',edit:'変更',full:'削除'};
 // Rules already decided in the spec are fixed here and shown with a lock.
 const FIXED={
  customers:{level:'view',reason:'一般スタッフは顧客情報を修正・削除できない（仕様で決定）'},
- users:{level:'none',reason:'スタッフのアカウントの追加・変更・削除は管理者権限以上だけ（仕様で決定）'},
+ users:{level:'none',reason:'スタッフの追加・変更・削除は管理者権限以上だけ（仕様で決定）'},
  audit:{level:'none',reason:'ログ監視は管理層の権限を決めてから設計（保留中のため使えない）'}};
 const ROLES=[
  {id:'company_admin',name:'会社管理者',tier:'管理者権限',people:2,note:'すべての機能を使えます。最低1人は必要です。'},
- {id:'csr',name:'顧客対応',tier:'一般スタッフ',people:2,defaults:{dashboard:'view',bookings:'edit',calendar:'edit',customers:'view','field-staff':'view',billing:'view',sales:'none',expenses:'edit',vehicles:'view',licenses:'view',documents:'none',templates:'view',satisfaction:'view',users:'none',audit:'none',settings:'none'}},
- {id:'technician',name:'担当スタッフ',tier:'一般スタッフ',people:7,defaults:{dashboard:'none',bookings:'view',calendar:'view',customers:'view','field-staff':'view',billing:'none',sales:'none',expenses:'edit',vehicles:'edit',licenses:'view',documents:'none',templates:'view',satisfaction:'none',users:'none',audit:'none',settings:'none'}}];
+ {id:'csr',name:'顧客対応',tier:'一般スタッフ',people:2,defaults:{dashboard:'view',bookings:'edit',calendar:'edit',customers:'view',chat:'edit','field-staff':'view',billing:'view',sales:'none',expenses:'edit',vehicles:'view',licenses:'view',documents:'none',templates:'view',satisfaction:'view',users:'none',audit:'none',settings:'none'}},
+ {id:'technician',name:'担当スタッフ',tier:'一般スタッフ',people:7,defaults:{dashboard:'none',bookings:'view',calendar:'view',customers:'view',chat:'edit','field-staff':'view',billing:'none',sales:'none',expenses:'edit',vehicles:'edit',licenses:'view',documents:'none',templates:'view',satisfaction:'none',users:'none',audit:'none',settings:'none'}}];
 const SEATS={base:5};
+export const ROLE_NAMES=Object.fromEntries(ROLES.map(r=>[r.id,r.name]));
+const peopleIn=r=>STAFF.filter(s=>s.role===r.id).length;
+export const departmentNames=()=>state.departments.map(d=>d.name);
 const accessOf=(role,key)=>role.id==='company_admin'?'full':FIXED[key]?FIXED[key].level:(state.roleAccess[role.id]?.[key]??role.defaults[key]);
 const TIMEZONES=[['Australia/Sydney','オーストラリア／シドニー','Australia/Sydney。地域に合わせて夏時間を反映します。'],['Australia/Brisbane','オーストラリア／ブリスベン','Australia/Brisbane。夏時間はありません。'],['Australia/Melbourne','オーストラリア／メルボルン','Australia/Melbourne。地域に合わせて夏時間を反映します。'],['Australia/Perth','オーストラリア／パース','Australia/Perth。夏時間はありません。']];
 const CURRENCIES=[['AUD','AUD（オーストラリアドル）']];
@@ -188,14 +194,14 @@ export function undoToast(text,{seconds=15,onUndo,onDone}){
  undoNode=node;document.body.classList.add('has-undo');document.body.append(node);
 }
 
-export function roughSettingsView(role,query){
+export function roughSettingsView(role,query,me=''){
  const section=MENU.some(([,items])=>items.some(([k])=>k===query.get('panel')))?query.get('panel'):'company';
  const shot=query.get('shot')==='1';
  const node=el('section',{class:'root-settings rough-live','data-root-settings':'','data-rough-variant':'B'});
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(routeHash(role,'/users/')):section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
@@ -666,14 +672,14 @@ function signaturesPanel(companyHref){
 function usersPanel(usersHref){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'users'});
  const draw=()=>{
-  const used=ROLES.reduce((n,r)=>n+r.people,0);
-  const roleRows=ROLES.map(r=>el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:r.name})),el('td',{},el('span',{class:'rough-tag'+(r.tier==='管理者権限'?' rough-tag-admin':''),text:r.tier})),el('td',{text:r.people+'人'}),el('td',{},editButton(r.name+'の範囲を編集',()=>roleDialog(r,draw)))));
+  const used=STAFF.length;
+  const roleRows=ROLES.map(r=>el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:r.name})),el('td',{},el('span',{class:'rough-tag'+(r.tier==='管理者権限'?' rough-tag-admin':''),text:r.tier})),el('td',{text:peopleIn(r)+'人'}),el('td',{},editButton(r.name+'の範囲を編集',()=>roleDialog(r,draw)))));
   const head=['機能',...ROLES.map(r=>r.name)];
   const matrix=ACCESS_SECTIONS.map(([key,label])=>el('tr',{},el('td',{},label,FIXED[key]?el('span',{class:'rough-lock',title:FIXED[key].reason},icon('lock')):null),...ROLES.map(r=>{const v=accessOf(r,key);return el('td',{class:'rough-level rough-level-'+v,text:LEVEL_MARK[v]});})));
   const deptRows=state.departments.map(d=>el('tr',{},el('td',{text:d.name}),el('td',{},rowActions(editButton(d.name+'を編集',()=>departmentDialog(d,draw)),deleteButton(d.name+'を削除',()=>deleteDepartment(d,draw))))));
   panel.replaceChildren(
    el('h2',{text:'利用者と権限'}),el('p',{class:'root-setting-description',text:'役割ごとに使える機能の範囲と、部署の一覧を決めます。'}),
-   el('div',{class:'rough-link-note'},icon('info-circle'),el('p',{text:'スタッフ一人ひとりの追加・変更と、その人の役割・部署の選択は、左サイドバーの「利用者アカウント」で行います。この画面では、役割ごとに「どこまで使えるか」の大枠を決めます。'}),el('a',{href:usersHref,class:'rough-link-button'},icon('user-shield'),' 利用者アカウントを開く')),
+   el('div',{class:'rough-link-note'},icon('info-circle'),el('p',{text:'スタッフ一人ひとりの追加・変更と、その人の役割・部署の選択は「スタッフとチーム」で行います。この画面では、役割ごとに「どこまで使えるか」の大枠を決めます。'}),el('a',{href:usersHref,class:'rough-link-button'},icon('people-group'),' スタッフとチームを開く')),
    sub('役割'),
    help('役割は3つです。会社管理者は管理者権限、顧客対応と担当スタッフは一般スタッフです。役割の範囲を変えると、その役割の全員にすぐ反映されます。'),
    listTable(['役割','区分','人数',''],roleRows,'役割はありません。'),
@@ -681,7 +687,7 @@ function usersPanel(usersHref){
    help('「見る」＝見るだけ、「変更」＝登録・変更まで、「削除」＝削除まで、「－」＝使えない。「－」の機能はそのスタッフの画面に表示されず、「見る」の機能では追加・編集・削除のボタンが表示されません。鍵の付いた機能は仕様で決まっているため変更できません。契約で使っていない機能はここに出ません。'),
    listTable(head,matrix,'機能はありません。','rough-matrix-table'),
    sub('部署',addButton('部署を追加',()=>departmentDialog(null,draw))),
-   help('スタッフの所属を表します。どの部署に入るかは「利用者アカウント」で選びます。'),
+   help('スタッフの所属を表します。どの部署に入るかは「スタッフとチーム」で選びます。'),
    listTable(['部署名',''],deptRows,'部署は未登録です。'),
    sub('利用枠'),
    el('div',{class:'rough-column'},el('div',{class:'rough-seat'},el('strong',{text:'利用中 '+used+'人'}),el('span',{text:'基本枠 '+SEATS.base+'人（オーナーを含む）・追加枠 '+Math.max(0,used-SEATS.base)+'人'})),help('6人目からは追加枠です。追加のご相談は担当エンジニアへメール等でご連絡ください。')));
@@ -714,16 +720,17 @@ const clearRing=byPointer=>{if(byPointer)setTimeout(()=>{const a=document.active
 // losing unsaved input. Esc, × and いいえ all mean "do nothing".
 // はい is red when something is lost or cannot be undone (削除・解除・取り消し・返金・入力を捨てる);
 // go: a plain yes with nothing lost (予約日時・割り当て・切り替え・何も変えずに閉じる) is blue.
-export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false}={}){
+// ok: a notice with one button of that name (nothing to choose), e.g. why a row cannot be deleted.
+export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false,ok=''}={}){
  return new Promise(resolve=>{
   const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog rough-confirm',role:'alertdialog','aria-label':title});
   const byPointer=lastInput==='pointer';let done=false;
   // Answer at the click itself; the browser's close event can come a moment later.
   const finish=answer=>{if(done)return;done=true;node.close();node.remove();clearRing(byPointer);resolve(answer);};
-  const no=button('いいえ',()=>finish(false));
+  const no=ok?button(ok,()=>finish(true),{class:'rough-yes is-go'}):button('いいえ',()=>finish(false));
   if(left)node.classList.add('has-left');
   node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null)),el('div',{class:'dialog-body'},lines.map(text=>el('p',{text})),extra),
-   el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,no,button('はい',()=>finish(true),{class:'rough-yes'+(go?' is-go':'')})));
+   el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,no,ok?null:button('はい',()=>finish(true),{class:'rough-yes'+(go?' is-go':'')})));
   node.addEventListener('close',()=>finish(false),{once:true});
   document.body.append(node);node.showModal();no.focus();
  });

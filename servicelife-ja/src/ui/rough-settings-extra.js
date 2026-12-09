@@ -17,7 +17,7 @@ const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(status));}catch{
 export const markers=()=>status.markers;
 export const markerColor=name=>status.markers.find(m=>m.name===name)?.color||'red';
 
-const head=(title,text,action)=>[el('h2',{text:title}),el('p',{class:'root-setting-description',text}),action?el('div',{class:'rough-sub-inline'},action):null];
+const head=(title,text,action)=>[el('h2',{text:title}),el('p',{class:'root-setting-description',text}),action?el('div',{class:'rough-sub-inline'},action):''];
 const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
 
 function ruleDialog(r,draw){

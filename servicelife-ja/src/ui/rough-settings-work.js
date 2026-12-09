@@ -1,0 +1,183 @@
+import {el,button,icon} from './elements.js';
+import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff} from './rough-staff.js';
+import {work,keepWork,newGroupId} from './rough-work-store.js';
+import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
+import {sampleBookings,money} from './rough-bookings-view.js';
+
+// Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
+// - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
+//   and the teams 予約一覧 assigns like one person.
+// - 経費の種類と承認先: the kinds and approvers in 経費の申請.
+// - 社内チャットのグループ: the groups, their 概要 and members.
+// - 広告の媒体: the media and their tagged booking links (集計レポートの広告の媒体).
+// Each list is kept in one place (rough-staff.js, rough-work-store.js, rough-ads.js) and the work
+// screens read it from there.
+
+const head=(title,text,action)=>[el('h2',{text:title}),el('p',{class:'root-setting-description',text}),action?el('div',{class:'rough-sub-inline'},action):''];
+const subHead=(title,action)=>el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:title}),action||null);
+const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
+const addBtn=(label,run)=>button([icon('plus'),' '+label],run,{class:'primary'});
+const slot=()=>el('span',{class:'rough-icon-slot','aria-hidden':'true'});
+const actions=(...b)=>el('div',{class:'rough-actions'},...b.map(x=>x||slot()));
+const note=text=>el('p',{class:'root-setting-help',text});
+// widths: the fixed width of each column in px (0 = takes the rest), so a long text is cut with … instead of squeezing the others.
+function table(cols,rows,empty,widths=[]){
+ return el('div',{class:'rough-column'},el('table',{class:'root-settings-table rough-fixed-table'},el('thead',{},el('tr',{},cols.map((t,i)=>el('th',{text:t,style:widths[i]?'width:'+widths[i]+'px':''})))),
+  el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:cols.length,class:'root-empty',text:empty})))));
+}
+const panelOf=key=>el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':key});
+const text=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value??'';return x;};
+const pick=(options,value)=>{const s=el('select',{},options.map(([v,l])=>el('option',{value:v},l)));s.value=value;return s;};
+// Check boxes for people; the box list keeps its own scroll so a long roster stays inside the window.
+function peopleBoxes(names,chosen){
+ const boxes=names.map(n=>{const b=el('input',{type:'checkbox',value:n});b.checked=chosen.includes(n);return b;});
+ const node=el('div',{class:'rough-people-boxes'},boxes.map((b,i)=>el('label',{class:'rough-check'},b,names[i])));
+ return {node,picked:()=>boxes.filter(b=>b.checked).map(b=>b.value)};
+}
+const payText=p=>p?.rate?money(p.rate)+'／'+PAY_HOW[p.how].slice(0,1):'—';
+const teamsOf=name=>Object.keys(TEAMS).filter(t=>TEAMS[t].includes(name));
+const bookedBy=name=>sampleBookings().filter(b=>b.status!=='cancelled'&&b.staff===name);
+
+// スタッフとチーム -------------------------------------------------------------------------------
+function personDialog(p,draw,me){
+ const name=text(p?.name,{maxlength:'40',placeholder:'例：Sam Lee'}),role=pick(Object.entries(ROLE_NAMES),p?.role||'technician');
+ const dept=pick([['','なし'],...departmentNames().map(d=>[d,d])],p?.dept||''),fieldBox=el('input',{type:'checkbox'});fieldBox.checked=p?p.field:true;
+ const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'});
+ const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',dept,292);
+ const fField=field('現場',el('label',{class:'rough-check'},fieldBox,'現場に出る（予約に割り当てられる）'),292);
+ const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
+ const body=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate));
+ roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:680,saveLabel:'スタッフを保存',onSave(){
+  [fName,fRate,fRole].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
+  if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
+  if(STAFF.some(x=>x!==p&&x.name===v)){fName.setError('同じ名前のスタッフがいます。');name.focus();return '入力を確認してください。';}
+  if(p&&v!==p.name&&(teamsOf(p.name).length||bookedBy(p.name).length)){fName.setError('チームや予約に入っているので、名前は変えられません（見本の制限）。');name.focus();return '入力を確認してください。';}
+  if(p&&p.role==='company_admin'&&role.value!=='company_admin'&&STAFF.filter(x=>x.role==='company_admin').length<2){fRole.setError('会社管理者は最低1人必要です。');role.focus();return '入力を確認してください。';}
+  if(rate.value.trim()&&!(r>0)){fRate.setError('金額を数字で入れてください。');rate.focus();return '入力を確認してください。';}
+  const next={name:v,role:role.value,dept:dept.value,field:fieldBox.checked,pay:{how:how.value,rate:rate.value.trim()?r:0}};
+  if(p)Object.assign(p,next);else STAFF.push({...next,notify:null});
+  if(!next.field)for(const t of teamsOf(v))TEAMS[t]=TEAMS[t].filter(n=>n!==v);
+  keepStaff();draw();toast(p?'スタッフを保存しました':'スタッフを追加しました');}});
+}
+async function removePerson(p,draw,me){
+ const why=p.name===me?'自分のアカウントは削除できません。':p.role==='company_admin'&&STAFF.filter(x=>x.role==='company_admin').length<2?'会社管理者は最低1人必要です。'
+  :bookedBy(p.name).length?'予約に割り当てられています（'+bookedBy(p.name).length+'件）。予約一覧で割り当てを変えてから削除してください。'
+  :teamsOf(p.name).length?'チーム（'+teamsOf(p.name).join('・')+'）に入っています。チームから外してから削除してください。':'';
+ if(why){await confirmPopup('削除できません',['「'+p.name+'」は削除できません。',why],{ok:'閉じる'});return;}
+ if(!await askDelete(p.name,'勤怠・経費の過去の記録は残ります。'))return;
+ STAFF.splice(STAFF.indexOf(p),1);keepStaff();draw();toast('スタッフを削除しました');
+}
+function teamDialog(name,draw){
+ const field_=STAFF.filter(s=>s.field).map(s=>s.name),members=name?TEAMS[name]:[];
+ const box=text(name||'',{maxlength:'30',placeholder:'例：Dチーム'}),who=peopleBoxes(field_,members);
+ const fName=field('チームの名前',box,292),fWho=field('メンバー',who.node,440,null,'現場に出る人から選びます。\n予約一覧では、メンバーが全員その時間に勤務している時だけ、チームを割り当てられます。');
+ roughDialog(name?'チームを編集':'チームを追加',el('div',{class:'rough-form'},fName,fWho),{width:560,saveLabel:'チームを保存',onSave(){
+  [fName,fWho].forEach(f=>f.setError(''));const v=box.value.trim(),list=who.picked();
+  if(!v){fName.setError('チームの名前を入れてください。');box.focus();return '入力を確認してください。';}
+  if(v!==name&&(TEAMS[v]||STAFF.some(s=>s.name===v))){fName.setError('同じ名前のチームかスタッフがいます。');box.focus();return '入力を確認してください。';}
+  if(name&&v!==name&&bookedBy(name).length){fName.setError('予約に割り当てられているので、名前は変えられません（見本の制限）。');box.focus();return '入力を確認してください。';}
+  if(list.length<2){fWho.setError('2人以上を選んでください。');return '入力を確認してください。';}
+  if(name&&v!==name)delete TEAMS[name];
+  TEAMS[v]=list;keepStaff();draw();toast(name?'チームを保存しました':'チームを追加しました');}});
+}
+async function removeTeam(name,draw){
+ const n=bookedBy(name).length;
+ if(n){await confirmPopup('削除できません',['「'+name+'」は削除できません。','予約に割り当てられています（'+n+'件）。予約一覧で割り当てを変えてから削除してください。'],{ok:'閉じる'});return;}
+ if(!await askDelete(name,'メンバーのスタッフは残ります。'))return;
+ delete TEAMS[name];keepStaff();draw();toast('チームを削除しました');
+}
+export function staffPanel(me,permsHref){
+ const panel=panelOf('staff');
+ const draw=()=>{
+  const people=STAFF.map(p=>el('tr',{},el('td',{text:ROLE_NAMES[p.role]||'—'}),el('td',{text:p.field?'出る':'—'}),el('td',{class:'rough-num',text:payText(p.pay)}),
+   el('td',{},clipText(p.dept||'—')),el('td',{},el('strong',{class:'rough-strong'},clipText(p.name))),
+   el('td',{},actions(iconBtn('edit',p.name+'を編集',()=>personDialog(p,draw,me)),iconBtn('trash',p.name+'を削除',()=>removePerson(p,draw,me),'rough-icon-delete')))));
+  const teams=Object.keys(TEAMS).map(t=>el('tr',{},el('td',{text:TEAMS[t].length+'人'}),el('td',{},el('strong',{class:'rough-strong'},clipText(t))),el('td',{},clipText(TEAMS[t].join('・'))),
+   el('td',{},actions(iconBtn('edit',t+'を編集',()=>teamDialog(t,draw)),iconBtn('trash',t+'を削除',()=>removeTeam(t,draw),'rough-icon-delete')))));
+  panel.replaceChildren(...head('スタッフとチーム','スタッフ一人ひとりの役割・部署・給与と、一緒に現場へ出るチームを登録します。勤怠・予約一覧の割り当て・社内チャット・経費・集計レポートの人件費に使います。',null),
+   subHead('スタッフ',addBtn('スタッフを追加',()=>personDialog(null,draw,me))),
+   table(['役割','現場','給与','部署','名前',''],people,'スタッフは未登録です。',[104,56,112,96,0,72]),
+   el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
+   soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw))),
+   soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]));
+ };
+ draw();return panel;
+}
+
+// 経費の種類と承認先 --------------------------------------------------------------------------------
+function wordDialog(title,label,list,item,draw,placeholder){
+ const box=text(item||'',{maxlength:'30',placeholder}),f=field(label,box,440);
+ roughDialog(title,el('div',{class:'rough-form'},f),{width:560,saveLabel:label+'を保存',onSave(){
+  f.setError('');const v=box.value.trim();
+  if(!v){f.setError(label+'を入れてください。');box.focus();return '入力を確認してください。';}
+  if(list.some(x=>x!==item&&x===v)){f.setError('同じ'+label+'があります。');box.focus();return '入力を確認してください。';}
+  if(item)list[list.indexOf(item)]=v;else list.push(v);keepWork();draw();toast(item?label+'を保存しました':label+'を追加しました');}});
+}
+function wordRows(list,label,draw,placeholder,canDelete=()=>true){
+ const move=(x,d)=>{const i=list.indexOf(x),j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];keepWork();draw();};
+ return list.map(x=>el('tr',{},el('td',{},actions(iconBtn('arrow-up','上へ',()=>move(x,-1)),iconBtn('arrow-down','下へ',()=>move(x,1)))),el('td',{},clipText(x)),
+  el('td',{},actions(iconBtn('edit',x+'を編集',()=>wordDialog(label+'を編集',label,list,x,draw,placeholder)),
+   canDelete()?iconBtn('trash',x+'を削除',async()=>{if(!await askDelete(x,'登録済みの経費の'+label+'は、そのまま残ります。'))return;list.splice(list.indexOf(x),1);keepWork();draw();toast(label+'を削除しました');},'rough-icon-delete'):null))));
+}
+export function expenseKindsPanel(){
+ const panel=panelOf('expense-kinds');
+ const draw=()=>panel.replaceChildren(...head('経費の種類と承認先','経費を申請する時に選ぶ種類と、申請を確かめる承認先を決めます。',null),
+  subHead('種類',addBtn('種類を追加',()=>wordDialog('種類を追加','種類',work.kinds,null,draw,'例：駐車場代'))),
+  table(['並び','種類',''],wordRows(work.kinds,'種類',draw,'例：駐車場代'),'種類は未登録です。',[80,0,72]),
+  note('並びの順に、経費の申請の「種類」に出ます。ここにない種類は、申請する人が「自分で入力」で書けます。「広告」は、集計レポートの広告費に数えます。'),
+  soloStaff()?note('1人の事業所なので、承認先はありません（入れた経費がそのまま記録になります）。'):subHead('承認先',addBtn('承認先を追加',()=>wordDialog('承認先を追加','承認先',work.routes,null,draw,'例：現場責任者'))),
+  soloStaff()?'':table(['並び','承認先',''],wordRows(work.routes,'承認先',draw,'例：現場責任者',()=>work.routes.length>1),'承認先は未登録です。',[80,0,72]),
+  soloStaff()?'':note('申請する人が承認先を選びます。確かめるのは管理者権限以上のスタッフです。承認先は最低1つ必要です。'));
+ draw();return panel;
+}
+
+// 社内チャットのグループ ------------------------------------------------------------------------------
+function groupDialog(g,draw){
+ const names=STAFF.map(s=>s.name),name=text(g?.label,{maxlength:'30',placeholder:'例：Aチームの連絡'}),about=el('textarea',{rows:'3',maxlength:'200',placeholder:'例：Aチームの現場の段取りと引き継ぎ。'});about.value=g?.about||'';
+ const all=el('input',{type:'checkbox'});all.checked=!g||!g.members;const who=peopleBoxes(names,g?.members||names);
+ const sync=()=>{who.node.hidden=all.checked||!!g?.fixed;};all.addEventListener('change',sync);
+ const fName=field('グループの名前',name,440),fAbout=field('概要',about,440,null,'チャットの右側の「概要」に出ます。'),
+  fWho=field('メンバー',el('div',{},g?.fixed?note('全体のお知らせは、いつも全員です。'):el('label',{class:'rough-check'},all,'全員（新しく入ったスタッフも自動で入る）'),who.node),440);
+ sync();
+ roughDialog(g?'グループを編集':'グループを追加',el('div',{class:'rough-form'},fName,fAbout,fWho),{width:560,saveLabel:'グループを保存',onSave(){
+  [fName,fWho].forEach(f=>f.setError(''));const v=name.value.trim(),list=who.picked();
+  if(!v){fName.setError('グループの名前を入れてください。');name.focus();return '入力を確認してください。';}
+  if(work.groups.some(x=>x!==g&&x.label===v)){fName.setError('同じ名前のグループがあります。');name.focus();return '入力を確認してください。';}
+  if(!g?.fixed&&!all.checked&&list.length<2){fWho.setError('2人以上を選んでください。');return '入力を確認してください。';}
+  const next={label:v,about:about.value.trim(),members:g?.fixed||all.checked?null:list};
+  if(g)Object.assign(g,next);else work.groups.push({id:newGroupId(),...next});keepWork();draw();toast(g?'グループを保存しました':'グループを追加しました');}});
+}
+export function chatGroupsPanel(){
+ const panel=panelOf('chat-groups');
+ const draw=()=>{
+  const rows=work.groups.map(g=>el('tr',{},el('td',{text:g.members?g.members.length+'人':'全員'}),el('td',{},el('strong',{class:'rough-strong'},clipText(g.label))),el('td',{},clipText(g.about||'—')),
+   el('td',{},actions(iconBtn('edit',g.label+'を編集',()=>groupDialog(g,draw)),g.fixed?null:iconBtn('trash',g.label+'を削除',async()=>{if(!await askDelete(g.label,'このグループのメッセージも見られなくなります。'))return;work.groups.splice(work.groups.indexOf(g),1);keepWork();draw();toast('グループを削除しました');},'rough-icon-delete')))));
+  panel.replaceChildren(...head('社内チャットのグループ','社内チャットのグループと、その概要・メンバーを決めます。1対1のチャットは、スタッフごとに自動でできます。',soloStaff()?null:addBtn('グループを追加',()=>groupDialog(null,draw))),
+   soloStaff()?note('1人の事業所なので、社内チャットは「マイチャット」（自分用のメモとタスク）だけです。'):table(['メンバー','グループ','概要',''],rows,'グループは未登録です。',[72,150,0,72]),
+   soloStaff()?'':note('メンバーでない人には、そのグループは出ません。「全体のお知らせ」は全員が入り、削除できません。'));
+ };
+ draw();return panel;
+}
+
+// 広告の媒体 -------------------------------------------------------------------------------------
+async function copyLink(m){
+ try{await navigator.clipboard.writeText(tagLink(m.key));toast(m.name+'のリンクをコピーしました');}
+ catch{await confirmPopup('リンク',[m.name+'のリンクです。コピーして使ってください。',tagLink(m.key)],{ok:'閉じる'});}
+}
+function mediumDialog(draw){
+ const name=text('',{maxlength:'40',placeholder:'例：Instagram広告'}),f=field('媒体の名前',name,440,null,'媒体の名前を入れると、その媒体だけの印の付いたリンクができます。\nそのリンクを、媒体のバナーや広告の飛び先にします。');
+ roughDialog('媒体を追加',el('div',{class:'rough-form'},f),{width:560,saveLabel:'媒体を保存',onSave(){
+  f.setError('');const v=name.value.trim();
+  if(!v){f.setError('媒体の名前を入れてください。');name.focus();return '入力を確認してください。';}
+  if(media().some(m=>m.name===v)){f.setError('同じ名前の媒体があります。');name.focus();return '入力を確認してください。';}
+  const m=addMedium(v);draw();copyLink(m);}});
+}
+export function adsPanel(reportsHref){
+ const panel=panelOf('ads');
+ const draw=()=>panel.replaceChildren(...head('広告の媒体','予約フォームへのリンクを置く媒体（広告・チラシ・Googleマップなど）を登録します。媒体ごとに印の付いたリンクができ、集計レポートで媒体ごとの予約と売上を数えます。',addBtn('媒体を追加',()=>mediumDialog(draw))),
+  table(['印','媒体',''],media().map(m=>el('tr',{},el('td',{},el('code',{text:'?via='+m.key})),el('td',{},el('strong',{class:'rough-strong'},clipText(m.name))),
+   el('td',{},actions(iconBtn('copy',m.name+'のリンクをコピー',()=>copyLink(m)),iconBtn('trash',m.name+'を削除',async()=>{if(!await askDelete(m.name,'これまでの予約に残った媒体の名前は、そのまま残ります。'))return;removeMedium(m);draw();toast('媒体を削除しました');},'rough-icon-delete'))))),'媒体は未登録です。',[160,0,72]),
+  el('p',{class:'root-setting-help'},'予約フォームの元のリンクは ',el('code',{text:FORM_URL}),'（見本）。リンクから来なかった予約は「不明（直接）」になります。数字は ',el('a',{href:reportsHref,text:'集計レポート'}),' で見ます。'));
+ draw();return panel;
+}

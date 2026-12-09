@@ -6,15 +6,23 @@ const STORE='sukimakun-preview-shifts-3';
 const pad=n=>String(n).padStart(2,'0');
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
 // notifications, as of the last time the app was opened (null = on).
-// pay: how the person is paid (時給 hour・日当 day・月給 month) and the amount, for 人件費 in 集計レポート
-// (sample figures; in production from 設定 › 利用者と権限).
-export const STAFF=[
- {name:'Alex Morgan',field:true,notify:null,pay:{how:'hour',rate:36}},
- {name:'Priya Nair',field:true,notify:null,pay:{how:'hour',rate:34}},
- {name:'Marcus Bell',field:true,notify:'2026-12-07',pay:{how:'day',rate:260}},
- {name:'Kevin Doyle',field:true,notify:null,pay:{how:'hour',rate:30}},
- {name:'Jordan Rivera',field:false,notify:null,pay:{how:'month',rate:5200}},
+// pay: how the person is paid (時給 hour・日当 day・月給 month) and the amount, for 人件費 in 集計レポート.
+// role and dept: the role (利用者と権限) and 部署. All of these are edited in 設定 › スタッフとチーム.
+const STAFF_SAMPLE=[
+ {name:'Alex Morgan',role:'company_admin',dept:'全社共通',field:true,notify:null,pay:{how:'hour',rate:36}},
+ {name:'Priya Nair',role:'company_admin',dept:'営業部',field:true,notify:null,pay:{how:'hour',rate:34}},
+ {name:'Marcus Bell',role:'technician',dept:'',field:true,notify:'2026-12-07',pay:{how:'day',rate:260}},
+ {name:'Kevin Doyle',role:'technician',dept:'',field:true,notify:null,pay:{how:'hour',rate:30}},
+ {name:'Jordan Rivera',role:'csr',dept:'経理部',field:false,notify:null,pay:{how:'month',rate:5200}},
 ];
+// チーム (the people sent out together): 予約一覧 assigns a team like one person, 経費 can name one.
+const TEAMS_SAMPLE={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Priya Nair','Marcus Bell'],'Cチーム':['Alex Morgan','Priya Nair','Marcus Bell']};
+const ROSTER='sukimakun-preview-staff-1';
+const roster=(()=>{try{return JSON.parse(sessionStorage.getItem(ROSTER));}catch{return null;}})();
+// Changed in place, so every screen that imported them sees the change. Written only when changed.
+export const STAFF=roster?.staff||structuredClone(STAFF_SAMPLE);
+export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
+export const keepStaff=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS}));}catch{/* kept until reload */}dispatchEvent(new Event('rough-staff'));};
 export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
 // The usual week, Sunday first (getDay order). null = 休み.

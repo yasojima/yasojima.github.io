@@ -6,8 +6,8 @@ import {roughSettingsView} from './rough-settings-view.js';
 import {roughMode} from './rough-mode.js';
 const disabledText='This action is disabled in the read-only demo.';
 const serializedError=JSON.stringify({detail:disabledText,error:disabledText});
-export function rootSettingsView(snapshot,role,query){
- if(roughMode(query))return roughSettingsView(role,query);
+export function rootSettingsView(snapshot,role,query,me=''){
+ if(roughMode(query))return roughSettingsView(role,query,me);
  const node=el('section',{class:'root-settings','data-root-settings':''}),nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'}),panels={},controls={},modals=[];
  const p=(text,cls='root-setting-description')=>el('p',{class:cls,text});
  const heading=text=>el('h3',{text}),row=(...items)=>el('div',{class:'root-setting-row'},items);

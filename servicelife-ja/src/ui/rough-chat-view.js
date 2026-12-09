@@ -3,6 +3,7 @@ import {toast,roughDialog,field,askDelete} from './rough-settings-view.js';
 import {tasks,saveTask,removeTask,newId,solo} from './rough-tasks.js';
 import {STAFF as STAFF_LIST} from './rough-staff.js';
 import {chat,keepChat,postMessage,T,dmId} from './rough-chat-store.js';
+import {work} from './rough-work-store.js';
 import {expenseById,openExpense,expenseState,expenseAlerts,canSeeExpense} from './rough-expenses-view.js';
 import {NOW,money} from './rough-bookings-view.js';
 
@@ -13,12 +14,9 @@ import {NOW,money} from './rough-bookings-view.js';
 // from the dashboard and the expense): the card shows the expense as it is now and opens it, so
 // once it is approved the card says so and the dashboard row is gone. Sample rows only.
 // Everyone registered in 勤怠 (rough-staff.js).
-const STAFF=STAFF_LIST.map(x=>x.name);
-const GROUPS=[
- {id:'all',label:'全体のお知らせ',about:'会社全体へのお知らせ。休み・決まりごとの連絡はここに書きます。'},
- {id:'genba',label:'現場',about:'現場の連絡（車両・鍵・資材・作業の引き継ぎ）。'},
- {id:'office',label:'事務',about:'経費・請求・お客様への連絡など、事務の連絡。'},
-];
+const staffNames=()=>STAFF_LIST.map(x=>x.name);
+// The groups, their 概要 and members come from 設定 › 社内チャットのグループ (null = everyone).
+const groupMembers=(g,names)=>g.members?names.filter(n=>g.members.includes(n)):names;
 const state=chat,keep=keepChat;
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
@@ -38,13 +36,13 @@ function richText(text,names){
 }
 
 export function roughChatView(me,role='company_admin',query=new URLSearchParams()){
- const names=[...new Set([me,...STAFF].filter(Boolean))],others=names.filter(n=>n!==me);
+ const names=[...new Set([me,...staffNames()].filter(Boolean))],others=names.filter(n=>n!==me);
  const one=solo();
  const rooms=()=>one?[{id:'me',label:'マイチャット',about:'自分用のメモとタスクの場所です。やることをタスクにすると、ダッシュボードの「やること」にも出ます。',members:[me]}]
-  :[...GROUPS.map(g=>({...g,group:true,members:names})),...others.map(n=>({id:dmId(me,n),label:n,about:'',members:[me,n]}))];
+  :[...work.groups.filter(g=>groupMembers(g,names).includes(me)).map(g=>({...g,group:true,members:groupMembers(g,names)})),...others.map(n=>({id:dmId(me,n),label:n,about:'',members:[me,n]}))];
  const roomOf=id=>rooms().find(r=>r.id===id);
  const toMe=m=>m.who!==me&&(m.text.includes('@'+me)||m.text.includes('@全員'));
- let room=one?'me':'genba',tab='chats',onlyMine=false,showDone=false;
+ let room=one?'me':(roomOf('genba')||rooms()[0]).id,tab='chats',onlyMine=false,showDone=false;
  const node=el('section',{class:'dashboard-content rough-tool rough-chat'});
  const tabs=el('div',{class:'rough-chat-tabs',role:'tablist'}),list=el('nav',{class:'rough-chat-rooms','aria-label':'チャットの一覧'});
  const head=el('header',{class:'rough-chat-head'}),feed=el('div',{class:'rough-chat-feed',role:'log','aria-live':'polite'}),side=el('aside',{class:'rough-chat-side','aria-label':'概要とタスク'});
@@ -103,6 +101,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
     el('span',{class:'rough-chat-taskdel'},button(icon('trash'),async()=>{if(!await askDelete(t.text))return;removeTask(t);toast('タスクを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'タスクを削除',title:'タスクを削除'}))));
  }
  function paint(){
+  if(!roomOf(room))room=(roomOf('genba')||rooms()[0]).id;
   tabs.replaceChildren(...[['chats','チャット','comments'],['to','自分宛て','at']].map(([v,l,ic])=>button([icon(ic),el('span',{text:l}),v==='to'&&state.messages.some(m=>toMe(m)&&m.t>lastSeen(m.room))?el('i',{class:'rough-chat-dot','aria-label':'未読あり'}):''],()=>{tab=v;paint();},{class:'rough-chat-tab'+(tab===v?' is-on':''),role:'tab','aria-selected':String(tab===v)})));
   if(tab==='chats')list.replaceChildren(...rooms().map(r=>{const n=r.id===room?0:unread(r.id);
    return button([r.group?groupMark():avatar(r.label),el('span',{class:'rough-chat-roomname',text:r.label}),n?el('small',{text:String(n)}):''],()=>open(r.id),{class:'rough-chat-room'+(r.id===room?' is-on':'')+(n?' is-unread':''),'aria-current':r.id===room?'true':'false'});}));
@@ -135,6 +134,6 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  if(askRoom&&roomOf(askRoom))room=askRoom;
  if(askRef&&expenseById(askRef[1])){attach={type:'expense',id:askRef[1]};const x=expenseById(askRef[1]);if(!one&&x.by!==me&&!box.value)box.value='@'+x.by+' ';}
  paintAttach();paint();
- const onTasks=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses'];EVENTS.forEach(e=>addEventListener(e,onTasks));
+ const onTasks=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses','rough-work','rough-staff'];EVENTS.forEach(e=>addEventListener(e,onTasks));
  return {title:'社内チャット',titleIcon:'comments',node,mount(){feed.scrollTop=feed.scrollHeight;if(attach)box.focus();},dispose(){EVENTS.forEach(e=>removeEventListener(e,onTasks));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
