@@ -336,19 +336,13 @@ function quoteDialog(b,redraw,then){
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
 const first=b.quote==null;
- // Taking the quote off is here (footer left), so the date dialog shows only the attached icon.
- const drop=()=>{b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');redraw();toast('見積書の添付をやめました');dlg.close();if(then)setTimeout(then);};
  const dlg=roughDialog(first?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'見積書を添付':'金額を保存',left:first?null:button('添付をやめる',drop),tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'見積書を添付':'金額を保存',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に2通のメールが自動で届きます。\n1通目：「見積書の送付」（この見積書を添付）\n2通目：日時のメール'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。'),onSave(){
   const v=Number(input.value);
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};if(first)justAttached=b.no;note(b,first?'見積書（'+money(b.quote)+'）を添付しました':'見積書の金額を '+money(b.quote)+' に直しました','','date');redraw();
   if(!first)toast('見積書の金額を保存しました');if(then)setTimeout(then);}});
-}
-async function dropQuote(b,redraw){
- if(!await confirmPopup('添付の取り消し',['見積書の添付をやめますか？','金額は予約フォームの金額（'+money(b.price)+'）に戻ります。']))return;
- b.quote=null;const {quote,...rest}=b.docs||{};b.docs=rest;note(b,'見積書の添付をやめました','','date');redraw();toast('受付番号 '+b.no+'：見積書の添付をやめました');return true;
 }
 // With a quote attached, its own mail (with the PDF) goes just before the date mail.
 // Returns the time for the date mail: a minute after the quote mail, or now.
@@ -365,8 +359,9 @@ let justAttached=null;
 // After 「いいえ」 on the missing-quote question the icon hops a few times to show where to attach; it stays still otherwise (2026-12-10 本人).
 let nudgeQuote=null;
 const nudge=node=>{if(!node)return;node.classList.remove('is-nudge');void node.offsetWidth;node.classList.add('is-nudge');};
-// A vendor who gives quotes may still forget one: going on without it asks once (2026-12-10 本人「ヒューマンエラーをいかになくすか」).
-const goWithoutQuote=b=>!quoteOn()||b.quote!=null?Promise.resolve(true):confirmPopup('見積書が未添付です',[],{go:true,extra:el('div',{class:'rough-nopdf'},el('span',{class:'rough-nopdf-art'},docArt('quote',72),el('span',{class:'rough-bk-pdfbadge is-warn','aria-hidden':'true',text:'!'})),el('p',{text:'このまま進めてよろしいですか？'}))});
+// With quotes on, every booking carries one: there is no going on without it (2026-12-10 本人「添付しないっていう選択肢はない」).
+const missingQuote=b=>quoteOn()&&b.quote==null;
+const askQuote=()=>confirmPopup('見積書が未添付です',[],{ok:'戻る',extra:el('div',{class:'rough-nopdf'},el('span',{class:'rough-nopdf-art'},docArt('quote',72),el('span',{class:'rough-bk-pdfbadge is-warn','aria-hidden':'true',text:'!'})),el('p',{text:'見積書を添付してください。'}))});
 const quoteOn=()=>vendorSetting('quote')==='on';
 const reopen=(e,again)=>{const under=e.currentTarget.closest('dialog');return ()=>{under.close();again.then();};};
 // One place for the quote: ＋ before it is attached, ✓ after; pressing it opens the quote either way.
@@ -443,7 +438,7 @@ async function choose(b,s,redraw){
   ask?'見積書で金額を直したため、お客様の「はい」を待ってから確定します。':''].filter(Boolean).join('\n');
  const again={redraw,then:()=>choose(b,s,redraw)};
  if(!await confirmPopup('予約日時の確認',lines,{go:true,tip,extra:el('div',{},attachment(b,again),mailWith(b,next,QUOTE_FILES(quoted),{...baseOf(b),linked:new Date(later(b)),offered:new Date(later(b)),visit:new Date(s.at)},values(b,s.at)))}))return;
- if(!await goWithoutQuote(b)){nudgeQuote=b.no;return choose(b,s,redraw);}
+ if(missingQuote(b)){await askQuote();nudgeQuote=b.no;return choose(b,s,redraw);}
  const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました','','date');b.at=s.at;b.status=before()?'unpaid':ask?'offered':'fixed';b.late=false;sendDate(b,quoted,t,next);redraw();
  offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
 }
@@ -457,7 +452,7 @@ function propose(b,redraw,typed={}){
  roughDialog('他の日時を提案',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'お客様に提案',tip:'お客様の希望とは違う日時を提案します。\nお客様に次のメールが自動で届きます。'+(quoteOn()?'\n見積書を添付すると、同じメールに付いて届きます。':'')+'\nお客様が「はい」を押すと、次へ進みます。',async onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
-  if(!await goWithoutQuote(b)){nudge([...document.querySelectorAll('dialog[open] .rough-attach')].at(-1));return false;}
+  if(missingQuote(b)){await askQuote();nudge([...document.querySelectorAll('dialog[open] .rough-attach')].at(-1));return false;}
   const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;sendDate(b,quoted,t,'date-confirm');redraw();
   offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }
@@ -814,7 +809,7 @@ function parts(b,redraw,{withPlace=true}={}){
   el('div',{class:'rough-bk-line'},brief([['金額',money(b.quote??b.price)+'（GST込み・'+(b.quote!=null?'見積書で直した金額':'予約フォームの金額')+'）'],
     ['見積書',b.quote!=null?docButton(b,'quote'):s==='pick'?el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明')):'添付していません'],
     b.quote!=null?['送信',sentWith('quote')?'「'+mailLabel(sentWith('quote').type)+'」に添付して送りました（'+fmt(sentWith('quote').t)+'）':'日時を確定すると、「見積書の送付」のメールに添付して送ります'+(!before()&&changed(b)?'（金額を直したため、お客様の「はい」を待ちます）':'')]:null]),
-   s==='pick'&&b.quote!=null?el('div',{class:'rough-bk-quoteacts'},button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'}),button('添付をやめる',()=>dropQuote(b,redraw),{class:'rough-link-button'})):null),
+   s==='pick'&&b.quote!=null?el('div',{class:'rough-bk-quoteacts'},button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'})):null),
   b.final!=null?brief([['確定金額',money(b.final)+'（GST込み）'],...['invoice','receipt'].filter(k=>b.docs?.[k]).flatMap(k=>[[DOC_NAMES[k],docButton(b,k)],['送信',sentWith(k)?'「'+mailLabel(sentWith(k).type)+'」に添付して送りました（'+fmt(sentWith(k).t)+'）':'—']])]):null);
  out.sample=sampleSteps(b,redraw);
  return out;
