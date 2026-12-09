@@ -80,6 +80,19 @@ let dispose = () => {}, generation = 0;
 // so choosing an item low in the menu does not jump the menu back to the top.
 const menuScroll = () => document.querySelector('.sidebar nav')?.scrollTop || 0;
 const keepMenuScroll = top => { const nav = document.querySelector('.sidebar nav'); if (nav) nav.scrollTop = top; };
+// The left menu can be folded to a thin strip of icons (remembered on this computer). With a mouse,
+// resting on the strip opens the full menu over the page for that moment (CSS); on a touch screen
+// only the button opens and folds it.
+const MINI_STORE = 'sukimakun-sidebar-mini';
+const miniOn = () => { try { return localStorage.getItem(MINI_STORE) === '1'; } catch { return false; } };
+const applyMini = on => { document.body.classList.toggle('sidebar-mini', on); try { localStorage.setItem(MINI_STORE, on ? '1' : '0'); } catch { /* kept until reload */ } };
+applyMini(miniOn());
+function miniToggle() {
+  const on = document.body.classList.contains('sidebar-mini');
+  const label = on ? 'メニューを広げる' : 'メニューを畳む';
+  const toggle = button(on ? '›' : '‹', () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); toggle.textContent = now ? '›' : '‹'; toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
+  return toggle;
+}
 async function render() {
   const current = ++generation;
   try {
@@ -148,6 +161,7 @@ async function render() {
     navItems.forEach(item => {
       if (group !== item.group) { group = item.group; menu.append(el('div', { class: 'menu-group', text: group })); }
       menu.append(el('a', { href: routeHash(place.role,item.route), class: item.route === place.path ? 'active' : '', ...(item.route === place.path ? { 'aria-current': 'page' } : {}) }, icon(menuIcons[item.route] || 'circle'), el('span', { text: item.label })));
+      menu.lastChild.title = item.label;
     });
     const sidebar = el('aside', { class: 'sidebar' }, el('div', { class: 'brand' }, el('img', { src: './brand.svg', alt: 'SUKIMAKUN' }), sidebarClose(() => { sidebar.classList.remove('open'); hamburger.setAttribute('aria-expanded', 'false'); })), menu,
       el('footer', {}, el('span', { text: accountName }), button(icon('sign-out-alt'), () => notice('確認用デモのため、実際のログアウトは行いません。'), { class: 'logout', 'aria-label': 'ログアウト' })));
@@ -169,6 +183,7 @@ async function render() {
       bell);
     const pending = el('section', { class: 'migration-notice' }, el('h2', { text: !knownPath ? 'このページはありません' : hidden ? 'この業者には出していない画面です' : canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では予約一覧を利用できません' }),
       el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' }));
+    sidebar.append(miniToggle());
     const kept = menuScroll();
     app.replaceChildren(sidebar, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
     keepMenuScroll(kept);

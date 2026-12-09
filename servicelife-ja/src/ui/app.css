@@ -1026,3 +1026,27 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-chat-attach{display:flex;align-items:center;gap:6px;margin-bottom:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#f6f7f8;font-size:13px;width:max-content;max-width:100%}
 .rough-chat-pick>button{text-align:left}
 .rough-todo-acts{display:inline-flex;gap:14px;white-space:nowrap}
+/* 左のメニューを畳む（細いアイコンの帯）。マウスの端末は帯にカーソルを置くと、その間だけ広がって中身の上に重なる。指の端末はボタンだけ。
+   広がってもアイコンの位置は動かさない（押そうとした所がずれないように）。確認用の切り替えは、広げた時だけ使う */
+.sidebar-mini-toggle{display:none}
+@media(min-width:769px){
+.sidebar-mini-toggle{display:grid;place-items:center;position:absolute;top:92px;right:-14px;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--border);background:#fff;color:#33463c;font-size:18px;line-height:1;box-shadow:0 1px 4px #0002;z-index:6;cursor:pointer}
+.sidebar-mini-toggle::before{content:"";position:absolute;inset:-4px}
+.sidebar-mini-toggle:hover{background:#f1f3f4}
+.sidebar,main{transition:width .15s ease,margin-left .15s ease}
+body.sidebar-mini .sidebar{width:64px}
+body.sidebar-mini main{margin-left:64px}
+body.sidebar-mini .settings-header{left:64px}
+body.sidebar-mini .maintenance-modal::backdrop{clip-path:inset(0px 0 0 64px)}
+body.sidebar-mini .sidebar .brand img,body.sidebar-mini .sidebar .sidebar-vendor,body.sidebar-mini .sidebar .menu a>span,body.sidebar-mini .sidebar .sidebar-role-button>span,body.sidebar-mini .sidebar footer>span{display:none}
+body.sidebar-mini .sidebar .menu-group{visibility:hidden;white-space:nowrap}
+body.sidebar-mini .sidebar .menu{overflow-x:hidden}
+body.sidebar-mini .sidebar .menu a,body.sidebar-mini .sidebar .sidebar-role-button{white-space:nowrap}
+body.sidebar-mini .sidebar footer{justify-content:flex-start;padding:0 10px}
+}
+@media(min-width:769px) and (hover:hover) and (pointer:fine){
+body.sidebar-mini .sidebar:hover{width:240px;box-shadow:6px 0 18px #0003;transition-delay:.12s}
+body.sidebar-mini .sidebar:hover .brand img{display:block}
+body.sidebar-mini .sidebar:hover .menu-group{visibility:visible}
+body.sidebar-mini .sidebar:hover .menu a>span,body.sidebar-mini .sidebar:hover .sidebar-role-button>span{display:inline}
+}
