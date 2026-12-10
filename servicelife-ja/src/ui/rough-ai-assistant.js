@@ -193,7 +193,7 @@ export function roughAssistant(){
  }
  function paint(){
   if(!who)return;
-  const hello=bubble('ai',el('p',{text:'スキマくんAIです。'+(aiTestAvailable?'':'（この公開ページでは動きません。AIを入れたMacで開いた版で動きます）')+'次のことができます。'}),
+  const hello=bubble('ai',el('p',{text:'スキマくんAIです。'+(aiTestAvailable?'':'（この公開ページでは動きません。このMacで開いた版で動きます）')+'次のことができます。'}),
    el('ul',{class:'rough-ai-jobs'},JOBS.map(([,name,example])=>el('li',{},el('strong',{text:name}),el('span',{text:example})))),
    el('p',{class:'rough-ai-sub',text:'保存や送信は、下書きを確かめてからあなたが押します。'}));
   const asked=m=>bubble('me',m.text?el('p',{text:m.text}):'',m.photo?el('p',{class:'rough-ai-sub',text:'領収書の写真：'+m.photo}):'');

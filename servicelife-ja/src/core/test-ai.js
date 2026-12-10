@@ -5,5 +5,5 @@ export const aiTestAvailable = false;
 export function logCheck() {}
 export function logMissed() {}
 export async function askModel() {
-  return { ok: false, reason: 'この公開ページでは、スキマくんAIは動きません。AIを入れたMacで開いた版（今は試作）で動きます。' };
+  return { ok: false, reason: 'この公開ページでは、スキマくんAIは動きません。このMacで開いた版（今は試作）で動きます。' };
 }
