@@ -1,10 +1,10 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
-import {needsAction,bookingHref,when,sampleBookings,NOW,teamOf,money} from './rough-bookings-view.js';
-import {expenseAlerts,expenseHref,askHref} from './rough-expenses-view.js';
+import {bookingHref,when,sampleBookings,NOW,money} from './rough-bookings-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
-import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref} from './rough-assets.js';
-import {tasks,saveTask,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel} from './rough-tasks.js';
+import {chores,involves,isAdmin,askChatHref} from './rough-chores.js';
+import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone} from './rough-tasks.js';
+import {unreadToMe} from './rough-chat-store.js';
 
 // Dashboard rough: what needs action now (対応が必要), what is due today / this week /
 // this month / this year (予約・タスク・リマインダー), and the reminders themselves.
@@ -35,10 +35,8 @@ function reminderDialog(r){
   toast(r?'リマインダーを変更しました':'リマインダーを追加しました');}});
 }
 
-// Bookings this person goes to (alone or in a team).
-const involves=(b,me)=>!!b.staff&&(b.staff===me||(teamOf(b.staff)||[]).includes(me));
 export function roughTodoView(me='',role='company_admin'){
- const admin=role==='company_admin'||soloStaff();
+ const admin=isAdmin(role);
  const myBookings=()=>sampleBookings().filter(b=>admin||involves(b,me));
  const myTasks=()=>tasks().filter(t=>admin||t.who===me);
  const kpis=el('div',{class:'dashboard-kpis rough-dash-kpis'});
@@ -61,17 +59,11 @@ export function roughTodoView(me='',role='company_admin'){
  let period='week';
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
  function paint(){
-  const items=needsAction().filter(({b})=>admin||involves(b,me)),money2=expenseAlerts(me,role);
-  // Due dates of vehicles, licences and the business's papers (6・3・1 months before, and overdue).
-  const dues=[...(admin?vehicleAlerts().map(a=>({kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両の整備で開く'})):[]),
-   ...licenceAlerts(admin?null:me).map(a=>({kind:'資格の期限',text:a.text,href:'#/licenses/?rough=1',label:'資格・許可証で開く'})),
-   ...(role==='company_admin'?docAlerts().map(a=>({kind:'書類の期限',text:a.text,href:'#/company-documents/?rough=1',label:'登録書類で開く'})):[])];
-  tbody.replaceChildren(...items.map(({b,kind,text})=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:kind})),el('td',{text:b.no}),el('td',{},clipText(b.name)),el('td',{text:b.at?when(b.at):'候補 '+b.slots.length+'件'}),el('td',{},clipText(text)),
-   el('td',{},el('a',{class:'rough-todo-open',href:bookingHref(b.no),text:'予約一覧で開く'})))),
-   ...money2.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
-    el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:expenseHref(x.id),text:'経費で開く'}),el('a',{class:'rough-todo-open',href:askHref(x,me,role),text:'チャットで聞く'}))))),
-   ...dues.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},clipText(x.text)),
-    el('td',{},el('a',{class:'rough-todo-open',href:x.href,text:x.label})))));
+  // 用事 (rough-chores.js): bookings, expenses, and the due dates of vehicles, licences and papers.
+  // Each row opens the thing, and 「チャットで聞く」 opens 社内チャット with its card attached.
+  const list=chores(me,role),money2=list.filter(x=>x.ref.type==='expense');
+  tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:x.b?(x.b.at?when(x.b.at):'候補 '+x.b.slots.length+'件'):'—'}),el('td',{},clipText(x.text)),
+   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label}),soloStaff()?null:el('a',{class:'rough-todo-open',href:askChatHref(x.ref,me,role),text:'チャットで聞く'}))))));
   paintWork();
   // The numbers of each section, each opening that screen.
   const day0=range('day')[0],[mf,mt]=range('month');
@@ -82,16 +74,19 @@ export function roughTodoView(me='',role='company_admin'){
   kpis.replaceChildren(...[
    ['今日の予約',myBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===day0).length+'件','#/appointments/?rough=1'],
    admin?['今月の売上',money(Math.round(sales*100)/100),'#/reports/?rough=1']:null,
-   ['対応が必要',(items.length+money2.length+dues.length)+'件',null],
+   ['対応が必要',list.length+'件',null],
    soloStaff()?null:[admin?'確認待ちの経費':'修正を頼まれた経費',money2.length+'件','#/expenses/?rough=1'],
-   ['期日を過ぎたタスク',late+'件','#/chat/?rough=1'],
+   ['期日を過ぎたタスク',late+'件','#/chat/?rough=1&tab=tasks'],
+   soloStaff()?null:['自分宛ての未読',unreadToMe(me,role)+'件','#/chat/?rough=1&tab=to'],
   ].filter(Boolean).map(([k,v,href])=>href?el('a',{class:'dashboard-kpi rough-dash-kpi',href},el('small',{text:k}),el('strong',{text:v})):el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
-  if(!items.length&&!money2.length&&!dues.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
+  if(!list.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
   tabs.replaceChildren(...PERIODS.map(([v,l])=>button(l,()=>{period=v;paint();},{class:'rough-dash-tab'+(v===period?' is-on':''),role:'tab','aria-selected':String(v===period)})));
   // 期日を過ぎて済んでいないタスク・リマインダーは、どの期間でも上に出す。
   const [from,to]=range(period),today=range('day')[0],rows=[];
   for(const b of myBookings())if(b.status!=='cancelled'&&b.at&&b.at.slice(0,10)>=from&&b.at.slice(0,10)<=to)rows.push({date:b.at.slice(0,10),kind:'予約',text:b.at.slice(11,16).replace(/^0/,'')+'　'+b.name+'　'+b.service,href:bookingHref(b.no)});
-  for(const t of myTasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:t.text+(t.who?'（'+t.who+'）':''),late:t.due<today,check:()=>{t.done=true;saveTask(t);toast('タスクを完了にしました');}});
+  // The same tasks as 社内チャット (rough-tasks.js); finishing one here tells the chat, as it does there.
+  for(const t of myTasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:(t.time?t.time.replace(/^0/,'')+'　':'')+t.text+(t.who?'（'+t.who+'）':''),late:t.due<today,
+   href:t.ref?.type==='booking'?bookingHref(t.ref.id):null,check:canCompleteTask(t,me,role)?()=>{setTaskDone(t,me,true);toast('タスクを完了にしました');}:null});
   // Reminders are the business's (insurance, rego, month end): shown to 管理者権限以上.
   if(admin)for(const r of reminders())for(const x of reminderDates(r,'2000-01-01',to))if(!x.done&&(x.date>=from||x.date<today))rows.push({date:x.date,kind:'リマインダー',text:r.text,late:x.date<today,check:()=>{tickReminder(r,x.date,true);toast('リマインダーを済みにしました');}});
   rows.sort((a,b)=>a.date.localeCompare(b.date)||a.kind.localeCompare(b.kind));
@@ -114,6 +109,6 @@ export function roughTodoView(me='',role='company_admin'){
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),
    !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList)));
  paint();
- const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
+ const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets','rough-chat'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
  return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

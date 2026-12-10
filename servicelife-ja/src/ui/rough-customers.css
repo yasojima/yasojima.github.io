@@ -1,0 +1,90 @@
+/* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・フラグとマーカー・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
+/* 一覧：検索欄＋緑の「検索」＋漏斗（詳細検索） */
+.rough-cs-search>input[type=search]{flex:0 1 420px;width:auto;min-width:0}
+.rough-cs-search .rough-cs-go{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;background:#43a047;border-color:#43a047;color:#fff;font-size:13px;font-weight:600}
+.rough-cs-search .rough-cs-go:hover{background:#388e3c}
+.rough-cs-funnel{position:relative;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:var(--subtle)}
+.rough-cs-funnel.is-on{color:#1b5e20;border-color:#a5d6a7;background:#f1f8f1}
+.rough-cs-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#1b5e20;color:#fff;font-size:11px;line-height:18px;font-weight:700}
+.rough-cs-badge[hidden]{display:none}
+.rough-cs-clear[hidden]{display:none}
+/* 一覧の表：長さの決まった列は決まった幅、氏名と登録地は残りを割合で分ける */
+.booking-table.rough-cs-full{table-layout:fixed;min-width:960px}
+.rough-cs-full .rough-cs-col-id{width:104px}.rough-cs-full .rough-cs-col-name{width:22%}.rough-cs-full .rough-cs-col-count{width:84px}.rough-cs-full .rough-cs-col-flag{width:96px}.rough-cs-full .rough-cs-col-marker{width:136px}.rough-cs-full .rough-cs-col-place{width:18%}.rough-cs-full .rough-cs-col-total{width:112px}.rough-cs-full .rough-cs-col-first,.rough-cs-full .rough-cs-col-latest{width:120px}
+.rough-cs-full td .rough-clip{display:block;max-width:100%}
+.rough-cs-full tbody tr{background:#fff}.rough-cs-full tbody tr:hover{background:#f7f9f9}
+.rough-cs-table .is-num{text-align:right;font-variant-numeric:tabular-nums}
+.rough-cs-table th.is-num .sort-button{justify-content:flex-end}
+.rough-cs-table th.rough-sort-th.is-num{padding:0}
+.rough-cs-id,.rough-cs-table td a{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
+.rough-cs-table td .rough-taglabel{display:flex;align-items:center;gap:4px;min-width:0}
+/* 詳細検索 */
+.rough-cs-filter{display:grid;gap:4px}
+.rough-cs-checks{display:flex;flex-wrap:wrap;gap:0 18px}
+.rough-cs-checks.is-column{flex-direction:column;gap:0}
+.rough-cs-checks[hidden]{display:none}
+.rough-cs-radios{display:flex;flex-wrap:wrap;gap:0 18px}
+.rough-cs-range{display:flex;align-items:center;gap:8px}
+.rough-cs-range input{width:110px!important}
+/* 詳細検索の選ぶ欄は青（仕様：顧客名簿「青いラジオボタン・チェックボックス」） */
+.rough-dialog .rough-cs-filter .rough-check input{accent-color:#1565c0}
+/* 詳細：名前の帯（予約のページの見出しと同じ太い緑の線）→ タブ → 本体と右の欄 */
+.rough-cs-detail{container-type:inline-size}
+.rough-cs-head{background:#f7f7f5;border-top:4px solid var(--primary);padding:18px 28px 16px}
+.rough-cs-title{margin:0 0 8px;font-size:28px;line-height:1.25;font-weight:800;min-width:0}
+.rough-cs-title>.rough-clip{display:block;max-width:100%}
+.rough-cs-idline{display:flex;align-items:center;gap:16px;min-height:28px;font-size:13px;line-height:20px}
+.rough-cs-idtext{flex:none;width:72px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.rough-cs-tagbox{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rough-cs-tagbox.is-flag{width:96px}
+.rough-cs-tagbox.is-marker{flex-wrap:wrap}
+.rough-cs-tagbox .rough-marker{width:auto;min-width:0;padding:2px 8px;display:inline-flex;align-items:center;gap:4px}
+.rough-cs-head .rough-cs-markedit.rough-icon-button{width:28px;height:28px;padding:0;margin:0;border:0;background:none;font-size:14px;color:#1b5e20}
+.rough-cs-tabs{background:#fff;padding:0 12px}
+.rough-cs-body{padding-top:16px}
+.rough-cs-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@container (max-width:900px){.rough-cs-cols{grid-template-columns:minmax(0,1fr)}}
+.rough-cs-main,.rough-cs-side{display:grid;gap:16px;min-width:0}
+.rough-cs-card,.rough-cs-notes{background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px 20px;min-width:0}
+.rough-cs-cardhead{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:8px}
+.rough-cs-cardhead h3{display:flex;align-items:center;gap:6px;margin:0;font-size:17px;line-height:1.3}
+.rough-cs-cardtools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.rough-cs-cardfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.rough-cs-cardfoot>button{height:34px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+/* 連絡先：左に項目名、右に中身を1行ずつ */
+.rough-cs-facts{margin:0;display:grid}
+.rough-cs-facts>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:20px;min-height:40px;box-sizing:border-box}
+.rough-cs-facts>div:last-child{border-bottom:0}
+.rough-cs-facts dt{color:var(--subtle);font-size:12px}
+.rough-cs-facts dd{margin:0;min-width:0}
+.rough-cs-facts dd>.rough-clip{display:block;max-width:100%}
+.rough-cs-facts .rough-bk-placelink{max-width:100%}
+.rough-cs-tel{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
+/* 右の欄の数字（Jobber の Overview） */
+.rough-cs-sums{margin:0;display:grid}
+.rough-cs-sums>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:20px}
+.rough-cs-sums>div:last-child{border-bottom:0}
+.rough-cs-sums dt{color:var(--subtle);font-size:12px}
+.rough-cs-sums dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rough-cs-sums>div:first-child dd{font-size:20px}
+.rough-cs-sums .is-due dd{color:#c25700}.rough-cs-sums .is-minus dd{color:#c62828}
+.rough-cs-last{display:grid;gap:2px;font-size:13px;line-height:20px}.rough-cs-last span{color:var(--subtle);font-size:12px}
+.rough-cs-empty{margin:0;color:var(--subtle);font-size:13px}
+.rough-cs-notes .rough-bk-noteempty{min-height:140px}
+/* 詳細の中の表：外枠の緑の見出しを付けず、カードの中に軽く置く */
+.rough-cs-card .booking-table thead{background:none;color:var(--subtle)}
+.rough-cs-card .booking-table th{border-bottom:2px solid var(--border);padding:6px 12px 8px}
+.rough-cs-card .booking-table td{padding:10px 12px}
+.rough-cs-card .booking-table th:first-child,.rough-cs-card .booking-table td:first-child{padding-left:0}
+.rough-cs-card .booking-table th:last-child,.rough-cs-card .booking-table td:last-child{padding-right:0}
+.rough-cs-card .booking-table td .rough-clip{display:block;max-width:100%}
+.rough-cs-card .booking-table tbody tr:not([tabindex]){cursor:default}
+.rough-cs-card .booking-table tbody tr:not([tabindex]):hover{background:none}
+.rough-cs-places{min-width:480px}.rough-cs-places th:nth-child(2){width:72px}.rough-cs-places th:nth-child(3){width:130px}
+.rough-cs-next{min-width:560px}.rough-cs-next th:nth-child(1){width:180px}.rough-cs-next th:nth-child(2){width:130px}.rough-cs-next th:nth-child(4){width:150px}
+.rough-cs-pay{min-width:560px}.rough-cs-pay th:nth-child(1){width:180px}.rough-cs-pay th:nth-child(2){width:130px}.rough-cs-pay th:nth-child(4){width:104px}
+.rough-cs-minus{color:#c62828}
+.rough-cs-msg{min-width:620px}.rough-cs-msg th:nth-child(1){width:180px}.rough-cs-msg th:nth-child(2){width:130px}.rough-cs-msg th:nth-child(4){width:24%}
+.rough-cs-failed{color:#c62828}
+.rough-cs-bookings{min-width:820px}.rough-cs-bookings th:nth-child(1){width:180px}.rough-cs-bookings th:nth-child(2){width:130px}.rough-cs-bookings th:nth-child(5){width:150px}.rough-cs-bookings th:nth-child(6){width:104px}
+.rough-cs-checks .rough-marker{width:auto;min-width:104px;padding:2px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}

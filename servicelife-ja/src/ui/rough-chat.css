@@ -1,0 +1,60 @@
+/* 社内チャットの叩き台で足した部品（予約の会話・既読・返信・写真・検索・タスクの一覧）。
+   元の部品は app.css の .rough-chat-*。ここは app.css より先に読まれるので、上書きは詳しく指定する。 */
+/* 一覧や会話が長くなっても、枠の高さの中でそれぞれ縦に送る（行の高さを枠に合わせる）。 */
+@media(min-width:769px){.rough-chat .rough-chat-panel{grid-template-rows:minmax(0,1fr)}}
+.rough-chat-left .rough-chat-tabs{grid-template-columns:repeat(3,1fr)}
+.rough-chat-panel .rough-chat-left{grid-template-rows:auto auto minmax(0,1fr)}
+.rough-chat-listtools{display:grid;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.rough-chat-listtools:empty{display:none}
+.rough-chat-listtools input[type=search]{width:100%;height:32px;padding:4px 10px;font-size:12px}
+.rough-chat-listrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.rough-chat-listrow select{height:30px;padding:2px 6px;font-size:12px}
+.rough-chat-allread{height:30px;padding:0 8px;font-size:11px;white-space:nowrap;background:#eceff1;border:0;color:#37474f}
+.rough-chat-section{display:flex;align-items:center;justify-content:space-between;margin:10px 0 2px;padding:6px 12px 2px;border-top:1px solid var(--border);font-size:11px;font-weight:700;color:var(--subtle)}
+.rough-chat-section .rough-icon-button{width:28px;height:28px;color:#1b5e20}
+.rough-chat-listhead{margin:10px 12px 4px;font-size:12px;color:var(--subtle)}
+.rough-chat-tasklist.is-list{padding:0 10px}
+.rough-chat-room small.is-tome{background:#1b5e20}
+.rough-chat-room small.is-muted{background:#b0bec5}
+.rough-chat-muted{color:#90a4ae;font-size:11px}
+.rough-chat-avatar.is-booking{background:#e3f2fd;color:#1565c0}.rough-chat-avatar.is-booking i{font-size:14px}
+.rough-chat-headlink{font-size:12px;color:#1565c0;white-space:nowrap}
+.rough-chat-head .rough-chat-bell{width:32px;height:32px;color:#607d8b}
+.rough-chat-members small{margin-left:4px;font-size:11px;color:var(--subtle);align-self:center}
+/* 自分宛ては緑の背景（Chatwork）。返信元へ飛んだ時だけ一瞬黄色。 */
+.rough-chat-feed .rough-chat-msg.is-tome{background:#f1f8f1;margin:0 -18px;padding:10px 18px}
+.rough-chat-feed .rough-chat-msg.is-flash{background:#fff8e1;transition:background .6s}
+.rough-chat-edited{font-size:11px;color:var(--subtle)}
+.rough-chat-quote{display:flex;align-items:center;gap:6px;max-width:100%;margin-top:4px;padding:4px 8px;border:0;border-left:3px solid #b0bec5;border-radius:0 4px 4px 0;background:#f5f7f8;font-size:12px;color:#546e7a;text-align:left}
+.rough-chat-quote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-no{color:#1565c0;text-decoration:underline}
+.rough-chat-photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.rough-chat-photos .rough-media{margin:0}
+.rough-chat-photo{padding:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;width:120px;height:90px;background:#fafafa}
+.rough-chat-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.rough-chat-photogone{font-size:12px;color:var(--subtle)}
+.rough-chat-photobig{display:block;max-width:100%;max-height:60vh;margin:0 auto}
+.rough-chat-receipt{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:2px;font-size:11px;color:#607d8b}
+.rough-chat-receipt .rough-chat-act{font-size:11px;min-height:24px}
+.rough-chat-receiptlist{flex-basis:100%;display:grid;gap:2px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;font-size:12px;color:var(--ink);max-width:360px}
+.rough-chat-pending{display:flex;gap:6px;margin-bottom:6px}
+.rough-chat-pendingphoto{position:relative;width:56px;height:56px;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.rough-chat-pendingphoto img{width:100%;height:100%;object-fit:cover}
+.rough-chat-pendingphoto .rough-icon-button{position:absolute;top:0;right:0;width:22px;height:22px;background:#ffffffd9;border-radius:0 0 0 6px;font-size:12px;padding:0}
+.rough-chat-replying{color:#546e7a}
+.rough-chat-refacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.rough-chat-refacts .rough-chat-refopen{margin-top:0}
+a.rough-chat-refopen{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.rough-chat-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 8px;border-radius:10px;background:#e3f2fd;color:#1565c0;font-size:11px;text-decoration:none}
+.rough-chat-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-taskroom{display:inline-flex;align-items:center;gap:6px;justify-self:start;max-width:100%;padding:0;border:0;background:none;font-size:11px;color:#607d8b}
+.rough-chat-taskroom span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-whoboxes{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.rough-chat-about .rough-chat-ref{margin-top:0;max-width:none}
+/* ダッシュボードの「対応が必要」：「チャットで聞く」を足した分、詳しくの欄を詰める。 */
+.rough-todo-card .rough-todo-table .rough-clip{max-width:130px}
+/* ダッシュボードの数字のタイル：「自分宛ての未読」を足しても1列に並べる（人数・役割でタイルの数が変わる）。 */
+@media(min-width:1101px){.rough-todo .rough-dash-kpis.dashboard-kpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+.rough-chat .rough-chat-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rough-chat .rough-chat-main{grid-template-columns:minmax(0,1fr)}
+.rough-chat .rough-chat-toolbar{flex-wrap:wrap;row-gap:4px}.rough-chat .rough-chat-toolbar>*{flex:none;white-space:nowrap}

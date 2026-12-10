@@ -68,9 +68,10 @@ import { roughVehiclesView } from './ui/rough-vehicles-view.js';
 import { roughCompanyDocsView } from './ui/rough-company-docs-view.js';
 import { roughHelpView } from './ui/rough-help-view.js';
 import { roughMyDayView } from './ui/rough-myday-view.js';
+import { roughCustomersView } from './ui/rough-customers-view.js';
 // New screens (?rough=1) that replace an original screen of the same route.
 // Each gets (signed-in name, role, query); the role decides what it shows and allows.
-const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/licenses/': roughLicensesView, '/vehicles/': roughVehiclesView, '/company-documents/': roughCompanyDocsView, '/help/': roughHelpView, '/my-day/': roughMyDayView };
+const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/licenses/': roughLicensesView, '/vehicles/': roughVehiclesView, '/company-documents/': roughCompanyDocsView, '/help/': roughHelpView, '/my-day/': roughMyDayView, '/customers/': roughCustomersView };
 
 disableConnections();
 viewportPreview();

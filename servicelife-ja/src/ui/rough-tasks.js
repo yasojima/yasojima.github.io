@@ -2,9 +2,10 @@
 // screens so a task is entered once and shows in both places. Sample rows only,
 // kept in this browser tab; nothing is saved on a server.
 import {vendorSetting} from '../core/vendor-settings.js';
-const STORE='sukimakun-preview-tasks-3';
+import {postMessage} from './rough-chat-store.js';
+const STORE='sukimakun-preview-tasks-4';
 const TASKS=[
- {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false},
+ {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'}},
  {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',by:'Marcus Bell',due:'2026-12-10',room:'genba',done:false},
  {id:'t3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'Alex Morgan',by:'Alex Morgan',due:'2026-12-12',room:'all',done:false},
  {id:'t5',text:'1トン車の荷台のロープを買い足す',who:'Marcus Bell',by:'Alex Morgan',due:'2026-12-05',room:'genba',done:false},
@@ -28,6 +29,38 @@ const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/
 export const solo=()=>vendorSetting('staff')==='solo';
 // The tasks of the current pattern (1人 or 複数).
 export const tasks=()=>state.tasks.filter(t=>(t.room==='me')===solo());
+export const taskById=id=>state.tasks.find(t=>t.id===id);
+// Who may do what with a task, as the big tools do (調査：運用記録/20261210_社内チャットの競合調査):
+// the office (会社管理者・顧客対応) sees, changes, completes and deletes every task and gives tasks to
+// anyone (Housecall Pro・ServiceTitan); 担当スタッフ sees the tasks given to them or made by them,
+// makes tasks only for themselves (Workyard) and cannot delete (Housecall Pro). The person it is
+// given to and the person who asked may complete it (Chatwork). A one-person business does everything.
+export const office=role=>solo()||role==='company_admin'||role==='csr';
+export const canSeeTask=(t,me,role)=>office(role)||t.who===me||t.by===me;
+export const canGiveTasks=role=>office(role);
+export const canEditTask=(t,me,role)=>office(role)||t.by===me;
+export const canCompleteTask=(t,me,role)=>office(role)||t.who===me||t.by===me;
+export const canDeleteTask=(t,me,role)=>office(role);
+// A new task goes into the chat's timeline as a message carrying its card (Chatwork), calling the
+// person it is given to, so it reaches them in 自分宛て (Housecall Pro: the person given a task is
+// told, not when giving it to oneself). Several people get one task each (Chatwork・Connecteam).
+// due '' = 期限なし; time '' = no time (Chatwork: 期限なし・日付・時間).
+export function giveTasks({text,people,due='',time='',room,by,ref=null,msg=''}){
+ return people.map(who=>{
+  const t={id:newId('t'),done:false,by,who,room,text,due,...(time?{time}:{}),...(ref?{ref}:{}),...(msg?{msg}:{})};
+  saveTask(t);
+  postMessage(room,by,(who&&who!==by?'@'+who+' タスクをお願いします。':'タスクを追加しました。'),{type:'task',id:t.id});
+  return t;
+ });
+}
+// Done (or back to not done). Finishing tells the person who asked, in the same chat (Chatwork:
+// the chat is told when a task is done; Connecteam: the creator is told).
+export function setTaskDone(t,me,done){
+ t.done=done;
+ if(done){t.doneBy=solo()?'':me;t.doneAt=postMessage(t.room,solo()?'':me,(t.by&&t.by!==me?'@'+t.by+' ':'')+'タスクを完了しました。',{type:'task',id:t.id}).t;}
+ else{delete t.doneBy;delete t.doneAt;}
+ saveTask(t);
+}
 export const reminders=()=>state.reminders;
 export const newId=p=>p+(state.next++);
 export function saveTask(t){if(!state.tasks.includes(t))state.tasks.push(t);keep();}
