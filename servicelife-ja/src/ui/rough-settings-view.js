@@ -786,8 +786,9 @@ addEventListener('beforeunload',e=>{if(hasUnsaved())e.preventDefault();});
 
 // quietOnTop: a side window of an operation screen (予約一覧). Opened on top of another window it closes
 // without asking, so the base window is the one place that asks (本人「一括りにして一つ聞く」).
-export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip='',left=null,quietOnTop=false}){
- const quiet=quietOnTop&&!!document.querySelector('dialog[open]');
+// ask:false never asks on close (社内チャット: used many times a day, 本人「はい、いいえみたいなのはいらない」).
+export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip='',left=null,quietOnTop=false,ask=true}){
+ const quiet=!ask||quietOnTop&&!!document.querySelector('dialog[open]');
  const node=el('dialog',{class:'dialog root-settings-dialog rough-dialog','aria-label':title,style:'width:'+(typeof width==='number'?width+'px':width)});
  const byPointer=lastInput==='pointer';let first='',asking=false,closed=false;
  const finish=()=>{if(closed)return;closed=true;unsaved.delete(dirty);openEditors.delete(node);node.close();node.remove();clearRing(byPointer);};

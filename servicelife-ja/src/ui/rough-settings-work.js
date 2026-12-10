@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS} from './rough-staff.js';
 import {work,keepWork,newGroupId} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money} from './rough-bookings-view.js';
@@ -47,7 +47,16 @@ function personDialog(p,draw,me){
  const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',dept,292);
  const fField=field('現場',el('label',{class:'rough-check'},fieldBox,'現場に出る（予約に割り当てられる）'),292);
  const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
- const body=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate));
+ // アイコン: a photo from the phone, tablet or computer, shown wherever the person appears (社内チャット ほか).
+ // Kept in a hidden input too, so a new photo counts as a change when the window is closed.
+ const photo=el('input',{type:'hidden',value:p?.photo||''}),face=el('span',{}),picker=el('input',{type:'file',accept:'image/*',hidden:true});
+ const pickBtn=button('画像を選ぶ',()=>picker.click(),{class:'rough-row-button'}),dropBtn=button('外す',()=>{photo.value='';showFace();},{class:'rough-row-button'});
+ const showFace=()=>{face.replaceChildren(staffAvatar(name.value.trim()||'?',64,photo.value));pickBtn.textContent=photo.value?'画像を変える':'画像を選ぶ';dropBtn.hidden=!photo.value;};
+ const fPhoto=field('アイコン',el('div',{class:'rough-avatar-pick'},face,pickBtn,dropBtn,picker,photo),440,null,'社内チャットなど、スタッフが出る所に表示します。\nスマホ・タブレット・パソコンにある画像から選べます。真ん中を正方形に切り取り、小さくして保存します。\n選ばない時は、名前の頭文字が出ます。');
+ picker.addEventListener('change',async()=>{const f=picker.files[0];picker.value='';if(!f)return;fPhoto.setError('');
+  try{photo.value=await photoFromFile(f);showFace();}catch(e){fPhoto.setError(PHOTO_ERRORS[e.message]||PHOTO_ERRORS.read);}});
+ name.addEventListener('input',showFace);showFace();
+ const body=el('div',{class:'rough-form'},fPhoto,el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate));
  roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:680,saveLabel:'スタッフを保存',onSave(){
   [fName,fRate,fRole].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
@@ -55,7 +64,7 @@ function personDialog(p,draw,me){
   if(p&&v!==p.name&&(teamsOf(p.name).length||bookedBy(p.name).length)){fName.setError('チームや予約に入っているので、名前は変えられません（見本の制限）。');name.focus();return '入力を確認してください。';}
   if(p&&p.role==='company_admin'&&role.value!=='company_admin'&&STAFF.filter(x=>x.role==='company_admin').length<2){fRole.setError('会社管理者は最低1人必要です。');role.focus();return '入力を確認してください。';}
   if(rate.value.trim()&&!(r>0)){fRate.setError('金額を数字で入れてください。');rate.focus();return '入力を確認してください。';}
-  const next={name:v,role:role.value,dept:dept.value,field:fieldBox.checked,pay:{how:how.value,rate:rate.value.trim()?r:0}};
+  const next={name:v,role:role.value,dept:dept.value,field:fieldBox.checked,pay:{how:how.value,rate:rate.value.trim()?r:0},photo:photo.value};
   if(p)Object.assign(p,next);else STAFF.push({...next,notify:null});
   if(!next.field)for(const t of teamsOf(v))TEAMS[t]=TEAMS[t].filter(n=>n!==v);
   keepStaff();draw();toast(p?'スタッフを保存しました':'スタッフを追加しました');}});
@@ -91,7 +100,7 @@ export function staffPanel(me,permsHref){
  const panel=panelOf('staff');
  const draw=()=>{
   const people=STAFF.map(p=>el('tr',{},el('td',{text:ROLE_NAMES[p.role]||'—'}),el('td',{text:p.field?'出る':'—'}),el('td',{class:'rough-num',text:payText(p.pay)}),
-   el('td',{},clipText(p.dept||'—')),el('td',{},el('strong',{class:'rough-strong'},clipText(p.name))),
+   el('td',{},clipText(p.dept||'—')),el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(p.name,24),el('strong',{class:'rough-strong'},clipText(p.name)))),
    el('td',{},actions(iconBtn('edit',p.name+'を編集',()=>personDialog(p,draw,me)),iconBtn('trash',p.name+'を削除',()=>removePerson(p,draw,me),'rough-icon-delete')))));
   const teams=Object.keys(TEAMS).map(t=>el('tr',{},el('td',{text:TEAMS[t].length+'人'}),el('td',{},el('strong',{class:'rough-strong'},clipText(t))),el('td',{},clipText(TEAMS[t].join('・'))),
    el('td',{},actions(iconBtn('edit',t+'を編集',()=>teamDialog(t,draw)),iconBtn('trash',t+'を削除',()=>removeTeam(t,draw),'rough-icon-delete')))));

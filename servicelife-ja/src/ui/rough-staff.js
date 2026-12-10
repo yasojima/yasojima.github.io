@@ -2,6 +2,7 @@
 // booked time), 社内チャット and 経費. In production the staff come from 設定 › 利用者と権限 and
 // the times are kept on the server. Sample rows only, kept in this browser tab.
 import {vendorSetting} from '../core/vendor-settings.js';
+import {el} from './elements.js';
 const STORE='sukimakun-preview-shifts-3';
 const pad=n=>String(n).padStart(2,'0');
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
@@ -44,6 +45,37 @@ export const soloStaff=()=>vendorSetting('staff')==='solo';
 // The people shown: a one-person business shows only that person (the signed-in one, else the first).
 export const people=(me='')=>{const all=STAFF.map(s=>s.name);return soloStaff()?[all.includes(me)?me:all[0]]:all;};
 export const staffInfo=name=>STAFF.find(s=>s.name===name);
+
+// The round icon (アバター) of a person, for 社内チャット and any screen that shows who. The photo chosen in
+// 設定 › スタッフとチーム, or the initials on a colour of the name when there is none. Kept in this one place so
+// every screen shows the same face. size: the width in px. photo: only to show a photo not saved yet.
+const AVATAR_COLORS=['#2e7d32','#1565c0','#6a1b9a','#c25700','#00838f'];
+export const initialsOf=n=>String(n||'').split(/\s+/).filter(Boolean).map(x=>[...x][0]).join('').slice(0,2).toUpperCase();
+export const avatarColor=n=>AVATAR_COLORS[[...String(n||'')].reduce((a,c)=>a+c.charCodeAt(0),0)%AVATAR_COLORS.length];
+export function staffAvatar(name,size=32,photo=staffInfo(name)?.photo){
+ const box=el('span',{class:'rough-avatar'+(photo?' has-photo':''),'aria-hidden':'true',style:'--avatar:'+size+'px'+(photo?'':';background:'+avatarColor(name))});
+ if(photo)box.append(el('img',{src:photo,alt:''}));else box.textContent=initialsOf(name);
+ return box;
+}
+// A photo chosen from a phone, tablet or computer: the middle square, made small (160px JPEG, a few KB),
+// so one for every staff member costs little room. In production the server keeps this small copy only.
+// Read as data: (not blob:), which the page's CSP allows for images.
+const PHOTO_SIZE=160,PHOTO_MAX=20*1024*1024;
+export function photoFromFile(file){
+ return new Promise((ok,fail)=>{
+  if(!file||!/^image\//.test(file.type))return fail(new Error('type'));
+  if(file.size>PHOTO_MAX)return fail(new Error('size'));
+  const reader=new FileReader();reader.onerror=()=>fail(new Error('read'));
+  reader.onload=()=>{const img=new Image();img.onerror=()=>fail(new Error('read'));
+   img.onload=()=>{const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h);if(!s)return fail(new Error('read'));
+    const c=document.createElement('canvas');c.width=c.height=PHOTO_SIZE;const g=c.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,PHOTO_SIZE,PHOTO_SIZE);g.imageSmoothingQuality='high';
+    g.drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,PHOTO_SIZE,PHOTO_SIZE);ok(c.toDataURL('image/jpeg',0.85));};
+   img.src=reader.result;};
+  reader.readAsDataURL(file);
+ });
+}
+export const PHOTO_ERRORS={type:'画像のファイルを選んでください。',size:'20MBまでの画像を選んでください。',read:'この画像は読み込めませんでした。JPEG・PNGの画像を選んでください。'};
 // The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the usual week.
 export const shiftOf=(who,date)=>{const own=shiftState.days[who+'|'+date];if(own)return own.off?null:own;return shiftState.usual[who]?.[new Date(date+'T12:00').getDay()]||null;};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
