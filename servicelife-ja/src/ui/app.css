@@ -753,7 +753,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-foot{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}.rough-bk-foot[hidden]{display:none}.rough-bk-foot .pagination{justify-content:flex-start;margin:14px 0}.rough-bk-foot .pagination:empty{display:none}.rough-bk-foot .count{margin-left:auto}
 .booking-table.rough-bk-full{table-layout:fixed;min-width:1160px}.rough-bk-full .rough-bk-col-when{width:132px}.rough-bk-full .rough-bk-col-who{width:9.9%}.rough-bk-full .rough-bk-col-flag{width:92px}.rough-bk-full .rough-bk-col-marker{width:134px}.rough-bk-full .rough-bk-col-service{width:10.9%}@media(min-width:1440px){.rough-bk-full .rough-bk-col-service{width:14.6%}}.rough-bk-full .rough-bk-col-staff{width:9.3%}.rough-bk-full .rough-bk-col-state{width:137px}.rough-bk-full .rough-bk-col-pay{width:101px}.rough-bk-full .rough-bk-col-quick{width:72px}
 .rough-bk-table.rough-bk-full td .rough-clip{max-width:100%}.rough-bk-table.rough-bk-full td.rough-bk-site{padding-right:4px}.rough-bk-table.rough-bk-full td.is-center{padding-left:8px;padding-right:8px}
-.rough-bk-listwhen{font-variant-numeric:tabular-nums}.rough-bk-num{display:inline-block;width:2ch;text-align:center}
+.rough-bk-listwhen{font-variant-numeric:tabular-nums;white-space:nowrap}.rough-bk-num{display:inline-block;width:2ch;text-align:center}
 /* A sortable heading: the whole cell is the button, like ServiceLife's lists. */
 .rough-bk-table th.rough-sort-th{padding:0}.rough-sort-th .sort-button{display:flex;align-items:center;gap:8px;width:100%;height:100%;padding:11px 14px;border-radius:0;cursor:pointer;color:inherit;font-size:inherit;line-height:inherit;min-height:0;text-align:left}
 .rough-sort-th:hover,.rough-sort-th.is-sorted,.rough-sort-th:has(.sort-button:focus-visible){background:#ffffff1f}.rough-sort-th .sort-button:focus-visible{outline:none}
@@ -843,6 +843,8 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-flowitem.is-done .rough-bk-flowno{background:#43a047;color:#fff}.rough-bk-flowitem.is-later .rough-bk-flowno{border-color:#e0e0e0;color:#9e9e9e}
 .rough-bk-flowbody{min-width:0;container-type:inline-size}.rough-bk-flowbody>.rough-bk-part.is-folded .rough-bk-parthead{margin:0}.rough-bk-flowbody>.rough-bk-part.is-folded .rough-bk-mailwait{margin:8px 0 0}
 .rough-bk-widepage .rough-bk-detail2 .rough-bk-flowbody .rough-bk-part h3 .rough-bk-steptoggle{font-size:13px;font-weight:600;margin-left:6px}
+/* 定期: under the steps, lined up with their cards (not with the numbers). */
+.rough-bk-jobmain>.rough-bk-series,.rough-bk-widepage .rough-bk-detail2 .rough-bk-jobmain>.rough-bk-series{margin:12px 0 0 44px}.rough-bk-series>.rough-bk-mailwait{margin:0 0 12px}
 .rough-bk-flowbody .rough-bk-mailwait{margin:0 0 10px}.rough-bk-flowbody .rough-bk-pick .rough-bk-slots{margin:0}
 .rough-bk-flowbody .rough-bk-leg>span{min-width:0;overflow-wrap:anywhere}
 .rough-bk-jobtop.is-title{align-items:center}.rough-bk-widepage .rough-bk-jobmain .rough-bk-jobtop.is-title .rough-bk-jobtitle{margin:0;min-width:0}
