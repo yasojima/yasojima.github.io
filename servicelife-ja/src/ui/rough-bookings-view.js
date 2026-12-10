@@ -64,7 +64,10 @@ const BASE=[
  {no:'R-0000000951',series:'S-0002',n:1,via:'gbp',id:'C-000041',name:'Harper Lewis',phone:'+61 2 5550 0141',mail:'harper.lewis@example.com',flag:'used',markers:['定期'],service:'オフィス清掃（毎週）',price:150,address:'210 Clarence Street, Sydney, NSW 2000',kind:'会社',got:T('10-27 14:00'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'room'}],found:'Googleビジネスプロフィール',status:'done',at:'2026-11-05T09:00',staff:'Marcus Bell',car:CARS[1],paid:true,mails:[...received(T('10-27 14:00')),sent('payment-link',T('10-29 09:30')),sent('booking-fixed',T('10-29 10:00'))]},
  {no:'R-0000000993',series:'S-0002',n:5,via:'gbp',id:'C-000041',name:'Harper Lewis',phone:'+61 2 5550 0141',mail:'harper.lewis@example.com',flag:'used',markers:['定期'],service:'オフィス清掃（毎週）',price:150,address:'210 Clarence Street, Sydney, NSW 2000',kind:'会社',got:T('11-26 09:00'),media:[],found:'Googleビジネスプロフィール',status:'done',at:'2026-12-03T09:00',staff:'Marcus Bell',car:CARS[1],paid:true,mails:[sent('next-visit',T('11-26 09:00'))]},
  {no:'R-0000000996',series:'S-0002',n:6,via:'gbp',id:'C-000041',name:'Harper Lewis',phone:'+61 2 5550 0141',mail:'harper.lewis@example.com',flag:'used',markers:['定期'],service:'オフィス清掃（毎週）',price:150,address:'210 Clarence Street, Sydney, NSW 2000',kind:'会社',got:T('12-03 09:00'),media:[],found:'Googleビジネスプロフィール',status:'fixed',at:'2026-12-10T09:00',staff:'Marcus Bell',car:CARS[1],paid:true,mails:[sent('next-visit',T('12-03 09:00'))]},
- {no:'R-0000001025',series:'S-0003',n:1,via:'google',id:'C-000125',name:'Aria Hughes',phone:'+61 2 5550 0125',mail:'aria.hughes@example.com',isNew:true,flag:'new',markers:['定期'],service:'ハウスクリーニング（毎週）',price:140,address:'15 Bondi Road, Bondi, NSW 2026',kind:'個人宅',got:T('12-07 10:10'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'}],found:'Google検索',status:'pick',slots:[slot('2026-12-15T09:00',[['13:00','Bondi']]),slot('2026-12-16T13:00',[['9:00','Paddington']]),slot('2026-12-17T09:00',[])]}];
+ {no:'R-0000001025',series:'S-0003',n:1,via:'google',id:'C-000125',name:'Aria Hughes',phone:'+61 2 5550 0125',mail:'aria.hughes@example.com',isNew:true,flag:'new',markers:['定期'],service:'ハウスクリーニング（毎週）',price:140,address:'15 Bondi Road, Bondi, NSW 2026',kind:'個人宅',got:T('12-07 10:10'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'}],found:'Google検索',status:'pick',slots:[slot('2026-12-15T09:00',[['13:00','Bondi']]),slot('2026-12-16T13:00',[['9:00','Paddington']]),slot('2026-12-17T09:00',[])]},
+ // Same name and address as Amelia White (C-000012), but a new phone and mail: by the rule (name and one of phone, mail or
+ // ID) a new customer, shown in 顧客名簿 as a pair to check (Housecall Pro's Manage duplicates).
+ {no:'R-0000001026',via:'google',id:'C-000126',name:'Amelia White',phone:'+61 2 5550 0126',mail:'amelia.white.home@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-07 11:40'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'}],found:'Google検索',status:'pick',slots:[slot('2026-12-17T10:00',[['9:00','Balmain']],['Alex Morgan']),slot('2026-12-18T13:00',[],['Priya Nair']),slot('2026-12-19T09:00',[['11:00','Glebe']],['Marcus Bell'])]}];
 // More finished and fixed samples, so the list shows about a page (25 rows) of bookings.
 const MORE=[
  ['Oliver Harris','不用品回収 軽トラ',165,'14 Darling Street, Balmain, NSW 2041','2026-12-01T08:00','Marcus Bell',0,true],
@@ -215,7 +218,8 @@ function datesIn(s,key,from){const start=from??seriesBookings(s.id)[0]?.at;retur
 // The visit after the last one the server has made (none once the 定期 is ended): on the schedule the last one is on,
 // or the first visit of a 予定を変更 that starts before that.
 function nextVisit(s){
- if(s.ended)return null;const last=seriesBookings(s.id).at(-1);if(!last?.at)return null;
+ // Visits taken off when the 定期 ended stay off; after 定期を再開 the schedule goes on from the last one kept.
+ if(s.ended)return null;const last=seriesBookings(s.id).filter(x=>x.cancelBy!=='business').at(-1);if(!last?.at)return null;
  const at=+new Date(last.at),moves=s.moves||[],on=moves.filter(m=>m.from<=at).at(-1),t=stepDays(at,on?on.every:moves[0]?.was??s.every),m=moves.find(m=>m.from>at);
  return m&&t>=m.cut?m.from:t;
 }
@@ -321,7 +325,7 @@ export function needsAction(){
 export const bookingHref=no=>'#/appointments/?rough=1&no='+encodeURIComponent(no);
 // The same sample bookings for the other new screens (シフト・経費・ダッシュボード).
 export const sampleBookings=()=>visible();
-export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink};
+export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink,openDoc};
 
 function nextText(b){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),dep=depOf(b),yes='お客様が「はい」を押すと'+(pre(b)?(dep?'一部入金の':'')+'決済リンクが自動で送信されます。':'予約が自動で確定します。');
@@ -1010,7 +1014,7 @@ function parts(b,redraw,{withPlace=true}={}){
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
-const MAIL_STAGE={'month-remind':'plan','month-fail':'plan','next-visit':'got','plan-change':'got','plan-schedule':'got','visit-skip':'plan','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
+const MAIL_STAGE={'plan-reopen':'got','month-remind':'plan','month-fail':'plan','next-visit':'got','plan-change':'got','plan-schedule':'got','visit-skip':'plan','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=depOf(b);
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
@@ -1492,6 +1496,32 @@ function changeSchedule(b,r){
   if(n()===s.every&&(moving.length?moving.every((x,i)=>+new Date(x.at)===d[i]):a===ref)){fd.setError('変更がありません。');date.focus();return '入力を確認してください。';}
   applyPlan(b,r,{cut,a,every:n(),moving,d,v:vals()},'定期の予定を変更しました');}});
 }
+// 定期を再開 (Jobber「仕事を再開」, then the schedule is set again with Edit All Visits): an ended 定期 goes on from the date
+// chosen, at the frequency chosen, and the server makes the visits from there. Visits taken off when it ended stay off (Jobber
+// does not say they come back). The customer is told, as when it ended, and nothing is asked. The old schedule stops after the
+// last visit kept; 全額前払い・1か月ごと starts in a month not paid yet, as 予定を変更 does.
+function reopenPlan(b,r){
+ const s=seriesOf(b),last=seriesBookings(s.id).filter(x=>x.at&&x.cancelBy!=='business').at(-1),stop=last?+new Date(last.at)+1:0;
+ const cut=Math.max(planCut(b).cut,last?day0(stepDays(last.at,1)):0),{paidTo}=planCut(b);
+ let ref=last?stepDays(last.at,s.every):cut;while(ref<cut)ref=stepDays(ref,s.every);
+ const every=el('select',{'aria-label':'頻度'},[7,14,28].map(n=>el('option',{value:String(n)},everyText({every:n}))));every.value=String(s.every);
+ const date=el('input',{type:'date',min:keyDay(cut),value:keyDay(ref)}),time=el('input',{type:'time',step:'300',value:localAt(ref).slice(11)});
+ const fe=field('頻度',every,200),fd=field('再開後の最初の予約日',date,200,null,'この日から定期を再開します。曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から選べます。':'')),ft=field('時刻',time,200);
+ const anchor=()=>date.value&&time.value?+new Date(date.value+'T'+time.value):null,n=()=>Number(every.value);
+ const vals=()=>{const a=anchor();return {'再開後の予定':a?planText(n(),a):'（選んだ予定）','再開後の最初の予約日時':a?when(a):'（選んだ日時）'};};
+ const preview=el('div',{class:'rough-preview-slot'}),sync=()=>{fd.setError('');ft.setError('');preview.replaceChildren(mailWith(b,'plan-reopen',[],baseOf(b),{...values(b),...vals()}));};
+ for(const x of [every,date,time])x.addEventListener(x===every?'change':'input',sync);sync();
+ roughDialog('定期を再開',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:'終えた日：'+md(s.ended.t)+(last?'（最後の予約 '+when(last.at)+'）':'')}),fe,el('div',{class:'root-setting-row'},fd,ft),
+  el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'定期を再開',tip:'終えた定期を、選んだ日から再開します。\nその日から、サーバーがいつもどおり次の予約を作ります。\n終えた時に取り消した予約は、戻りません。\nお客様に、再開のお知らせのメールが届きます。',async onSave(){
+  const a=anchor();
+  fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');
+  if(!a){(date.value?time:date).focus();return '入力を確認してください。';}
+  if(a<cut){fd.setError(md(cut)+'以降の日付にしてください。');date.focus();return '入力を確認してください。';}
+  const mark=hold(b),v=vals();s.ended=null;s.change=null;
+  s.moves=[...(s.moves||[]).filter(m=>m.from<stop),{cut:stop,from:a,every:n(),was:s.every}];s.every=n();
+  note(b,'定期を再開しました（'+v['再開後の予定']+'、最初の予約 '+v['再開後の最初の予約日時']+'）','','plan');
+  logWith(b,later(b),'plan-reopen',[],v);r();offerUndo(mark,r,'受付番号 '+b.no+'：定期を再開しました');}});
+}
 // この回を休む (Jobber: one visit of a recurring job is deleted, only that one, and Jobber asks to tell the client): the
 // visit is taken off as お休み and the 定期 goes on; the server makes the next one as usual. Money taken for it is not given
 // back on its own (as with 定期を終える): its own 返金 does it. The first visit starts the 定期 (its payment, 一部入金), so
@@ -1587,7 +1617,7 @@ function seriesCard(b,r){
  const held=Object.keys(s.bills).map(k=>[k,unusedOf(s,k)]).filter(([,v])=>v>0.004).map(([k,v])=>el('div',{class:'rough-bk-mailwait'},el('span',{text:monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を返金していません'}),button('返金',()=>planRefund(b,k,r),{class:'rough-bk-refund'})));
  // On a visit taken off, the card stands with the other plain cards (the 44px of the series lines it up with the numbered steps).
  const card=(...x)=>b.status==='cancelled'?el('section',{class:'rough-bk-part'},el('div',{class:'rough-bk-series'},...x)):el('section',{class:'rough-bk-part rough-bk-series'},...x);
- return card(partHead('定期',...(s.ended?[]:[started?button('予定を変更',()=>changeSchedule(b,r)):null,button('定期の内容を変更',()=>changePlan(b,r)),started?button('定期を終える',()=>endPlan(b,r)):null])),wait,fail,asking,
+ return card(partHead('定期',...(s.ended?[vendorSetting('recurring')==='on'?button('定期を再開',()=>reopenPlan(b,r)):null]:[started?button('予定を変更',()=>changeSchedule(b,r)):null,button('定期の内容を変更',()=>changePlan(b,r)),started?button('定期を終える',()=>endPlan(b,r)):null])),wait,fail,asking,
   el('div',{class:'rough-bk-stats'},label('1回の金額',money(planPrice(s))),label('次の予約',next?when(next):'—')),end,...held,
   !started?el('p',{class:'rough-bk-later',text:'1回目の日時が決まると、定期が始まります。'})
    :unit==='month'?lines([['月'],['予約'],['請求日'],['期日'],['支払い'],['金額',1]],months()):lines([['回'],['予約日時'],['受付番号'],['対応状況'],['支払い'],['金額',1]],visits()));

@@ -59,6 +59,7 @@ const SEATS={base:5};
 export const ROLE_NAMES=Object.fromEntries(ROLES.map(r=>[r.id,r.name]));
 const peopleIn=r=>STAFF.filter(s=>s.role===r.id).length;
 export const departmentNames=()=>state.departments.map(d=>d.name);
+export const replyTemplates=()=>state.replies;
 const accessOf=(role,key)=>role.id==='company_admin'?'full':FIXED[key]?FIXED[key].level:(state.roleAccess[role.id]?.[key]??role.defaults[key]);
 const TIMEZONES=[['Australia/Sydney','オーストラリア／シドニー','Australia/Sydney。地域に合わせて夏時間を反映します。'],['Australia/Brisbane','オーストラリア／ブリスベン','Australia/Brisbane。夏時間はありません。'],['Australia/Melbourne','オーストラリア／メルボルン','Australia/Melbourne。地域に合わせて夏時間を反映します。'],['Australia/Perth','オーストラリア／パース','Australia/Perth。夏時間はありません。']];
 const CURRENCIES=[['AUD','AUD（オーストラリアドル）']];
@@ -70,7 +71,7 @@ const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','�
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
-const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['date-add','予約日時の追加'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
+const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['date-add','予約日時の追加'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
 // Which timing an automatic mail belongs to is owned by AUTO_MAILS below.
 // When the money is taken: 後払い (after), 一部入金 (deposit) or 全額前払い (before).
 // One switch we set per vendor; deposit and before both take money before the work.
@@ -112,6 +113,8 @@ const AUTO_MAILS=[
  {type:'plan-change',rec:true,when:()=>'予約一覧で、定期の1回の金額や請求の単位を変えた場合',subject:'定期のご予約の内容のご確認',body:'{お客様の名前} 様\n\n定期のご予約の内容を、次のとおり変更させていただけますか？\n\n1回の金額：{変更前の金額} → {変更後の金額}\nお支払い：{変更後のお支払い}\n変更の時期：{変更の時期}',links:['内容を確認する'],tokens:[...MAIL_BASE,'変更前の金額','変更後の金額','変更後のお支払い','変更の時期','返事の期日'],need:()=>['変更後の金額','返事の期日'],note:()=>['all','{返事の期日}までに「はい」を押してください。\nお返事がない場合は、今の内容のまま続きます。']},
  // 予定を変更 (Jobber: the client is told of a changed schedule; no approval is asked).
  {type:'plan-schedule',rec:true,when:()=>'予約一覧で、定期の頻度・曜日・時刻を変えた場合',subject:'定期のご予約の予定の変更のお知らせ',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n定期のご予約の予定を、次のとおり変更いたしました。\n\n変更前：{変更前の予定}\n変更後：{変更後の予定}\n変更後の最初のご予約：{変更後の最初の予約日時}\n日時を変更したご予約：{日時を変更した予約}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'変更前の予定','変更後の予定','変更後の最初の予約日時','日時を変更した予約'],need:()=>['変更後の予定','変更後の最初の予約日時'],note:()=>['all','日時を変えたい時、お休みしたい時、定期をやめたい時は、上のボタンからお手続きください。']},
+ // 定期を再開 (Jobber「仕事を再開」): told as when it ended.
+ {type:'plan-reopen',rec:true,when:()=>'予約一覧で、終えた定期を再開した場合',subject:'定期のご予約の再開のお知らせ',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n定期のご予約を、再開いたしました。\n\n再開後の予定：{再開後の予定}\n再開後の最初のご予約：{再開後の最初の予約日時}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'再開後の予定','再開後の最初の予約日時'],need:()=>['再開後の予定','再開後の最初の予約日時'],note:()=>['all','日時を変えたい時、お休みしたい時、定期をやめたい時は、上のボタンからお手続きください。']},
  // この回を休む (Jobber: one visit deleted, and the client may be told).
  {type:'visit-skip',rec:true,when:()=>'予約一覧で、定期の1回をお休みにした場合',subject:'定期のご予約のお休みのお知らせ（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n次のご予約を、お休みにいたしました。\n\nお休みのご予約：{予約日時}\n次回のご予約：{次回の予約日時}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時','次回の予約日時'],need:()=>['予約日時','次回の予約日時'],note:()=>['all','次回のご予約も、日時を変えたい時、お休みしたい時は、上のボタンからお手続きください。']},
  // 定期を終える (Jobber「仕事を閉じる」, which also mails the client when the job is closed): the visits the customer was told of and that are taken off.
@@ -130,7 +133,7 @@ const REPLY_TOKENS=['お客様の名前','受付番号','予約日時','到着�
 const SAMPLE_TOTAL=330,money=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const depositOf=(total,r=state.payments.rules)=>Math.min(total,r.deposit==='fixed'?Number(r.depositFixed)||0:Math.round(total*(Number(r.depositPercent)||0))/100);
 export const depositFor=total=>depositOf(total);
-const MAIL_SAMPLE={'お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','変更前の日時':'12月13日 9:00','追加の予約日時':'12月16日 9:00','追加の料金':'$110.00','追加の料金のお支払い':'作業の後に、まとめてお支払いください','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30','お支払い':'作業の後に、その場でお支払いください。','変更前の金額':'$180.00','変更後の金額':'$200.00','変更後のお支払い':'1回ごとに、作業の後にお支払い','変更の時期':'お返事の後の、次のご予約から','請求の月':'12月','予約の回数':'4回','最後の予約日時':'12月14日 10:00','取り消した予約':'ありません'};
+const MAIL_SAMPLE={'お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','変更前の日時':'12月13日 9:00','追加の予約日時':'12月16日 9:00','追加の料金':'$110.00','追加の料金のお支払い':'作業の後に、まとめてお支払いください','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30','お支払い':'作業の後に、その場でお支払いください。','変更前の金額':'$180.00','変更後の金額':'$200.00','変更後のお支払い':'1回ごとに、作業の後にお支払い','変更の時期':'お返事の後の、次のご予約から','請求の月':'12月','予約の回数':'4回','再開後の予定':'毎週（月曜 10:00）','再開後の最初の予約日時':'1月5日 10:00','最後の予約日時':'12月14日 10:00','取り消した予約':'ありません'};
 const ISSUER_FIELDS=[['name','名前（会社名・屋号）'],['address','住所'],['phone','電話番号'],['email','メールアドレス'],['url','ウェブサイトURL']];
 const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001']];
 const REFLECTIONS=[
