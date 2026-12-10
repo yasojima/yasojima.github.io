@@ -47,6 +47,27 @@ export function checkAnswer(a,c,me){
   for(const [field,msg] of c.rules?.task?.({text:d.text,people:[c.solo?'':d.who],due:d.due||''},c.solo)||[]){
    if(field==='text'||field==='people')out.missing.push(field==='text'?'内容':'担当');else out.retry.push(msg);}
  }
+ // Calculations: computed again here from the same lists, and stopped when any figure differs.
+ const near=(x,y)=>x==null&&y==null||typeof x==='number'&&typeof y==='number'&&Math.abs(x-y)<0.005;
+ const r2=n=>Math.round(n*100)/100;
+ if(a.job==='price'){
+  let total=0;
+  for(const l of a.lines||[]){const s=(c.prices||[]).find(x=>x.name===l.name);
+   if(!s||!s.active){out.retry.push('サービス「'+l.name+'」は、設定のサービスと料金にありません。');continue;}
+   if(!Number.isInteger(l.count)||l.count<1||l.count>999)out.retry.push('「'+l.name+'」の回数「'+l.count+'」は回数ではありません。');
+   const sum=s.price==null?null:r2(s.price*l.count);
+   if(!near(l.price,s.price)||!near(l.sum,sum))out.retry.push('「'+l.name+'」の金額が、設定の単価から計算した値と合いません。');
+   if(sum!=null)total+=sum;}
+  if(!a.which&&(!near(a.total,r2(total))||!near(a.gst,r2(r2(total)/11))))out.retry.push('合計の金額が、行の金額を足した値と合いません。');
+ }
+ if(a.job==='money'){
+  if(can.reports===false)out.denied='売上や利益の集計は、今の権限では見られません。集計レポートを開ける人に聞いてください。';
+  const same=(f,p)=>{const m=c.money?.(p.from,p.to);return !!m&&!!f&&['sales','spent','staff','profit'].every(k=>near(f[k],m[k]))&&near(r2(m.sales-m.spent-m.staff),m.profit);};
+  if(!realDay(a.period?.from)||!realDay(a.period?.to)||a.period.from>a.period.to)out.retry.push('期間が日付になっていません。');
+  else if(!same(a.figures,a.period))out.retry.push('金額が、集計レポートと同じ計算の値と合いません。');
+  if(a.prev&&!same(a.prev.figures,a.prev))out.retry.push('比べる期間の金額が、集計レポートと同じ計算の値と合いません。');
+  if(a.byKind&&!near(r2(a.byKind.reduce((n,x)=>n+x.sum,0)),a.figures?.spent))out.retry.push('経費の内訳を足した値が、経費の合計と合いません。');
+ }
  out.missing=[...new Set(out.missing)];
  return out;
 }

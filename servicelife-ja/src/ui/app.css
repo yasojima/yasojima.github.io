@@ -1106,8 +1106,9 @@ body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .si
 .rough-ai-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .rough-ai-warn{margin:4px 0 0;color:#b3261e;font-size:12px}
 .rough-ai-thinking{color:#5b6b62}
-.rough-ai-compose{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--border)}
-.rough-ai-compose textarea{flex:1;resize:none;min-height:40px;max-height:120px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
+.rough-ai-compose{display:flex;gap:8px;align-items:flex-end;padding:10px 10px 4px;border-top:1px solid var(--border)}
+.rough-ai-note{margin:0;padding:0 12px 8px;background:none;border:0;color:#5b6b62;font-size:11px;line-height:15px;text-align:center}
+.rough-ai-compose textarea{flex:1;resize:none;min-height:40px;max-height:120px;padding:8px 10px;line-height:17px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
 .rough-ai-send{height:40px}
 /* 受付のお客様の名前の行：名前は残りの幅で「…」、NEW・フラグ・マーカー・PDFは右の決まった枠（空でも場所を取る） */
 .rough-bk-clientname>strong{flex:1 1 auto;min-width:0;display:flex}

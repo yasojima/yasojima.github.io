@@ -7,6 +7,7 @@ import {bookingHref,money,sampleBookings} from './rough-bookings-view.js';
 import {opensBookings} from './rough-chores.js';
 import {refCard} from './rough-chat-cards.js';
 import {toast} from './rough-settings-view.js';
+import {bars} from './rough-reports-view.js';
 
 // The スキマくんAI window, always at the bottom left of the new screens (?rough=1), as the AI
 // assistant of the original admin screens. One place to ask; the answer is a draft card and the
@@ -31,7 +32,13 @@ function shrink(file){
 export function roughAssistant(){
  let who=null,open=false,busy=false;
  const feed=el('div',{class:'rough-ai-feed',role:'log','aria-live':'polite'});
- const box=el('textarea',{rows:'1','aria-label':'スキマくんAIへの依頼',placeholder:'やりたいことを書いてください'});
+ // 2026-12-11 本人: the placeholder says what it will not answer, and the line under the input is always
+ // there (as under ChatGPT's and Claude's inputs): 「書いておくだけでも抑止力には繋がる」.
+ const ASK='やりたいことを書いてください（スキマくんに関係ない話題にはお答えできません）';
+ const box=el('textarea',{rows:'1','aria-label':'スキマくんAIへの依頼',placeholder:ASK});
+ // The input grows with what is written, or with the placeholder while it is empty (up to the CSS max).
+ const fit=()=>{box.style.height='auto';box.style.height=box.scrollHeight+2+'px';};
+ box.addEventListener('input',fit);
  const send=button('送信',()=>submit(),{class:'primary rough-ai-send'});
  // A receipt photo (JPEG・PNG) for an expense draft: chosen here, read on this Mac, never kept.
  let photo=null;
@@ -40,7 +47,7 @@ export function roughAssistant(){
  const photoName=el('span');
  const photoLine=el('div',{class:'rough-ai-sub',hidden:true,style:'display:flex;align-items:center;gap:6px;padding:8px 12px 0'},icon('receipt'),photoName,
   button('×',()=>setPhoto(null),{'aria-label':'写真を外す',title:'写真を外す',style:'border:0;background:none;padding:0 6px;font-size:16px;line-height:1'}));
- function setPhoto(f){photo=f&&/^image\/(jpeg|png)$/.test(f.type)?f:null;pick.value='';photoName.textContent=photo?'領収書の写真：'+photo.name:'';photoLine.hidden=!photo;box.placeholder=photo?'ひとこと足せます（例：カードで立替、軽トラ）':'やりたいことを書いてください';if(f&&!photo)toast('JPEGかPNGの写真を選んでください');}
+ function setPhoto(f){photo=f&&/^image\/(jpeg|png)$/.test(f.type)?f:null;pick.value='';photoName.textContent=photo?'領収書の写真：'+photo.name:'';photoLine.hidden=!photo;box.placeholder=photo?'ひとこと足せます（例：カードで立替、軽トラ）':ASK;fit();if(f&&!photo)toast('JPEGかPNGの写真を選んでください');}
  pick.addEventListener('change',()=>setPhoto(pick.files[0]));
  const close=button('×',()=>setOpen(false),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
  // Which AI answers (trial, 2026-12-10): this Mac's model by default; Claude sends the request to Anthropic.
@@ -51,7 +58,8 @@ export function roughAssistant(){
  showModel();
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
   el('header',{class:'rough-ai-head'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},icon('robot')),el('div',{},el('strong',{text:'スキマくんAI'}),el('small',{text:'スキマくんの操作をお手伝いします'})),close),
-  modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send));
+  modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
+  el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
  const launcher=button(icon('robot'),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
  // The launcher sits in the sidebar footer, beside ログアウト (2026-12-10 本人: the round button over the page was in the way).
  const root=el('div',{class:'rough-ai',hidden:true},panel);
@@ -63,7 +71,7 @@ export function roughAssistant(){
  // Esc closes it wherever the focus is, unless a dialog is open (that Esc belongs to the dialog).
  document.addEventListener('keydown',e=>{if(!open||e.key!=='Escape'||e.isComposing||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
  const talk=()=>talks[who.me]||(talks[who.me]=[]);
- function setOpen(v){open=v;panel.hidden=!v;launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();box.focus();}}
+ function setOpen(v){open=v;panel.hidden=!v;launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const card=m=>{const a=m.answer;return a?answer(a,m):'';};
@@ -119,12 +127,54 @@ export function roughAssistant(){
      m.done||!d.text?'':el('div',{class:'rough-ai-acts'},button('やめる',()=>{m.done='cancel';keep();paint();}),button(save,()=>assign(m),{class:'primary'})),
      m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):''),
     m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,save)}));}
+  if(a.job==='price')return priceCard(a);
+  if(a.job==='money')return moneyCard(a);
   if(a.job==='booking'){const list=a.nos||[];
    if(!list.length)return bubble('ai',el('p',{text:a.vague?'どの予約ですか。お客様の名前・受付番号・日付・地名などで書いてください。':'その予約は見つかりませんでした。お客様の名前か受付番号で、もう一度書いてください。'}));
    if(list.length===1)return bubble('ai',el('p',{text:'この予約が見つかりました。'}),bookingRef(list[0]));
    return bubble('ai',el('p',{text:list.length+'件見つかりました。開く予約を選んでください。'}),...list.map(bookingRef),
     a.more?el('p',{class:'rough-ai-sub',text:'ほかにもあります。日付やお客様の名前を足すと絞れます。'}):'');}
   return '';
+ }
+ // Calculations (2026-12-11 本人): the figures come from the agent, computed by code and checked; shown
+ // as a small table and the bar chart of 集計レポート (bars), with the screen the numbers come from.
+ const signed=n=>n<0?'−'+money(-n):money(n);
+ const short=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate();};
+ const span=p=>p.from===p.to?short(p.from):short(p.from)+'〜'+short(p.to);
+ const cell=(text,num,strong)=>{const style='padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap;font-weight:'+(strong?'600':'400')+';'+(num?'text-align:right;font-variant-numeric:tabular-nums':'text-align:left');return num?el('td',{text,style}):el('th',{scope:'row',text,style});};
+ // One line of a price: the service on its own line (the names are long), then unit price × count and the sum.
+ const sumLine=(left,right,strong)=>el('div',{style:'display:flex;justify-content:space-between;gap:8px;font-size:13px;font-variant-numeric:tabular-nums'},el('span',{class:strong?'':'rough-ai-sub',text:left,style:strong?'font-weight:600':''}),el('strong',{text:right,style:'white-space:nowrap'}));
+ const grid=(heads,rows)=>el('table',{style:'width:100%;border-collapse:collapse;font-size:13px'},
+  el('thead',{},el('tr',{},heads.map((h,i)=>el('th',{scope:'col',text:h,style:'padding:4px 6px;border-bottom:1px solid var(--border);color:#5b6b62;font-weight:400;white-space:nowrap;'+(i?'text-align:right':'text-align:left')})))),
+  el('tbody',{},rows.map(r=>el('tr',{},r))));
+ function priceCard(a){
+  if(a.which)return bubble('ai',el('p',{text:a.which.text}),el('div',{class:'rough-ai-acts',style:'flex-wrap:wrap;justify-content:flex-start'},...a.which.choices.map(c=>button(c.label||c.say,()=>submit(c.say)))));
+  const priced=a.lines.filter(l=>l.sum!=null);
+  return bubble('ai',el('p',{text:priced.length?'合計は '+money(a.total)+'（GST込み。うちGST '+money(a.gst)+'）です。':'料金が決まっていないサービスです。'}),
+   el('div',{class:'rough-ai-card'},
+    ...a.lines.map(l=>el('div',{style:'padding:4px 0 6px;border-bottom:1px solid var(--border)'},el('div',{text:l.name,style:'font-size:13px;font-weight:600'}),
+     sumLine(l.price==null?'お見積もり':money(l.price)+' × '+l.count,l.sum==null?'—':money(l.sum)))),
+    priced.length?el('div',{style:'padding:2px 0 4px'},sumLine('合計（GST込み）',money(a.total),true)):'',
+    priced.length>1?bars(priced.map(l=>({label:l.name,value:l.sum})),x=>money(x.value)):'',
+    a.unpriced?.length?el('p',{class:'rough-ai-sub',text:a.unpriced.join('・')+'は料金が決まっていない（お見積もり）ので、合計に入れていません。'}):'',
+    a.lines.some(l=>l.check)?el('p',{class:'rough-ai-warn',text:'サービスの名前はAIが読みました。合っているか確かめてください。'}):'',
+    el('p',{class:'rough-ai-sub',text:'設定の「サービスと料金」の、予約フォームの料金で計算しました。'})));
+ }
+ const MONEY_NAME={sales:'売上',spent:'経費',staff:'人件費',profit:'利益'};
+ function moneyCard(a){
+  const f=a.figures,p=a.prev,keys=['sales','spent','staff','profit'],name=MONEY_NAME[a.what],when=a.period.label+'（'+span(a.period)+'）';
+  const said=p&&p.figures?when+'の'+name+'は '+signed(f[a.what])+'、'+p.label+'（'+span(p)+'）は '+signed(p.figures[a.what])+' です（'+(f[a.what]-p.figures[a.what]>=0?'+':'−')+money(Math.abs(Math.round((f[a.what]-p.figures[a.what])*100)/100))+'）。'
+   :when+'の'+name+'は '+signed(f[a.what])+' です。';
+  const rows=a.byKind?a.byKind.map(x=>[cell(x.kind),cell(x.n+'件',true),cell(money(x.sum),true)]).concat([[cell('合計',false,true),cell('',true),cell(money(f.spent),true,true)]])
+   :keys.map(k=>[cell(MONEY_NAME[k],false,k===a.what),cell(signed(f[k]),true,k===a.what),...(p&&p.figures?[cell(signed(p.figures[k]),true)]:[])]);
+  const chart=a.byKind?bars(a.byKind.map(x=>({label:x.kind,value:x.sum})),x=>money(x.value))
+   :p&&p.figures&&a.what!=='profit'?bars([{label:a.period.label,value:f[a.what]},{label:p.label,value:p.figures[a.what]}],x=>signed(x.value))
+   :bars(keys.map(k=>({label:MONEY_NAME[k],value:f[k]})),x=>signed(x.value));
+  return bubble('ai',el('p',{text:said}),
+   el('div',{class:'rough-ai-card'},
+    grid(a.byKind?['経費の種類','件数','金額']:['項目',a.period.label,...(p&&p.figures?[p.label]:[])],rows),chart,
+    el('p',{class:'rough-ai-sub',text:'集計レポートと同じ計算です（売上は作業を終えた予約、経費は支払日、人件費は勤怠から数えます）。'}),
+    el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
  function assign(m){
   const d=m.answer.draft,me=who.me,self=solo()||d.who===me;
