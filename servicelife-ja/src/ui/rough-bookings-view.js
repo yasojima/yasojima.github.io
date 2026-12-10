@@ -916,7 +916,7 @@ function nextAction(b,redraw){
 // with the 返金 button beside this text.
 function cancelText(b){
  const held=refundable(b);
- return (b.cancelBy==='business'?'定期を終えたため、この予約を取り消しました。':b.cancelBy==='customer'?'お客様が予約をキャンセルしました。':'催促の後も決済がなかったため、予約は自動でキャンセルされました。\nお客様にお知らせのメールが送信されています。')
+ return (b.cancelBy==='skip'?'定期のこの回は、お休みにしました。次の予約は、いつもどおり作ります。':b.cancelBy==='business'?'定期を終えたため、この予約を取り消しました。':b.cancelBy==='customer'?'お客様が予約をキャンセルしました。':'催促の後も決済がなかったため、予約は自動でキャンセルされました。\nお客様にお知らせのメールが送信されています。')
   +(held>0.004?'\n受け取ったお金（'+money(held)+'）は、自動では返金されません。':'');
 }
 function nextBox(b,redraw){
@@ -961,7 +961,9 @@ const moveIn=(b,x)=>{const r=route(b,x),k=r.findIndex(s=>s.me);return k>0?r[k].m
 const shortest=b=>{const open=b.slots.map(x=>[x,moveIn(b,x)]).filter(([,t])=>t!=null).sort((p,q)=>p[1]-q[1]);return open[0]&&!(open[1]&&open[1][1]===open[0][1])?open[0][0]:null;};
 // 案A keeps the surface to the button; the window it opens explains it (tip=false).
 const otherDate=(b,redraw,short=false,tip=true)=>el('div',{class:'rough-bk-other'},button(short?'他の日時':'他の日時を提案',()=>propose(b,redraw),{'aria-label':'他の日時を提案'}),!tip?null:infoTip('お客様の希望の日時に合わない時は、こちらから他の日時を提案してください。\n提案した日時は、お客様にメールで届きます。','他の日時を提案の説明'));
-const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
+// A visit of a 定期 taken off with この回を休む is お休み, not a cancel: the 定期 goes on.
+const goneName=b=>b.cancelBy==='skip'?'お休み':'キャンセル';
+const headLine=b=>el('div',{class:'rough-bk-top'},b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:goneName(b)}):pill(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null,el('span',{text:'受付番号 '+b.no}),el('span',{text:'受付日時 '+fmt(b.got)}));
 function parts(b,redraw,{withPlace=true}={}){
  const s=statusOf(b);
  const out={head:headLine(b),next:nextBox(b,redraw),cancelled:b.status==='cancelled'};
@@ -1003,7 +1005,7 @@ function parts(b,redraw,{withPlace=true}={}){
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
-const MAIL_STAGE={'next-visit':'got','plan-change':'got','plan-schedule':'got','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
+const MAIL_STAGE={'next-visit':'got','plan-change':'got','plan-schedule':'got','visit-skip':'plan','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=depOf(b);
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
@@ -1134,7 +1136,7 @@ function jobHead(b){
   button(tileIcon('history',30),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}));
  return el('section',{class:'rough-bk-jobhead'},
   el('div',{class:'rough-bk-jobtop is-title'},el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
-   gone?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):null,acts),gone?reception(b):null);
+   gone?el('span',{class:'rough-bk-status is-finished',text:goneName(b)}):null,acts),gone?reception(b):null);
 }
 // What came in (受付): who and where, the booking's numbers, the service and its photos and videos.
 // Enough to choose a date; the cost and price lines sit with the money, under the payment step.
@@ -1275,7 +1277,7 @@ function flowCards(b,r){
  // The cards of each step; the first card's title is the step's name.
  const cards={
   got:t=>[card(t,[],reception(b,r,s==='pick'))],
-  date:t=>[card(s==='pick'?[t,infoTip('移動の時間は、車での移動の目安です。\nその日の最初の予約へは、会社情報に登録した事業所の住所から計算します。\n本番ではGoogleマップで計算します（見本の数字は仮のものです）。','移動の時間の説明')]:t,s==='pick'?[button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null],
+  date:t=>[card(s==='pick'?[t,infoTip('移動の時間は、車での移動の目安です。\nその日の最初の予約へは、会社情報に登録した事業所の住所から計算します。\n本番ではGoogleマップで計算します（見本の数字は仮のものです）。','移動の時間の説明')]:t,s==='pick'?[button('他の日時を提案',()=>propose(b,r))]:[s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null,canSkip(b)?button('この回を休む',()=>skipVisit(b,r)):null],
    mailLine('date'),
    s==='pick'?el('div',{class:'rough-bk-wide is-a rough-bk-pick'},el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,r,true))))
     :el('div',{class:'rough-bk-stats'},label(s==='offered'?'提案した日時':'予約日時',when(b.at)),s==='offered'?label('お客様',pill(b)):null,s==='offered'?label('返事の期日',b.late?text('過ぎています','rough-bk-warn'):d.reply):null),
@@ -1469,6 +1471,23 @@ function changeSchedule(b,r){
   if(n()===s.every&&(moving.length?moving.every((x,i)=>+new Date(x.at)===d[i]):a===ref)){fd.setError('変更がありません。');date.focus();return '入力を確認してください。';}
   applyPlan(b,r,{cut,a,every:n(),moving,d,v:vals()},'定期の予定を変更しました');}});
 }
+// この回を休む (Jobber: one visit of a recurring job is deleted, only that one, and Jobber asks to tell the client): the
+// visit is taken off as お休み and the 定期 goes on; the server makes the next one as usual. Money taken for it is not given
+// back on its own (as with 定期を終える): its own 返金 does it. The first visit starts the 定期 (its payment, 一部入金), so
+// it moves with 日時を変更 instead.
+const canSkip=b=>{const s=seriesOf(b);return !!s&&!s.ended&&visitN(b)>1&&planStarted(s)&&['offered','unpaid','fixed'].includes(statusOf(b))&&b.status!=='cancelled';};
+function skipVisit(b,r){
+ const s=seriesOf(b),after=seriesBookings(s.id).find(x=>x.n>b.n&&x.at&&x.status!=='cancelled'),next=after?+new Date(after.at):stepDays(b.at,s.every),held=refundable(b);
+ const vals={'次回の予約日時':when(next)};
+ roughDialog('この回を休む',el('div',{class:'rough-form'},
+  el('div',{class:'rough-bk-stats'},label('休む予約',when(b.at)),label('次の予約',when(next))),
+  held>0.004?el('p',{class:'root-setting-help',text:'この予約で受け取ったお金（'+money(held)+'）は、自動では返金されません。休んだ後に、この予約の「返金」から返します。'}):null,
+  el('h3',{text:'お客様に届くメール'}),el('div',{class:'rough-preview-slot'},mailWith(b,'visit-skip',[],baseOf(b),{...values(b),...vals},false))),
+  {width:640,saveLabel:'この回を休む',tip:'定期のこの回だけを休みにします。\n次の回からは、いつもどおり続きます。\nお客様に、お休みのお知らせのメールが届きます。',async onSave(){
+  if(!await confirmPopup('この回を休む',['この回を休みますか？',when(b.at)+'（受付番号 '+b.no+'）','お客様に、お休みのお知らせのメールが届きます。']))return false;
+  const mark=hold(b);Object.assign(b,{status:'cancelled',cancelBy:'skip',cancelAt:later(b),seen:true,overdue:false,failed:false,late:false});
+  note(b,'定期のこの回を、お休みにしました','','plan');logWith(b,later(b),'visit-skip',[],vals);r();offerUndo(mark,r,'受付番号 '+b.no+'：この回をお休みにしました');}});
+}
 // 1回目の日時を決める前は、請求だけをそのまま変えられる（金額は見積書のとおり）。その後は、お客様の「はい」の後に作る予約から変わる。
 function changePlan(b,r){
  const s=seriesOf(b),first=visitN(b)===1&&statusOf(b)==='pick',nowPrice=planPrice(s),nowUnit=s.unit||unitOf(b);
@@ -1533,7 +1552,7 @@ function planRefund(b,k,r){
    note(b,monthName(k)+'分の、行わない予約の分 '+money(v)+' を返金しました','refund','plan');r();toast('受付番号 '+b.no+'：'+money(v)+' を返金しました');});}});
 }
 function seriesCard(b,r){
- const s=seriesOf(b);if(!s||b.status==='cancelled'&&!s.ended)return null;
+ const s=seriesOf(b);if(!s||b.status==='cancelled'&&!s.ended&&b.cancelBy!=='skip')return null;
  const unit=s.unit||unitOf(b),list=seriesBookings(s.id),started=planStarted(s),next=started?nextVisit(s):null;
  const wait=b.pending?.stage==='plan'?el('div',{class:'rough-bk-mailwait'},icon('envelope'),el('span',{text:'お客様へのメールは '+hm(b.pending.until)+' に送ります'}),button('取り消す',()=>takeBack(b,r))):null;
  const failed=(b.mails||[]).filter(m=>(m.failed||m.sending)&&m.from==='plan');
@@ -1567,7 +1586,7 @@ const PLAN_STORE='sukimakun-preview-bkplan';
 const planOf=()=>{try{const p=sessionStorage.getItem(PLAN_STORE);return PLANS.some(([k])=>k===p)?p:'a';}catch{return 'a';}};
 const ORDER=['pick','offered','unpaid','fixed','done','cancelled'];
 const rank=b=>ORDER.indexOf(b.status==='cancelled'?'cancelled':statusOf(b));
-const listStatus=b=>b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:'キャンセル'}):pill(b);
+const listStatus=b=>b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:goneName(b)}):pill(b);
 // The list colours only 対応状況 and 支払い; nobody assigned is a plain dash.
 const listStaff=b=>b.staff&&b.status!=='cancelled'?whoNode(b.staff):el('span',{class:'rough-bk-none',text:'—'});
 const staffCell=b=>b.at&&!['offered'].includes(statusOf(b))&&b.status!=='cancelled'?(b.staff?whoNode(b.staff):clipText('未割り当て','rough-bk-warn')):el('span',{class:'rough-bk-none',text:'—'});
@@ -1577,6 +1596,7 @@ function quickActs(b,redraw){
  if(b.status==='cancelled'){if(refundable(b)>0.004)add('返金',()=>refund(b,redraw),'is-refund');return out;}
  if(s==='pick')add('他の日時を提案',()=>propose(b,redraw));
  if(['offered','unpaid','fixed'].includes(s))add('日時を変更',()=>changeDate(b,redraw));
+ if(canSkip(b))add('この回を休む',()=>skipVisit(b,redraw));
  if(['unpaid','fixed'].includes(s)){add(b.staff?'割り当てを変更':'割り当てを確定',()=>assign(b,redraw));add('車両を変更',()=>assignCar(b,redraw));}
  if(s==='fixed'&&b.staff)add('作業を終了',()=>finish(b,redraw));
  if(recordable(b)&&(s==='unpaid'||s==='done'))add('受け取りを記録',()=>record(b,redraw));
@@ -1613,7 +1633,7 @@ const rowAttrs=(b,open,selected)=>({tabindex:0,class:selected?'is-selected':'','
 // 案A の一覧: text and a small dot in one of four colours, no panel behind the text.
 const DOT={needs:'orange',waiting:'grey',done:'green',finished:'green',paid:'green',part:'green',later:'grey',refund:'grey',unpaid:'red'};
 const dotText=(text,color)=>el('span',{class:'rough-bk-dot is-'+color},text);
-const listState=b=>b.status==='cancelled'?dotText('キャンセル','red'):dotText(STATUS[statusOf(b)][0],DOT[STATUS[statusOf(b)][1]]);
+const listState=b=>b.status==='cancelled'?(b.cancelBy==='skip'?dotText('お休み','grey'):dotText('キャンセル','red')):dotText(STATUS[statusOf(b)][0],DOT[STATUS[statusOf(b)][1]]);
 // The filters match what the cell shows.
 const listPayText=b=>payOf(b)[0];
 const listPay=b=>{const [text,kind]=payOf(b);return !kind?none():dotText(text,DOT[kind]);};
