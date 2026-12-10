@@ -98,7 +98,7 @@ MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
   status:done?'done':'fixed',at,staff,car:CARS[car],paid:true,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],
   expenses:(EXP[name]||[]).map(([item,memo,sum])=>({item,memo,t:+new Date(at)+3*36e5,sum})),...more(got)});
 });
-const MUTABLE=['cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending'];
+const MUTABLE=['service','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -204,11 +204,21 @@ const keyDay=t=>{const d=new Date(t);return keyOf(t)+'-'+pad(d.getDate());};
 const monthName=k=>Number(k.slice(5,7))+'月';
 const nextKey=k=>{const [y,m]=k.split('-').map(Number);return m===12?(y+1)+'-01':y+'-'+pad(m+1);};
 const stepDays=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return +d;};
-// The visit times of a series in one month, from its first visit and how often.
-function datesIn(s,key,from){const start=from??seriesBookings(s.id)[0]?.at;if(!start)return [];const out=[];
- for(let t=+new Date(start);keyOf(t)<=key;t=stepDays(t,s.every))if(keyOf(t)===key)out.push(t);return out;}
-// The visit after the last one the server has made (none once the 定期 is ended).
-const nextVisit=s=>{if(s.ended)return null;const last=seriesBookings(s.id).at(-1);return last?.at?stepDays(last.at,s.every):null;};
+// The visit times of a series up to the end of a month: from its first visit and how often. Each 予定を変更 (moves) keeps
+// the old schedule up to its cut and starts the new one at its first visit (from).
+function scheduleTo(s,start,key){
+ const t0=+new Date(start),all=s.moves||[],moves=all.filter(m=>m.from>t0),out=[],prior=all.filter(m=>m.from<=t0).at(-1);
+ [{from:t0,every:prior?prior.every:all[0]?.was??s.every},...moves].forEach((g,i)=>{for(let t=g.from;t<(moves[i]?.cut??Infinity)&&keyOf(t)<=key;t=stepDays(t,g.every))out.push(t);});
+ return out;
+}
+function datesIn(s,key,from){const start=from??seriesBookings(s.id)[0]?.at;return start?scheduleTo(s,start,key).filter(t=>keyOf(t)===key):[];}
+// The visit after the last one the server has made (none once the 定期 is ended): on the schedule the last one is on,
+// or the first visit of a 予定を変更 that starts before that.
+function nextVisit(s){
+ if(s.ended)return null;const last=seriesBookings(s.id).at(-1);if(!last?.at)return null;
+ const at=+new Date(last.at),moves=s.moves||[],on=moves.filter(m=>m.from<=at).at(-1),t=stepDays(at,on?on.every:moves[0]?.was??s.every),m=moves.find(m=>m.from>at);
+ return m&&t>=m.cut?m.from:t;
+}
 // 1か月ごと・全額前払い: the first payment takes that month's visits from the first one.
 const firstMonth=(b,at=b.at)=>{const n=at?datesIn(seriesOf(b),keyOf(at),at).length:0;return {count:n,sum:round2(n*(b.quote??b.price))};};
 // The day the money for a month is asked: the month before on the pay day (全額前払い), or the bill day (後払い・一部入金).
@@ -973,7 +983,7 @@ function parts(b,redraw,{withPlace=true}={}){
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
-const MAIL_STAGE={'next-visit':'got','plan-change':'got','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
+const MAIL_STAGE={'next-visit':'got','plan-change':'got','plan-schedule':'got','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=depOf(b);
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
@@ -1388,6 +1398,46 @@ function seriesSteps(b,step){
   for(const y of to){settle(y,'決済リンク',left(y),'定期（'+monthName(k)+'分）');note(y,'お客様が'+monthName(k)+'分の請求（'+money(x.sum)+'）を、まとめて支払いました','paid','take');}
   monthReceipt(b,k,x.paid,to);});}
 }
+// 予定を変更 (Jobber「Edit All Visits」→「Update Incomplete Visits」): how often, the weekday and the time, from the first
+// visit of the new schedule. The visits made and not come yet move to it in order, keeping their 受付番号 and money (Jobber
+// makes them again); done ones stay. The customer is told, not asked (Jobber asks no approval). 全額前払い・1か月ごと: a month
+// already paid keeps its visits, so the change starts in the first month not paid (Housecall Pro: a running plan's billing stays).
+const localAt=t=>{const d=new Date(t);return keyDay(t)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
+const planText=(every,t)=>everyText({every})+'（'+WEEK[new Date(t).getDay()]+'曜 '+hm(t)+'）';
+function changeSchedule(b,r){
+ const s=seriesOf(b),now=later(b),day0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return +d;};
+ let cut=day0(stepDays(now,1)),paidTo='';
+ if(monthAhead(b)){let k=keyOf(cut);while(s.bills[k]?.paid){paidTo=k;k=nextKey(k);}cut=Math.max(cut,+new Date(k+'-01T00:00'));}
+ const moving=seriesBookings(s.id).filter(x=>x.at&&!['done','cancelled'].includes(x.status)&&+new Date(x.at)>=cut);
+ const ref=moving[0]?+new Date(moving[0].at):nextVisit(s);
+ const every=el('select',{'aria-label':'頻度'},[7,14,28].map(n=>el('option',{value:String(n)},everyText({every:n}))));every.value=String(s.every);
+ const date=el('input',{type:'date',min:keyDay(cut),value:keyDay(ref)}),time=el('input',{type:'time',step:'300',value:localAt(ref).slice(11)});
+ const fe=field('頻度',every,200),fd=field('最初の予約日',date,200,null,'この日から新しい予定になります。曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から変えられます。':'')),ft=field('時刻',time,200);
+ const anchor=()=>date.value&&time.value?+new Date(date.value+'T'+time.value):null,n=()=>Number(every.value);
+ const dates=()=>moving.map((x,i)=>stepDays(anchor(),i*n()));
+ const vals=()=>{const a=anchor(),d=a?dates():[];return {'変更前の予定':planText(s.every,ref),'変更後の予定':a?planText(n(),a):'（選んだ予定）','変更後の最初の予約日時':a?when(a):'（選んだ日時）',
+  '日時を変更した予約':moving.length&&a?moving.map((x,i)=>when(x.at)+' → '+when(d[i])+'（受付番号 '+x.no+'）').join('\n'):'ありません'};};
+ const moved=el('div'),preview=el('div',{class:'rough-preview-slot'});
+ const sync=()=>{fd.setError('');ft.setError('');const a=anchor(),d=a?dates():[];
+  moved.replaceChildren(moving.length?lines([['受付番号'],['今の予約日時'],['変更後の予約日時']],moving.map((x,i)=>el('tr',{},el('td',{text:x.no}),el('td',{},listWhen(x.at)),el('td',{},a?listWhen(localAt(d[i])):'—')))):el('p',{class:'rough-bk-later',text:'日時が変わる予約はありません。'}));
+  preview.replaceChildren(mailWith(b,'plan-schedule',[],baseOf(b),{...values(b),...vals()}));};
+ for(const x of [every,date,time])x.addEventListener(x===every?'change':'input',sync);sync();
+ roughDialog('予定を変更',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:'今の予定：'+planText(s.every,ref)}),fe,el('div',{class:'root-setting-row'},fd,ft),
+  el('h3',{text:'日時が変わる予約'}),moved,el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'予定を変更',tip:'定期の頻度・曜日・時刻を変えます。\n作ってあって、まだ予約日時が来ていない予約は、新しい予定の日時に移ります（受付番号とお支払いはそのまま）。\n作業が済んだ予約は変わりません。\nお客様には、変更のお知らせのメールが届きます。',onSave(){
+  const a=anchor();
+  fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');
+  if(!a){(date.value?time:date).focus();return '入力を確認してください。';}
+  if(a<cut){fd.setError(md(cut)+'以降の日付にしてください。');date.focus();return '入力を確認してください。';}
+  const d=dates();
+  if(n()===s.every&&(moving.length?moving.every((x,i)=>+new Date(x.at)===d[i]):a===ref)){fd.setError('変更がありません。');date.focus();return '入力を確認してください。';}
+  const mark=hold(b),v=vals(),was=s.every;mark.others=moving.filter(y=>y!==b).map(y=>[y,snapOf(y)]);
+  const drop=(s.moves||[]).filter(m=>m.from>=cut);s.moves=[...(s.moves||[]).filter(m=>m.from<cut),{cut,from:a,every:n(),was:drop[0]?.was??was}];s.every=n();
+  moving.forEach((x,i)=>{const old=x.at;x.at=localAt(d[i]);x.service=x.service.replace('（'+everyText({every:was})+'）','（'+everyText({every:n()})+'）');
+   note(x,'定期の予定の変更で、予約日時を '+when(old)+' から '+when(x.at)+' に変更しました','','plan');
+   if(x.staff&&!canWork(x.staff,onShift(x.at))){note(x,'割り当て（'+whoLabel(x.staff)+'）は'+(teamOf(x.staff)?'その時間に全員がそろわない':'その日に出勤しない')+'ため、割り当てなしに戻しました','warn','plan');x.staff='';}});
+  note(b,'定期の予定を「'+v['変更前の予定']+'」から「'+v['変更後の予定']+'」に変更しました','','plan');
+  logWith(b,later(b),'plan-schedule',[],v);r();offerUndo(mark,r,'受付番号 '+b.no+'：定期の予定を変更しました');}});
+}
 // 1回目の日時を決める前は、請求だけをそのまま変えられる（金額は見積書のとおり）。その後は、お客様の「はい」の後に作る予約から変わる。
 function changePlan(b,r){
  const s=seriesOf(b),first=visitN(b)===1&&statusOf(b)==='pick',nowPrice=planPrice(s),nowUnit=s.unit||unitOf(b);
@@ -1466,7 +1516,7 @@ function seriesCard(b,r){
  const held=Object.keys(s.bills).map(k=>[k,unusedOf(s,k)]).filter(([,v])=>v>0.004).map(([k,v])=>el('div',{class:'rough-bk-mailwait'},el('span',{text:monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を返金していません'}),button('返金',()=>planRefund(b,k,r),{class:'rough-bk-refund'})));
  // On a visit taken off, the card stands with the other plain cards (the 44px of the series lines it up with the numbered steps).
  const card=(...x)=>b.status==='cancelled'?el('section',{class:'rough-bk-part'},el('div',{class:'rough-bk-series'},...x)):el('section',{class:'rough-bk-part rough-bk-series'},...x);
- return card(partHead('定期',...(s.ended?[]:[button('定期の内容を変更',()=>changePlan(b,r)),started?button('定期を終える',()=>endPlan(b,r)):null])),wait,fail,asking,
+ return card(partHead('定期',...(s.ended?[]:[started?button('予定を変更',()=>changeSchedule(b,r)):null,button('定期の内容を変更',()=>changePlan(b,r)),started?button('定期を終える',()=>endPlan(b,r)):null])),wait,fail,asking,
   el('div',{class:'rough-bk-stats'},label('1回の金額',money(planPrice(s))),label('次の予約',next?when(next):'—')),end,...held,
   !started?el('p',{class:'rough-bk-later',text:'1回目の日時が決まると、定期が始まります。'})
    :unit==='month'?lines([['月'],['予約'],['請求日'],['支払い'],['金額',1]],months()):lines([['回'],['予約日時'],['受付番号'],['対応状況'],['支払い'],['金額',1]],visits()));
