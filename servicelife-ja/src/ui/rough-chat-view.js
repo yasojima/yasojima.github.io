@@ -1,5 +1,5 @@
 import {el,button,icon} from './elements.js';
-import {toast,field,askDelete} from './rough-settings-view.js';
+import {toast,field,askDelete,confirmPopup} from './rough-settings-view.js';
 import {tasks,removeTask,solo,canSeeTask,canGiveTasks,canEditTask,canCompleteTask,canDeleteTask,setTaskDone,isLate,taskOrder,reloadTasks} from './rough-tasks.js';
 import {chat,keepChat,postMessage,dmId,photos,seenBy,markSeen,markUnread,unreadIn,BK,staffNames,bookingOfRoom,assignedTo,roomMembers,canSeeRoom,toMe,lastTime,SCHED_MIN,SCHED_MAX,schedFirst,scheduled,schedule,unschedule,sendDue,hasPruned,pinsOf,togglePin,IMAGE_TYPES,FILE_MAX,fileSize,bookmarksOf,isBookmarked,toggleBookmark,reloadChat} from './rough-chat-store.js';
 import {work,keepWork} from './rough-work-store.js';
@@ -282,7 +282,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  // places change the same list. A group of everyone needs nobody; a booking's conversation calls the
  // chosen people in with @ (the way anyone comes into it).
  const canInvite=r=>!one&&(bookingOfRoom(r)?true:!!work.groups.find(g=>g.id===r)&&isAdmin(role));
- function invite(r){
+ function invite(r,after){
   const g=work.groups.find(x=>x.id===r);
   if(g&&!g.members){dialog('招待',el('div',{class:'rough-chat-roomset'},el('p',{text:'「'+g.label+'」には、全員が入っています。'}),el('a',{class:'rough-side rough-chat-setlink',href:SETTINGS},'社内チャットのグループを開く')),{width:440});return;}
   const inside=roomMembers(r),out=names().filter(n=>!inside.includes(n));
@@ -294,24 +294,43 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
     f.setError('');const chosen=boxes.map(b=>b.querySelector('input')).filter(c=>c.checked).map(c=>c.value);
     if(!chosen.length){f.setError('1人以上選んでください。');return '入力を確認してください。';}
     if(g){g.members=[...g.members,...chosen];keepWork();}else postMessage(r,me,chosen.map(n=>'@'+n).join(' ')+' この予約の会話に招待しました。');
-    toast(chosen.length+'人を招待しました');}});
+    toast(chosen.length+'人を招待しました');after?.();}});
  }
- // このチャットの設定 (the gear): 通知, and for a group its 概要 and the way to 設定.
- function roomSettings(r){
-  const g=work.groups.find(x=>x.id===r),bell=el('input',{type:'checkbox'});bell.checked=!muted(r);
+ // メンバー (the faces at the top right): who is in the chat, and what the 招待 and the gear held, which
+ // 本人 took off the top (招待, 通知, and a group's 概要 and the way to 設定).
+ function roomPeople(r){
+  const g=work.groups.find(x=>x.id===r),bell=el('input',{type:'checkbox'}),list=el('ul',{class:'rough-chat-memberlist'});bell.checked=!muted(r);
   bell.addEventListener('change',()=>{const m=chat.muted[me]||(chat.muted[me]={});m[r]=!bell.checked;keepChat();toast(m[r]?'このチャットの通知を切りました（自分宛ては届きます）':'このチャットの通知を入れました');});
-  dialog('このチャットの設定',el('div',{class:'rough-chat-roomset'},el('label',{class:'rough-check'},bell,'このチャットの通知を受け取る'),
+  const paintPeople=()=>list.replaceChildren(...roomMembers(r).map(n=>el('li',{},staffAvatar(n,28),el('span',{text:n}),n===me?el('small',{text:'自分'}):'')));
+  paintPeople();
+  dialog('メンバー',el('div',{class:'rough-chat-roomset'},list,el('label',{class:'rough-check'},bell,'このチャットの通知を受け取る'),
    g?el('div',{class:'rough-chat-setabout'},el('h3',{text:'概要'}),el('p',{text:g.about||'なし'})):'',
    g&&isAdmin(role)?el('a',{class:'rough-side rough-chat-setlink',href:SETTINGS},'名前・概要・メンバーを変える'):''),
-   {width:440,tip:'通知を切っても、自分宛て（TO）のメッセージは届きます。'+(g?'\nグループの名前・概要・メンバーは、設定の「社内チャットのグループ」で変えます。':'')});
+   {width:440,left:canInvite(r)?button('招待',()=>invite(r,paintPeople),{class:'rough-chat-invite'}):null,
+    tip:'通知を切っても、自分宛て（TO）のメッセージは届きます。'+(g?'\nグループの名前・概要・メンバーは、設定の「社内チャットのグループ」で変えます。':'')});
+ }
+ // ピン止め by a right-click on a chat, or a long press on a touch screen (no right-click there), after
+ // one question (本人). The pin in the row and in the heading stay as they are.
+ const askPin=async id=>{const on=pinsOf(me).includes(id);
+  if(await confirmPopup('ピン止めの確認',['「'+label(id)+'」'+(on?'のピン止めを外しますか？':'をピン止めしますか？')],{go:true,tip:'ピン止めしたチャットは、一覧の上に、ピン止めした順に並びます。'}))togglePin(me,id);};
+ function holdToPin(row,id){
+  let timer=0,x=0,y=0,fired=0;const stop=()=>{clearTimeout(timer);timer=0;};
+  // A phone may send its own right-click after the long press; one question either way.
+  row.addEventListener('contextmenu',e=>{e.preventDefault();stop();if(Date.now()-fired>1000)askPin(id);});
+  row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;x=e.clientX;y=e.clientY;stop();timer=setTimeout(()=>{timer=0;fired=Date.now();askPin(id);},500);});
+  row.addEventListener('pointermove',e=>{if(timer&&Math.hypot(e.clientX-x,e.clientY-y)>10)stop();});
+  for(const t of ['pointerup','pointercancel','pointerleave'])row.addEventListener(t,stop);
+  // The finger coming off after a long press is not a press on the chat.
+  row.addEventListener('click',e=>{if(Date.now()-fired<1000){e.preventDefault();e.stopPropagation();}},true);
+  return row;
  }
  // The left list: チャット (with Chatwork's filters), TO (messages to me), ブックマーク; a search shows the
  // chats and messages found instead.
  const toMine=()=>chat.messages.filter(m=>m.room!=='me'&&canSeeRoom(m.room,me,role)&&toMe(m,me));
  const roomRow=id=>{const n=id===room&&heldUnread!==room?0:unreadIn(me,id),b=bookingOfRoom(id),g=work.groups.find(x=>x.id===id),on=pinsOf(me).includes(id),toN=toMine().filter(m=>m.room===id&&m.t>seenBy(me,id)).length;
-  return el('div',{class:'rough-chat-roomrow'+(on?' is-pinned':'')},
+  return holdToPin(el('div',{class:'rough-chat-roomrow'+(on?' is-pinned':'')},
    button([b?bookingMark():g||id==='me'?groupMark():staffAvatar(label(id)),el('span',{class:'rough-chat-roomname',text:label(id)}),muted(id)?el('span',{class:'rough-chat-muted',title:'通知を切っています'},icon('bell-slash')):'',n?el('small',{class:toN?'is-tome':muted(id)?'is-muted':'',text:String(n)}):''],()=>open(id),{class:'rough-chat-room'+(id===room?' is-on':'')+(n?' is-unread':''),'aria-current':id===room?'true':'false'}),
-   button(line('pin'),()=>togglePin(me,id),{class:'rough-chat-pin','aria-label':(on?'ピン止めを外す：':'ピン止め：')+label(id),'aria-pressed':String(on),'data-tip':on?'ピン止めを外す':'ピン止め'}));};
+   button(line('pin'),()=>togglePin(me,id),{class:'rough-chat-pin','aria-label':(on?'ピン止めを外す：':'ピン止め：')+label(id),'aria-pressed':String(on),'data-tip':on?'ピン止めを外す':'ピン止め'})),id);};
  function paintList(){
   if(one)return;
   const mineTo=toMine();
@@ -364,11 +383,9 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
    one?'':button(line('pin'),()=>togglePin(me,r),{class:'rough-chat-tool is-icon rough-chat-headpin'+(pinned?' is-on':''),'aria-pressed':String(pinned),'aria-label':pinned?'ピン止めを外す':'ピン止め','data-tip':pinned?'ピン止めを外す':'ピン止め'}),
    b&&opensBookings(role)?el('a',{class:'rough-chat-headlink',href:bookingHref(b.no)},'予約一覧で開く'):'',
    el('span',{class:'rough-chat-headtools'},
-    one?'':el('span',{class:'rough-chat-members','aria-label':'メンバー '+members.length+'人',title:members.join('、')},...members.slice(0,5).map(x=>staffAvatar(x,22)),members.length>5?el('small',{text:'+'+(members.length-5)}):''),
-    canInvite(r)?button([line('person'),el('span',{text:'招待'})],()=>invite(r),{class:'rough-chat-invite'}):'',
+    one||!members.length?'':button([...members.slice(0,5).map(x=>staffAvatar(x,22)),members.length>5?el('small',{text:'+'+(members.length-5)}):''],()=>roomPeople(r),{class:'rough-chat-members','aria-label':'メンバー '+members.length+'人','data-tip':'メンバー（'+members.length+'人）'}),
     one?'':tool('search','このチャット内を検索',()=>{searchRoom=r;paintScope();find.focus();paintList();}),
-    tool('folder','このチャットのファイル',()=>openFiles({room:r})),
-    tool('gear','このチャットの設定',()=>roomSettings(r))));
+    tool('folder','このチャットのファイル',()=>openFiles({room:r}))));
   // Stay at the newest message when already there (or when asked); otherwise keep the place.
   const keepTop=feed.scrollTop,atEnd=feed.scrollHeight-feed.scrollTop-feed.clientHeight<40;
   const msgs=chat.messages.filter(m=>m.room===r).sort((a,c)=>a.t-c.t);
@@ -394,8 +411,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  node.addEventListener('pointerdown',e=>{if(!e.target.closest('.rough-chat-pick,.rough-chat-msgmenu,[aria-expanded="true"]'))closePopups();});
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&closePopups())e.preventDefault();});
  paintHint();
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：社内チャット'})),
-  el('div',{class:'rough-chat-panel'+(one?' is-solo':'')},topbar,one?'':tabs,head,one?'':el('div',{class:'rough-chat-left'},tools,list),
+ node.append(el('div',{class:'rough-chat-panel'+(one?' is-solo':'')},topbar,one?'':tabs,head,one?'':el('div',{class:'rough-chat-left'},tools,list),
    el('section',{class:'rough-chat-main'},feed,el('div',{class:'rough-chat-compose'},
     schedBar,el('div',{class:'rough-chat-toolbar'},one?'':to,photo,paste,file,el('label',{class:'rough-check rough-chat-enter'},enter,'Enterで送信'),el('span',{class:'rough-chat-sendgroup'},send,more)),pick,cards,sendMenu,schedList,replyRow,quoteRow,chip,photoRow,fileErr,box)),side));
  // 「チャットで聞く」 (the dashboard, 経費): the chat and the card to send, addressed to the person it is about.
