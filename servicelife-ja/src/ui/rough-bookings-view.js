@@ -4,6 +4,7 @@ import {toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
 import {workingAt,STAFF,soloStaff,TEAMS} from './rough-staff.js';
 import {mediumName} from './rough-ads.js';
+import {parseRoute,routeHash} from '../core/router.js';
 import {CARS,missingFor} from './rough-assets.js';
 import {markerColor,flagName,quoteMarker} from './rough-settings-extra.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
@@ -331,7 +332,10 @@ export function needsAction(){
    monthName(k)+'分の'+(x.failed?'自動の引き落としに失敗しました。お客様に決済リンクを送りました。':'支払いの期日（'+md(x.due)+'）を過ぎました。')+(monthAhead(last)?'お金を受け取るまで、その月の予約は確定しません。':''));}
  return out;
 }
-export const bookingHref=no=>'#/appointments/?rough=1&no='+encodeURIComponent(no);
+// Links keep the role being looked at (顧客対応 stays 顧客対応), as the sidebar's links do.
+const roleNow=()=>{try{return parseRoute(location.hash).role;}catch{return 'company_admin';}};
+const listLink=(q={})=>routeHash(roleNow(),'/appointments/',new URLSearchParams({rough:'1',...q}));
+export const bookingHref=no=>listLink({no});
 // The same sample bookings for the other new screens (シフト・経費・ダッシュボード).
 export const sampleBookings=()=>visible();
 export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink,openDoc};
@@ -1869,7 +1873,7 @@ ui.open=no=>{const page=ui.plan.startsWith('a');if(page&&no&&!ui.sel){ui.state={
 // the history step is put back so the page stays. Moves to another page are checked by the settings' hashchange guard.
 const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
  const top=[...document.querySelectorAll('dialog[open]')].pop();
- if(top&&location.hash.startsWith('#/appointments/')){window.history.pushState(ui.state,'');if(top.classList.contains('rough-dialog')&&!top.classList.contains('rough-confirm'))top.dispatchEvent(new Event('cancel'));else top.close();return;}
+ if(top&&parseRoute(location.hash).path==='/appointments/'){window.history.pushState(ui.state,'');if(top.classList.contains('rough-dialog')&&!top.classList.contains('rough-confirm'))top.dispatchEvent(new Event('cancel'));else top.close();return;}
  ui.state=e.state;ui.sel=e.state?.[HIST]||only;ui.tab='booking';render();node.scrollIntoView({block:'start'});};
  function render(){
   copySamples();
@@ -1877,7 +1881,7 @@ const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
   // Opening a cancelled booking takes it off 対応が必要.
   const opened=rows.find(b=>b.no===ui.sel);if(opened&&opened.status==='cancelled'&&!opened.seen){opened.seen=true;keep();}
   filters.hidden=page;foot.hidden=page;
-  links.hidden=!only;links.replaceChildren(...(only?[el('a',{href:'#/appointments/?rough=1',text:'すべての予約を表示'})]:[]));
+  links.hidden=!only;links.replaceChildren(...(only?[el('a',{href:listLink(),text:'すべての予約を表示'})]:[]));
   const panes='.rough-bk-pane,.rough-bk-drawer',kept=ui.shown===ui.sel?[...body.querySelectorAll(panes)].map(n=>n.scrollTop):[];
   const paged=ui.plan==='a'&&!page,pages=Math.max(1,Math.ceil(rows.length/state.size));state.page=Math.min(Math.max(1,Number(state.page)||1),pages);
   const from=(state.page-1)*state.size,shown=paged?rows.slice(from,from+state.size):rows;
