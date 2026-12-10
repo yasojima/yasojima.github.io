@@ -312,7 +312,7 @@
     "src/ui/rough-ai-assistant.js": "093dae119c3e61c372e5c154ed7e2f0b6689a439cddbccd8b1dc184662e86851",
     "src/ui/rough-assets.js": "cf0f23794d77595180e1d9cc78faab6b81804a35853474abceff4e5fabd44fb7",
     "src/ui/rough-billing-view.js": "08f8d5c27574ebb787119e25e4695104546e7ca9eec29d43bd8863e8d9df16c5",
-    "src/ui/rough-bookings-view.js": "045f6eb96847ba74185c1182a2eb8486c2484eb5bf5ea4ecd67518f7c9e3b434",
+    "src/ui/rough-bookings-view.js": "2d5721856055bce7f194e2b786b5dd08e4a65d6631e18d932d61794ed70baebc",
     "src/ui/rough-calendar-view.js": "f58be8960ced65b4eda9fe2ffd039457059ad55cbb781021dea7c3ebe465d97b",
     "src/ui/rough-chat-store.js": "62dfd288a06ed978d2ef66cdf0366fd48a800384e6f856593163c0ad8f8f36a0",
     "src/ui/rough-chat-view.js": "4217d47e8883574825ad7fe764e61ebc8bbe679007899c7e9a186df4235fe272",

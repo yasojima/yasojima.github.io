@@ -589,8 +589,17 @@ function propose(b,redraw,typed={}){
 }
 // Change a decided date (a wrong click, or the customer asks). Another of the
 // customer's own times changes at once; a time they did not ask for waits for their 「はい」.
+// 定期: 「この後の予約も」 is Jobber's 「Save and update future visits」: this visit and the ones after it move to the same
+// weekday and time, how often staying; it is a 予定を変更, so nothing waits for the customer's 「はい」.
 function changeDate(b,redraw){
  const old=b.at,others=(b.slots||[]).filter(x=>x.at!==old),group='rough-change-'+b.no;
+ const s=seriesOf(b),base=s&&!s.ended&&planStarted(s)?planCut(b):null,canPlan=!!base&&+new Date(old)>=base.cut;
+ const onlyThis=el('input',{type:'radio',name:group+'-plan',value:'this',checked:true}),alsoAfter=el('input',{type:'radio',name:group+'-plan',value:'after'});
+ const after=canPlan?seriesBookings(s.id).filter(x=>x.n>b.n&&x.at&&!['done','cancelled'].includes(x.status)):[],moving=[b,...after];
+ const prev=s?seriesBookings(s.id).filter(x=>x.n<b.n&&x.at&&x.status!=='cancelled').at(-1):null;
+ const future=()=>canPlan&&alsoAfter.checked;
+ const target=c=>c==='other'?(date.value&&time.value?date.value+'T'+time.value:null):c?.at||null;
+ const planOf=c=>{const to=target(c),a=to?+new Date(to):null,d=a?moving.map((x,i)=>stepDays(a,i*s.every)):[];return {a,d,v:planVals(s,+new Date(old),s.every,a,moving,d)};};
  const pickers=others.map((x,i)=>el('input',{type:'radio',name:group,value:String(i)})),otherPick=el('input',{type:'radio',name:group,value:'other'});
  const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'});
  const fd=field('日付',date,200),ft=field('時刻',time,200),otherBox=el('div',{class:'root-setting-row rough-bk-otherdate'},fd,ft);
@@ -599,10 +608,11 @@ function changeDate(b,redraw){
  const sync=()=>{
   const c=chosen();otherBox.hidden=c!=='other';choiceError.hidden=true;fd.setError('');ft.setError('');
   if(!c)return preview.replaceChildren(el('p',{class:'rough-bk-later',text:'変更先を選ぶと、お客様に届くメールがここに出ます。'}));
+  if(future())return preview.replaceChildren(mailWith(b,'plan-schedule',[],baseOf(b),{...values(b),...planOf(c).v},false));
   if(c==='other'){const at=date.value&&time.value?date.value+'T'+time.value:null;return preview.replaceChildren(mailWith(b,'date-confirm',[],{...baseOf(b),offered:new Date(later(b))},{...values(b),'提案した日時':at?when(at):'（選んだ日時）'},false));}
   preview.replaceChildren(mailWith(b,'date-change',[],{...baseOf(b),visit:new Date(c.at)},{...values(b,c.at),'変更前の日時':when(old)},false));
  };
- for(const x of [...pickers,otherPick])x.addEventListener('change',sync);
+ for(const x of [...pickers,otherPick,onlyThis,alsoAfter])x.addEventListener('change',sync);
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  const option=(input,main,sub,warn)=>el('label',{class:'rough-bk-changeopt'},input,el('span',{},el('strong',{text:main}),sub?el('small',{class:warn?'rough-bk-warn':'',text:sub}):null));
  roughDialog('日時を変更',el('div',{class:'rough-form'},
@@ -611,9 +621,19 @@ function changeDate(b,redraw){
   el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'変更先'},
    ...others.map((x,i)=>option(pickers[i],when(x.at),'お客様の第'+(b.slots.indexOf(x)+1)+'希望・'+'出勤：'+(onShift(x.at).join('・')||'なし'),!onShift(x.at).length)),
    option(otherPick,'お客様の希望にない日時',''),otherBox),
-  choiceError,el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'日時を変更',tip:'間違えて確定した時や、お客様の都合で変える時に使います。\nお客様の希望の日時に変えると、すぐに変わり、お客様にお知らせのメールが届きます。\n希望にない日時は、お客様に確認のメールが届き、「はい」が押されると決まります。',onSave(){
+  choiceError,
+  ...(canPlan?[el('h3',{text:'この後の予約'}),el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'この後の予約'},option(onlyThis,'この予約だけ変える',''),option(alsoAfter,'この後の予約も、同じ曜日・時刻に変える',after.length?'日時が変わる予約：この予約と、この後の'+after.length+'件':''))]:[]),
+  el('h3',{text:'お客様に届くメール'}),preview),{width:640,saveLabel:'日時を変更',tip:'間違えて確定した時や、お客様の都合で変える時に使います。\nお客様の希望の日時に変えると、すぐに変わり、お客様にお知らせのメールが届きます。\n希望にない日時は、お客様に確認のメールが届き、「はい」が押されると決まります。'+(canPlan?'\n定期の「この後の予約も」は、定期の予定の変更になります。お客様の「はい」は待たず、変更のお知らせのメールが届きます。':''),onSave(){
   const c=chosen();
   if(!c){choiceError.textContent='変更先を選んでください。';choiceError.hidden=false;(pickers[0]||otherPick).focus();return '入力を確認してください。';}
+  if(future()){
+   const bad=(msg,f)=>{if(c==='other'){fd.setError(msg);(f||date).focus();}else{choiceError.textContent=msg;choiceError.hidden=false;}return '入力を確認してください。';};
+   if(c==='other'){fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');if(!date.value||!time.value){(date.value?time:date).focus();return '入力を確認してください。';}}
+   const {a,d,v}=planOf(c);
+   if(a<base.cut)return bad(md(base.cut)+'以降の日付にしてください。');
+   if(prev&&a<=+new Date(prev.at))return bad('前の予約（'+when(prev.at)+'）より後の日時にしてください。');
+   if(a===+new Date(old))return bad('今の予約日時と同じです。');
+   applyPlan(b,redraw,{cut:Math.max(base.cut,day0(Math.min(+new Date(old),a))),a,every:s.every,moving,d,v},'この後の予約も含めて、定期の予定を変更しました');return;}
   // Added dates follow the first visit, so the first visit cannot move past them.
   const next=(b.extra||[])[0],to=c==='other'?(date.value&&time.value?date.value+'T'+time.value:null):c.at;
   if(next&&to&&to>=next.at){const msg='追加の日時（'+when(next.at)+'）より前の日時にしてください。';if(c==='other'){fd.setError(msg);date.focus();}else{choiceError.textContent=msg;choiceError.hidden=false;}return '入力を確認してください。';}
@@ -1404,10 +1424,28 @@ function seriesSteps(b,step){
 // already paid keeps its visits, so the change starts in the first month not paid (Housecall Pro: a running plan's billing stays).
 const localAt=t=>{const d=new Date(t);return keyDay(t)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
 const planText=(every,t)=>everyText({every})+'（'+WEEK[new Date(t).getDay()]+'曜 '+hm(t)+'）';
-function changeSchedule(b,r){
- const s=seriesOf(b),now=later(b),day0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return +d;};
- let cut=day0(stepDays(now,1)),paidTo='';
+const day0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return +d;};
+const planStarted=s=>{const first=seriesBookings(s.id)[0];return !!first?.at&&!['pick','offered'].includes(statusOf(first));};
+// The first day a schedule can change: tomorrow, or the first month not paid yet (全額前払い・1か月ごと).
+function planCut(b){
+ const s=seriesOf(b);let cut=day0(stepDays(later(b),1)),paidTo='';
  if(monthAhead(b)){let k=keyOf(cut);while(s.bills[k]?.paid){paidTo=k;k=nextKey(k);}cut=Math.max(cut,+new Date(k+'-01T00:00'));}
+ return {cut,paidTo};
+}
+const planVals=(s,ref,every,a,moving,d)=>({'変更前の予定':planText(s.every,ref),'変更後の予定':a?planText(every,a):'（選んだ予定）','変更後の最初の予約日時':a?when(a):'（選んだ日時）',
+ '日時を変更した予約':moving.length&&a?moving.map((x,i)=>when(x.at)+' → '+when(d[i])+'（受付番号 '+x.no+'）').join('\n'):'ありません'});
+// Move the visits to the new schedule (from a, every days), the old one kept up to cut; the customer is told.
+function applyPlan(b,r,{cut,a,every,moving,d,v},text){
+ const s=seriesOf(b),mark=hold(b),was=s.every;mark.others=moving.filter(y=>y!==b).map(y=>[y,snapOf(y)]);
+ const drop=(s.moves||[]).filter(m=>m.from>=cut);s.moves=[...(s.moves||[]).filter(m=>m.from<cut),{cut,from:a,every,was:drop[0]?.was??was}];s.every=every;
+ moving.forEach((x,i)=>{const old=x.at;x.at=localAt(d[i]);x.service=x.service.replace('（'+everyText({every:was})+'）','（'+everyText({every})+'）');
+  note(x,'定期の予定の変更で、予約日時を '+when(old)+' から '+when(x.at)+' に変更しました','','plan');
+  if(x.staff&&!canWork(x.staff,onShift(x.at))){note(x,'割り当て（'+whoLabel(x.staff)+'）は'+(teamOf(x.staff)?'その時間に全員がそろわない':'その日に出勤しない')+'ため、割り当てなしに戻しました','warn','plan');x.staff='';}});
+ note(b,'定期の予定を「'+v['変更前の予定']+'」から「'+v['変更後の予定']+'」に変更しました','','plan');
+ logWith(b,later(b),'plan-schedule',[],v);r();offerUndo(mark,r,'受付番号 '+b.no+'：'+text);
+}
+function changeSchedule(b,r){
+ const s=seriesOf(b),{cut,paidTo}=planCut(b);
  const moving=seriesBookings(s.id).filter(x=>x.at&&!['done','cancelled'].includes(x.status)&&+new Date(x.at)>=cut);
  const ref=moving[0]?+new Date(moving[0].at):nextVisit(s);
  const every=el('select',{'aria-label':'頻度'},[7,14,28].map(n=>el('option',{value:String(n)},everyText({every:n}))));every.value=String(s.every);
@@ -1415,8 +1453,7 @@ function changeSchedule(b,r){
  const fe=field('頻度',every,200),fd=field('最初の予約日',date,200,null,'この日から新しい予定になります。曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から変えられます。':'')),ft=field('時刻',time,200);
  const anchor=()=>date.value&&time.value?+new Date(date.value+'T'+time.value):null,n=()=>Number(every.value);
  const dates=()=>moving.map((x,i)=>stepDays(anchor(),i*n()));
- const vals=()=>{const a=anchor(),d=a?dates():[];return {'変更前の予定':planText(s.every,ref),'変更後の予定':a?planText(n(),a):'（選んだ予定）','変更後の最初の予約日時':a?when(a):'（選んだ日時）',
-  '日時を変更した予約':moving.length&&a?moving.map((x,i)=>when(x.at)+' → '+when(d[i])+'（受付番号 '+x.no+'）').join('\n'):'ありません'};};
+ const vals=()=>{const a=anchor();return planVals(s,ref,n(),a,moving,a?dates():[]);};
  const moved=el('div'),preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>{fd.setError('');ft.setError('');const a=anchor(),d=a?dates():[];
   moved.replaceChildren(moving.length?lines([['受付番号'],['今の予約日時'],['変更後の予約日時']],moving.map((x,i)=>el('tr',{},el('td',{text:x.no}),el('td',{},listWhen(x.at)),el('td',{},a?listWhen(localAt(d[i])):'—')))):el('p',{class:'rough-bk-later',text:'日時が変わる予約はありません。'}));
@@ -1430,13 +1467,7 @@ function changeSchedule(b,r){
   if(a<cut){fd.setError(md(cut)+'以降の日付にしてください。');date.focus();return '入力を確認してください。';}
   const d=dates();
   if(n()===s.every&&(moving.length?moving.every((x,i)=>+new Date(x.at)===d[i]):a===ref)){fd.setError('変更がありません。');date.focus();return '入力を確認してください。';}
-  const mark=hold(b),v=vals(),was=s.every;mark.others=moving.filter(y=>y!==b).map(y=>[y,snapOf(y)]);
-  const drop=(s.moves||[]).filter(m=>m.from>=cut);s.moves=[...(s.moves||[]).filter(m=>m.from<cut),{cut,from:a,every:n(),was:drop[0]?.was??was}];s.every=n();
-  moving.forEach((x,i)=>{const old=x.at;x.at=localAt(d[i]);x.service=x.service.replace('（'+everyText({every:was})+'）','（'+everyText({every:n()})+'）');
-   note(x,'定期の予定の変更で、予約日時を '+when(old)+' から '+when(x.at)+' に変更しました','','plan');
-   if(x.staff&&!canWork(x.staff,onShift(x.at))){note(x,'割り当て（'+whoLabel(x.staff)+'）は'+(teamOf(x.staff)?'その時間に全員がそろわない':'その日に出勤しない')+'ため、割り当てなしに戻しました','warn','plan');x.staff='';}});
-  note(b,'定期の予定を「'+v['変更前の予定']+'」から「'+v['変更後の予定']+'」に変更しました','','plan');
-  logWith(b,later(b),'plan-schedule',[],v);r();offerUndo(mark,r,'受付番号 '+b.no+'：定期の予定を変更しました');}});
+  applyPlan(b,r,{cut,a,every:n(),moving,d,v:vals()},'定期の予定を変更しました');}});
 }
 // 1回目の日時を決める前は、請求だけをそのまま変えられる（金額は見積書のとおり）。その後は、お客様の「はい」の後に作る予約から変わる。
 function changePlan(b,r){
@@ -1503,7 +1534,7 @@ function planRefund(b,k,r){
 }
 function seriesCard(b,r){
  const s=seriesOf(b);if(!s||b.status==='cancelled'&&!s.ended)return null;
- const unit=s.unit||unitOf(b),list=seriesBookings(s.id),started=!!list[0]?.at&&!['pick','offered'].includes(statusOf(list[0])),next=started?nextVisit(s):null;
+ const unit=s.unit||unitOf(b),list=seriesBookings(s.id),started=planStarted(s),next=started?nextVisit(s):null;
  const wait=b.pending?.stage==='plan'?el('div',{class:'rough-bk-mailwait'},icon('envelope'),el('span',{text:'お客様へのメールは '+hm(b.pending.until)+' に送ります'}),button('取り消す',()=>takeBack(b,r))):null;
  const failed=(b.mails||[]).filter(m=>(m.failed||m.sending)&&m.from==='plan');
  const fail=failed.length?el('div',{class:'rough-bk-mailwait is-failed',role:'alert'},el('span',{text:'！ お客様へのメールを送れませんでした'}),button(failed.some(m=>m.sending)?'送信中…':'もう一度送る',()=>resend(b,r),failed.some(m=>m.sending)?{disabled:true}:{})):null;
