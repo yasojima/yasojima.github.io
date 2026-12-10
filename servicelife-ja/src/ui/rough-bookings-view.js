@@ -358,12 +358,12 @@ const ymd=t=>{const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)
 // The page of one document. A draft (made:null) uses the company details of now.
 // An invoice takes off what was already paid; a receipt lists every payment.
 function docPage(b,k,value,o={}){
- const made=o.made===undefined?b.docs?.[k]:o.made,pays=o.pays||b.pays||[],paid=pays.reduce((n,p)=>n+p.sum,0),more=k==='quote'?[]:(b.extra||[]).filter(x=>x.ok&&x.add>0);
+ const made=o.made===undefined?b.docs?.[k]:o.made,pays=o.pays||made?.pays||b.pays||[],paid=pays.reduce((n,p)=>n+p.sum,0),more=k==='quote'?[]:(b.extra||[]).filter(x=>x.ok&&x.add>0);
  const rows=[[b.service,'1',money(value-more.reduce((n,x)=>n+x.add,0))],...more.map(x=>['追加の作業（'+md(x.at)+'）','1',money(x.add)])];
  if(k==='invoice'&&paid>0)rows.push(['お支払い済み（'+pays.map(p=>p.label).join('・')+'）','','−'+money(paid)]);
  return bookingDocument(k,{issuer:made?.issuer,no:docNo(b,k),date:ymd(made?.t||later(b)),booking:b.no,name:b.name,address:b.address+(b.to?'\n→ '+b.to:''),phone:b.phone,
   rows,subtotal:money(value),total:money(k==='invoice'?Math.max(0,value-paid):value),
-  notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),...(o.refunds||b.refunds||[]).map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?['お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。']:[],
+  notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),...(o.refunds||made?.refunds||b.refunds||[]).map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?['お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。']:[],
   sign:k==='quote'?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed),img:o.sign!==undefined?o.signImg||'':b.absent?'':b.signImg||''}});
 }
 // A month of a 定期 as lines. 後払い・一部入金: the visits on its bill, and what was paid before the bill (the 一部入金),
@@ -868,6 +868,44 @@ function record(b,redraw){
   redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
 }
 const refundable=b=>Math.round((taken(b)-(b.refunded||0))*100)/100;
+// A payment recorded by hand (card terminal, cash, bank transfer) can be edited or deleted later, as in Jobber; one taken
+// through the payment link or the automatic payment cannot (Jobber: refund it instead). The 1か月分 payments stay with
+// their month, and a booking that has had money given back keeps its payments as they are.
+const handPay=(b,p)=>METHODS.includes(p.how)&&!p.label.startsWith('定期（')&&b.status!=='cancelled';
+// A paper already sent keeps the payments it was made with.
+function keepIssued(b){for(const k of ['invoice','receipt'])if(b.docs?.[k]&&!b.docs[k].pays)b.docs[k]={...b.docs[k],pays:structuredClone(b.pays||[]),refunds:structuredClone(b.refunds||[])};}
+function editPay(b,p,r){
+ const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));how.value=p.how;
+ const day=el('input',{type:'date',value:keyDay(p.t),max:keyDay(later(b))}),fd=field('受け取った日',day,292);
+ roughDialog('受け取りの記録を編集',el('div',{class:'rough-form'},el('div',{class:'rough-bk-stats'},label('内容',p.label),label('金額',money(p.sum))),
+  el('div',{class:'root-setting-row'},field('受け取り方法',how,292),fd)),{saveLabel:'保存',tip:'その場で受け取った支払いの、受け取り方法と日付を直します。\n金額は、請求の金額のままです。\nお客様に送ったメールと書類は、そのままです。',onSave(){
+  fd.setError('');
+  if(!day.value){fd.setError('日付を入力してください。');day.focus();return '入力を確認してください。';}
+  if(day.value>keyDay(later(b))){fd.setError('今日までの日付にしてください。');day.focus();return '入力を確認してください。';}
+  if(how.value===p.how&&day.value===keyDay(p.t)){fd.setError('変更がありません。');day.focus();return '入力を確認してください。';}
+  const mark=hold(b),t=+new Date(day.value+'T'+localAt(p.t).slice(11));keepIssued(b);
+  b.pays=b.pays.map(x=>x===p?{...p,how:how.value,t}:x);
+  note(b,'受け取りの記録（'+p.label+'）を直しました：'+p.how+'・'+md(p.t)+' → '+how.value+'・'+md(t),'',b.status==='done'?'take':'pay');
+  r();offerUndo(mark,r,'受付番号 '+b.no+'：受け取りの記録を直しました');}});
+}
+// Deleting a payment taken before the work puts the booking back to waiting for it (the money fixes the date); after the
+// work, the booking is 未精算 again. The customer gets no mail (Jobber sends none on a deleted payment).
+async function deletePay(b,p,r){
+ const back=!p.extra&&b.status==='fixed'&&pre(b);
+ if(!await confirmPopup('削除の確認',['「'+p.label+'」の受け取りの記録（'+p.how+'・'+money(p.sum)+'）を、本当に削除しますか？',back?'予約は「お客様の支払い待ち」に戻ります。':'支払いは「未精算」に戻ります。','お客様へのメールは送りません。']))return;
+ const mark=hold(b);keepIssued(b);b.pays=b.pays.filter(x=>x!==p);
+ if(p.extra){const x=(b.extra||[]).find(x=>x.at===p.extra);if(x)x.paid=false;}
+ else{b.paid=false;if(back)b.status='unpaid';}
+ note(b,'受け取りの記録（'+p.label+'・'+p.how+'・'+money(p.sum)+'）を削除しました','warn',b.status==='done'?'take':'pay');
+ r();offerUndo(mark,r,'受付番号 '+b.no+'：受け取りの記録を削除しました');
+}
+function payRows(b,r){
+ const rows=[...(b.pays||[]).map(p=>({t:p.t,p})),...(b.refunds||[]).map(x=>({t:x.t,x}))].sort((a,c)=>a.t-c.t);
+ return rows.map(({p,x})=>x?el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText('返金（'+x.label+'）')),el('td',{text:'—'}),numCell('−'+money(x.sum)),el('td',{}))
+  :el('tr',{},el('td',{text:fmt(p.t)}),el('td',{},clipText(p.label)),el('td',{},clipText(p.how)),numCell(money(p.sum)),
+   el('td',{class:'is-num'},handPay(b,p)?el('span',{class:'rough-actions'},button(icon('edit'),()=>editPay(b,p,r),{class:'rough-icon-button','aria-label':'受け取りの記録を編集',title:'編集'}),
+    b.refunded?el('span',{class:'rough-icon-slot','aria-hidden':'true'}):button(icon('trash'),()=>deletePay(b,p,r),{class:'rough-icon-button rough-icon-delete','aria-label':'受け取りの記録を削除',title:'削除'})):null)));
+}
 function refund(b,redraw){
  const most=refundable(b),over=Math.round((taken(b)-(b.refunded||0)-amount(b))*100)/100;
  const input=el('input',{type:'number',min:'0.01',step:'0.01',max:String(most),placeholder:String(over>0?over:most)}),f=field('返金する金額（$）',input,292,el('p',{class:'root-setting-help',text:'返金できる残りの金額：'+money(most)+(b.status==='done'&&over>0?'（確定金額との差額：'+money(over)+'）':'')}));
@@ -1329,7 +1367,7 @@ function billCard(b,r,title='支払い・書類'){
  if(recordable(b)&&(s==='done'||(s==='unpaid'&&!dep)))acts.push(button('受け取りを記録',()=>record(b,r)));
  if(refundable(b)>0.004)acts.push(button('返金',()=>refund(b,r),{class:'rough-bk-refund'}));
  acts.push(button('請求の設定',()=>toast('本番では、設定の「決済と請求」が開きます'),{class:'rough-bk-setlink'}));
- let tab='docs';try{tab=sessionStorage.getItem(BILL_STORE)==='remind'?'remind':'docs';}catch{/* first tab */}
+ let tab='docs';try{const v=sessionStorage.getItem(BILL_STORE);tab=['pays','remind'].includes(v)?v:'docs';}catch{/* first tab */}
  const go=k=>{try{sessionStorage.setItem(BILL_STORE,k);}catch{/* this view only */}r();};
  // The month's receipt is mailed once, with the payment: under 全額前払い it may sit on another visit of the 定期.
  const mk=monthly(b)?monthKeyOf(b):null,paidMonth=mk?seriesOf(b).bills[mk]:null;
@@ -1343,12 +1381,14 @@ function billCard(b,r,title='支払い・書類'){
  else if(!monthly(b)&&!b.docs?.invoice&&!b.docs?.receipt&&b.status!=='cancelled')docRows.push(el('tr',{},el('td',{text:'請求書・領収書'}),el('td',{text:'作業を終了した時に作ります'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:'これから'})),numCell(money(amount(b))),numCell(money(Math.max(0,left(b)-owedExtra(b))))));
  if(b.status!=='cancelled'&&s!=='done')for(const x of (b.extra||[]).filter(payFirst))docRows.push(el('tr',{},el('td',{},clipText('追加の料金（'+md(x.at)+'・日時の前に決済）')),el('td',{text:'—'}),el('td',{},x.paid?el('span',{class:'rough-bk-status is-done',text:'支払い済み'}):el('span',{class:'rough-bk-status is-finished',text:!x.ok?'返事待ち':'これから'})),numCell(money(x.add)),numCell(money(x.paid?0:x.add))));
  const reminds=(b.mails||[]).filter(m=>m.type==='payment-remind');
- const body=tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(5,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
+ const pays=tab==='pays'?payRows(b,r):[];
+ const body=tab==='pays'?lines([['受け取った日時'],['内容'],['受け取り方法'],['金額',1],['',1]],pays.length?pays:[emptyRow(5,'まだ受け取っていません。')])
+  :tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(5,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
   :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)}))):[emptyRow(2,'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
   partHead(title,...acts),
   el('div',{class:'rough-bk-stats'},label('支払いの時期',howPay(b)),dep?label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))):null,label('受け取り済み',money(taken(b))),b.refunded?label('返金済み',money(b.refunded)):null),
-  el('div',{class:'rough-bk-tabs',role:'tablist'},[['docs','書類'],['remind','催促']].map(([k,t])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===k),class:tab===k?'is-on':'',onclick:()=>go(k)},t))),
+  el('div',{class:'rough-bk-tabs',role:'tablist'},[['docs','書類'],['pays','受け取り'],['remind','催促']].map(([k,t])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===k),class:tab===k?'is-on':'',onclick:()=>go(k)},t))),
   body);
 }
 // Jobber's industry card (chemical treatments for lawn care); ours records the special papers, shown only to

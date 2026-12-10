@@ -60,6 +60,8 @@ export const ROLE_NAMES=Object.fromEntries(ROLES.map(r=>[r.id,r.name]));
 const peopleIn=r=>STAFF.filter(s=>s.role===r.id).length;
 export const departmentNames=()=>state.departments.map(d=>d.name);
 export const replyTemplates=()=>state.replies;
+// The booking form's price of each service (after its rise or fall), for the parts that count with it.
+export const servicePrices=()=>state.services.map(s=>({name:s.name,price:formPrice(s),active:s.active}));
 const accessOf=(role,key)=>role.id==='company_admin'?'full':FIXED[key]?FIXED[key].level:(state.roleAccess[role.id]?.[key]??role.defaults[key]);
 const TIMEZONES=[['Australia/Sydney','オーストラリア／シドニー','Australia/Sydney。地域に合わせて夏時間を反映します。'],['Australia/Brisbane','オーストラリア／ブリスベン','Australia/Brisbane。夏時間はありません。'],['Australia/Melbourne','オーストラリア／メルボルン','Australia/Melbourne。地域に合わせて夏時間を反映します。'],['Australia/Perth','オーストラリア／パース','Australia/Perth。夏時間はありません。']];
 const CURRENCIES=[['AUD','AUD（オーストラリアドル）']];
