@@ -1,6 +1,6 @@
-import {el,button,icon,select} from './elements.js';
+import {el,button,icon} from './elements.js';
 import {ask,JOBS,OUT_OF_SCOPE,roomFor} from './rough-ai-agent.js';
-import {aiTestAvailable,AI_MODELS,aiModel,setAiModel} from '../core/test-ai.js';
+import {aiTestAvailable} from '../core/test-ai.js';
 import {openExpenseDraft} from './rough-expenses-view.js';
 import {giveTasks,solo} from './rough-tasks.js';
 import {bookingHref,money,sampleBookings} from './rough-bookings-view.js';
@@ -50,12 +50,8 @@ export function roughAssistant(){
  function setPhoto(f){photo=f&&/^image\/(jpeg|png)$/.test(f.type)?f:null;pick.value='';photoName.textContent=photo?'領収書の写真：'+photo.name:'';photoLine.hidden=!photo;box.placeholder=photo?'ひとこと足せます（例：カードで立替、軽トラ）':ASK;fit();if(f&&!photo)toast('JPEGかPNGの写真を選んでください');}
  pick.addEventListener('change',()=>setPhoto(pick.files[0]));
  const close=button('×',()=>setOpen(false),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
- // Which AI answers (trial, 2026-12-10): this Mac's model by default; Claude sends the request to Anthropic.
- const outside=el('span',{class:'rough-ai-sub'});
- const showModel=()=>{outside.textContent=aiModel()==='qwen'?'':'頼みの文と写真をAnthropicに送ります（見本のデータだけ）。';};
- const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--border)'},
-  el('span',{text:'答えるAI'}),select('答えるAI',AI_MODELS.map(([value,label])=>({value,label})),aiModel(),v=>{setAiModel(v);showModel();},{style:'font-size:12px;padding:2px 6px'}),outside):'';
- showModel();
+ // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
+ const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
   el('header',{class:'rough-ai-head'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},icon('robot')),el('div',{},el('strong',{text:'スキマくんAI'}),el('small',{text:'スキマくんの操作をお手伝いします'})),close),
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
@@ -127,6 +123,7 @@ export function roughAssistant(){
      m.done||!d.text?'':el('div',{class:'rough-ai-acts'},button('やめる',()=>{m.done='cancel';keep();paint();}),button(save,()=>assign(m),{class:'primary'})),
      m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):''),
     m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,save)}));}
+  if(a.job==='howto')return howtoCard(a);
   if(a.job==='price')return priceCard(a);
   if(a.job==='money')return moneyCard(a);
   if(a.job==='booking'){const list=a.nos||[];
@@ -147,6 +144,18 @@ export function roughAssistant(){
  const grid=(heads,rows)=>el('table',{style:'width:100%;border-collapse:collapse;font-size:13px'},
   el('thead',{},el('tr',{},heads.map((h,i)=>el('th',{scope:'col',text:h,style:'padding:4px 6px;border-bottom:1px solid var(--border);color:#5b6b62;font-weight:400;white-space:nowrap;'+(i?'text-align:right':'text-align:left')})))),
   el('tbody',{},rows.map(r=>el('tr',{},r))));
+ // How to use a screen (2026-12-11 本人): the help's own sentences in the chat's evidence card — the
+ // screen, what it is for, the steps — with the screen and the help to open. Nothing of the AI's own.
+ const go=(route,text)=>{const s=screen(route);return s?el('a',{class:'rough-side rough-chat-refopen',href:s.href,text,onclick:()=>setOpen(false)}):'';};
+ function howtoCard(a){
+  if(!a.found)return bubble('ai',el('p',{text:a.text}),el('div',{class:'rough-ai-acts'},go('/help/','ヘルプを開く')));
+  return bubble('ai',el('p',{text:'ヘルプの「'+a.name+'」より：'}),
+   el('div',{class:'rough-chat-ref'},el('div',{class:'rough-chat-reftop'},icon('question-circle'),el('strong',{text:'ヘルプ'})),
+    el('div',{class:'rough-chat-refmain',text:a.name}),el('div',{class:'rough-chat-refsub',text:a.what}),
+    el('ol',{style:'margin:2px 0 0;padding-left:18px;display:grid;gap:2px'},a.steps.map(t=>el('li',{text:t}))),
+    a.check?el('p',{class:'rough-ai-warn',text:'どの手順かはAIが選びました。違う時は、言葉を変えて聞いてください。'}):'',
+    el('div',{class:'rough-chat-refacts'},go(a.open,'この画面を開く'),go('/help/','ヘルプを開く'))));
+ }
  function priceCard(a){
   if(a.which)return bubble('ai',el('p',{text:a.which.text}),el('div',{class:'rough-ai-acts',style:'flex-wrap:wrap;justify-content:flex-start'},...a.which.choices.map(c=>button(c.label||c.say,()=>submit(c.say)))));
   const priced=a.lines.filter(l=>l.sum!=null);

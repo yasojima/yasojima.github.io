@@ -60,6 +60,10 @@ export function checkAnswer(a,c,me){
    if(sum!=null)total+=sum;}
   if(!a.which&&(!near(a.total,r2(total))||!near(a.gst,r2(r2(total)/11))))out.retry.push('合計の金額が、行の金額を足した値と合いません。');
  }
+ // How to use a screen: only the help's own sentences, word for word.
+ if(a.job==='howto'&&a.found){const tp=(c.help||[]).find(x=>x.path===a.path);
+  if(!tp)out.retry.push('画面「'+a.path+'」はヘルプにありません。');
+  else if(a.name!==tp.name||a.what!==tp.what||!(a.steps||[]).length||!(a.steps||[]).every(st=>tp.steps.includes(st)))out.retry.push('ヘルプの文と同じではありません。');}
  if(a.job==='money'){
   if(can.reports===false)out.denied='売上や利益の集計は、今の権限では見られません。集計レポートを開ける人に聞いてください。';
   const same=(f,p)=>{const m=c.money?.(p.from,p.to);return !!m&&!!f&&['sales','spent','staff','profit'].every(k=>near(f[k],m[k]))&&near(r2(m.sales-m.spent-m.staff),m.profit);};

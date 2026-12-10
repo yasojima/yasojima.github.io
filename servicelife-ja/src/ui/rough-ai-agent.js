@@ -3,7 +3,8 @@
 // checks is in rough-ai-core.js and rough-ai-check.js (also run by the test bench
 // 試作/20261128_セクション統合/ai-eval). Nothing is saved here: the assistant shows the draft and a
 // person presses the button that saves it.
-import {askModel,logCheck} from '../core/test-ai.js';
+import {askModel,logCheck,logMissed} from '../core/test-ai.js';
+import {helpTopics} from './rough-help-data.js';
 import {STAFF,shiftOf,people} from './rough-staff.js';
 import * as expenses from './rough-expenses-view.js';
 import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
@@ -30,6 +31,8 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  // The prices of 設定「サービスと料金」 and the money of 集計レポート, from their own parts (the same numbers as the screens).
  prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,profit:p.profit};},
  byKind:expenses.expenseByKind,range:rangeOf,before,
+ // ヘルプ (the same list as the help page), and the how-to questions it did not answer, kept for its upkeep.
+ help:helpTopics(),missed:logMissed,
  can:{seeBooking:no=>{const b=sampleBookings().find(x=>x.no===no);return !!b&&(opensBookings(role)||involves(b,me));},
   giveTask:who=>taskStore.canGiveTasks(role)||who===me,expense:roughOpens(role,'/expenses/'),room:id=>canSeeRoom(id,me,role),
   // 集計レポート is in this person's menu (the menu follows the role).
