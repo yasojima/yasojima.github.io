@@ -1,18 +1,18 @@
 import {el,button,icon} from './elements.js';
-import {toast,roughDialog,field,askDelete} from './rough-settings-view.js';
-import {tasks,removeTask,solo,taskById,canSeeTask,canGiveTasks,canEditTask,canCompleteTask,canDeleteTask,setTaskDone,isLate,taskOrder,reloadTasks} from './rough-tasks.js';
+import {toast,field,askDelete} from './rough-settings-view.js';
+import {tasks,removeTask,solo,canSeeTask,canGiveTasks,canEditTask,canCompleteTask,canDeleteTask,setTaskDone,isLate,taskOrder,reloadTasks} from './rough-tasks.js';
 import {chat,keepChat,postMessage,dmId,photos,seenBy,markSeen,markUnread,unreadIn,BK,staffNames,bookingOfRoom,assignedTo,roomMembers,canSeeRoom,toMe,lastTime,SCHED_MIN,SCHED_MAX,schedFirst,scheduled,schedule,unschedule,sendDue,hasPruned,pinsOf,togglePin,IMAGE_TYPES,FILE_MAX,fileSize,bookmarksOf,isBookmarked,toggleBookmark,reloadChat} from './rough-chat-store.js';
 import {work,keepWork} from './rough-work-store.js';
-import {expenseById,openExpense,expenseState,canSeeExpense} from './rough-expenses-view.js';
-import {money,when,sampleBookings,needsAction,bookingHref} from './rough-bookings-view.js';
+import {when,sampleBookings,bookingHref} from './rough-bookings-view.js';
 import {chores,involves,isAdmin,opensBookings} from './rough-chores.js';
-import {assets,dueState,latest,vehicleHref,alerting} from './rough-assets.js';
+import {assets} from './rough-assets.js';
 import {mediaStrip} from './rough-media.js';
 import {line,tool,pad,ymd} from './rough-chat-parts.js';
 import {staffAvatar} from './rough-staff.js';
-import {taskForm,pdfMark} from './rough-chat-taskform.js';
+import {taskForm} from './rough-chat-taskform.js';
 import {openTaskBoard} from './rough-chat-taskboard.js';
 import {openFileBoard} from './rough-chat-files.js';
+import {CARDS,cardName,refCard,stamp,dueText,dialog,bookingChip,fileStrip} from './rough-chat-cards.js';
 
 // Rough of 社内チャット. The layout is Chatwork's (本人 2026-12-10「その通りに並べてあげた方がわかりやすい」):
 // on top 更新・検索 and タスク管理・ファイル管理; below it チャット／TO／ブックマーク over the chats, and the
@@ -33,13 +33,7 @@ import {openFileBoard} from './rough-chat-files.js';
 //   期限なし・日付・時刻, tied to a booking, done by the person or the one who asked, and 自分のタスク・
 //   依頼したタスク across the chats in タスク管理 (rough-chat-taskboard.js). The dashboard shows the same tasks.
 // Sample rows only, kept in this browser tab; nothing is sent.
-const WEEK='日月火水木金土';
-const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
 const dayOf=t=>ymd(new Date(t)),hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
-// 社内チャット is used all day, so its windows close without asking (本人「保存してませんとか、はい、いいえ
-// みたいなのはいらない」). Deleting, which cannot be undone, still asks once (askDelete).
-const dialog=(title,body,opts={})=>roughDialog(title,body,{...opts,ask:false});
-const dueText=t=>{if(!t.due)return '期限なし';const d=new Date(t.due+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+(t.time?' '+t.time.replace(/^0/,''):'');};
 const groupMark=()=>el('span',{class:'rough-chat-avatar is-group','aria-hidden':'true'},icon('users'));
 const bookingMark=()=>el('span',{class:'rough-chat-avatar is-booking','aria-hidden':'true'},icon('calendar-check'));
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -50,60 +44,9 @@ function richText(text,role){
  return text.split(new RegExp('('+[...keys.map(esc),'R-\\d{10}'].join('|')+')')).filter(Boolean).map(part=>
   keys.includes(part)?el('span',{class:'rough-chat-mention',text:part}):NO.test(part)&&opensBookings(role)?el('a',{class:'rough-chat-no',href:bookingHref(part),text:part}):part);
 }
-const dot=(cls,text)=>el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),text);
-const sub=(text,cls='')=>el('div',{class:'rough-chat-refsub'+cls,text});
-const openLink=(href,text)=>el('a',{class:'rough-side rough-chat-refopen',href,text});
-const choresOf=no=>needsAction().filter(x=>x.b.no===no).map(x=>x.kind);
-const bookingChip=(no,role)=>{const b=sampleBookings().find(x=>x.no===no);const text=no+(b?'　'+b.name+' 様':'');
- return opensBookings(role)?el('a',{class:'rough-chat-chip',href:bookingHref(no),title:'予約一覧で開く'},icon('calendar-check'),el('span',{text})):el('span',{class:'rough-chat-chip'},icon('calendar-check'),el('span',{text}));};
-// The cards a message can carry, each showing the thing as it is now and opening it on its own
-// screen, where it is dealt with. find: the thing by id; see: whether this person may see it
-// (the same rule as its own screen). ctx: what the chat screen lends the card (opening a chat,
-// finishing a task).
-// The files on a task: the sample's stand-in photos, then images and PDFs chosen in the sample
-// (kept only while the page is open, like the photos in the chat). An image opens big. A PDF shows its
-// name and size: the page's guard (core/data-reader.js) stops data: links, and the page may not frame
-// a PDF, so the sample cannot show what is inside.
-function fileStrip(t){
- if(!t.media?.length&&!t.files?.length)return '';
- return el('div',{class:'rough-chat-photos rough-chat-taskfiles'},...(t.media?.length?[mediaStrip(t.media,'タスクの写真')]:[]),...(t.files||[]).map(f=>{
-  const url=photos.get(f.id);
-  if(!url&&f.type!=='application/pdf')return el('span',{class:'rough-chat-photogone',text:'ファイル：'+f.name+'（見本では、開いている間だけ見られます）'});
-  return f.type==='application/pdf'?button([pdfMark(),el('span',{text:f.name}),el('small',{text:fileSize(f.size)})],()=>dialog(f.name,el('div',{class:'rough-chat-pdfbig'},el('img',{src:new URL('./icons/doc-pdf.png',import.meta.url).href,width:'72',height:'72',alt:''}),el('strong',{text:f.name}),el('span',{text:'PDF　'+fileSize(f.size)})),{width:420,tip:'見本では、付けたPDFの中身までは開けません。\n本番では、予約一覧の書類と同じPDFビューアーで開きます。'}),{class:'rough-chat-file','aria-label':f.name+'を開く'})
-   :button(el('img',{src:url,alt:f.name}),()=>dialog(f.name,el('img',{class:'rough-chat-photobig',src:url,alt:f.name}),{width:720}),{class:'rough-chat-photo','aria-label':f.name+'を開く'});
- }));
-}
-const CARDS={
- expense:{label:'経費',icon:'receipt',find:id=>expenseById(id),see:canSeeExpense,name:x=>x.kind+'（'+money(x.sum)+'）',state:x=>expenseState(x),
-  body:(x,me,role)=>[el('div',{class:'rough-chat-refmain',text:x.kind+'　'+money(x.sum)}),sub('申請：'+x.by+(x.memo?'　'+x.memo:'')),
-   x.state==='fix'?sub('修正の理由：'+x.reason,' is-fix'):'',button('明細を開く',()=>openExpense(x.id,me,role),{class:'rough-side rough-chat-refopen'})]},
- // 予約: what still has to be done on it (the dashboard's 対応が必要), or that nothing is left.
- booking:{label:'予約',icon:'calendar-check',find:no=>sampleBookings().find(b=>b.no===no),see:(b,me,role)=>opensBookings(role)||involves(b,me),name:b=>b.no+'　'+b.name,
-  state:b=>{const k=choresOf(b.no);return b.status==='cancelled'?dot('is-cancel','キャンセル'):k.length?dot('is-fix',k[0]):dot('is-ok','対応済み');},
-  body:(b,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:b.no+'　'+b.name+' 様'}),sub(b.service+'　'+(b.at?when(b.at):'日時はまだ（候補 '+(b.slots||[]).length+'件）')),
-   sub('担当：'+(b.staff||'まだ')),...choresOf(b.no).slice(1).map(k=>sub('ほかに：'+k,' is-fix')),
-   el('div',{class:'rough-chat-refacts'},opensBookings(role)?openLink(bookingHref(b.no),'予約一覧で開く'):'',
-    ctx&&ctx.room!==BK+b.no&&canSeeRoom(BK+b.no,me,role)?button('この予約の会話',()=>ctx.open(BK+b.no),{class:'rough-side rough-chat-refopen'}):'')]},
- vehicle:{label:'車両',icon:'truck',find:id=>assets.vehicles.find(v=>v.id===id),see:()=>true,name:v=>v.label,
-  state:v=>v.items.some(it=>it.state==='todo'&&alerting(it.due))?dot('is-fix','期限の確認'):dot('is-ok','対応済み'),
-  body:v=>[el('div',{class:'rough-chat-refmain',text:v.label}),...v.items.filter(it=>alerting(it.due)).map(it=>sub(it.name+'：'+it.due+'（'+dueState(it.due).label+'）'+(it.state==='todo'?'':'　'+({renewed:'更新済み',done:'完了'})[it.state]),it.state==='todo'?' is-fix':'')),openLink(vehicleHref(v.id),'車両の整備で開く')]},
- licence:{label:'資格',icon:'id-card',find:id=>assets.licences.find(l=>l.id===id),see:(l,me,role)=>isAdmin(role)||l.who===me,name:l=>l.who+'：'+l.name,
-  state:l=>dot(alerting(l.due)?'is-fix':'is-ok',dueState(l.due).label),
-  body:l=>[el('div',{class:'rough-chat-refmain',text:l.who+'：'+l.name}),sub('期限：'+(l.due||'なし')),openLink('#/licenses/?rough=1','資格・許可証で開く')]},
- doc:{label:'書類',icon:'file-alt',find:id=>assets.docs.find(d=>d.id===id),see:(d,me,role)=>role==='company_admin',name:d=>d.name,
-  state:d=>dot(alerting(latest(d).due)?'is-fix':'is-ok',dueState(latest(d).due).label),
-  body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink('#/company-documents/?rough=1','登録書類で開く')]},
- // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
- task:{label:'タスク',icon:'clipboard-check',find:taskById,see:canSeeTask,name:t=>t.text,
-  state:t=>t.done?dot('is-ok','完了'):isLate(t)?dot('is-fix','期限切れ'):dot('is-wait','未完了'),
-  body:(t,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:t.text}),sub((t.who?'担当：'+t.who+'　':'')+'期日：'+dueText(t)),
-   t.done&&t.doneBy?sub('完了：'+t.doneBy+'　'+stamp(t.doneAt)):'',t.ref?.type==='booking'?bookingChip(t.ref.id,role):'',
-   fileStrip(t),!t.done&&canCompleteTask(t,me,role)&&ctx?button('完了にする',()=>ctx.done(t),{class:'primary rough-chat-refopen'}):'']},
-};
 // 引用 (Chatwork's [qt]): who wrote it, when, and the words, kept with the message that quotes it.
 const quoteBlock=q=>el('blockquote',{class:'rough-chat-qt'},el('div',{class:'rough-chat-qthead'},staffAvatar(q.who,22),el('strong',{text:q.who}),el('time',{text:stamp(q.t)})),el('p',{text:q.text}));
 const SETTINGS='#/settings/?rough=1&panel=chat-groups';
-const cardName=ref=>{const c=CARDS[ref?.type],x=c?.find(ref.id);return c?c.label+'：'+(x?c.name(x):'—'):'';};
 
 
 export function roughChatView(me,role='company_admin',query=new URLSearchParams()){
@@ -195,12 +138,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   showErr(errs.join('\n'));file.value='';});
  const photo=tool('clip','画像を添付',()=>file.click());
  const ctx={get room(){return room;},open:id=>open(id),done:t=>finish(t,true)};
- function refCard(ref){
-  const c=ref&&CARDS[ref.type];if(!c)return '';const x=c.find(ref.id);
-  if(!x)return el('div',{class:'rough-chat-ref is-gone',text:'この'+c.label+'は削除されました。'});
-  if(!c.see(x,me,role))return el('div',{class:'rough-chat-ref is-gone',text:c.label+'のカード（権限がないため表示できません）'});
-  return el('div',{class:'rough-chat-ref'},el('div',{class:'rough-chat-reftop'},icon(c.icon),el('strong',{text:c.label}),c.state(x)),...c.body(x,me,role,ctx));
- }
+ const card=ref=>refCard(ref,me,role,ctx);
  function photoStrip(m){
   return el('div',{class:'rough-chat-photos'},...(m.media?[mediaStrip(m.media,'写真')]:[]),...(m.photos||[]).map(p=>photos.has(p.id)
    ?button(el('img',{src:photos.get(p.id),alt:p.name}),()=>dialog(p.name,el('img',{class:'rough-chat-photobig',src:photos.get(p.id),alt:p.name}),{width:720}),{class:'rough-chat-photo','aria-label':p.name+'を開く'})
@@ -290,7 +228,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const art=el('article',{class:'rough-chat-msg'+(!one&&toMe(m,me)?' is-tome':'')+(flash===m.id?' is-flash':'')+(acting===m.id?' is-acting':''),id:'msg-'+m.id},staffAvatar(who),
    el('div',{class:'rough-chat-msgbody'},el('div',{class:'rough-chat-msghead'},el('strong',{text:who}),m.edited?el('small',{class:'rough-chat-edited',text:'編集済み'}):'',marked?el('span',{class:'rough-chat-marked','aria-label':'ブックマーク済み'},line('bookmark')):'',el('time',{text:stamp(m.t)})),
     m.reply?button([line('reply'),el('span',{text:r?(r.who||me)+'「'+(r.text||cardName(r.ref)).slice(0,50)+'」':'（元のメッセージは削除されました）'})],()=>r&&jump(r),{class:'rough-chat-quote','aria-label':'返信元のメッセージへ'}):'',
-    m.quote?quoteBlock(m.quote):'',m.text?el('p',{},...richText(m.text,role)):'',refCard(m.ref),m.media||m.photos?photoStrip(m):'',receipt(m)),bar);
+    m.quote?quoteBlock(m.quote):'',m.text?el('p',{},...richText(m.text,role)):'',card(m.ref),m.media||m.photos?photoStrip(m):'',receipt(m)),bar);
   art.addEventListener('click',e=>{if(!matchMedia('(hover: none)').matches||e.target.closest('button,a,input,textarea,select'))return;
    const on=!art.classList.contains('is-acting');feed.querySelectorAll('.is-acting').forEach(x=>x.classList.remove('is-acting'));art.classList.toggle('is-acting',on);acting=on?m.id:'';});
   return art;
@@ -443,7 +381,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const typing=sideForm?.contains(document.activeElement)?document.activeElement:null;
   side.replaceChildren(
    g?.about?el('section',{class:'rough-chat-about'},el('h3',{text:'概要'}),el('p',{text:g.about})):r==='me'?el('section',{class:'rough-chat-about'},el('h3',{text:'概要'}),el('p',{text:'自分用のメモとタスクの場所です。やることをタスクにすると、ダッシュボードの「やること」にも出ます。'})):'',
-   b?el('section',{class:'rough-chat-about'},el('h3',{text:'この予約'}),refCard({type:'booking',id:b.no})):'',
+   b?el('section',{class:'rough-chat-about'},el('h3',{text:'この予約'}),card({type:'booking',id:b.no})):'',
    el('section',{class:'rough-chat-tasks'},sideForm?'':el('h3',{text:'タスク（'+all.filter(t=>!t.done).length+'）'}),
     sideForm||button([line('task'),el('span',{text:'タスクを追加'}),line('plus')],()=>sideTask(),{class:'rough-chat-addtask'}),
     one?'':el('label',{class:'rough-check rough-chat-mine'},mineBox,'自分のタスクのみ表示'),

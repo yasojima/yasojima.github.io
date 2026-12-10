@@ -7,7 +7,7 @@
 import {el,button} from './elements.js';
 import {toast,askDelete} from './rough-settings-view.js';
 import {photos,TASK_TYPES,FILE_MAX,fileSize,templatesOf,saveTemplates} from './rough-chat-store.js';
-import {giveTasks,saveTask} from './rough-tasks.js';
+import {giveTasks,saveTask,taskProblems} from './rough-tasks.js';
 import {line,monthDays,weekNames,ymd,pad} from './rough-chat-parts.js';
 import {staffAvatar} from './rough-staff.js';
 
@@ -97,8 +97,8 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
  const attachBtn=button([line('plus'),' 添付'],()=>picker.click(),{class:'rough-tform-pick'});
 
  function submit(){
-  showErr('');const v=text.value.trim();if(!v)return;
-  const who=one?['']:people.filter(Boolean);if(!who.length){showErr('担当者を選んでください。');return;}
+  showErr('');const v=text.value.trim(),who=one?['']:people.filter(Boolean);
+  const bad=taskProblems({text:v,people:who,due,time},one);if(bad.length){showErr(bad.map(x=>x[1]).join('\n'));return;}
   const b=ctx.bookingOf(dest),ref=b?{type:'booking',id:b.no}:task?(task.room===dest?task.ref||null:null):from?.ref?.type==='booking'?from.ref:null;
   if(task){
    Object.assign(task,{text:v,due,room:dest,who:who[0]});

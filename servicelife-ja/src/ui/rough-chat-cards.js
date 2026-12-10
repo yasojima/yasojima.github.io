@@ -1,0 +1,79 @@
+// The cards a chat message can carry (予約・経費・タスク・車両・資格・書類), each showing the thing as it
+// is now, with the small helpers they use. One place, so the chat screen and スキマくんAI show the same card.
+import {el,button,icon} from './elements.js';
+import {roughDialog} from './rough-settings-view.js';
+import {taskById,canSeeTask,canCompleteTask,isLate} from './rough-tasks.js';
+import {photos,fileSize,BK,canSeeRoom} from './rough-chat-store.js';
+import {expenseById,openExpense,expenseState,canSeeExpense} from './rough-expenses-view.js';
+import {money,when,sampleBookings,needsAction,bookingHref} from './rough-bookings-view.js';
+import {involves,isAdmin,opensBookings} from './rough-chores.js';
+import {assets,dueState,latest,vehicleHref,alerting} from './rough-assets.js';
+import {mediaStrip} from './rough-media.js';
+import {pad} from './rough-chat-parts.js';
+import {pdfMark} from './rough-chat-taskform.js';
+
+export const WEEK='日月火水木金土';
+export const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
+// 社内チャット is used all day, so its windows close without asking (本人「保存してませんとか、はい、いいえ
+// みたいなのはいらない」). Deleting, which cannot be undone, still asks once (askDelete).
+export const dialog=(title,body,opts={})=>roughDialog(title,body,{...opts,ask:false});
+export const dueText=t=>{if(!t.due)return '期限なし';const d=new Date(t.due+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+(t.time?' '+t.time.replace(/^0/,''):'');};
+export const dot=(cls,text)=>el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),text);
+export const sub=(text,cls='')=>el('div',{class:'rough-chat-refsub'+cls,text});
+export const openLink=(href,text)=>el('a',{class:'rough-side rough-chat-refopen',href,text});
+export const choresOf=no=>needsAction().filter(x=>x.b.no===no).map(x=>x.kind);
+export const bookingChip=(no,role)=>{const b=sampleBookings().find(x=>x.no===no);const text=no+(b?'　'+b.name+' 様':'');
+ return opensBookings(role)?el('a',{class:'rough-chat-chip',href:bookingHref(no),title:'予約一覧で開く'},icon('calendar-check'),el('span',{text})):el('span',{class:'rough-chat-chip'},icon('calendar-check'),el('span',{text}));};
+// The cards a message can carry, each showing the thing as it is now and opening it on its own
+// screen, where it is dealt with. find: the thing by id; see: whether this person may see it
+// (the same rule as its own screen). ctx: what the chat screen lends the card (opening a chat,
+// finishing a task).
+// The files on a task: the sample's stand-in photos, then images and PDFs chosen in the sample
+// (kept only while the page is open, like the photos in the chat). An image opens big. A PDF shows its
+// name and size: the page's guard (core/data-reader.js) stops data: links, and the page may not frame
+// a PDF, so the sample cannot show what is inside.
+export function fileStrip(t){
+ if(!t.media?.length&&!t.files?.length)return '';
+ return el('div',{class:'rough-chat-photos rough-chat-taskfiles'},...(t.media?.length?[mediaStrip(t.media,'タスクの写真')]:[]),...(t.files||[]).map(f=>{
+  const url=photos.get(f.id);
+  if(!url&&f.type!=='application/pdf')return el('span',{class:'rough-chat-photogone',text:'ファイル：'+f.name+'（見本では、開いている間だけ見られます）'});
+  return f.type==='application/pdf'?button([pdfMark(),el('span',{text:f.name}),el('small',{text:fileSize(f.size)})],()=>dialog(f.name,el('div',{class:'rough-chat-pdfbig'},el('img',{src:new URL('./icons/doc-pdf.png',import.meta.url).href,width:'72',height:'72',alt:''}),el('strong',{text:f.name}),el('span',{text:'PDF　'+fileSize(f.size)})),{width:420,tip:'見本では、付けたPDFの中身までは開けません。\n本番では、予約一覧の書類と同じPDFビューアーで開きます。'}),{class:'rough-chat-file','aria-label':f.name+'を開く'})
+   :button(el('img',{src:url,alt:f.name}),()=>dialog(f.name,el('img',{class:'rough-chat-photobig',src:url,alt:f.name}),{width:720}),{class:'rough-chat-photo','aria-label':f.name+'を開く'});
+ }));
+}
+export const CARDS={
+ expense:{label:'経費',icon:'receipt',find:id=>expenseById(id),see:canSeeExpense,name:x=>x.kind+'（'+money(x.sum)+'）',state:x=>expenseState(x),
+  body:(x,me,role)=>[el('div',{class:'rough-chat-refmain',text:x.kind+'　'+money(x.sum)}),sub('申請：'+x.by+(x.memo?'　'+x.memo:'')),
+   x.state==='fix'?sub('修正の理由：'+x.reason,' is-fix'):'',button('明細を開く',()=>openExpense(x.id,me,role),{class:'rough-side rough-chat-refopen'})]},
+ // 予約: what still has to be done on it (the dashboard's 対応が必要), or that nothing is left.
+ booking:{label:'予約',icon:'calendar-check',find:no=>sampleBookings().find(b=>b.no===no),see:(b,me,role)=>opensBookings(role)||involves(b,me),name:b=>b.no+'　'+b.name,
+  state:b=>{const k=choresOf(b.no);return b.status==='cancelled'?dot('is-cancel','キャンセル'):k.length?dot('is-fix',k[0]):dot('is-ok','対応済み');},
+  body:(b,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:b.no+'　'+b.name+' 様'}),sub(b.service+'　'+(b.at?when(b.at):'日時はまだ（候補 '+(b.slots||[]).length+'件）')),
+   sub('担当：'+(b.staff||'まだ')),...choresOf(b.no).slice(1).map(k=>sub('ほかに：'+k,' is-fix')),
+   el('div',{class:'rough-chat-refacts'},opensBookings(role)?openLink(bookingHref(b.no),'予約一覧で開く'):'',
+    ctx&&ctx.room!==BK+b.no&&canSeeRoom(BK+b.no,me,role)?button('この予約の会話',()=>ctx.open(BK+b.no),{class:'rough-side rough-chat-refopen'}):'')]},
+ vehicle:{label:'車両',icon:'truck',find:id=>assets.vehicles.find(v=>v.id===id),see:()=>true,name:v=>v.label,
+  state:v=>v.items.some(it=>it.state==='todo'&&alerting(it.due))?dot('is-fix','期限の確認'):dot('is-ok','対応済み'),
+  body:v=>[el('div',{class:'rough-chat-refmain',text:v.label}),...v.items.filter(it=>alerting(it.due)).map(it=>sub(it.name+'：'+it.due+'（'+dueState(it.due).label+'）'+(it.state==='todo'?'':'　'+({renewed:'更新済み',done:'完了'})[it.state]),it.state==='todo'?' is-fix':'')),openLink(vehicleHref(v.id),'車両の整備で開く')]},
+ licence:{label:'資格',icon:'id-card',find:id=>assets.licences.find(l=>l.id===id),see:(l,me,role)=>isAdmin(role)||l.who===me,name:l=>l.who+'：'+l.name,
+  state:l=>dot(alerting(l.due)?'is-fix':'is-ok',dueState(l.due).label),
+  body:l=>[el('div',{class:'rough-chat-refmain',text:l.who+'：'+l.name}),sub('期限：'+(l.due||'なし')),openLink('#/licenses/?rough=1','資格・許可証で開く')]},
+ doc:{label:'書類',icon:'file-alt',find:id=>assets.docs.find(d=>d.id===id),see:(d,me,role)=>role==='company_admin',name:d=>d.name,
+  state:d=>dot(alerting(latest(d).due)?'is-fix':'is-ok',dueState(latest(d).due).label),
+  body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink('#/company-documents/?rough=1','登録書類で開く')]},
+ // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
+ task:{label:'タスク',icon:'clipboard-check',find:taskById,see:canSeeTask,name:t=>t.text,
+  state:t=>t.done?dot('is-ok','完了'):isLate(t)?dot('is-fix','期限切れ'):dot('is-wait','未完了'),
+  body:(t,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:t.text}),sub((t.who?'担当：'+t.who+'　':'')+'期日：'+dueText(t)),
+   t.done&&t.doneBy?sub('完了：'+t.doneBy+'　'+stamp(t.doneAt)):'',t.ref?.type==='booking'?bookingChip(t.ref.id,role):'',
+   fileStrip(t),!t.done&&canCompleteTask(t,me,role)&&ctx?button('完了にする',()=>ctx.done(t),{class:'primary rough-chat-refopen'}):'']},
+};
+export const cardName=ref=>{const c=CARDS[ref?.type],x=c?.find(ref.id);return c?c.label+'：'+(x?c.name(x):'—'):'';};
+// One card. me, role: who is looking (a card they may not see says so). ctx, from the chat screen only:
+// {room, open(roomId), done(task)}; without it the card has no 「この予約の会話」 and no 「完了にする」.
+export function refCard(ref,me,role,ctx){
+ const c=ref&&CARDS[ref.type];if(!c)return '';const x=c.find(ref.id);
+ if(!x)return el('div',{class:'rough-chat-ref is-gone',text:'この'+c.label+'は削除されました。'});
+ if(!c.see(x,me,role))return el('div',{class:'rough-chat-ref is-gone',text:c.label+'のカード（権限がないため表示できません）'});
+ return el('div',{class:'rough-chat-ref'},el('div',{class:'rough-chat-reftop'},icon(c.icon),el('strong',{text:c.label}),c.state(x)),...c.body(x,me,role,ctx));
+}

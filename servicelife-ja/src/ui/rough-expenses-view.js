@@ -64,7 +64,19 @@ export const canSeeExpense=(x,me,role)=>soloStaff()||isAdmin(role)||mine(x,me);
 export const expenseState=x=>stateNode(x);
 export function openExpense(id,me,role){const x=expenseById(id);if(x)detailDialog(x,me,role,()=>{});}
 // A draft made by スキマくんAI: the 申請 window opens filled in, and the person checks and sends it.
-export function openExpenseDraft(draft,me){applyDialog(null,me,()=>{},{preset:{draft}});}
+// onSaved(expense): called once it is saved, so the assistant can show the saved expense's card.
+export function openExpenseDraft(draft,me,onSaved){applyDialog(null,me,()=>{},{preset:{draft},onSaved});}
+// What keeps an expense from being saved, as [field, message] in the order of the window; empty when
+// it can be saved. The 申請 window and スキマくんAI's checker both use this (one place for the rules).
+// kind 'other' is 自分で入力, with its name in other. one: one person's business (no 承認先).
+export const expenseProblems=({kind='',other='',ad='',day='',sum=0,route=''},one=soloStaff())=>[
+ !kind&&['kind','種類を選んでください。'],
+ kind==='other'&&!String(other).trim()&&['other','種類の名前を入れてください。'],
+ kind==='広告'&&!ad&&['ad','広告の媒体を選んでください。'],
+ !day&&['day','支払日を入れてください。'],
+ !(Number(sum)>0)&&['sum','金額を入れてください。'],
+ !one&&!route&&['route','承認先を選んでください。'],
+].filter(Boolean);
 // The manager asks the applicant directly; the applicant asks in 事務.
 export function askHref(x,me,role){
  const room=isAdmin(role)&&x.by!==me?dmId(me,x.by):'office';
@@ -86,7 +98,7 @@ export function adSpend(from,to){
 
 function stateNode(x){if(x.state==='booked')return el('span',{class:'rough-bk-none',text:'予約の経費'});const [label,cls]=STATES[x.state];return el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),label);}
 
-function applyDialog(x,me,redraw,{again=false,preset={}}={}){
+function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
  const kind=el('select',{},el('option',{value:''},'選んでください'),KINDS.map(k=>el('option',{value:k},k)),el('option',{value:'other'},'自分で入力'));
  const other=el('input',{type:'text',placeholder:'例：駐車料金'});
  const known=!x||KINDS.includes(x.kind);kind.value=x?(known?x.kind:'other'):'';other.value=x&&!known?x.kind:'';
@@ -119,16 +131,16 @@ function applyDialog(x,me,redraw,{again=false,preset={}}={}){
  if(preset.draft)fillDraft(preset.draft,false);
  roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,saveLabel:again?'再提出':x?'経費を保存':solo?'経費を保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
   [fKind,fOther,fAd,fDay,fSum,fRoute].forEach(f=>f.setError(''));const v=Number(sum.value);
-  const bad=[[!kind.value,fKind,kind,'種類を選んでください。'],[kind.value==='other'&&!other.value.trim(),fOther,other,'種類の名前を入れてください。'],[kind.value==='広告'&&!ad.value,fAd,ad,'広告の媒体を選んでください。'],
-   [!day.value,fDay,day,'支払日を入れてください。'],[!(v>0),fSum,sum,'金額を入れてください。'],[!solo&&!route.value,fRoute,route,'承認先を選んでください。']].filter(([b])=>b);
-  bad.forEach(([,f,,m])=>f.setError(m));if(bad.length){bad[0][2].focus();return '入力を確認してください。';}
+  const where={kind:[fKind,kind],other:[fOther,other],ad:[fAd,ad],day:[fDay,day],sum:[fSum,sum],route:[fRoute,route]};
+  const bad=expenseProblems({kind:kind.value,other:other.value,ad:ad.value,day:day.value,sum:v,route:route.value},solo);
+  bad.forEach(([k,m])=>where[k][0].setError(m));if(bad.length){where[bad[0][0]][1].focus();return '入力を確認してください。';}
   const next={kind:kind.value==='other'?other.value.trim():kind.value,ad:kind.value==='広告'?ad.value:'',t:at(day.value),sum:round2(v),route:solo?'':route.value,pay:pay.value,memo:memo.value.trim(),team:solo?'':team.value,car:car.value};
   const f=file.files[0];
   const isNew=!x;
   if(x){Object.assign(x,next);if(x.state==='fix'){x.state='wait';delete x.reason;}}
   else{x={id:'e'+state.next++,by:me,state:solo?'ok':'wait',...next};state.own.push(x);}
   if(f){const old=receipts.get(x.id);if(old)URL.revokeObjectURL(old.url);receipts.set(x.id,{name:f.name,url:URL.createObjectURL(f),type:f.type});x.receipt=f.name;}
-  keep();redraw();toast(again?'再提出しました（確認待ち）':!solo&&isNew?'申請しました（確認待ち）':'経費を保存しました');}});
+  keep();redraw();toast(again?'再提出しました（確認待ち）':!solo&&isNew?'申請しました（確認待ち）':'経費を保存しました');onSaved?.(x);}});
 }
 
 function fixDialog(x,me,redraw){

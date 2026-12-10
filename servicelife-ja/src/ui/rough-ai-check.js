@@ -1,0 +1,52 @@
+// スキマくんAIの検査役 (2026-12-10 本人と決めた): every answer is checked here, by rules in code,
+// before the person sees it. No model is asked (one model watching another doubles the cost).
+// - What the answer names must exist: the bookings, the staff, the chat a task goes to, and the
+//   values the app keeps in lists (種類・支払方法・承認先・車両), in the form the screens keep them.
+// - The screens' own save rules (c.rules.expense / c.rules.task, lent by the screens; not written
+//   again here). A rule broken because the request did not say it (金額, 承認先) is asked of the
+//   person; a value the answer got wrong goes back to the model once.
+// - What this person may do (c.can, lent by the screens' permission rules).
+// No page and no network here, like rough-ai-core.js.
+const realDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=new Date(s+'T12:00');return !isNaN(d)&&d.toISOString().slice(0,10)===s;};
+const FIELD={kind:'種類',other:'種類',ad:'広告の媒体',day:'支払日',sum:'金額',route:'承認先',pay:'支払方法',car:'車両'};
+
+// a: the agent's answer; c: the context of the ask (getContext(me, role)); me: who asks.
+// Resolves to {answer (bookings this person may not see left out), retry:[what is wrong, for the
+// model], missing:[fields to ask the person], denied:'' or why this person may not do it, hidden:n}.
+export function checkAnswer(a,c,me){
+ const out={answer:a,retry:[],missing:[],denied:'',hidden:0};
+ if(!a?.ok)return out;
+ const can=c.can||{};
+ if(a.job==='booking'||a.job==='schedule'){
+  const nos=a.nos||[],known=nos.filter(no=>c.bookings.some(b=>b.no===no));
+  if(known.length<nos.length)out.retry.push('受付番号 '+nos.filter(no=>!known.includes(no)).join('・')+' の予約はありません。');
+  // Bookings this person may not open are left out without saying they exist.
+  const seen=known.filter(no=>!can.seeBooking||can.seeBooking(no));
+  out.hidden=known.length-seen.length;
+  out.answer={...a,nos:seen};
+ }
+ if(a.job==='expense'){const d=a.draft;
+  if(can.expense===false)out.denied='経費の申請は、今の権限ではできません。';
+  if(d.kind&&!c.kinds.includes(d.kind))out.retry.push('種類「'+d.kind+'」は、設定の経費の種類にありません。');
+  if(!realDay(d.day))out.retry.push('支払日「'+d.day+'」は日付ではありません。');
+  if(typeof d.sum!=='number'||!Number.isFinite(d.sum)||d.sum<0)out.retry.push('金額「'+d.sum+'」は金額ではありません。');
+  if(!c.pays.includes(d.pay))out.retry.push('支払方法「'+d.pay+'」は、支払方法の一覧にありません。');
+  if(d.car&&!c.cars.includes(d.car))out.retry.push('車両「'+d.car+'」は、車両の一覧にありません。');
+  if(!c.solo&&d.route&&!c.routes.includes(d.route))out.retry.push('承認先「'+d.route+'」は、承認先の一覧にありません。');
+  // The 申請 window's own rules: an empty field is the person's to fill.
+  const values={kind:d.kind,other:'',ad:'',day:d.day,sum:d.sum,route:c.solo?'':d.route};
+  for(const [field,msg] of c.rules?.expense?.(values,c.solo)||[]){
+   if(!values[field]||field==='ad')out.missing.push(FIELD[field]||field);else out.retry.push(msg);}
+ }
+ if(a.job==='task'){const d=a.draft;
+  if(!c.solo&&!c.staff.includes(d.who))out.retry.push('担当「'+d.who+'」は、スタッフにいません。');
+  if(d.due&&!realDay(d.due))out.retry.push('期日「'+d.due+'」は日付ではありません。');
+  if(d.room&&can.room&&!can.room(d.room))out.retry.push('タスクを送るチャットがありません。');
+  if(!c.solo&&d.who&&d.who!==me&&can.giveTask&&!can.giveTask(d.who))out.denied='ほかの人にタスクを頼むことは、今の権限ではできません（自分のタスクは作れます）。';
+  // The task form's own rules: an empty field is the person's to fill; a wrong one goes back.
+  for(const [field,msg] of c.rules?.task?.({text:d.text,people:[c.solo?'':d.who],due:d.due||''},c.solo)||[]){
+   if(field==='text'||field==='people')out.missing.push(field==='text'?'内容':'担当');else out.retry.push(msg);}
+ }
+ out.missing=[...new Set(out.missing)];
+ return out;
+}

@@ -42,6 +42,14 @@ export const canGiveTasks=role=>office(role);
 export const canEditTask=(t,me,role)=>office(role)||t.by===me;
 export const canCompleteTask=(t,me,role)=>office(role)||t.who===me||t.by===me;
 export const canDeleteTask=(t,me,role)=>office(role);
+// What stops a task from being saved, as [field, message] pairs (none when it can be saved). The task form and
+// スキマくんAI's check use this one rule. one: a one-person business, where a task has no assignee.
+export const taskProblems=({text,people=[],due='',time=''},one=solo())=>[
+ !String(text||'').trim()&&['text','タスクの内容を入力してください。'],
+ !one&&!people.filter(Boolean).length&&['people','担当者を選んでください。'],
+ due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)&&['due','期限の日付が正しくありません。'],
+ time&&!due&&['time','時刻は、期限の日付と一緒に選んでください。'],
+].filter(Boolean);
 // A new task goes into the chat's timeline as a message carrying its card (Chatwork), calling the
 // person it is given to, so it reaches them in 自分宛て (Housecall Pro: the person given a task is
 // told, not when giving it to oneself). Several people get one task each (Chatwork・Connecteam).
