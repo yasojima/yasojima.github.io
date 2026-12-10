@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete} from './rough-settings-view.js';
-import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf} from './rough-bookings-view.js';
+import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf} from './rough-bookings-view.js';
 import {flagName} from './rough-settings-extra.js';
 import {media,mediumName,tagLink,addMedium,removeMedium,DIRECT} from './rough-ads.js';
 import {adSpend,expenseTotal} from './rough-expenses-view.js';
@@ -40,11 +40,14 @@ const bookedAt=b=>{const fixed=firstMail(b,m=>m.type==='booking-fixed');return b
 const isDone=b=>b.status==='done'&&!!b.at;
 // 売上 of one finished booking: its 確定金額 less what was given back (GST included, as the prices are).
 const earned=b=>round2(amount(b)-(b.refunded||0));
-// 未収金: finished, billed and not yet paid. Counted from the day it was billed (there is no due date).
-// 回収不能 (Jobber's Bad debt): the rest written off leaves the balance owed and is listed on its own.
+// 未収金: finished and not yet paid. 回収不能 (Jobber's Bad debt): the rest written off leaves the balance
+// owed and is listed on its own.
 const owed=b=>isDone(b)&&!b.paid&&!b.bad?Math.max(0,round2(amount(b)-taken(b))):0;
-const billedAt=b=>b.docs?.invoice?.t??b.docs?.month?.t??+new Date(b.at);
-const ageOf=b=>Math.max(0,Math.floor((NOW-billedAt(b))/DAY));
+// Aging from the bill's due date (ServiceTitan, Simpro): days past it, counted once its day has ended
+// (as 予約一覧 does); 0 or less is before the due date; null is not billed yet (no due date).
+const dayNo=t=>+new Date(ymd(t)+'T12:00');
+const lateOf=b=>{const due=dueOf(b);return due==null?null:Math.round((dayNo(NOW)-dayNo(due))/DAY);};
+const lateText=b=>{const n=lateOf(b);return n==null?'請求前':n>0?n+'日':'期日の前';};
 const crew=b=>b.staff?(teamOf(b.staff)||[b.staff]):[];
 
 // Money in and out in the period, each payment on its own date; refunds count on theirs.
@@ -159,7 +162,7 @@ const TIP={
  sales:'作業終了した予約の確定金額の合計です（作業日で数えます）。\n返金した分は引きます。キャンセルした予約は入りません。\nお金を受け取ったかどうかは問いません（受け取ったお金は「入金」）。\n金額はGST込みです。',
  collected:'期間に受け取ったお金の合計です（受け取った日で数えます）。\n返金は、返した日に引きます。',
  avg:'平均単価＝売上÷作業終了した予約の数。',
- owed:'作業終了して請求したのに、まだ受け取っていない金額です（期間によらず、今日の時点）。回収不能として閉じたものは入りません。\n経過は、請求した日（作業日）からの日数です。',
+ owed:'作業終了して、まだ受け取っていない金額です（期間によらず、今日の時点）。回収不能として閉じたものは入りません。\n期日からの日数は、請求書（1か月ごとの予約は、その月の請求）の支払いの期日を過ぎてからの日数です。期日の日が終わってから数えます。\n請求前は、まだ請求書や月の請求を送っていないものです。',
  bad:'回収不能として閉じた予約の、閉じた残りの金額です（期間によらず、今日の時点）。\n未収金には入りません。売上はそのままです。\n取り消すと、未収金に戻ります。',
  leads:'初めてのお客様（フラグ「新規」）の受付を、受付日で数えます。同じお客様は1人です。\n「予約が確定」は、そのうち予約が確定したお客様です。',
  booked:'期間に予約が確定した数です（確定した日で数えます）。後でキャンセルされたものも入ります。\n定期の2回目からは、同じ定期の続きなので数えません。',
@@ -212,7 +215,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    tile('売上',money(F.sales),versus(F.sales,was('sales'),money),()=>drill('売上',TIP.sales,F.done,doneCols)),
    tile('入金',signed(F.collected),versus(F.collected,was('collected'),signed),()=>drill('入金',TIP.collected,F.pays,[['受付番号',x=>noLink(x.b)],['お客様',x=>clipText(x.b.name)],['日付',x=>slash(x.t)],['支払方法',x=>clipText(x.how)],['金額',x=>signed(x.sum),'is-num']])),
    tile('平均単価',F.avg==null?'—':money(F.avg),versus(F.avg,was('avg'),money),()=>drill('平均単価',TIP.avg+'\n\n'+TIP.sales,F.done,doneCols)),
-   tile('未収金',money(owedTotal),new Set(owedList.map(b=>b.id)).size+'人のお客様（今日の時点）',()=>drill('未収金',TIP.owed,owedList,[...BK,['請求した日',b=>slash(billedAt(b))],['経過',b=>ageOf(b)+'日','is-num'],['未収金',b=>money(owed(b)),'is-num']])),
+   tile('未収金',money(owedTotal),new Set(owedList.map(b=>b.id)).size+'人のお客様（今日の時点）',()=>drill('未収金',TIP.owed,owedList,[...BK,['期日',b=>{const d=dueOf(b);return d==null?'—':slash(d);}],['期日から',b=>lateText(b),'is-num'],['未収金',b=>money(owed(b)),'is-num']])),
    tile('新しいお客様',F.leads.length+'人',versus(F.leads.length,was('leads')?.length,n=>n+'人'),()=>drill('新しいお客様',TIP.leads,F.leads,[...BK,['受付日',b=>slash(b.got)],['予約',b=>bookedAt(b)?'確定':'まだ']])),
    tile('新しい予約',F.booked.length+'件',versus(F.booked.length,was('booked')?.length,n=>n+'件'),()=>drill('新しい予約',TIP.booked,F.booked,[...BK,['確定した日',b=>slash(bookedAt(b))],['予約日時',b=>b.at?slash(b.at):'—'],['金額',b=>money(amount(b)),'is-num']])),
    tile('受付の成約率',pctText(F.askRate),versus(F.askRate,was('askRate'),pctText),()=>drill('受付の成約率',TIP.askRate,F.asked,[...BK,['受付日',b=>slash(b.got)],['見積書',b=>quoteSent(b)?'送った':'—'],['予約',b=>bookedAt(b)?'確定':'—']])),
@@ -239,7 +242,8 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const methods=[...new Set(F.pays.map(x=>x.how))].map(how=>{const l=F.pays.filter(x=>x.how===how);return {label:how,value:sum(l,x=>x.sum),n:l.length};}).sort((a,b)=>b.value-a.value);
   const payCard=card('入金（支払方法別）',null,el('div',{},el('p',{class:'rough-rep-big',text:signed(F.collected)}),bars(methods,x=>x.n+'件・'+signed(x.value)+(x.value>0&&gross?'（'+pct(x.value,gross)+'%）':''))),'期間に受け取ったお金を、支払方法ごとに分けます（受け取った日で数えます）。\n割合は、返金を引く前の受け取った金額に対するものです。');
   // 未収金の経過日数
-  const buckets=[['30日以内',b=>ageOf(b)<=30],['31〜60日',b=>ageOf(b)>30&&ageOf(b)<=60],['61日以上',b=>ageOf(b)>60]].map(([label,ok])=>{const l=owedList.filter(ok);return {label,value:sum(l,owed),n:l.length};});
+  // Housecall Pro's buckets (before due, 1–30, 31–60, over 60 days past due); 請求前 last, so the rows above stay put.
+  const buckets=[['期日の前',b=>lateOf(b)!=null&&lateOf(b)<=0],['1〜30日',b=>lateOf(b)>0&&lateOf(b)<=30],['31〜60日',b=>lateOf(b)>30&&lateOf(b)<=60],['61日以上',b=>lateOf(b)>60],['請求前',b=>lateOf(b)==null]].map(([label,ok])=>{const l=owedList.filter(ok);return {label,value:sum(l,owed),n:l.length};});
   // 回収不能 (Jobber's Bad debt report: every invoice in bad debt status).
   const badList=F.all.filter(b=>b.bad).sort((x,y)=>y.bad.t-x.bad.t),badTotal=sum(badList,b=>b.bad.sum);
   const badLine=badList.length?opener(money(badTotal)+'（'+badList.length+'件）',()=>drill('回収不能',TIP.bad,badList,[...BK,['閉じた日',b=>slash(b.bad.t)],['確定金額',b=>money(amount(b)),'is-num'],['受け取り済み',b=>money(round2(taken(b))),'is-num'],['回収不能',b=>money(b.bad.sum),'is-num']])):money(0);
