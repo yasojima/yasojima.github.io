@@ -494,6 +494,12 @@ const EN_COUNT={once:1,twice:2,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,e
 const PRICE_ASK=/いくら|幾ら|何ドル|料金|値段|価格|金額|合計|計算|見積|総額|how much|price|cost|quote|total/i;
 const PAID=/申請|立替|立て替え|払った|払いました|支払った|買った|買いました|記録|精算して|paid|bought|spent on|reimburse|submit/i;
 const ASKS_SOMEONE=/頼んで|頼む|お願い|伝えて|やっておいて|もらって|リマインド|remind|ask .+ to|tell .+ to/i;
+// A request to a person (Marcusさん、…しておいてもらえますか／もらえると助かります) is a task even with money words
+// in it (PM 2026-12-11); calculations are only questions that want an amount, price or profit back.
+// The same polite words asking this assistant for figures (売上を教えてもらえますか) stay a question.
+const POLITE_ASK=/もらえ(ます|る|ません|ない)|いただけ(ます|る|ません|ない)|くれ(ます|る|ません|ない)|(して|やって|やっと|しと)(おいて|いて)|助かります|できますか|\b(could|would|can|will) you\b|\bplease\b/i;
+const TO_ME=/教え|見せ|知りたい|出して|計算し|調べ|まとめて見|\b(tell|show|give) me\b|\bwhat\b|how much|how many/i;
+const asksPerson=(c,t)=>ASKS_SOMEONE.test(t)||POLITE_ASK.test(t)&&(!c.solo&&(staffIn(c.staff||[],t).hit.length>0||/さん|くん|ちゃん/.test(t))||!TO_ME.test(t));
 // A service's words: split at spaces and brackets; 1K/1DK is one word said either way.
 const svcWords=name=>plain(name).split(/[\s（）()]+/).filter(Boolean).map(w=>w.split('/'));
 const flatJa=s=>look(s).replace(/[ッ\s・]/g,'');
@@ -609,7 +615,7 @@ function moneyAnswer(c,text){
 const HOW_TO=/ルール|やり方|方法|仕方|手順|入れ方|付け方|規定|精算|申請|how (do|to|can)|rules?\b|policy/i;
 function calcIn(c,text){
  const t=plain(text);
- if(PAID.test(t)||ASKS_SOMEONE.test(t)||sumsIn(t).length)return '';
+ if(PAID.test(t)||asksPerson(c,t)||sumsIn(t).length)return '';
  if(PRICE_ASK.test(t)&&priceParts(c,t).length)return 'price';
  // 「先月と比べてどう？」: a comparison of periods with nothing else named is the money of 集計.
  if(!moneyWhat(t)&&COMPARE.test(t)&&periodsIn(c,t).length&&!TOPICS.some(x=>x.key!=='sales'&&x.words.test(t))&&!PLAN.test(t))return 'money';
@@ -858,7 +864,8 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   // Pay or expenses with no period (スタッフの給料を計算して) and advice (いくらにすべき) are not this.
   if(job==='calc'){const t=plain(text),w=moneyWhat(t);
    // An amount said with no question (給油 2回分 130ドル) is money spent: an expense, not a calculation.
-   if(sumsIn(t).length&&!/[?？]|いくら|何|円|yen|為替|両替|exchange|how much/i.test(t))job='expense';
+   if(asksPerson(c,t))job='task';
+   else if(sumsIn(t).length&&!/[?？]|いくら|何|円|yen|為替|両替|exchange|how much/i.test(t))job='expense';
    else if(HOW_TO.test(t))job='other';
    else job=w&&(['profit','sales'].includes(w)||periodsIn(c,t).length||COMPARE.test(t)||BREAKDOWN.test(t)||GRAPH.test(t))?'money'
     :!w&&PRICE_ASK.test(t)&&!/円|yen|為替|両替|exchange|相場|リッター|litre|per litre|べき|したらいい|すればいい|おすすめ|should|recommend/i.test(t)&&!PAID.test(t)?'price':'other';}
