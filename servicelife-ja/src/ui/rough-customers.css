@@ -8,9 +8,17 @@
 .rough-cs-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#1b5e20;color:#fff;font-size:11px;line-height:18px;font-weight:700}
 .rough-cs-badge[hidden]{display:none}
 .rough-cs-clear[hidden]{display:none}
-/* 一覧の表：長さの決まった列は決まった幅、氏名と登録地は残りを割合で分ける */
-.booking-table.rough-cs-full{table-layout:fixed;min-width:960px}
-.rough-cs-full .rough-cs-col-id{width:104px}.rough-cs-full .rough-cs-col-name{width:22%}.rough-cs-full .rough-cs-col-count{width:84px}.rough-cs-full .rough-cs-col-flag{width:96px}.rough-cs-full .rough-cs-col-marker{width:136px}.rough-cs-full .rough-cs-col-place{width:18%}.rough-cs-full .rough-cs-col-total{width:112px}.rough-cs-full .rough-cs-col-first,.rough-cs-full .rough-cs-col-latest{width:120px}
+/* 一覧の表：長さの決まった列の幅は列の定義（rough-customers-view.js の COLUMNS）にあり、名前・地域などの言葉の列が残りを分ける */
+/* 予約一覧の表（.rough-bk-table）の table-layout:auto より後から効くよう、クラスを重ねる */
+.booking-table.rough-bk-table.rough-cs-full{table-layout:fixed}
+/* タグ：言葉の前に小さな丸だけ（色は設定のステータス管理の色）。文字は他の欄と同じ黒 */
+.rough-cs-tag{display:flex;align-items:center;gap:6px;min-width:0}
+.rough-cs-tag::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#c62828}
+.rough-cs-tag.is-orange::before{background:#e07b00}.rough-cs-tag.is-blue::before{background:#1a73e8}.rough-cs-tag.is-grey::before{background:#9e9e9e}
+.rough-cs-tag>.rough-clip{flex:0 1 auto;min-width:0}
+/* 表示する列：チェックを2列に並べる（Housecall Pro の「Edit columns」と同じ） */
+.rough-cs-colchecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px}
+.rough-dialog .rough-cs-colchecks .rough-check input{accent-color:#1565c0}
 .rough-cs-full td .rough-clip{display:block;max-width:100%}
 .rough-cs-full tbody tr{background:#fff}.rough-cs-full tbody tr:hover{background:#f7f9f9}
 .rough-cs-table .is-num{text-align:right;font-variant-numeric:tabular-nums}
