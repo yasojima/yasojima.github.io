@@ -1,9 +1,42 @@
 /* 社内チャットの叩き台で足した部品（予約の会話・既読・返信・写真・検索・タスクの一覧）。
    元の部品は app.css の .rough-chat-*。ここは app.css より先に読まれるので、上書きは詳しく指定する。 */
 /* 一覧や会話が長くなっても、枠の高さの中でそれぞれ縦に送る（行の高さを枠に合わせる）。 */
-@media(min-width:769px){.rough-chat .rough-chat-panel{grid-template-rows:minmax(0,1fr)}}
-.rough-chat-left .rough-chat-tabs{grid-template-columns:repeat(3,1fr)}
-.rough-chat-panel .rough-chat-left{grid-template-rows:auto auto minmax(0,1fr)}
+/* 上の2段（Chatwork）：1段目は更新・検索とタスク管理・ファイル管理、2段目は一覧のタブと、チャットの名前と道具 */
+@media(min-width:769px){.rough-chat .rough-chat-panel{grid-template-rows:auto 56px minmax(0,1fr);grid-template-areas:"top top top" "tabs head head" "left main side"}
+ .rough-chat .rough-chat-panel.is-solo{grid-template-areas:"top top" "head head" "main side"}}
+@media(max-width:768px){.rough-chat .rough-chat-panel{grid-template-areas:"top" "tabs" "left" "head" "main" "side"}
+ .rough-chat .rough-chat-panel.is-solo{grid-template-areas:"top" "head" "main" "side"}
+ .rough-chat .rough-chat-panel .rough-chat-tabs{border-right:0;height:52px}.rough-chat .rough-chat-panel .rough-chat-head{border-top:1px solid var(--border)}}
+.rough-chat .rough-chat-left{grid-area:left}.rough-chat .rough-chat-side{grid-area:side}
+.rough-chat .rough-chat-main{grid-area:main;grid-template-rows:minmax(0,1fr) auto}
+.rough-chat-panel .rough-chat-left{grid-template-rows:auto minmax(0,1fr)}
+.rough-chat .rough-chat-tabs{grid-area:tabs;grid-template-columns:repeat(3,1fr);background:#f8f9fa;border-right:1px solid var(--border)}
+.rough-chat .rough-chat-tab{align-content:center;gap:2px;padding:4px 2px}
+.rough-chat-tab .rough-chat-line{width:18px;height:18px}
+.rough-chat-topbar{grid-area:top;display:flex;align-items:center;gap:6px;min-width:0;padding:6px 10px;border-bottom:1px solid var(--border);background:#fff}
+.rough-chat .rough-chat-find{flex:0 1 340px;height:34px}
+.rough-chat-scope{display:inline-flex;align-items:center;gap:2px;flex:none;max-width:150px;padding:0 0 0 8px;border-radius:12px;background:#e8f5e9;color:#1b5e20;font-size:12px}
+.rough-chat-scope[hidden]{display:none}.rough-chat-scope span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat .rough-chat-scope .rough-icon-button{width:24px;height:24px;color:#1b5e20}.rough-chat-scope .rough-chat-line{width:14px;height:14px}
+.rough-chat-topright{margin-left:auto;display:inline-flex;gap:2px}
+.rough-chat .rough-chat-tool.rough-chat-topbtn{position:relative;width:40px;height:38px}
+.rough-chat-topbtn .rough-chat-line{width:22px;height:22px}
+.rough-chat-badge{position:absolute;top:1px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#43a047;color:#fff;font:700 10px/17px Arial,sans-serif;text-align:center}
+.rough-chat-badge[hidden]{display:none}
+.rough-chat-refresh.is-spinning .rough-chat-line{animation:rough-chat-spin .7s linear infinite}
+@keyframes rough-chat-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rough-chat-refresh.is-spinning .rough-chat-line{animation-duration:2s}}
+.rough-chat .rough-chat-head{grid-area:head;gap:8px;min-width:0;padding:8px 10px 8px 18px}
+.rough-chat .rough-chat-head h2{flex:0 1 auto}
+.rough-chat-headtools{margin-left:auto;display:inline-flex;align-items:center;gap:2px;flex:none}
+.rough-chat .rough-chat-headtools .rough-chat-members{margin-right:6px}
+.rough-chat .rough-chat-tool.rough-chat-headpin{flex:none;width:30px;height:30px;color:#90a4ae}
+.rough-chat-headpin .rough-chat-line{width:18px;height:18px}
+.rough-chat .rough-chat-tool.rough-chat-headpin.is-on{color:#1b5e20}.rough-chat-headpin.is-on .rough-chat-line{fill:currentColor}
+.rough-chat .rough-chat-panel .rough-chat-invite{display:inline-flex;align-items:center;gap:4px;height:30px;margin-right:4px;padding:0 10px;border:0;background:#eceff1;color:#37474f;font-size:12px;white-space:nowrap}
+.rough-chat-invite .rough-chat-line{width:16px;height:16px}
+@media(hover:hover){.rough-chat .rough-chat-topbar [data-tip]:hover::after,.rough-chat .rough-chat-head [data-tip]:hover::after{bottom:auto;top:calc(100% + 6px)}
+ .rough-chat .rough-chat-topright [data-tip]:hover::after,.rough-chat .rough-chat-headtools [data-tip]:hover::after{left:auto;right:0;transform:none}}
 .rough-chat-listtools{display:grid;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border)}
 .rough-chat-listtools:empty{display:none}
 .rough-chat-listtools input[type=search]{width:100%;height:32px;padding:4px 10px;font-size:12px}
@@ -19,7 +52,6 @@
 .rough-chat-muted{color:#90a4ae;font-size:11px}
 .rough-chat-avatar.is-booking{background:#e3f2fd;color:#1565c0}.rough-chat-avatar.is-booking i{font-size:14px}
 .rough-chat-headlink{font-size:12px;color:#1565c0;white-space:nowrap}
-.rough-chat-head .rough-chat-bell{width:32px;height:32px;color:#607d8b}
 .rough-chat-members small{margin-left:4px;font-size:11px;color:var(--subtle);align-self:center}
 /* 自分宛ては緑の背景（Chatwork）。返信元へ飛んだ時だけ一瞬黄色。 */
 .rough-chat-feed .rough-chat-msg.is-tome{background:#f1f8f1;margin:0 -18px;padding:10px 18px}
@@ -58,3 +90,246 @@ a.rough-chat-refopen{display:inline-flex;align-items:center;text-decoration:none
 .rough-chat .rough-chat-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rough-chat .rough-chat-main{grid-template-columns:minmax(0,1fr)}
 .rough-chat .rough-chat-toolbar{flex-wrap:wrap;row-gap:4px}.rough-chat .rough-chat-toolbar>*{flex:none;white-space:nowrap}
+.rough-chat .rough-chat-pick{overflow-y:auto;overscroll-behavior:contain;align-content:start}
+/* 社内チャットのボタンは Chatwork と同じ角張った形（本人 2026-12-10）。色の決まりは今のまま。ほかの画面は変えない */
+.rough-chat .rough-chat-panel button:not(.rough-icon-button),.rough-chat .rough-chat-panel a.rough-side,.rough-chat .rough-compare-bar button{border-radius:3px}
+/* 送る欄のアイコン：1色・輪郭だけ。カーソルを当てると名前 */
+.rough-chat-line{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rough-chat .rough-chat-toolbar{gap:2px}.rough-chat .rough-chat-tool.is-icon{width:34px;height:34px;min-height:0;padding:0;display:inline-grid;place-items:center;color:#546e7a}
+.rough-chat .rough-chat-tool.is-icon:hover{background:#eceff1;color:#263238}
+.rough-chat .rough-chat-enter{margin-right:10px}
+.rough-chat-sendgroup{display:inline-flex}.rough-chat .rough-chat-panel .rough-chat-sendbtn{border-radius:3px 0 0 3px}
+.rough-chat .rough-chat-panel .rough-chat-sendmore{width:30px;height:32px;padding:0;border-radius:0 3px 3px 0;box-shadow:inset 1px 0 0 #00000026;display:inline-grid;place-items:center}
+.rough-chat-sendmore .rough-chat-line{width:16px;height:16px;stroke-width:2.4}
+@media(hover:hover){:is(.rough-chat,.rough-chatwin) [data-tip]{position:relative}:is(.rough-chat,.rough-chatwin) [data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#37474f;color:#fff;font:400 12px/1 Arial,sans-serif;padding:6px 8px;border-radius:3px;pointer-events:none;z-index:6}}
+/* ▼の中身と、予約中のメッセージ */
+.rough-chat .rough-chat-pick.is-right{left:auto;right:14px}.rough-chat-pick.is-right button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.rough-chat-schedbar{margin:0 0 4px}.rough-chat .rough-chat-panel .rough-chat-schedopen{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:2px 0;font-size:12px;color:#1565c0;min-height:0}
+.rough-chat .rough-chat-schedlist{right:14px;padding:0}
+.rough-chat-schedrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 4px 4px 12px;font-size:13px;border-bottom:1px solid var(--border)}.rough-chat-schedrow:last-child{border-bottom:0}
+.rough-chat-schedrow time{white-space:nowrap;font-variant-numeric:tabular-nums;color:#37474f}.rough-chat-schedtext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-schedacts{display:inline-flex;gap:2px;white-space:nowrap}.rough-chat .rough-chat-schedrow .rough-chat-act{padding:6px 8px}.rough-chat .rough-chat-schedrow .is-sample{color:#78909c}
+.rough-chat-when{display:flex;gap:8px}.rough-chat-when input{width:180px}.rough-chat-when select{width:110px}
+.rough-chat .rough-chat-pick{border-radius:3px}.rough-chat [data-tip][aria-expanded="true"]:hover::after{display:none}
+.rough-chat .rough-chat-pick.rough-chat-schedlist{left:14px;right:14px}
+/* 60日を過ぎたメッセージが消えたことを、部屋の一番上で知らせる帯（Chatworkの帯にならう。押す操作はない） */
+.rough-chat-pruned{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 10px;padding:7px 12px;background:#f1f3f4;border-radius:3px;font-size:12px;line-height:17px;color:#546e7a}
+.rough-chat-pruned .rough-chat-line{width:16px;height:16px;flex:none}
+/* 宛先（TO）：検索・すべて選択・ALL・顔と名前（Chatwork） */
+.rough-chat .rough-chat-pick.rough-chat-topick{width:320px;padding:0}
+.rough-chat-tohead{position:sticky;top:0;z-index:1;display:flex;gap:6px;align-items:center;padding:8px;background:#fff;border-bottom:1px solid var(--border)}
+.rough-chat-tofind{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border:1px solid var(--border);border-radius:3px;color:#78909c;background:#fff}
+.rough-chat-tofind:focus-within{border-color:#43a047}
+:is(.rough-chat,.rough-chatwin) .rough-chat-tofind input[type=search]{flex:1;min-width:0;width:auto;height:30px;border:0;outline:0;box-shadow:none;padding:0;font-size:13px;background:none}
+.rough-chat-tofind .rough-chat-line{width:16px;height:16px;flex:none}
+.rough-chat .rough-chat-pick .rough-chat-toselect{flex:none;padding:6px 8px;font-size:12px;color:#1565c0;white-space:nowrap}
+.rough-chat-torows{display:grid;padding:4px}
+.rough-chat .rough-chat-pick .rough-chat-torow{display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.rough-chat-torow small{color:var(--subtle);font-size:11px}
+.rough-chat-tomark{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border:1.5px solid #78909c;border-radius:3px;font-size:9px;font-weight:700;color:#546e7a}
+/* 左の一覧のピン止め：マウスはカーソルを当てた行だけ、指の端末はいつも出す。止めたものは緑で塗る */
+.rough-chat-roomrow{position:relative}
+.rough-chat .rough-chat-roomrow .rough-chat-room{padding-right:40px}
+.rough-chat .rough-chat-panel .rough-chat-pin{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;min-height:0;padding:0;border:0;background:none;display:inline-grid;place-items:center;color:#90a4ae}
+.rough-chat-pin .rough-chat-line{width:17px;height:17px}
+.rough-chat-roomrow.is-pinned .rough-chat-pin{color:#1b5e20}.rough-chat-roomrow.is-pinned .rough-chat-pin .rough-chat-line{fill:currentColor}
+.rough-chat .rough-chat-panel .rough-chat-pin:hover{background:#dfe3e6;color:#263238}
+@media(hover:hover){.rough-chat-roomrow:not(.is-pinned) .rough-chat-pin{opacity:0}.rough-chat-roomrow:hover .rough-chat-pin,.rough-chat-roomrow .rough-chat-pin:focus-visible{opacity:1}
+ .rough-chat .rough-chat-pin[data-tip]:hover::after{bottom:auto;top:50%;left:auto;right:calc(100% + 4px);transform:translateY(-50%)}}
+/* 送る欄の、付けられないファイルの知らせ */
+.rough-chat .rough-chat-fileerr{margin:0 0 6px;white-space:pre-line}
+/* タスクのファイル（画像とPDF。タスクは消さずに残る） */
+.rough-chat-taskfiles{margin-top:2px;align-items:flex-start}
+.rough-chat-task .rough-chat-photo{width:84px;height:63px}
+.rough-chat-file{justify-self:start;min-height:0;display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 8px;border:1px solid var(--border);border-radius:3px;background:#fff;font-size:12px;color:var(--ink);text-decoration:none}
+.rough-chat-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rough-chat-file small{color:var(--subtle);white-space:nowrap}
+.rough-chat-file:hover{background:#f5f7f8}
+.rough-chat-filefield{display:grid;gap:6px;justify-items:start}
+.rough-chat-filefield~.rough-field-error{white-space:pre-line}
+.rough-chat-filelist{display:grid;gap:4px;width:100%}.rough-chat-filelist:empty{display:none}
+.rough-chat-fileitem{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 2px 2px 8px;border:1px solid var(--border);border-radius:3px;font-size:13px}
+.rough-chat-fileitem img{width:24px;height:24px;object-fit:cover;border-radius:2px;flex:none}
+.rough-chat-fileitem>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-fileitem small{color:var(--subtle);white-space:nowrap}
+.rough-chat-fileitem .rough-icon-button{width:28px;height:28px}
+.rough-chat-fileadd{display:inline-flex;align-items:center;gap:6px}.rough-chat-fileadd .rough-chat-line{width:16px;height:16px}
+.rough-chat-pdfbig{display:grid;justify-items:center;gap:6px;padding:8px 0;text-align:center;font-size:13px}.rough-chat-pdfbig span{color:var(--subtle);font-size:12px}
+/* メッセージの帯（返信・引用・ブックマーク・…）。マウスはカーソルを当てたメッセージ、指の端末は押したメッセージに出す */
+.rough-chat-feed .rough-chat-msg{position:relative}
+.rough-chat-msgbar{position:absolute;top:4px;right:0;z-index:3;display:none;align-items:center;padding:2px;background:#fff;border:1px solid var(--border);border-radius:3px;box-shadow:0 2px 8px #0000001a}
+.rough-chat-feed .rough-chat-msg.is-tome .rough-chat-msgbar{right:18px}
+@media(hover:hover){.rough-chat-msg:hover>.rough-chat-msgbar,.rough-chat-msg:focus-within>.rough-chat-msgbar{display:flex}}
+@media(hover:none){.rough-chat-msg.is-acting>.rough-chat-msgbar{display:flex}}
+.rough-chat .rough-chat-msgbar.is-open{display:flex}
+.rough-chat .rough-chat-panel .rough-chat-baract{display:inline-flex;align-items:center;gap:4px;height:30px;min-height:0;padding:0 8px;border:0;border-radius:2px;background:none;font-size:12px;color:#455a64;white-space:nowrap}
+.rough-chat .rough-chat-panel .rough-chat-baract:hover{background:#eceff1;color:#263238}
+.rough-chat-baract .rough-chat-line{width:16px;height:16px}
+.rough-chat .rough-chat-panel .rough-chat-baract.is-on{color:#1b5e20}.rough-chat-baract.is-on .rough-chat-line{fill:currentColor}
+.rough-chat .rough-chat-panel .rough-chat-baract.is-more{padding:0 6px}.rough-chat-baract.is-more .rough-chat-line{stroke-width:3.2}
+.rough-chat-msgmenu{position:absolute;top:calc(100% + 4px);right:0;z-index:4;display:grid;min-width:150px;padding:4px;background:#fff;border:1px solid var(--border);border-radius:3px;box-shadow:0 4px 18px #0002}
+.rough-chat-msgmenu.is-up{top:auto;bottom:calc(100% + 4px)}
+.rough-chat .rough-chat-panel .rough-chat-menuitem{display:flex;align-items:center;gap:8px;height:34px;min-height:0;padding:0 10px;border:0;background:none;font-size:13px;color:var(--ink);text-align:left}
+.rough-chat .rough-chat-panel .rough-chat-menuitem:hover,.rough-chat .rough-chat-panel .rough-chat-menuitem:focus-visible{background:#f1f3f4}
+.rough-chat-menuitem .rough-chat-line{width:16px;height:16px;color:#607d8b}
+.rough-chat .rough-chat-panel .rough-chat-menuitem.is-danger,.rough-chat-menuitem.is-danger .rough-chat-line{color:#c62828}
+.rough-chat-marked{display:inline-flex;color:#1b5e20}.rough-chat-marked .rough-chat-line{width:13px;height:13px;fill:currentColor}
+/* 引用（Chatworkの[qt]）：送る欄の上と、送ったメッセージの中 */
+.rough-chat-qt{margin:4px 0 0;padding:6px 10px;max-width:520px;border-left:3px solid #b0bec5;border-radius:0 3px 3px 0;background:#f5f7f8}
+.rough-chat-qthead{display:flex;align-items:center;gap:6px;font-size:12px;color:#546e7a}.rough-chat-qthead strong{color:#37474f}.rough-chat-qthead time{font-size:11px}
+.rough-chat .rough-chat-qt p{margin:3px 0 0;font-size:13px;line-height:19px;color:#37474f;white-space:pre-wrap;overflow-wrap:anywhere}
+.rough-chat-quoting{display:flex;align-items:flex-start;gap:4px;margin-bottom:6px}.rough-chat-quoting[hidden]{display:none}
+.rough-chat-quoting .rough-chat-qt{flex:1;min-width:0;max-width:none;margin:0;max-height:90px;overflow:auto}
+.rough-chat .rough-chat-quoting .rough-icon-button{width:28px;height:28px}
+.rough-chat-replying .rough-chat-line{width:16px;height:16px;flex:none}
+.rough-chat-quote .rough-chat-line,.rough-chat-taskroom .rough-chat-line,.rough-chat-addtask .rough-chat-line{width:16px;height:16px;flex:none}
+/* 期限切れのタスク：赤い枠と「期限切れ」（右の欄とタスク管理） */
+.rough-chat-task.is-late{border-color:#c62828}
+/* このチャットの設定・招待 */
+.rough-chat-roomset{display:grid;gap:12px;justify-items:start;font-size:13px}.rough-chat-roomset p{margin:0}
+.rough-chat-setabout h3{margin:0 0 4px;font-size:13px}
+a.rough-chat-setlink{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:3px;font-size:12px;color:inherit;text-decoration:none}
+.rough-chat-invitelist{display:grid;gap:6px;max-height:280px;overflow:auto}
+.rough-chat-inviterow{display:flex;align-items:center;gap:8px;font-size:13px}
+/* タスクを追加（Chatworkの形。色はスキマくんの決まり） */
+.rough-tform{display:grid;padding:10px 12px;background:#fff;border:1px solid var(--border);border-radius:3px;font-size:13px}
+.rough-tform-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.rough-tform-top strong{font-size:13px}
+.rough-tform-anchor{position:relative}.rough-tform-anchor.is-right{margin-left:auto}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-tpl,:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-pick,:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-setdue{display:inline-flex;align-items:center;gap:4px;min-height:0;height:26px;padding:0 4px;border:0;background:none;font-size:12px;color:#1565c0;white-space:nowrap}
+.rough-tform .rough-tform-opener .rough-chat-line,.rough-tform-pick .rough-chat-line,.rough-tform-setdue .rough-chat-line{width:14px;height:14px}
+.rough-tform textarea{width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--border);border-radius:3px;font-size:13px;line-height:19px;resize:vertical}
+.rough-tform textarea:focus{border-color:#43a047;outline:0;box-shadow:none}
+.rough-tform-row{position:relative;display:grid;gap:6px;padding:8px 0;border-bottom:1px dotted #b0bec5}
+.rough-tform textarea+.rough-tform-row{margin-top:6px}
+.rough-tform-label{display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px;font-weight:600;color:#546e7a}
+.rough-tform-label .rough-chat-line{width:16px;height:16px;flex:none}.rough-tform-label>.rough-tform-pick{margin-left:auto}
+.rough-tform select{width:100%;height:32px;padding:2px 8px;border-radius:3px;font-size:13px}
+.rough-tform-who{display:flex;flex-wrap:wrap;gap:4px 10px}.rough-tform-who:empty{display:none}
+.rough-tform-person{display:inline-flex;align-items:center;gap:6px;font-size:13px}.rough-tform-person .rough-icon-button{width:24px;height:24px}
+.rough-tform-person .rough-chat-line,.rough-chat-fileitem .rough-chat-line{width:14px;height:14px;flex:none}
+.rough-tform-due{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-date,:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-time{display:inline-flex;align-items:center;gap:4px;height:30px;min-height:0;padding:0 8px;border:1px solid var(--border);background:#fff;font-size:12px;color:var(--ink);white-space:nowrap}
+.rough-tform .rough-tform-clear{width:26px;height:28px}
+.rough-tform-pop{position:absolute;z-index:7;background:#fff;border:1px solid var(--border);border-radius:3px;box-shadow:0 4px 18px #0002}.rough-tform-pop[hidden]{display:none}
+.rough-tform-pop.is-tpl{right:0;top:calc(100% + 4px);display:grid;width:250px;padding:4px}
+.rough-tform-tplrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-tpluse{min-height:0;padding:8px;border:0;background:none;font-size:13px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-tform-tpluse:hover{background:#f1f3f4}.rough-tform-tplrow .rough-icon-button{width:28px;height:28px}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-tplsave{display:flex;align-items:center;gap:6px;min-height:0;margin-top:4px;padding:8px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;font-size:12px;color:#1565c0}
+.rough-tform-tplsave:disabled{color:#b0bec5}.rough-tform-tplsave .rough-chat-line{width:14px;height:14px}
+.rough-tform-pop.is-faces{right:0;top:calc(100% + 4px);display:flex;flex-wrap:wrap;gap:4px;width:max-content;max-width:236px;padding:6px}
+:is(.rough-chat .rough-chat-panel,.rough-chatwin) button.rough-tform-face{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%;background:none}
+
+:is(.rough-chat .rough-chat-panel,.rough-chatwin) button.rough-tform-face.is-on{border-color:#43a047}
+:is(.rough-chat .rough-chat-panel,.rough-chatwin) button.rough-tform-face.is-more{border:1px solid var(--border);color:#546e7a}
+.rough-tform-face.is-more .rough-chat-line{width:18px;height:18px;stroke-width:3.2}
+.rough-tform-pop.is-cal{left:-4px;right:-4px;top:calc(100% - 4px);max-width:260px;padding:8px}
+.rough-tform-calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px}.rough-tform-calhead .rough-icon-button{width:28px;height:28px}
+.rough-tform-calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.rough-tform-wk{padding:2px 0;font-size:11px;color:#78909c}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-day{height:28px;min-height:0;padding:0;border:0;background:none;font-size:12px;color:var(--ink)}
+.rough-tform button.rough-tform-day:hover{background:#eceff1}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-day.is-out{color:#b0bec5}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-day.is-today{background:#37474f;color:#fff}
+:is(.rough-chat,.rough-chatwin) .rough-tform button.rough-tform-day.is-on{box-shadow:inset 0 0 0 2px #43a047;font-weight:700}
+.rough-tform-calfoot{display:flex;justify-content:space-between;margin-top:6px}
+:is(.rough-chat,.rough-chatwin) .rough-tform .rough-tform-calfoot button{height:28px;min-height:0;padding:0 10px;font-size:12px}
+.rough-tform-pop.is-time{left:70px;top:calc(100% - 4px);display:grid;width:130px;max-height:220px;overflow-y:auto;padding:4px}
+:is(.rough-chat,.rough-chatwin) .rough-tform .is-time button{min-height:0;padding:6px 10px;border:0;background:none;font-size:13px;text-align:left}
+.rough-tform .is-time button:hover{background:#f1f3f4}
+:is(.rough-chat,.rough-chatwin) .rough-tform .is-time button.is-on{background:#e8f5e9;color:#1b5e20;font-weight:700}
+.rough-tform .rough-chat-filelist{margin-top:2px}
+.rough-tform-error{margin:6px 0 0;white-space:pre-line}
+.rough-tform-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:10px}
+:is(.rough-chat,.rough-chatwin) .rough-tform-foot button{height:32px;min-height:0;padding:0 14px;font-size:13px}
+.rough-tform-save:disabled{opacity:.45;cursor:default}
+.rough-chat-side .rough-chat-tasks>.rough-tform{margin-bottom:4px}
+/* 大きな窓（タスク管理・ファイル管理）：角張ったボタン。名前の吹き出しは上の指定と同じ */
+.rough-chatwin .dialog-body button:not(.rough-icon-button):not(.rough-tform-face),.rough-chatwin .dialog-body a.rough-side{border-radius:3px}
+.rough-chatwin .dialog-body{padding:0}
+/* タスク管理 */
+.rough-tb{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:min(560px,calc(100vh - 200px))}
+.rough-tb.is-folded{grid-template-columns:52px minmax(0,1fr)}
+.rough-tb-nav{display:grid;align-content:start;gap:2px;padding:8px;background:#f8f9fa;border-right:1px solid var(--border)}
+.rough-tb .rough-tb-fold{justify-self:end;width:32px;height:32px;color:#546e7a}.rough-tb.is-folded .rough-tb-fold svg{transform:scaleX(-1)}
+.rough-chatwin .rough-tb-navbtn{display:flex;align-items:center;gap:8px;height:40px;min-height:0;padding:0 10px;border:0;background:none;font-size:13px;color:#37474f;text-align:left;white-space:nowrap}
+.rough-tb-navbtn .rough-chat-line{width:18px;height:18px;flex:none}
+.rough-tb-navbtn small{margin-left:auto;min-width:20px;padding:1px 7px;border-radius:10px;background:#43a047;color:#fff;font-size:11px;font-weight:700;text-align:center}
+.rough-chatwin .rough-tb-navbtn.is-on{background:#e3f1e3;color:#1b5e20;font-weight:700}
+.rough-tb.is-folded .rough-tb-navbtn span,.rough-tb.is-folded .rough-tb-navbtn small{display:none}
+.rough-tb-main{display:grid;align-content:start;gap:10px;min-width:0;padding:12px 16px 16px}
+.rough-tb-top{display:flex;align-items:center;gap:12px}.rough-tb-top h3{flex:1;margin:0;font-size:15px}
+.rough-tb-seg{display:inline-flex;overflow:hidden;border:1px solid var(--border);border-radius:3px}
+.rough-chatwin .dialog-body .rough-tb-seg button{display:inline-flex;align-items:center;gap:4px;height:30px;min-height:0;padding:0 12px;border:0;border-radius:0;background:#fff;font-size:12px;color:#455a64;white-space:nowrap}
+.rough-chatwin .rough-tb-seg button+button{border-left:1px solid var(--border)}
+.rough-chatwin .dialog-body .rough-tb-seg button.is-on{background:#e8f5e9;color:#1b5e20;font-weight:700}
+.rough-tb-seg .rough-chat-line{width:16px;height:16px}
+.rough-tb-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rough-tb-filters select{height:32px;max-width:200px;padding:2px 8px;border-radius:3px;font-size:12px}
+.rough-chatwin .rough-tb-reset{min-height:0;padding:4px 6px;border:0;background:none;font-size:12px;color:#1565c0}
+.rough-tb-daychip{display:inline-flex;align-items:center;gap:2px;padding:0 0 0 10px;border:1px solid var(--border);border-radius:14px;background:#f5f7f8;font-size:12px}
+.rough-tb-daychip .rough-icon-button{width:26px;height:26px}.rough-tb-daychip .rough-chat-line{width:14px;height:14px}
+.rough-tb-listbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rough-chatwin .rough-tb-add{display:inline-flex;align-items:center;gap:6px;height:32px;min-height:0;padding:0 12px;font-size:12px}
+.rough-tb-add .rough-chat-line{width:14px;height:14px}
+.rough-tb .rough-tform{max-width:520px}
+.rough-tb .rough-tb-list{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start;margin:0}
+.rough-tb-calbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.rough-tb-calbar strong{margin:0 6px;font-size:15px}
+.rough-tb-calbar .rough-icon-button{width:30px;height:30px}
+.rough-chatwin .rough-tb-today{height:30px;min-height:0;padding:0 10px;font-size:12px}
+.rough-tb-note{font-size:12px;color:var(--subtle)}
+.rough-tb-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--border);border-left:1px solid var(--border)}
+.rough-tb-wk{padding:6px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:#f8f9fa;font-size:11px;color:#78909c;text-align:center}
+.rough-tb-day{display:grid;align-content:start;gap:3px;min-width:0;min-height:84px;padding:4px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+.rough-tb-day.is-out{background:#fafbfb}
+.rough-chatwin .rough-tb-daynum{justify-self:start;min-height:0;padding:2px 6px;border:0;background:none;font-size:12px;color:var(--ink)}
+.rough-chatwin .rough-tb-day.is-out .rough-tb-daynum{color:#b0bec5}
+.rough-chatwin .rough-tb-day.is-today .rough-tb-daynum{background:#37474f;color:#fff}
+.rough-chatwin .rough-tb-chip{display:flex;align-items:center;gap:4px;width:100%;min-width:0;min-height:0;padding:2px 6px;border:0;background:#e8f5e9;font-size:11px;color:#1b5e20;text-align:left}
+.rough-tb-chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rough-tb-chip b{flex:none}
+
+.rough-chatwin .rough-tb-chip.is-late{background:#ffebee;color:#c62828}
+/* ファイル管理 */
+.rough-fb{display:grid;gap:10px;padding:12px 16px 14px}
+.rough-fb-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rough-chatwin .rough-fb-find{flex:0 1 320px;height:34px}
+.rough-fb-top .rough-fb-trash{width:32px;height:32px}
+.rough-fb-pages{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:#546e7a}.rough-fb-pages .rough-icon-button{width:30px;height:30px}
+.rough-fb-split{display:grid;grid-template-columns:minmax(0,1fr) 300px;height:calc(100vh - 300px);min-height:240px;max-height:540px;border:1px solid var(--border);border-radius:3px}
+.rough-fb-table{min-width:0;overflow:auto}.rough-fb-detail{overflow:auto}
+.rough-fb-row{display:grid;grid-template-columns:40px minmax(0,1fr) 124px 72px 30px;align-items:center;gap:8px;padding:4px 10px;border-bottom:1px solid #eef0f2;font-size:13px}
+.rough-fb-row.is-head{position:sticky;top:0;z-index:1;background:#f8f9fa;font-size:12px;color:#546e7a}
+.rough-fb-row:not(.is-head):hover{background:#f5f7f8}.rough-fb-row.is-on{background:#e8f5e9}
+.rough-fb-thumb{display:grid;place-items:center;width:36px;height:36px;overflow:hidden;border-radius:3px;background:#f5f7f8}
+.rough-fb-thumb img{width:100%;height:100%;object-fit:cover}
+.rough-fb-thumb .rough-media,.rough-fb-preview .rough-media{margin:0}
+.rough-fb-thumb .rough-media-thumb{width:36px;height:36px;border:0;border-radius:0}
+.rough-chatwin .rough-fb-name{min-height:0;padding:0;border:0;background:none;font-size:13px;color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chatwin .rough-fb-name:hover{text-decoration:underline}
+.rough-fb-date,.rough-fb-size{color:#546e7a;font-variant-numeric:tabular-nums;white-space:nowrap}.rough-fb-size{text-align:right}
+.rough-chatwin .rough-fb-sort{display:inline-flex;align-items:center;gap:2px;min-height:0;padding:0;border:0;background:none;font-size:12px;color:#546e7a}
+.rough-fb-row.is-head>:nth-child(4){justify-self:end}
+.rough-chatwin .rough-fb-sort.is-on{color:#1b5e20;font-weight:700}
+.rough-fb-sort .rough-chat-line{width:14px;height:14px}.rough-fb-sort .is-up{transform:rotate(180deg)}
+.rough-fb-detail{display:grid;align-content:start;gap:10px;min-width:0;padding:14px;border-left:1px solid var(--border);background:#fafbfb}
+.rough-fb-hint{margin:40px 0 0;color:var(--subtle);font-size:13px;text-align:center}
+.rough-fb-preview{display:grid;place-items:center;min-height:150px;overflow:hidden;border:1px solid var(--border);border-radius:3px;background:#fff}
+.rough-fb-preview>img{max-width:100%;max-height:220px;object-fit:contain}
+.rough-fb-title{font-size:14px;overflow-wrap:anywhere}
+.rough-fb-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:12px}
+.rough-fb-facts dt{color:#78909c}.rough-fb-facts dd{display:flex;align-items:center;gap:6px;margin:0;overflow-wrap:anywhere}
+.rough-fb-note{margin:0;font-size:12px;color:#546e7a}
+.rough-chatwin .rough-fb-open{justify-self:start;height:32px;min-height:0;padding:0 12px;font-size:12px}
+.rough-fb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;color:#546e7a}.rough-fb-foot strong{color:var(--ink)}
+.rough-fb-top .rough-chat-line,.rough-fb-detail .rough-chat-line{width:16px;height:16px}
+@media(max-width:768px){.rough-tb{grid-template-columns:minmax(0,1fr)}.rough-tb.is-folded{grid-template-columns:minmax(0,1fr)}
+ .rough-chatwin .rough-tb-nav{display:flex;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border)}.rough-chatwin .rough-tb .rough-tb-fold{display:none}
+ .rough-tb-day{min-height:64px}.rough-tb-note{flex-basis:100%}
+ .rough-fb-split{grid-template-columns:minmax(0,1fr);height:auto;max-height:none}.rough-fb-table{max-height:50vh}.rough-fb-detail{border-left:0;border-top:1px solid var(--border)}}
+@media(max-width:600px){.rough-fb{padding:10px}.rough-fb-row{grid-template-columns:32px minmax(0,1fr) 92px 46px 22px;gap:6px;padding:4px 6px}.rough-fb-row .rough-fb-date,.rough-fb-row .rough-fb-size{font-size:11px}.rough-fb-thumb{width:32px;height:32px}
+ .rough-tb-chip span{display:none}}
+/* タスクのカードの中身は、長いファイル名でもカードの幅に収める */
+.rough-chat-task{grid-template-columns:minmax(0,1fr)}
+.rough-chat-taskfiles{min-width:0}
+/* スマホの幅：見出しの道具は名前の下の行へ */
+@media(max-width:600px){.rough-chat .rough-chat-head{flex-wrap:wrap;row-gap:4px;padding:8px 10px}
+ .rough-chat .rough-chat-headtools{margin-left:0;flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}}

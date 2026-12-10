@@ -76,7 +76,7 @@ export function roughTodoView(me='',role='company_admin'){
    admin?['今月の売上',money(Math.round(sales*100)/100),'#/reports/?rough=1']:null,
    ['対応が必要',list.length+'件',null],
    soloStaff()?null:[admin?'確認待ちの経費':'修正を頼まれた経費',money2.length+'件','#/expenses/?rough=1'],
-   ['期日を過ぎたタスク',late+'件','#/chat/?rough=1&tab=tasks'],
+   ['期日を過ぎたタスク',late+'件','#/chat/?rough=1&board=tasks'],
    soloStaff()?null:['自分宛ての未読',unreadToMe(me,role)+'件','#/chat/?rough=1&tab=to'],
   ].filter(Boolean).map(([k,v,href])=>href?el('a',{class:'dashboard-kpi rough-dash-kpi',href},el('small',{text:k}),el('strong',{text:v})):el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
   if(!list.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));

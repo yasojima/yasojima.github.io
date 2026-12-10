@@ -2,20 +2,21 @@
 // screens so a task is entered once and shows in both places. Sample rows only,
 // kept in this browser tab; nothing is saved on a server.
 import {vendorSetting} from '../core/vendor-settings.js';
-import {postMessage} from './rough-chat-store.js';
-const STORE='sukimakun-preview-tasks-4';
+import {postMessage,T} from './rough-chat-store.js';
+import {NOW} from './rough-bookings-view.js';
+const STORE='sukimakun-preview-tasks-6';
 const TASKS=[
- {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'}},
- {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',by:'Marcus Bell',due:'2026-12-10',room:'genba',done:false},
- {id:'t3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'Alex Morgan',by:'Alex Morgan',due:'2026-12-12',room:'all',done:false},
- {id:'t5',text:'1トン車の荷台のロープを買い足す',who:'Marcus Bell',by:'Alex Morgan',due:'2026-12-05',room:'genba',done:false},
- {id:'t4',text:'Grace Kingさんの処分費の領収書を経費に入れる',who:'Priya Nair',by:'Alex Morgan',due:'2026-12-06',room:'office',done:true},
+ {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'},media:[{kind:'photo',subject:'boxes'}],at:T('12-07 17:05')},
+ {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',by:'Marcus Bell',due:'2026-12-10',room:'genba',done:false,at:T('12-06 09:10')},
+ {id:'t3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'Alex Morgan',by:'Alex Morgan',due:'2026-12-12',room:'all',done:false,at:T('12-05 17:40'),files:[{id:'seed-f2',name:'年末年始の営業日のお知らせ.pdf',size:98304,type:'application/pdf'}]},
+ {id:'t5',text:'1トン車の荷台のロープを買い足す',who:'Marcus Bell',by:'Alex Morgan',due:'2026-12-05',room:'genba',done:false,at:T('10-02 08:30')},
+ {id:'t4',text:'Grace Kingさんの処分費の領収書を経費に入れる',who:'Priya Nair',by:'Alex Morgan',due:'2026-12-06',room:'office',done:true,at:T('12-06 10:00'),files:[{id:'seed-f1',name:'処分費の領収書_Grace King様.pdf',size:188416,type:'application/pdf'}]},
 ];
 // A one-person business: everything sits in マイチャット (room 'me'), with no 担当 or 依頼者.
 const SOLO=[
- {id:'s1',text:'1トン車の荷台のロープを買い足す',who:'',due:'2026-12-05',room:'me',done:false},
- {id:'s2',text:'2トン車のタイヤの点検を予約する',who:'',due:'2026-12-10',room:'me',done:false},
- {id:'s3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'',due:'2026-12-12',room:'me',done:false},
+ {id:'s1',text:'1トン車の荷台のロープを買い足す',who:'',due:'2026-12-05',room:'me',done:false,at:T('12-04 08:00')},
+ {id:'s2',text:'2トン車のタイヤの点検を予約する',who:'',due:'2026-12-10',room:'me',done:false,at:T('12-05 08:00')},
+ {id:'s3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'',due:'2026-12-12',room:'me',done:false,at:T('12-06 08:00')},
 ];
 const REMINDERS=[
  {id:'r1',text:'週の売上と予約の数を確認する',due:'2026-12-07',repeat:'week',done:[]},
@@ -45,11 +46,13 @@ export const canDeleteTask=(t,me,role)=>office(role);
 // person it is given to, so it reaches them in 自分宛て (Housecall Pro: the person given a task is
 // told, not when giving it to oneself). Several people get one task each (Chatwork・Connecteam).
 // due '' = 期限なし; time '' = no time (Chatwork: 期限なし・日付・時間).
-export function giveTasks({text,people,due='',time='',room,by,ref=null,msg=''}){
+// files: images and PDFs put on the task ({id,name,size,type}); media: the sample's stand-in photos.
+// A task is kept (本人「タスクは永久保存」), with its files, after its chat messages are gone.
+export function giveTasks({text,people,due='',time='',room,by,ref=null,msg='',files=[],media=[]}){
  return people.map(who=>{
-  const t={id:newId('t'),done:false,by,who,room,text,due,...(time?{time}:{}),...(ref?{ref}:{}),...(msg?{msg}:{})};
+  const t={id:newId('t'),done:false,by,who,room,text,due,...(time?{time}:{}),...(ref?{ref}:{}),...(msg?{msg}:{}),...(files.length?{files:structuredClone(files)}:{}),...(media.length?{media:structuredClone(media)}:{})};
   saveTask(t);
-  postMessage(room,by,(who&&who!==by?'@'+who+' タスクをお願いします。':'タスクを追加しました。'),{type:'task',id:t.id});
+  t.at=postMessage(room,by,(who&&who!==by?'@'+who+' タスクをお願いします。':'タスクを追加しました。'),{type:'task',id:t.id}).t;saveTask(t);
   return t;
  });
 }
@@ -61,6 +64,14 @@ export function setTaskDone(t,me,done){
  else{delete t.doneBy;delete t.doneAt;}
  saveTask(t);
 }
+// 期限切れ: not done and its day has passed (the sample's today is NOW).
+export const isLate=t=>!t.done&&!!t.due&&t.due<ymd(new Date(NOW));
+// The order of the tasks on the right and in タスク管理 (本人 2026-12-10「一番上から、期限切れのもの。で、
+// その下に、最新のもの。だから一番下が古いやつ」): late ones first (the earliest day first), then the
+// newest made first.
+export const taskOrder=(a,b)=>isLate(a)!==isLate(b)?(isLate(a)?-1:1):isLate(a)?((a.due+(a.time||''))<(b.due+(b.time||''))?-1:1):(b.at||0)-(a.at||0);
+// 更新: read what is kept again (the server, in production).
+export function reloadTasks(){const raw=sessionStorage.getItem(STORE);if(raw!==null)state=JSON.parse(raw);}
 export const reminders=()=>state.reminders;
 export const newId=p=>p+(state.next++);
 export function saveTask(t){if(!state.tasks.includes(t))state.tasks.push(t);keep();}
