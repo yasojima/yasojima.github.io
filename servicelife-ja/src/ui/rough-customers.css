@@ -92,7 +92,107 @@
 .rough-cs-next{min-width:560px}.rough-cs-next th:nth-child(1){width:180px}.rough-cs-next th:nth-child(2){width:130px}.rough-cs-next th:nth-child(4){width:150px}
 .rough-cs-pay{min-width:560px}.rough-cs-pay th:nth-child(1){width:180px}.rough-cs-pay th:nth-child(2){width:130px}.rough-cs-pay th:nth-child(4){width:104px}
 .rough-cs-minus{color:#c62828}
-.rough-cs-msg{min-width:620px}.rough-cs-msg th:nth-child(1){width:180px}.rough-cs-msg th:nth-child(2){width:130px}.rough-cs-msg th:nth-child(4){width:24%}
+
 .rough-cs-failed{color:#c62828}
-.rough-cs-bookings{min-width:820px}.rough-cs-bookings th:nth-child(1){width:180px}.rough-cs-bookings th:nth-child(2){width:130px}.rough-cs-bookings th:nth-child(5){width:150px}.rough-cs-bookings th:nth-child(6){width:104px}
 .rough-cs-checks .rough-marker{width:auto;min-width:104px;padding:2px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+/* 一覧の右上：CSVの取り込み・書き出し（Jobber の More actions の Import・Export。灰色の寄り道のボタン） */
+.rough-cs-csv{margin-left:auto;display:flex;gap:8px}
+.rough-cs-csv>button{height:38px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* 確認事項：似たお客様がいる時だけ、表の上に1行 */
+.rough-cs-review{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px 8px 14px;border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:6px;background:#fff;font-size:13px}
+.rough-cs-review[hidden]{display:none}
+.rough-cs-reviewtext{display:flex;align-items:center;gap:10px}
+.rough-cs-review>button{margin-left:auto;height:32px;padding:0 14px;font-size:13px}
+.rough-cs-pairs{display:grid;gap:20px}
+.rough-cs-pair+.rough-cs-pair{border-top:1px solid var(--border);padding-top:16px}
+.rough-cs-pairwhy{margin:0 0 8px;font-size:13px;font-weight:600}
+.rough-cs-compare{table-layout:fixed;width:100%}
+.rough-cs-compare th[scope=row]{width:96px;color:var(--subtle);font-size:12px;font-weight:400;text-align:left}
+.rough-cs-compare td,.rough-cs-compare th{padding:7px 10px;font-size:13px}
+.rough-cs-compare thead{background:none;color:var(--subtle)}
+.rough-cs-compare thead th{border-bottom:2px solid var(--border)}
+.rough-cs-compare td.is-after{background:#f1f8f1}
+.rough-cs-compare tbody tr{background:#fff}
+.rough-cs-compare td .rough-clip{display:block;max-width:100%}
+.rough-cs-pairfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.rough-cs-pairfoot>button{height:36px;padding:0 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+/* CSVの取り込み：列を合わせる → 取り込む前の確認 */
+.rough-cs-import h3{margin:16px 0 8px;font-size:15px;display:flex;align-items:baseline;gap:12px}
+.rough-cs-importsum{font-size:12px;font-weight:400;color:var(--subtle)}
+.rough-cs-importfile{margin:0;font-size:13px;font-weight:600}
+.rough-cs-maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}
+.rough-cs-maps select{width:100%}
+.rough-cs-importtable{width:100%;table-layout:fixed}
+.rough-cs-importtable th:nth-child(1){width:40px}.rough-cs-importtable th:nth-child(6){width:96px}
+.rough-cs-importtable td,.rough-cs-importtable th{padding:6px 10px;font-size:13px}
+.rough-cs-importtable thead{background:none;color:var(--subtle)}
+.rough-cs-importtable td .rough-clip{display:block;max-width:100%}
+.rough-cs-importtable tr.is-same td,.rough-cs-importtable tr.is-bad td{color:var(--subtle)}
+.rough-cs-importtable tr.is-bad td:last-child{color:#c62828}
+.rough-cs-importdialog .table-scroll{max-height:240px;overflow:auto}
+.rough-cs-filter .rough-cs-range.is-date input{width:160px!important}
+/* 詳細の上のカード（仕様：項目名11px・数値22px・間6px。同じ幅で中央。ServiceTitan の Customer Summary） */
+.rough-cs-info{display:grid;gap:16px}
+.rough-cs-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.rough-cs-kpi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 8px;background:#fff;border:1px solid var(--border);border-radius:8px;text-align:center;min-width:0}
+.rough-cs-kpilabel{font-size:11px;line-height:14px;color:var(--subtle)}
+.rough-cs-kpi>strong{font-size:22px;line-height:26px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rough-cs-kpisub{font-size:11px;line-height:14px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@container (max-width:760px){.rough-cs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 見出しの電話番号は青い下線の通話の入口、概要の電話番号は黒い文字（仕様） */
+.rough-cs-phone{flex:none;font-variant-numeric:tabular-nums}
+.rough-cs-subhead{display:flex;align-items:center;gap:6px;margin:16px 0 4px;font-size:14px}
+.rough-cs-contacts{min-width:560px}.rough-cs-contacts th:nth-child(1){width:170px}.rough-cs-contacts th:nth-child(3){width:140px}.rough-cs-contacts th:nth-child(5){width:120px}
+.rough-cs-merged{display:flex;align-items:center;gap:12px}
+.rough-cs-card tfoot th,.rough-cs-card tfoot td{padding:10px 12px;border-top:2px solid var(--border);font-size:13px;font-weight:700}
+.rough-cs-card tfoot th{text-align:right;padding-left:0}
+.rough-cs-card tfoot td:last-child{padding-right:0}
+.rough-cs-due{color:#c25700}
+/* メモ：絞り込み（Housecall Pro の All・Customer・Job）、ピン留めは一番上 */
+.rough-cs-notepick{display:flex;gap:4px;margin:0 0 8px}
+.rough-cs-notepick>button{height:28px;padding:0 10px;font-size:12px;border-radius:14px;background:#fff}
+.rough-cs-notepick>button.is-on{background:#e8f5e9;border-color:#a5d6a7;color:#1b5e20;font-weight:600}
+.rough-cs-notelist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.rough-cs-notelist>li{padding:8px 0;border-bottom:1px solid var(--border)}
+.rough-cs-notelist>li:last-child{border-bottom:0}
+.rough-cs-notelist>li.is-pinned{background:#fffbea;margin:0 -8px;padding:8px}
+.rough-cs-notelist p{margin:4px 0 0;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rough-cs-notehead{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--subtle);min-height:28px}
+.rough-cs-notehead a{color:#1565c0;text-decoration:underline}
+.rough-cs-pin{color:#c25700}
+.rough-cs-notetools{margin-left:auto;display:flex}
+.rough-cs-notetools .rough-icon-button{width:28px;height:28px;padding:0;font-size:12px;color:var(--subtle)}
+.rough-cs-notetools .rough-icon-button.is-on{color:#c25700}
+/* MSG：左がお客様（予約フォーム）、右が会社。下に入力欄と返信テンプレート */
+.rough-cs-thread{list-style:none;margin:0;padding:4px 4px 12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 430px);min-height:200px;overflow:auto}
+.rough-cs-bubble{max-width:min(520px,80%);padding:8px 12px;border-radius:10px;font-size:13px;line-height:20px}
+.rough-cs-bubble.is-them{align-self:flex-start;background:#f1f3f4;border-top-left-radius:2px}
+.rough-cs-bubble.is-us{align-self:flex-end;background:#e8f5e9;border-top-right-radius:2px}
+.rough-cs-bubble.is-failed{background:#fdecea}
+.rough-cs-bubble p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rough-cs-bubblehead{display:flex;align-items:baseline;gap:10px}
+.rough-cs-bubblehead a{margin-left:auto;font-size:12px;color:#1565c0;text-decoration:underline}
+.rough-cs-bubbletime{display:block;margin-top:2px;font-size:11px;color:var(--subtle)}
+.rough-cs-composer{border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px}
+.rough-cs-composerno{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--subtle)}
+.rough-cs-composerno select{max-width:420px}
+.rough-cs-composer textarea{width:100%;box-sizing:border-box;font-size:13px}
+.rough-cs-temps{display:flex;flex-wrap:wrap;gap:6px}
+.rough-cs-temp{height:28px;padding:0 12px;font-size:12px;border-radius:14px;background:#f6f7f8;border-color:#dfe2e6}
+.rough-cs-composerfoot{display:flex;justify-content:flex-end}
+.rough-cs-composerfoot>button{height:36px;padding:0 18px;display:inline-flex;align-items:center;gap:6px}
+/* 予約一覧のタブ：書類（見積書・請求書）は別の列、写真・動画は緑のタイル */
+.rough-cs-bookings{min-width:860px;table-layout:fixed;width:100%}
+.rough-cs-bookings th:nth-child(1){width:104px}.rough-cs-bookings th:nth-child(2){width:116px}.rough-cs-bookings th:nth-child(5){width:150px}.rough-cs-bookings th:nth-child(6){width:96px}
+.rough-cs-bookings th:nth-child(7),.rough-cs-bookings th:nth-child(8){width:56px}.rough-cs-bookings th:nth-child(9){width:76px}.rough-cs-bookings th:nth-child(10){width:80px}
+.rough-cs-card .rough-cs-bookings th.is-icon,.rough-cs-card .rough-cs-bookings td.is-icon{padding-left:4px;padding-right:4px}
+.rough-cs-table .is-icon{text-align:center}
+.rough-cs-card .booking-table td.is-icon{padding-top:2px;padding-bottom:2px}
+.rough-cs-pdf.rough-icon-button,.rough-cs-media.rough-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;height:44px;padding:0;border:0;background:none;font-size:12px;color:var(--text)}
+.rough-cs-pdf:hover img,.rough-cs-media:hover img{filter:brightness(.92)}
+.rough-cs-card .booking-table td .rough-bk-placelink{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.rough-cs-review.is-head{margin:12px 0 0}
+.rough-cs-reviewtext a{color:#1565c0;text-decoration:underline}
+.rough-cs-review .rough-cs-reviewtext{flex:1 1 auto;min-width:0;flex-wrap:wrap;gap:4px 12px}
+.rough-cs-review .rough-cs-reviewtext>strong{white-space:nowrap}
+.rough-cs-review>button{flex:none;white-space:nowrap}
