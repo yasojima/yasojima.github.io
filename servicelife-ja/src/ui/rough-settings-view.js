@@ -27,7 +27,7 @@ const WEEK=['日','月','火','水','木','金','土'];
 const issuedServiceIds=new Set();
 function newServiceId(){let id;do id=crypto.randomUUID();while(issuedServiceIds.has(id));issuedServiceIds.add(id);return id;}
 const state={
- company:{name:'SUKIMAKUN Demo Services',phone:'+61 2 5550 0001',email:'contact@example.com',address:'18 Example Street, Surry Hills, NSW 2010',url:'https://example.com',timezone:'Australia/Sydney',currency:'AUD'},
+ company:{name:'SUKIMAKUN Demo Services',phone:'+61 2 5550 0001',email:'contact@example.com',address:'18 Example Street, Surry Hills, NSW 2010',url:'https://example.com',timezone:'Australia/Sydney',currency:'AUD',abn:'12 345 678 901',gst:true},
  hours:{start:'09:00',end:'18:00'},
  regular:[{id:1,mode:'weekly',days:[0],weeks:[],base:''}],
  closures:[{id:2,from:'2026-12-29',to:'2027-01-03'}],
@@ -69,7 +69,7 @@ const CURRENCIES=[['AUD','AUD（オーストラリアドル）']];
 // Single source for what company information feeds. The settings screens and
 // previews read these lists (and later the real mail/PDF builders will too),
 // so adding or removing a destination changes every place at once.
-const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','メールアドレス'],['address','住所'],['url','ウェブサイトURL']];
+const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','メールアドレス'],['address','住所'],['url','ウェブサイトURL'],['abn','ABN']];
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
@@ -138,11 +138,11 @@ const SAMPLE_TOTAL=330,money=n=>'$'+n.toLocaleString('en-AU',{minimumFractionDig
 const depositOf=(total,r=state.payments.rules)=>Math.min(total,r.deposit==='fixed'?Number(r.depositFixed)||0:Math.round(total*(Number(r.depositPercent)||0))/100);
 export const depositFor=total=>depositOf(total);
 const MAIL_SAMPLE={'お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','変更前の日時':'12月13日 9:00','追加の予約日時':'12月16日 9:00','追加の料金':'$110.00','追加の料金のお支払い':'作業の後に、まとめてお支払いください','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30','お支払い':'作業の後に、その場でお支払いください。','変更前の金額':'$180.00','変更後の金額':'$200.00','変更後のお支払い':'1回ごとに、作業の後にお支払い','変更の時期':'お返事の後の、次のご予約から','請求の月':'12月','予約の回数':'4回','再開後の予定':'毎週（月曜 10:00）','再開後の最初の予約日時':'1月5日 10:00','最後の予約日時':'12月14日 10:00','取り消した予約':'ありません'};
-const ISSUER_FIELDS=[['name','名前（会社名・屋号）'],['address','住所'],['phone','電話番号'],['email','メールアドレス'],['url','ウェブサイトURL']];
+const ISSUER_FIELDS=[['name','名前（会社名・屋号）'],['abn','ABN'],['address','住所'],['phone','電話番号'],['email','メールアドレス'],['url','ウェブサイトURL']];
 const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001']];
 const REFLECTIONS=[
  {key:'mail',label:'メール署名',where:()=>mailTypes().length+'種類のメールの本文の最後',uses:['会社名','電話番号','メールアドレス','住所','ウェブサイトURL'],note:'署名ごとに使う項目を選べます',action:'signatures'},
- ...DOCUMENTS.map(([key,label])=>({key,label:label+'の発行者情報',where:()=>label+'（PDF）の右上',uses:['会社名','住所','電話番号','メールアドレス','ウェブサイトURL','通貨','タイムゾーン'],note:'タイムゾーンは発行日の基準',action:'document'})),
+ ...DOCUMENTS.map(([key,label])=>({key,label:label+'の発行者情報',where:()=>label+'（PDF）の右上',uses:['会社名','ABN','GSTの申請','住所','電話番号','メールアドレス','ウェブサイトURL','通貨','タイムゾーン'],note:'タイムゾーンは発行日の基準',action:'document'})),
  {key:'calendar',label:'予約フォームのカレンダー',where:()=>'お客様が日時を選ぶ画面',uses:['営業時間','定休日','臨時休業','タイムゾーン'],action:'calendar'}];
 const LINK_NOTE='ここに表示される会社名・住所・電話番号などは、会社情報の内容を使っています。会社情報を変更して保存すると、ここの内容も自動で変わります。緑の下線の部分が、会社情報から自動で入っている部分です。';
 
@@ -268,7 +268,7 @@ function serviceDialog(svc,redraw){
  const limit=choice([['none','無制限'],['set','期間を指定']],a?.period?'set':'none');
  const from=input(a?.period?.from||'',{type:'date'}),to=input(a?.period?.to||'',{type:'date'});
  const f={name:field('サービス名',name,600),dir:field('増減',dir,292),value:field('増減の金額（'+state.company.currency+'）',value,292),limit:field('増減の期間',limit,292),from:field('開始日',from,292),to:field('終了日',to,292),
-  price:field('通常料金（'+state.company.currency+'）',price,292,help('ホームページの金額（GST込み）')),active:field('状態',active,292)};
+  price:field('通常料金（'+state.company.currency+'）',price,292,help('ホームページの金額'+(gstIncluded()?'（GST込み）':''))),active:field('状態',active,292)};
  // A field on its own keeps the width of a paired one.
  const single=x=>el('div',{class:'root-setting-row'},x,el('div',{class:'root-setting-field','aria-hidden':'true',style:'--field-width:292px'}));
  const dates=el('div',{},el('div',{class:'root-setting-row'},f.from,f.to)),detail=el('div',{},single(f.limit),dates);
@@ -648,20 +648,24 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  const c=state.company,h=state.hours;
  const name=input(c.name,{maxlength:'120'}),phone=input(c.phone,{inputmode:'tel'}),email=input(c.email,{type:'email'}),address=el('textarea',{rows:'3'}),url=input(c.url,{type:'url',placeholder:'https://'});address.value=c.address;
  const tz=choice(TIMEZONES,c.timezone),currency=choice(CURRENCIES,c.currency),tzHelp=help('');
+ const abn=input(c.abn||'',{inputmode:'numeric',maxlength:'14',placeholder:'11桁の数字'}),gst=choice([['yes','申請している'],['no','申請していない']],c.gst?'yes':'no');
+ const abnDigits=()=>abn.value.replace(/\s/g,'');
  const showTz=()=>tzHelp.textContent=TIMEZONES.find(([v])=>v===tz.value)[2];tz.addEventListener('change',showTz);showTz();
  const [start,startBox]=timeBox(h.start),[end,endBox]=timeBox(h.end);
- const f={name:field('会社名',name,600),phone:field('電話番号',phone,292),email:field('メールアドレス',email,292),address:field('住所',address,600),url:field('ウェブサイトURL',url,600),tz:field('タイムゾーン',tz,292,tzHelp),currency:field('通貨',currency,292),start:field('営業開始',startBox,140),end:field('営業終了',endBox,140)};
+ const f={name:field('会社名',name,600),phone:field('電話番号',phone,292),email:field('メールアドレス',email,292),address:field('住所',address,600),url:field('ウェブサイトURL',url,600),tz:field('タイムゾーン',tz,292,tzHelp),currency:field('通貨',currency,292),abn:field('ABN（事業者番号）',abn,292,null,'入れると、見積書・請求書・領収書の発行者情報に載ります。\nGST（消費税）を申請している時は必須です。'),
+  gst:field('GST（消費税）の申請',gst,292,null,'年の売上が7万5千豪ドルを超えると、税務署（ATO）への申請が必要です。\n「申請している」にすると、請求書の見出しが「Tax invoice」になり、書類にGSTの金額が載ります。\n「申請していない」にすると、書類に「GST込み」と書きません。'),start:field('営業開始',startBox,140),end:field('営業終了',endBox,140)};
  const status=el('span',{role:'status',class:'rough-saved'});
  const check=()=>{
-  const e={name:!name.value.trim()&&'会社名を入力してください。',phone:!phone.value.trim()&&'電話番号を入力してください。',email:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())&&'メールアドレスの形式を確認してください。',address:!address.value.trim()&&'住所を入力してください。',start:!start.value&&'営業開始を入力してください。',end:(!end.value&&'営業終了を入力してください。')||(start.value&&end.value&&start.value>=end.value&&'営業開始より後の時刻にしてください。'),url:url.value.trim()&&!/^https?:\/\/[^\s/]+\.[^\s]+$/.test(url.value.trim())&&'https:// から入力してください。'};
+  const e={name:!name.value.trim()&&'会社名を入力してください。',phone:!phone.value.trim()&&'電話番号を入力してください。',email:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())&&'メールアドレスの形式を確認してください。',address:!address.value.trim()&&'住所を入力してください。',start:!start.value&&'営業開始を入力してください。',end:(!end.value&&'営業終了を入力してください。')||(start.value&&end.value&&start.value>=end.value&&'営業開始より後の時刻にしてください。'),url:url.value.trim()&&!/^https?:\/\/[^\s/]+\.[^\s]+$/.test(url.value.trim())&&'https:// から入力してください。',
+   abn:(abnDigits()&&!/^\d{11}$/.test(abnDigits())&&'ABNは11桁の数字で入力してください。')||(gst.value==='yes'&&!abnDigits()&&'GST（消費税）を申請している時は、ABNを入力してください。')};
   for(const [k,box] of Object.entries(f))box.setError(e[k]||'');
   const first=Object.keys(e).find(k=>e[k]);if(first)f[first].querySelector('input,textarea,select')?.focus();
   return !first;
  };
  const saveButton=button([icon('save'),' 変更を保存'],()=>{status.textContent='';if(!check())return;
-  Object.assign(state.company,{name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),address:address.value.trim(),url:url.value.trim(),timezone:tz.value,currency:currency.value});Object.assign(state.hours,{start:start.value,end:end.value});
+  Object.assign(state.company,{name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),address:address.value.trim(),url:url.value.trim(),timezone:tz.value,currency:currency.value,abn:abnDigits().replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/,'$1 $2 $3 $4'),gst:gst.value==='yes'});abn.value=state.company.abn;Object.assign(state.hours,{start:start.value,end:end.value});
   saved=formState(basic);status.textContent='✓ 保存しました（メール署名・発行者情報・予約フォームにも反映されます）';},{class:'primary'});
- const reset=()=>{name.value=c.name;phone.value=c.phone;email.value=c.email;address.value=c.address;url.value=c.url;tz.value=c.timezone;currency.value=c.currency;showTz();start.value=h.start;end.value=h.end;for(const box of Object.values(f))box.setError('');};
+ const reset=()=>{name.value=c.name;phone.value=c.phone;email.value=c.email;address.value=c.address;url.value=c.url;tz.value=c.timezone;currency.value=c.currency;abn.value=c.abn||'';gst.value=c.gst?'yes':'no';showTz();start.value=h.start;end.value=h.end;for(const box of Object.values(f))box.setError('');};
  const cancelButton=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  // Three in-page tabs (spec: up to 3 tabs), styled like the existing 請求ルール
  // tabs. Each tab has one save behaviour: the form tab saves with its button,
@@ -669,7 +673,7 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  const basic=el('section',{'data-tab':'basic'},
   el('div',{class:'rough-column'},f.name,el('div',{class:'root-setting-row'},f.phone,f.email),f.address,
    el('div',{class:'root-setting-row rough-hours'},f.start,el('span',{class:'rough-range-mark',text:'〜'}),f.end),
-   f.url,el('div',{class:'root-setting-row'},f.tz,f.currency)),
+   f.url,el('div',{class:'root-setting-row'},f.tz,f.currency),el('div',{class:'root-setting-row'},f.abn,f.gst)),
   el('div',{class:'root-setting-actions'},saveButton,cancelButton,status));
  let saved=formState(basic);const dirty=()=>basic.isConnected&&formState(basic)!==saved;unsaved.add(dirty);
  const holidays=el('section',{'data-tab':'holidays'});
@@ -970,6 +974,12 @@ function documentDialog(key){
 // The company details as they are now. A quote or invoice keeps this copy, so
 // later changes to 会社情報 do not change documents already made.
 export const companySnapshot=()=>({...state.company});
+// GST（消費税）: a business that has applied for it charges it inside its prices, and its invoice is a tax invoice
+// (ATO: the words "Tax invoice", the ABN and the GST amount). One that has not must not write "GST included".
+const GST_RATE=10;
+export const gstIncluded=(c=state.company)=>!!c.gst;
+const gstOf=total=>{const t=String(total||'');if(!/\d/.test(t))return null;const n=Number(t.replace(/[^0-9.]/g,'')),g=Math.round(n*GST_RATE/(100+GST_RATE)*100)/100;
+ return t.match(/^[^\d]*/)[0].replace(/[−-]/g,'')+g.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});};
 // The PDF template for a quote or invoice of one booking (A4). Empty items are left out.
 const DOC_TEXT={
  quote:{intro:'この度はお見積もりのご依頼をいただき、誠にありがとうございます。\n\n以下の通り、お見積もり申し上げます。',notes:['金額はご提示いただいた参考資料を確認したうえでの概算です。\n\n当日の訪問にて現場状況を改めて確認させていただき、\n\n請求金額をご相談させていただく場合がございます。\n\nあらかじめご理解ご了承のほど、よろしくお願い申し上げます。']},
@@ -982,18 +992,20 @@ export function bookingDocument(key,d){
  const [,label]=DOCUMENTS.find(([k])=>k===key),t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
  const v=(text,name)=>d.linked?linked(text,'会社情報の「'+name+'」'):text;
  const lines=(...x)=>x.filter(Boolean);
- const issuer=el('div',{class:'rough-doc-issuer2'},el('strong',{class:'rough-doc-coname'},v(c.name,'会社名')),...lines(c.address&&el('div',{},v(c.address,'住所')),c.phone&&el('div',{},v(c.phone,'電話番号')),c.email&&el('div',{},v(c.email,'メールアドレス')),c.url&&el('div',{},v(c.url,'ウェブサイトURL'))));
+ const issuer=el('div',{class:'rough-doc-issuer2'},el('strong',{class:'rough-doc-coname'},v(c.name,'会社名')),...lines(c.abn&&el('div',{},'ABN ',v(c.abn,'ABN')),c.address&&el('div',{},v(c.address,'住所')),c.phone&&el('div',{},v(c.phone,'電話番号')),c.email&&el('div',{},v(c.email,'メールアドレス')),c.url&&el('div',{},v(c.url,'ウェブサイトURL'))));
  const to=el('div',{class:'rough-doc-to'},el('strong',{class:'rough-doc-toname',text:d.name+' 様'}),...lines(d.address&&el('div',{text:d.address}),d.phone&&el('div',{text:d.phone})));
  const notes=[...t.notes,...(d.notes||[])];
  return el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},
-  el('div',{class:'rough-doc-title-big',text:label}),
+  el('div',{class:'rough-doc-title-big'},label,key==='invoice'&&gstIncluded(c)?el('small',{class:'rough-doc-title-sub',text:'Tax invoice'}):null),
   el('table',{class:'rough-doc-nos'},el('tbody',{},el('tr',{},el('th',{text:'番号'}),el('td',{text:d.no}),el('th',{text:'発行日'}),el('td',{text:d.date})),el('tr',{},el('th',{text:'受付番号'}),el('td',{text:d.booking})))),
   el('div',{class:'rough-doc-top'},to,issuer),
-  el('div',{class:'rough-doc-sum'},el('span',{},DOC_TOTALS[key]+'（',v(c.currency,'通貨'),'・GST込み）'),el('strong',{text:d.total})),
+  el('div',{class:'rough-doc-sum'},el('span',{},DOC_TOTALS[key]+'（',v(c.currency,'通貨'),gstIncluded(c)?'・GST込み）':'）'),el('strong',{text:d.total})),
   el('p',{class:'rough-doc-intro rough-pre',text:t.intro}),
   el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
    el('tbody',{},d.rows.map(r=>row(r[0],r[1],r[1]?r[2]:'',r[2])))),
-  el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+'（GST込み）'}),el('span',{text:d.total}))),
+  el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),
+   gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null,
+   el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+(gstIncluded(c)?'（GST込み）':'')}),el('span',{text:d.total}))),
   notes.length?el('div',{class:'rough-doc-notes'},notes.map(x=>el('p',{class:'rough-pre',text:x}))):null,
   d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:'お客様の確認'}),el('p',{text:'作業の内容と金額を確認しました。'}),d.sign.img?el('img',{class:'rough-doc-signimg',src:d.sign.img,alt:'お客様のサイン'}):null,el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,
   el('p',{class:'rough-doc-ask',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}),
@@ -1050,6 +1062,8 @@ const REQUIREMENTS={
  ['反映先の表は、名前と場所の2行・項目ごとの札・同じ形のボタンで、翻訳で文字が長くなっても崩れない','2026-12-02 本人指摘'],
  ['時刻・日付の欄は既存の「勤務予定」と同じブラウザ標準の欄（アイコンの大きさも既存と同じ、押すと選ぶ画面が開く）','2026-12-02 本人指摘'],
  ['入力の誤りは、その欄の下に表示する','見やすさの調整'],
+ ['ABN（事業者番号）とGST（消費税）の申請（している／していない）を、会社情報の最初からある欄にする。ヒアリングシートの答えを最初の値に入れる','2026-12-11 本人と合意'],
+ ['ABNは11桁の数字。GSTを申請している時はABNが必須','オーストラリアの税務署（ATO）の決まり'],
  ['管理画面の配色は全社共通（会社ごとの色設定を置かない）','仕様書/設定.md 会社情報1'],
  ['管理者権限以上だけが変更できる','仕様書/設定.md 3'],
  ['表示例はオーストラリア・AUD・シドニー','CLAUDE.md 製品の現行設計'],
@@ -1060,6 +1074,8 @@ const REQUIREMENTS={
  ['使い回すものなので、会社情報とは分けて、設定メニューの独立した項目（「署名・書類」）として置く','2026-12-02 本人指定'],
  ['署名は返信テンプレートと同じように、追加・編集・削除できる','2026-12-02 本人提案'],
  ['メールの種類ごとに、使う署名を選べる','2026-12-02 本人提案'],
+ ['発行者情報にABNを載せる（入っていれば、どの書類にも）','2026-12-11 本人と合意（ATOの決まり）'],
+ ['GSTを申請している業者は、請求書の見出しを「Tax invoice」にし、書類にGSTの金額を載せる。申請していない業者は「GST込み」と書かない','2026-12-11 本人と合意（ATOの決まり・Jobber）'],
  ['メールの種類は機能から自動で並び、人が追加しない。新しい種類には「標準の署名」が入る（つなぎ忘れが起きない）','2026-12-02 本人と合意'],
  ['「標準の署名」は必ず残り、使われている署名は代わりを選んでから削除する','2026-12-02 本人と合意'],
  ['署名・発行者情報は会社情報を参照し、会社情報を保存すると自動で変わる（スプレッドシートの「=」のように連動）','2026-12-02 本人指定'],
@@ -1148,9 +1164,9 @@ REQUIREMENTS.templates=[
  ['返信テンプレートの追加・編集・削除は、管理者権限以上だけ','仕様書/返信テンプレート.md'],
  ['削除と、閉じる前に、はい／いいえで確認する','2026-12-02 本人指定']];
 const PENDING={templates:['名前（「メールテンプレート」「自動メール」はAI案）','左サイドバーの「返信テンプレート」をなくして、ここだけにするか','返信テンプレートの差し込み項目を、業者が追加・編集・削除する画面（値をどこから取るかが決まっていない）','見積書・請求書・領収書・当日の連絡・定期のメールの文章','キャンセルの時に会社に届くメールの文章','例文そのもの（AI案）'],payments:['支払い状況が依頼に反映される動き（この見本では動かない。予約一覧とサーバーで作る）','Stripeの接続方法（公式は、新しい仕組みにはログインして許可する形を勧めていない。今あるアカウントを接続する形としては残っている）','PayPalは、先に当社がPayPalの承認を受ける必要がある','Tyro・Zeller・Cloverを加えるか（Tyroは審査が必要。Zellerは資料を読めていない。Cloverは豪州での外部接続を確認できていない）','テストに失敗した時の見せ方（見本では必ず成功する）','依頼ごとに Location を変えるか','接続が切れた時の知らせ方','業者の今の決済ページへのリンクも使えるようにするか','請求ルールの中身と、請求書のGSTの書き方','決済リンクの有効期限','定期の支払い方・日数・自動の使う使わない・まとめて請求する日の項目（AI案。流れに必要な分だけ加えた）','定期の金額と頻度の設定画面','催促とキャンセルの時間の初期値（3時間・12時間はAI案）','予約日時が近く、催促やキャンセルの時間が取れない予約の扱い','「はい」の返事がない時の催促と自動キャンセル','決済リンクを確実に止められるか（PayPal・Ewayは未確認）','自動の引き落としを使える決済会社','申し込み済みの定期がある業者で、定期利用を「なし」に戻すときの扱い'],
- services:['金額が決まっていないもの（ASKなど）の見せ方。導入する業者の要望を聞いて、その時に決める（見本の「ASK」は仮の表示）','請求書にGSTをどう書くか（「決済と請求」で決める）','所要時間・カレンダーの色・訪問前の準備資料の自動送信を残すか'],
+ services:['金額が決まっていないもの（ASKなど）の見せ方。導入する業者の要望を聞いて、その時に決める（見本の「ASK」は仮の表示）','所要時間・カレンダーの色・訪問前の準備資料の自動送信を残すか'],
  company:['営業時間の入力方法（曜日ごとに変えるか等）','休日設定の細かいUI','祝日の自動取得（未採用）','過ぎた臨時休業を一覧に残すか','正式名称と屋号を分けるか','住所を項目ごと（番地・Suburb・州・郵便番号）に分けるか'],
- signatures:['差し込み項目を返信テンプレートと共用する方法','ABN（オーストラリアの事業者番号）などの事業者番号を発行者情報に載せるか（公式情報を確認してから）','メールの種類の最終的な一覧（口コミの案内は保留中）','領収書など他の書類にも発行者情報を載せるか','スタッフの表示名をどこから取るか（利用者アカウントのニックネームを想定）']};
+ signatures:['差し込み項目を返信テンプレートと共用する方法','メールの種類の最終的な一覧（口コミの案内は保留中）','領収書など他の書類にも発行者情報を載せるか','スタッフの表示名をどこから取るか（利用者アカウントのニックネームを想定）']};
 function requirementsDialog(section){
  const key=REQUIREMENTS[section]?section:'company';
  const title=key==='users'?'利用者と権限':key==='payments'?'決済と請求（F案）':key==='templates'?'メールテンプレート':key==='signatures'?'署名・発行者情報':key==='services'?'サービスと料金（A案）':'会社情報（B案・修正版）';

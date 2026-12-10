@@ -48,8 +48,8 @@ const RULES=[
 // 事業所の登録書類: the business's own papers, by department, each with its versions (newest last).
 const DEPTS=['経理部','総務部','営業部','全社共通'];
 const DOCS=[
- {id:'D-01',dept:'総務部',name:'ABN（オーストラリア事業者番号）の登録',versions:[{number:'51 824 753 556',filed:'2024-07-01',due:'',memo:'',file:'abn-registration.pdf'}]},
- {id:'D-02',dept:'経理部',name:'GSTの登録',versions:[{number:'GST-51824753556',filed:'2024-07-15',due:'',memo:'',file:'gst-registration.pdf'}]},
+ {id:'D-01',dept:'総務部',name:'ABN（オーストラリアの事業者番号）の取得',versions:[{number:'12 345 678 901',filed:'2024-07-01',due:'',memo:'',file:'abn-registration.pdf'}]},
+ {id:'D-02',dept:'経理部',name:'GST（消費税）の申請',versions:[{number:'12 345 678 901',filed:'2024-07-15',due:'',memo:'',file:'gst-registration.pdf'}]},
  {id:'D-03',dept:'総務部',name:'賠償責任保険の証書（Public Liability）',versions:[{number:'PL-2025-0091',filed:'2025-12-20',due:'2026-12-19',memo:'更新の見積もりを依頼済み',file:'public-liability-2025.pdf'},{number:'PL-2026-0144',filed:'2026-12-05',due:'2027-12-19',memo:'',file:'public-liability-2026.pdf'}]},
  {id:'D-04',dept:'',name:'廃棄物の運搬の届出（EPA）',versions:[{number:'EPA-T-55102',filed:'2025-02-10',due:'2027-02-09',memo:'',file:'epa-transport.jpg',photo:true}]},
  {id:'D-05',dept:'全社共通',name:'労災保険の証書（icare）',versions:[{number:'WC-903311',filed:'2026-06-30',due:'2027-06-30',memo:'',file:'workers-comp.pdf'}]},
