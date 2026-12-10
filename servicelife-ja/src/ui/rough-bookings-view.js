@@ -713,7 +713,7 @@ function customerCheck(b,v,rest,done){
   el('div',{class:'rough-cust-table'},row('受付番号',b.no),row('作業日',workDays(b).map(when).join('、')),row('作業の内容',b.service),row('作業の場所',b.address+(b.to?' → '+b.to:'')),row('金額（GST込み）',money(v)),
    taken(b)>0?row('お支払い済み',money(taken(b))):null,rest>0?row('お支払いいただく金額',money(rest),true):rest<0?row('ご返金する金額',money(-rest),true):row('お支払いいただく金額','ありません（お支払い済み）',true)),
   fn,el('div',{class:'rough-cust-signfield'},el('span',{class:'rough-cust-signlabel',text:'サイン'}),pad.node,signError),agree,agreeError,
-  el('p',{class:'rough-cust-note',text:'このあと、'+(rest>0?'お支払いの方法をスタッフがご案内します。':'領収書をメールでお送りします。')})),{width:560,quietOnTop:true,saveLabel:'確認しました',onSave(){
+  el('p',{class:'rough-cust-note',text:monthAfter(b)&&rest>0?'今回の代金は、毎月の請求日に、その月の分とまとめてご請求します。':monthly(b)&&Math.abs(rest)<0.005?'今回の代金は、毎月のお支払いでいただいています。':'このあと、'+(rest>0?'お支払いの方法をスタッフがご案内します。':'領収書をメールでお送りします。')})),{width:560,quietOnTop:true,saveLabel:'確認しました',onSave(){
   const x=name.value.trim();fn.setError('');agreeError.hidden=true;signError.hidden=true;
   if(!x){fn.setError('お名前を入力してください。');name.focus();return '入力を確認してください。';}
   if(!pad.used()){signError.textContent='サインをお願いします。';signError.hidden=false;return '入力を確認してください。';}
@@ -733,7 +733,8 @@ async function finish(b,redraw){
  // The customer's check: confirmed on the staff's device, or not present (AI案).
  let check=null;
  const checkBox=el('div',{class:'rough-bk-check'}),checkError=el('p',{class:'rough-cust-error',hidden:true});
- const way=el('select',{'aria-label':'残りの受け取り'},el('option',{value:'here'},'その場で受け取った'),monthAfter(b)?el('option',{value:'month'},'その場で受け取らなかった（毎月決まった日にまとめて請求する）'):el('option',{value:'later'},'その場で受け取らなかった（請求書と決済リンクをメールで送る）'));
+ // A customer billed monthly is not asked about payment here; the visit goes into the month's bill (as in Jobber).
+ const way=el('select',{'aria-label':'残りの受け取り'},...(monthAfter(b)?[el('option',{value:'month'},'毎月の請求でまとめて受け取る')]:[el('option',{value:'here'},'その場で受け取った'),el('option',{value:'later'},'その場で受け取らなかった（請求書と決済リンクをメールで送る）')]));
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));
  const back=el('select',{'aria-label':'差額の返金'},el('option',{value:'now'},'今すぐ差額を返金する'),el('option',{value:'later'},'あとで返金する（「対応が必要」に残ります）'));
  const fw=field(taken(b)>0?'残りの受け取り':'支払いの受け取り',way,600),fh=field('受け取り方法',how,292),fb=field('差額の返金',back,600,null,'決済リンクで受け取った分：決済会社から、元の支払い方法に返金されます。\n現金・振込で受け取った分：お客様にお返ししてから、返金済みにします。');
@@ -748,8 +749,8 @@ async function finish(b,redraw){
  const sync=()=>{f.setError('');const {v,rest,kind}=plan();
   // A changed amount needs a new check.
   if(check?.name&&check.v!==v){check=null;drawCheck();checkError.textContent='金額を変えたため、もう一度お客様に確認してもらってください。';checkError.hidden=false;}
-  sum.replaceChildren(...(taken(b)>0?[el('span',{text:'受け取り済み：'+money(taken(b)-(b.refunded||0))+'（'+(b.pays||[]).map(p=>p.label).join('・')+'）'}),el('strong',{text:rest>=0?'残り：'+money(rest):'受け取り済みの方が '+money(-rest)+' 多い（差額を返金）'})]:[el('strong',{text:'受け取る金額：'+money(v)})]));
-  fw.hidden=rest<=0;fh.hidden=rest<=0||way.value!=='here';fb.hidden=rest>=0;
+  sum.replaceChildren(...(taken(b)>0?[el('span',{text:'受け取り済み：'+money(taken(b)-(b.refunded||0))+'（'+(b.pays||[]).map(p=>p.label).join('・')+'）'}),el('strong',{text:rest>=0?'残り：'+money(rest):'受け取り済みの方が '+money(-rest)+' 多い（差額を返金）'})]:[el('strong',{text:(kind==='month'?'この回の代金：':'受け取る金額：')+money(v)})]));
+  fw.hidden=rest<=0||monthAfter(b);fh.hidden=rest<=0||way.value!=='here';fb.hidden=rest>=0;
   const pays=kind==='receipt'&&rest>0?[...(b.pays||[]),{t:later(b),how:how.value,sum:rest,label:'作業終了後'}]:b.pays;
   const refunds=rest<0&&back.value==='now'?[...(b.refunds||[]),{t:later(b),sum:-rest,label:'差額の返金'}]:b.refunds;
   const sign=check?.name||(check?.absent?'立ち会いなし（お客様の確認なし）':'');
@@ -761,7 +762,7 @@ async function finish(b,redraw){
  input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
  roughDialog('作業終了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   f,sum,el('h3',{},'お客様の確認',infoTip('スタッフの端末を、お客様に渡します。\nお客様に内容と金額を確かめてもらい、お名前を入れてもらいます。','お客様の確認の説明')),checkBox,fw,fh,fb,el('h3',{text:'お客様に届くメール'}),mail),
-  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,plan().kind)))),{width:DOCSPLIT_WIDTH,saveLabel:'作業を終了',tip:'受付番号 '+b.no+' の作業を終了にします。\nお客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク',onSave(){
+  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,plan().kind)))),{width:DOCSPLIT_WIDTH,saveLabel:'作業を終了',tip:'受付番号 '+b.no+' の作業を終了にします。\n'+(monthAfter(b)?'このお客様は1か月ごとの請求です。この回の代金は、毎月の請求日に、その月の分とまとめて請求します。今はお客様にメールを送りません。':'お客様には、次のメールが自動で届きます。\n・その場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク'),onSave(){
   const {v,rest,kind}=plan();
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}
@@ -774,8 +775,22 @@ async function finish(b,redraw){
   if(rest<0&&back.value==='now')giveBack(b,-rest,'差額の返金');
   sendReceipt(b,rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{});redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を終了にし、領収書を送りました');}});
 }
+// 1か月ごと（後払い・一部入金）: money is taken on the month's bill, not on one visit, as Jobber records a payment on the
+// invoice. A finished visit not billed yet has nothing to take.
+const openMonth=b=>{const k=monthAfter(b)?b.docs?.month?.key:null;return k&&!seriesOf(b).bills[k]?.paid?k:null;};
+const recordable=b=>!b.paid&&!(monthAfter(b)&&statusOf(b)==='done'&&!openMonth(b));
+function recordMonth(b,k,redraw){
+ const s=seriesOf(b),x=s.bills[k],label='定期（'+monthName(k)+'分）',list=seriesBookings(s.id).filter(y=>!y.paid&&y.docs?.month?.key===k);
+ const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(m=>el('option',{value:m},m)));
+ roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(x.sum)+'（'+monthName(k)+'分の請求・'+x.count+'回分）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、'+monthName(k)+'分の請求を、現金や振込などで受け取った時に記録します。\n'+monthName(k)+'分の予約が、まとめて精算済みになります。',onSave(){
+  const was=list.map(y=>[y,structuredClone(Object.fromEntries(MUTABLE.map(f=>[f,y[f]])))]),bill=structuredClone(x);
+  x.paid=later(b);x.how=how.value;const now=structuredClone(x);
+  for(const y of list){settle(y,how.value,left(y),label);note(y,how.value+'で'+monthName(k)+'分の請求（'+money(x.sum)+'）を受け取りました','paid','take');}
+  redraw();undoToast('受付番号 '+b.no+'：'+monthName(k)+'分の受け取りを記録しました',{onUndo:()=>{for(const [y,w] of was)Object.assign(y,w);if(same(s.bills[k],now))s.bills[k]=bill;redraw();toast('受付番号 '+b.no+'：元に戻しました');}});}});
+}
 // Money taken outside the payment link (card terminal, cash, bank transfer).
 function record(b,redraw){
+ const mk=openMonth(b);if(mk)return recordMonth(b,mk,redraw);
  const s=statusOf(b),sum=s==='unpaid'?(monthAhead(b)&&visitN(b)===1?firstMonth(b).sum:upfrontSum(b)):left(b),label=s==='unpaid'?(monthAhead(b)?'定期（'+monthName(keyOf(b.at))+'分）':payLabel(b)):'作業終了後';
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));
  roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(sum)+'（'+label+'）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、その場で受け取った分を記録します。'+(s==='done'?'\n記録すると、お客様に領収書のメールが自動で届きます。':''),onSave(){
@@ -832,7 +847,7 @@ function nextAction(b,redraw){
  const s=statusOf(b);
  if(['unpaid','fixed'].includes(s)&&!b.staff)return button('割り当てを確定',()=>assign(b,redraw),{class:'primary'});
  if(s==='fixed')return button('作業を終了',()=>finish(b,redraw),{class:'primary'});
- if(s==='done'&&!b.paid)return button('受け取りを記録',()=>record(b,redraw),{class:b.docs?.invoice||monthAfter(b)?'':'primary'});
+ if(s==='done'&&recordable(b))return button('受け取りを記録',()=>record(b,redraw),{class:b.docs?.invoice||monthAfter(b)?'':'primary'});
  if(s==='done'&&refundable(b)-amount(b)>0.004)return button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'});
  return null;
 }
@@ -908,7 +923,7 @@ function parts(b,redraw,{withPlace=true}={}){
    s==='done'?null:button(icon('edit'),()=>assignCar(b,redraw),{class:'rough-icon-button','aria-label':'車両を編集',title:'編集'})))):null;
  if(!['pick','offered'].includes(s)){
   const acts=[],dep=depOf(b);
-  if(!b.paid&&(s==='unpaid'||s==='done'))acts.push(button('受け取りを記録',()=>record(b,redraw)));
+  if(recordable(b)&&(s==='unpaid'||s==='done'))acts.push(button('受け取りを記録',()=>record(b,redraw)));
   if(refundable(b)>0.004)acts.push(button('返金',()=>refund(b,redraw),{class:'rough-bk-refund'}));
   out.pay=section('支払い',brief([['金額',money(amount(b))+(b.final!=null?'（確定金額）':'')],dep?['一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))]:null,taken(b)?['受け取り済み',money(taken(b))]:null,s==='done'&&left(b)>0?['残り',money(left(b))]:null,['支払い',payTag(b)],b.refunded?['返金済み',money(b.refunded)]:null,
    ['払い方',monthAfter(b)?'定期（毎月決まった日にまとめて請求）':monthAhead(b)?'定期（前の月に翌月分をまとめて）':isRec(b)&&pre(b)?'定期（予約の前に1回ごと）':isRec(b)?'定期（作業の後に1回ごと）':dep?'一部入金（予約時に一部、残りは作業終了後）':before()?'全額前払い（予約時に決済リンク）':'後払い（作業終了後にその場で）']]),acts.length?el('div',{class:'rough-bk-actions'},acts):null);
@@ -955,7 +970,7 @@ function stageBody(b,k,redraw){
   return [line('割り当て',b.staff?whoLabel(b.staff):el('span',{class:'rough-bk-warn',text:'まだ決まっていません'})),line('車両',b.car||'なし'),s==='done'?null:button(b.staff?'割り当てを変更':'割り当てを確定',()=>assign(b,redraw),{class:b.staff?'rough-link-button':'primary'})];
  }
  if(k==='done')return s==='done'?[line('作業','完了')]:s==='fixed'&&!b.staff?[line('予約日時',when(b.at)),el('p',{class:'rough-bk-later',text:'割り当てが決まった後に、作業終了にします。'})]:s==='fixed'?[line('予約日時',when(b.at)),button('作業を終了',()=>finish(b,redraw),{class:'primary'})]:[el('p',{class:'rough-bk-later',text:'確定した後に、作業終了にします。'})];
- if(k==='take')return s==='done'?[line('確定金額',money(amount(b))),taken(b)?line('受け取り済み',money(taken(b))):null,!b.paid?line('残り',money(left(b))):null,line('支払い',payTag(b)),!b.paid?button('受け取りを記録',()=>record(b,redraw),{class:'primary'}):null]:[el('p',{class:'rough-bk-later',text:monthAfter(b)?'毎月決まった日に、その月の分をまとめて請求します。':depOf(b)?'作業の後に、残りをその場で受け取ります。':'作業の後に、その場で受け取ります。'})];
+ if(k==='take')return s==='done'?[line('確定金額',money(amount(b))),taken(b)?line('受け取り済み',money(taken(b))):null,!b.paid?line('残り',money(left(b))):null,line('支払い',payTag(b)),recordable(b)?button('受け取りを記録',()=>record(b,redraw),{class:'primary'}):null]:[el('p',{class:'rough-bk-later',text:monthAfter(b)?'毎月決まった日に、その月の分をまとめて請求します。':depOf(b)?'作業の後に、残りをその場で受け取ります。':'作業の後に、その場で受け取ります。'})];
  return [];
 }
 // Everything that happened to one booking, oldest first, each tagged with its stage.
@@ -1238,7 +1253,7 @@ const BILL_STORE='sukimakun-preview-bkbilltab';
 function billCard(b,r,title='支払い・書類'){
  const s=statusOf(b),dep=depOf(b),acts=[];
  // 一部入金 records its deposit on its own step card; this card takes the rest.
- if(!b.paid&&(s==='done'||(s==='unpaid'&&!dep)))acts.push(button('受け取りを記録',()=>record(b,r)));
+ if(recordable(b)&&(s==='done'||(s==='unpaid'&&!dep)))acts.push(button('受け取りを記録',()=>record(b,r)));
  if(refundable(b)>0.004)acts.push(button('返金',()=>refund(b,r),{class:'rough-bk-refund'}));
  acts.push(button('請求の設定',()=>toast('本番では、設定の「決済と請求」が開きます'),{class:'rough-bk-setlink'}));
  let tab='docs';try{tab=sessionStorage.getItem(BILL_STORE)==='remind'?'remind':'docs';}catch{/* first tab */}
@@ -1400,7 +1415,7 @@ function quickActs(b,redraw){
  if(['offered','unpaid','fixed'].includes(s))add('日時を変更',()=>changeDate(b,redraw));
  if(['unpaid','fixed'].includes(s)){add(b.staff?'割り当てを変更':'割り当てを確定',()=>assign(b,redraw));add('車両を変更',()=>assignCar(b,redraw));}
  if(s==='fixed'&&b.staff)add('作業を終了',()=>finish(b,redraw));
- if(!b.paid&&(s==='unpaid'||s==='done'))add('受け取りを記録',()=>record(b,redraw));
+ if(recordable(b)&&(s==='unpaid'||s==='done'))add('受け取りを記録',()=>record(b,redraw));
  if(refundable(b)>0.004)add('返金',()=>refund(b,redraw),'is-refund');
  return out;
 }
