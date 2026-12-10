@@ -141,6 +141,9 @@ function fresh(){return BASE.map(b=>{
  if(isRec(x))x.unit=seriesOf(x).unit||undefined;
  if(pre(x)&&x.paid){const bill=monthAhead(x)?seriesOf(x).bills[keyOf(x.at)]:null;
   x.pays.push(bill?{t:bill.paid,how:bill.how,sum:x.quote??x.price,label:'定期（'+monthName(keyOf(x.at))+'分）'}:{t:fixedAt-6e4,how:visitN(x)>1&&seriesOf(x).auto?'自動の引き落とし':'決済リンク',sum:upfrontSum(x),label:payLabel(x)});}
+ // 全額前払い・1か月ごと: each month's receipt went with its payment, on the latest visit made by then.
+ if(isRec(x)&&before()&&!deposit())for(const [k,bill] of Object.entries(seriesOf(x).bills))
+  if(bill.paid&&x.got<=bill.paid&&!BASE.some(y=>y.series===x.series&&y.n>x.n&&y.got<=bill.paid))x.mails.push({...sent('month-receipt',bill.paid),files:['monthrc@'+k]});
  x.events=pastEvents(x);
  if(x.yes)x.events.push({t:x.yes,text:'お客様が「はい」を押しました',kind:'',stage:'date'});
  if(x.status==='done'){
@@ -149,7 +152,8 @@ function fresh(){return BASE.map(b=>{
   // 1か月ごと: the money moves with the month's bill, not per visit (no paper or mail of its own).
   if(monthly(x)){const k=keyOf(x.at),bill=seriesOf(x).bills[k];
    if(monthAfter(x)&&bill){x.docs.month=issue(bill.t,k);x.mails.push({...sent('month-bill',bill.t),files:['month']});
-    if(bill.paid){x.pays.push({t:bill.paid,how:bill.how,sum:rest,label:'定期（'+monthName(k)+'分）'});x.events.push({t:bill.paid,text:'お客様が'+monthName(k)+'分の請求（'+money(bill.sum)+'）を、まとめて支払いました',kind:'paid',stage:'take'});}}
+    if(bill.paid){x.pays.push({t:bill.paid,how:bill.how,sum:rest,label:'定期（'+monthName(k)+'分）'});x.events.push({t:bill.paid,text:'お客様が'+monthName(k)+'分の請求（'+money(bill.sum)+'）を、まとめて支払いました',kind:'paid',stage:'take'});
+     x.mails.push({...sent('month-receipt',bill.paid),files:['monthrc@'+k]});}}
    x.paid=!!bill?.paid||monthAhead(x)&&x.paid;}
   else if(x.extra){x.paid=false;x.docs.invoice=issue(t+6e4);x.mails.push({...sent('invoice-mail',t+6e4),files:['invoice']});}
   else{
@@ -176,6 +180,7 @@ function freshSeries(){
  const out=Object.fromEntries(Object.entries(SERIES_BASE).map(([id,x])=>[id,{id,...x,price:null,bills:{},change:null}]));
  out['S-0002'].bills=before()&&!deposit()?{'2026-11':{t:T('10-29 10:00'),count:4,sum:600,paid:T('10-29 10:00'),how:'決済リンク'},'2026-12':{t:T('11-30 07:00'),count:5,sum:750,paid:T('11-30 07:00'),how:'自動の引き落とし'}}
   :{'2026-11':{t:T('11-30 07:00'),count:4,sum:600-(deposit()?depositFor(150):0),paid:T('12-02 11:20'),how:'決済リンク'}};
+ for(const s of Object.values(out))for(const [k,x] of Object.entries(s.bills))if(x.paid)x.rc=issue(x.paid,k);
  return out;
 }
 const isRec=b=>!!b?.series;
@@ -323,10 +328,14 @@ function nextText(b){
 
 
 // ---- quote and invoice (PDF) ----
-const DOC_NAMES={quote:'見積書',invoice:'請求書',receipt:'領収書',month:'請求書（1か月分）'};
-const DOC_PREFIX={quote:'Q-',invoice:'INV-',receipt:'RC-',month:'INV-'};
-const docNo=(b,k)=>k==='month'?'INV-'+b.series.slice(2)+'-'+(b.docs?.month?.key||'').replace('-',''):DOC_PREFIX[k]+b.no.slice(2);
-const fileName=(b,k)=>DOC_NAMES[k]+'_'+docNo(b,k)+'.pdf';
+const DOC_NAMES={quote:'見積書',invoice:'請求書',receipt:'領収書',month:'請求書（1か月分）',monthrc:'領収書（1か月分）'};
+const DOC_PREFIX={quote:'Q-',invoice:'INV-',receipt:'RC-',month:'INV-',monthrc:'RC-'};
+// The month a visit on 1か月ごと is paid with: its bill (後払い・一部入金) or the month of its date (全額前払い).
+const monthKeyOf=b=>b.docs?.month?.key||(monthAhead(b)&&b.at?keyOf(b.at):null);
+// A month's paper can name its month ('monthrc@2026-12'): under 全額前払い a month is paid while another month's visit is at hand.
+const docKey=(b,k)=>{const [kind,key]=k.split('@');return [kind,key||(kind==='month'||kind==='monthrc'?monthKeyOf(b):null)];};
+const docNo=(b,k)=>{const [kind,key]=docKey(b,k);return DOC_PREFIX[kind]+(key?b.series.slice(2)+'-'+key.replace('-',''):b.no.slice(2));};
+const fileName=(b,k)=>DOC_NAMES[docKey(b,k)[0]]+'_'+docNo(b,k)+'.pdf';
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate());};
 // The page of one document. A draft (made:null) uses the company details of now.
 // An invoice takes off what was already paid; a receipt lists every payment.
@@ -339,21 +348,33 @@ function docPage(b,k,value,o={}){
   notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),...(o.refunds||b.refunds||[]).map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?['お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。']:[],
   sign:k==='quote'?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed),img:o.sign!==undefined?o.signImg||'':b.absent?'':b.signImg||''}});
 }
-// One invoice for a month of a 定期 (後払い・一部入金): each finished visit is a line; the deposit taken at the first comes off.
-function monthPage(b){
- const m=b.docs.month,s=seriesOf(b),bill=s.bills[m.key],own='定期（'+monthName(m.key)+'分）',list=seriesBookings(b.series).filter(x=>x.docs?.month?.key===m.key);
+// A month of a 定期 as lines. 後払い・一部入金: the visits on its bill, and what was paid before the bill (the 一部入金),
+// which the bill takes off. 全額前払い: the month's dates the payment was for, each at its share.
+function monthLines(b,k){
+ const s=seriesOf(b),bill=s.bills[k],own='定期（'+monthName(k)+'分）',list=seriesBookings(b.series).filter(x=>x.docs?.month?.key===k);
+ if(monthAhead(b)){const dates=datesIn(s,k).slice(-bill.count),per=round2(bill.sum/bill.count);
+  return {own,list,pays:[],dep:0,total:bill.sum,lines:dates.map((t,i)=>[day(t)+'　'+b.service,'1',money(i<dates.length-1?per:round2(bill.sum-per*(dates.length-1)))])};}
  // The sample starts in the middle of a 定期: a month's earlier visits that are not in it are shown at 1回の金額.
- const gone=datesIn(s,m.key).filter(t=>!list.some(x=>keyDay(x.at)===keyDay(t))).slice(0,Math.max(0,(bill?.count||0)-list.length));
- // Paid before the bill (the 一部入金): taken off, as the bill itself does.
+ const gone=datesIn(s,k).filter(t=>!list.some(x=>keyDay(x.at)===keyDay(t))).slice(0,Math.max(0,(bill?.count||0)-list.length));
  const pays=list.flatMap(x=>(x.pays||[]).filter(p=>p.label!==own)),dep=round2(pays.reduce((n,p)=>n+p.sum,0)-list.reduce((n,x)=>n+(x.refunded||0),0));
  const total=round2(list.reduce((n,x)=>n+amount(x),0)+gone.length*planPrice(s));
  const lines=[...gone.map(t=>[t,day(t)+'　'+b.service,'1',money(planPrice(s))]),...list.map(x=>[+new Date(x.at),day(x.at)+'　'+x.service+'（'+x.no+'）','1',money(amount(x))])].sort((x,y)=>x[0]-y[0]).map(x=>x.slice(1));
- const rows=[...lines,...(dep>0.004?[[pays.every(p=>p.label==='一部入金')?'お支払い済み（一部入金）':'お支払い済み','','−'+money(dep)]]:[])];
- return bookingDocument('invoice',{issuer:m.issuer,no:docNo(b,'month'),date:ymd(m.t),booking:'明細のとおり',name:b.name,address:b.address,phone:b.phone,rows,subtotal:money(total),total:money(round2(total-dep)),
-  notes:[monthName(m.key)+'に作業が完了した分を、まとめてご請求します。','お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。']});
+ return {own,list,pays,dep,total,lines};
+}
+// One invoice, or one receipt, for a month of a 定期. The receipt is made when the month is paid (Jobber: a receipt after each
+// payment, an automatic one too) and lists every payment, as the receipt of one visit does.
+function monthPage(b,kind='invoice',k=monthKeyOf(b)){
+ const bill=seriesOf(b).bills[k],{own,list,pays,dep,total,lines}=monthLines(b,k),head={booking:'明細のとおり',name:b.name,address:b.address,phone:b.phone,subtotal:money(total)};
+ if(kind==='receipt')return bookingDocument('receipt',{...head,issuer:bill.rc?.issuer,no:docNo(b,'monthrc@'+k),date:ymd(bill.rc?.t??bill.paid),rows:lines,total:money(total),
+  notes:[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),'お支払い：'+ymd(bill.paid)+'　'+own+'（'+bill.how+'）　'+money(bill.sum),
+   ...[...list.flatMap(x=>x.refunds||[]),...(bill.refunds||[])].map(r=>'ご返金：'+ymd(r.t)+'　'+(r.label?r.label+'　':'')+'−'+money(r.sum))]});
+ const m=b.docs.month,rows=[...lines,...(dep>0.004?[[pays.every(p=>p.label==='一部入金')?'お支払い済み（一部入金）':'お支払い済み','','−'+money(dep)]]:[])];
+ return bookingDocument('invoice',{...head,issuer:m.issuer,no:docNo(b,'month'),date:ymd(m.t),rows,total:money(round2(total-dep)),
+  notes:[monthName(k)+'に作業が完了した分を、まとめてご請求します。','お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。']});
 }
 function openDoc(b,k){
- if(k==='month'){docLightbox(monthPage(b),fileName(b,k),{print:true,tip:'1か月分の請求書です。\nその月に作業が完了した予約を、1枚にまとめています。'});return;}
+ const [kind,key]=docKey(b,k);
+ if(kind==='month'||kind==='monthrc'){docLightbox(monthPage(b,kind==='month'?'invoice':'receipt',key),fileName(b,k),{print:true,tip:kind==='month'?'1か月分の請求書です。\nその月に作業が完了した予約を、1枚にまとめています。':'1か月分の領収書です。\nその月のお支払いを、1枚にまとめています。\n発行者の欄は、この書類を作った時の会社情報です。'});return;}
  docLightbox(docPage(b,k,k==='quote'?b.quote:b.final),fileName(b,k),{print:true,tip:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n本番では、サーバーがこの形のPDFを作り、メールに自動で添付します。'});
 }
 const docButton=(b,k)=>button([icon('file-pdf'),' '+DOC_NAMES[k]],()=>openDoc(b,k),{class:'rough-bk-pdf'});
@@ -683,8 +704,14 @@ function settle(b,how,sum,label){b.pays=[...(b.pays||[]),{t:later(b),how,sum,lab
 // Money asked before the work. The first payment of 1か月ごと・全額前払い is that month's bill: the visit keeps its own
 // share, the month keeps the whole.
 function payUpfront(b,how){
- if(monthAhead(b)&&visitN(b)===1){const k=keyOf(b.at),f=firstMonth(b),t=later(b);seriesOf(b).bills[k]={t,count:f.count,sum:f.sum,paid:t,how};settle(b,how,amount(b),'定期（'+monthName(k)+'分）');return f.sum;}
+ if(monthAhead(b)&&visitN(b)===1){const k=keyOf(b.at),f=firstMonth(b),t=later(b);seriesOf(b).bills[k]={t,count:f.count,sum:f.sum,paid:t,how};settle(b,how,amount(b),'定期（'+monthName(k)+'分）');monthReceipt(b,k,t,[b]);return f.sum;}
  const sum=upfrontSum(b);settle(b,how,sum,payLabel(b));return sum;
+}
+// The month's receipt, made when the month is paid (Jobber mails a receipt after each payment, an automatic one too).
+// Its mail goes on the visits it pays (後払い・一部入金), or on the visit at hand (全額前払い: the month's visits may not be made yet).
+function monthReceipt(b,k,t,to){
+ const x=seriesOf(b).bills[k];x.rc=issue(t,k);
+ for(const y of to)logWith(y,t,'month-receipt',['monthrc@'+k],{'請求の月':monthName(k),'予約の回数':x.count+'回','金額':money(monthLines(b,k).total)});
 }
 function sendReceipt(b,extra={}){b.docs={...b.docs,receipt:issue(later(b))};logWith(b,later(b),'receipt-mail',['receipt'],extra);}
 function giveBack(b,v,label){b.refunded=(b.refunded||0)+v;b.refunds=[...(b.refunds||[]),{t:later(b),sum:v,label}];note(b,money(v)+' を返金しました（'+label+'）','refund',b.status==='done'?'take':'pay');}
@@ -785,10 +812,11 @@ const recordable=b=>!b.paid&&!(monthAfter(b)&&statusOf(b)==='done'&&!openMonth(b
 function recordMonth(b,k,redraw){
  const s=seriesOf(b),x=s.bills[k],label='定期（'+monthName(k)+'分）',list=seriesBookings(s.id).filter(y=>!y.paid&&y.docs?.month?.key===k);
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(m=>el('option',{value:m},m)));
- roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(x.sum)+'（'+monthName(k)+'分の請求・'+x.count+'回分）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、'+monthName(k)+'分の請求を、現金や振込などで受け取った時に記録します。\n'+monthName(k)+'分の予約が、まとめて精算済みになります。',onSave(){
+ roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(x.sum)+'（'+monthName(k)+'分の請求・'+x.count+'回分）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、'+monthName(k)+'分の請求を、現金や振込などで受け取った時に記録します。\n'+monthName(k)+'分の予約が、まとめて精算済みになります。\n記録すると、お客様に'+monthName(k)+'分の領収書のメールが自動で届きます。',onSave(){
   const was=list.map(y=>[y,structuredClone(Object.fromEntries(MUTABLE.map(f=>[f,y[f]])))]),bill=structuredClone(x);
-  x.paid=later(b);x.how=how.value;const now=structuredClone(x);
+  x.paid=later(b);x.how=how.value;
   for(const y of list){settle(y,how.value,left(y),label);note(y,how.value+'で'+monthName(k)+'分の請求（'+money(x.sum)+'）を受け取りました','paid','take');}
+  monthReceipt(b,k,x.paid,list);const now=structuredClone(x);
   redraw();undoToast('受付番号 '+b.no+'：'+monthName(k)+'分の受け取りを記録しました',{onUndo:()=>{for(const [y,w] of was)Object.assign(y,w);if(same(s.bills[k],now))s.bills[k]=bill;redraw();toast('受付番号 '+b.no+'：元に戻しました');}});}});
 }
 // Money taken outside the payment link (card terminal, cash, bank transfer).
@@ -796,7 +824,7 @@ function record(b,redraw){
  const mk=openMonth(b);if(mk)return recordMonth(b,mk,redraw);
  const s=statusOf(b),sum=s==='unpaid'?(monthAhead(b)&&visitN(b)===1?firstMonth(b).sum:upfrontSum(b)):left(b),label=s==='unpaid'?(monthAhead(b)?'定期（'+monthName(keyOf(b.at))+'分）':payLabel(b)):'作業終了後';
  const how=el('select',{'aria-label':'受け取り方法'},METHODS.map(x=>el('option',{value:x},x)));
- roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(sum)+'（'+label+'）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、その場で受け取った分を記録します。'+(s==='done'?'\n記録すると、お客様に領収書のメールが自動で届きます。':''),onSave(){
+ roughDialog('支払いの受け取りを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受け取る金額：'+money(sum)+'（'+label+'）'}),field('受け取り方法',how,292)),{saveLabel:'受け取りを記録',tip:'決済リンクからの支払いは、自動で記録されます。\nここでは、その場で受け取った分を記録します。'+(s==='done'?'\n記録すると、お客様に領収書のメールが自動で届きます。':s==='unpaid'&&monthAhead(b)&&visitN(b)===1?'\n記録すると、お客様に'+monthName(keyOf(b.at))+'分の領収書のメールが自動で届きます。':''),onSave(){
   const mark=hold(b);if(s==='unpaid')payUpfront(b,how.value);else settle(b,how.value,sum,label);note(b,how.value+'で '+money(sum)+' を受け取りました','paid',s==='done'?'take':'pay');
   if(b.status==='unpaid'){b.status='fixed';log(b,later(b),'booking-fixed');}else if(s==='done')sendReceipt(b);
   redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：'+how.value+'での受け取りを記録しました');}});
@@ -945,7 +973,7 @@ function parts(b,redraw,{withPlace=true}={}){
 const pick=(p,keys)=>keys.map(k=>p[k]).filter(Boolean);
 // ---- the flow of one booking, stage by stage ----
 // Prepaid and recurring pay before the work; postpaid takes the money after it.
-const MAIL_STAGE={'next-visit':'got','plan-change':'got','plan-end':'got','month-pay':'pay','month-bill':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
+const MAIL_STAGE={'next-visit':'got','plan-change':'got','plan-end':'got','month-pay':'pay','month-bill':'take','month-receipt':'take','date-add':'date','quote-yes':'date','invoice-mail':'take','receipt-mail':'take','booking-reply':'got','booking-notice':'got','date-confirm':'date','payment-link':'pay','payment-remind':'pay','auto-cancel':'pay','booking-fixed':'fixed','date-change':'date'};
 function flow(b){
  const s=statusOf(b),p=pre(b),dep=depOf(b);
  const keys=!p?['got','date','fixed','done','take']:dep?['got','date','pay','fixed','done','take']:['got','date','pay','fixed','done'];
@@ -1082,7 +1110,7 @@ function jobHead(b){
 // Enough to choose a date; the cost and price lines sit with the money, under the payment step.
 // The papers as small tiles (local PNG files next to the other icons): the quote is the red PDF.
 // Every paper is a PDF: one page-shaped mark for all three (the name beside it says which).
-const DOC_ART={quote:'doc-pdf',invoice:'doc-pdf',receipt:'doc-pdf',month:'doc-pdf'};
+const DOC_ART={quote:'doc-pdf',invoice:'doc-pdf',receipt:'doc-pdf',month:'doc-pdf',monthrc:'doc-pdf'};
 const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
 const docMark=(b,k)=>button([docArt(k,32),el('span',{text:DOC_NAMES[k]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':DOC_NAMES[k]+'を開く'});
 const tagMark=k=>el('span',{class:'rough-tagmark','aria-hidden':'true',text:k==='flag'?'🚩':'🏷️'});
@@ -1262,11 +1290,13 @@ function billCard(b,r,title='支払い・書類'){
  acts.push(button('請求の設定',()=>toast('本番では、設定の「決済と請求」が開きます'),{class:'rough-bk-setlink'}));
  let tab='docs';try{tab=sessionStorage.getItem(BILL_STORE)==='remind'?'remind':'docs';}catch{/* first tab */}
  const go=k=>{try{sessionStorage.setItem(BILL_STORE,k);}catch{/* this view only */}r();};
- const sentWith=k=>(b.mails||[]).find(m=>m.files?.includes(k));
+ // The month's receipt is mailed once, with the payment: under 全額前払い it may sit on another visit of the 定期.
+ const mk=monthly(b)?monthKeyOf(b):null,paidMonth=mk?seriesOf(b).bills[mk]:null;
+ const sentWith=k=>k==='monthrc'?seriesBookings(b.series).flatMap(x=>x.mails||[]).find(m=>m.files?.includes('monthrc@'+mk)):(b.mails||[]).find(m=>m.files?.includes(k));
  // A paper's mail that is still held is not sent yet; one that failed says so.
- const sentCell=k=>{const m=sentWith(k);return m?.failed?el('td',{class:'rough-bk-sendfail',text:'送れませんでした'}):el('td',{text:!m?(k==='quote'?'日時を確定すると送ります':'—'):m.wait?'送信待ち':m.sending?'送信中':fmt(m.sentAt??m.t)});};
- const docs=[...(b.quote!=null?['quote']:[]),...['invoice','receipt','month'].filter(k=>b.docs?.[k])],bill=b.docs?.month?seriesOf(b).bills[b.docs.month.key]:null;
- const total=k=>k==='quote'?b.quote:k==='month'?bill.sum:amount(b),rest=k=>k==='quote'?'—':k==='month'?money(bill.paid?0:bill.sum):money(Math.max(0,left(b)-owedExtra(b)));
+ const sentCell=k=>{const m=sentWith(k);return m?.failed?el('td',{class:'rough-bk-sendfail',text:'送れませんでした'}):el('td',{text:!m?(k==='quote'?'日時を確定すると送ります':k==='monthrc'?fmt(paidMonth.rc.t):'—'):m.wait?'送信待ち':m.sending?'送信中':fmt(m.sentAt??m.t)});};
+ const docs=[...(b.quote!=null?['quote']:[]),...['invoice','receipt','month'].filter(k=>b.docs?.[k]),...(paidMonth?.rc?['monthrc']:[])],bill=b.docs?.month?seriesOf(b).bills[b.docs.month.key]:null;
+ const total=k=>k==='quote'?b.quote:k==='month'?bill.sum:k==='monthrc'?monthLines(b,mk).total:amount(b),rest=k=>k==='quote'?'—':k==='month'?money(bill.paid?0:bill.sum):k==='monthrc'?money(0):money(Math.max(0,left(b)-owedExtra(b)));
  const docRows=docs.map(k=>el('tr',{},el('td',{},docMark(b,k)),sentCell(k),el('td',{},k==='quote'?el('span',{class:'rough-bk-none',text:'—'}):payTag(b)),numCell(money(total(k))),numCell(rest(k))));
  if(monthAfter(b)&&!b.docs?.month&&!b.docs?.receipt&&b.status!=='cancelled')docRows.push(el('tr',{},el('td',{text:'請求書（1か月分）'}),el('td',{text:'毎月の請求日にまとめて作ります'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:'これから'})),numCell(money(amount(b))),numCell(money(Math.max(0,left(b))))));
  else if(!monthly(b)&&!b.docs?.invoice&&!b.docs?.receipt&&b.status!=='cancelled')docRows.push(el('tr',{},el('td',{text:'請求書・領収書'}),el('td',{text:'作業を終了した時に作ります'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:'これから'})),numCell(money(amount(b))),numCell(money(Math.max(0,left(b)-owedExtra(b))))));
@@ -1344,7 +1374,7 @@ function seriesSteps(b,step){
  // 全額前払い・1か月ごと: from the month after the first payment, each month is taken ahead on the pay day.
  if(ahead&&s.unit==='month'&&Object.keys(s.bills).length&&row&&!open)step(md(row.t)+'になる（'+monthName(row.k)+(s.auto?'分を自動で引き落とす':'分の決済の案内を送る')+'）',()=>{
   s.bills[row.k]={t:row.t,count:row.count,sum:row.sum,paid:s.auto?row.t:null,how:s.auto?'自動の引き落とし':''};
-  if(s.auto)note(b,'定期の'+monthName(row.k)+'分（'+money(row.sum)+'）を、自動の引き落としで受け取りました','paid','pay');
+  if(s.auto){note(b,'定期の'+monthName(row.k)+'分（'+money(row.sum)+'）を、自動の引き落としで受け取りました','paid','pay');monthReceipt(b,row.k,row.t,[b]);}
   else logWith(b,row.t,'month-pay',[],{'請求の月':monthName(row.k),'予約の回数':row.count+'回','決済の金額':money(row.sum)});});
  // The bill takes the visits finished by then; a visit finished later goes on the next month's bill.
  // Only visits on 1か月ごと: one made on 1回ごと before a change keeps its own invoice.
@@ -1353,8 +1383,10 @@ function seriesSteps(b,step){
   const sum=round2(done.reduce((n,x)=>n+left(x),0));s.bills[row.k]={t:row.t,count:done.length,sum,paid:null,how:''};
   for(const x of done){x.docs={...x.docs,month:issue(row.t,row.k)};logWith(x,row.t,'month-bill',['month'],{'請求の月':monthName(row.k),'予約の回数':done.length+'回','請求金額':money(sum)});}});
  if(open){const [k,x]=open;step('お客様が'+monthName(k)+'分を'+(ahead?'決済する':'まとめて支払う'),()=>{x.paid=later(b);x.how='決済リンク';
-  if(ahead){note(b,'お客様が定期の'+monthName(k)+'分（'+money(x.sum)+'）を決済しました','paid','pay');return;}
-  for(const y of seriesBookings(s.id).filter(y=>y.docs?.month?.key===k&&!y.paid)){settle(y,'決済リンク',left(y),'定期（'+monthName(k)+'分）');note(y,'お客様が'+monthName(k)+'分の請求（'+money(x.sum)+'）を、まとめて支払いました','paid','take');}});}
+  if(ahead){note(b,'お客様が定期の'+monthName(k)+'分（'+money(x.sum)+'）を決済しました','paid','pay');monthReceipt(b,k,x.paid,[b]);return;}
+  const to=seriesBookings(s.id).filter(y=>y.docs?.month?.key===k&&!y.paid);
+  for(const y of to){settle(y,'決済リンク',left(y),'定期（'+monthName(k)+'分）');note(y,'お客様が'+monthName(k)+'分の請求（'+money(x.sum)+'）を、まとめて支払いました','paid','take');}
+  monthReceipt(b,k,x.paid,to);});}
 }
 // 1回目の日時を決める前は、請求だけをそのまま変えられる（金額は見積書のとおり）。その後は、お客様の「はい」の後に作る予約から変わる。
 function changePlan(b,r){
