@@ -36,7 +36,7 @@ const state={
  departments:[{id:'d1',name:'全社共通'},{id:'d2',name:'営業部'},{id:'d3',name:'経理部'},{id:'d4',name:'総務部'}],
  roleAccess:{},
  services:[{id:newServiceId(),name:"不用品回収 軽トラ",price:165,active:true,adjust:null},{id:newServiceId(),name:"不用品回収 1トン車",price:330,active:true,adjust:null},{id:newServiceId(),name:"不用品回収 2トン車",price:550,active:true,adjust:{dir:'down',value:55,period:{from:'2026-12-01',to:'2026-12-31'}}},{id:newServiceId(),name:"不用品回収（当日お急ぎ便） 軽トラ",price:264,active:true,adjust:{dir:'up',value:20,period:null}},{id:newServiceId(),name:"不用品回収（当日お急ぎ便） 1トン車",price:429,active:false,adjust:null},{id:newServiceId(),name:"引っ越し 単身",price:660,active:true,adjust:null},{id:newServiceId(),name:"引っ越し 2寝室",price:1320,active:true,adjust:null},{id:newServiceId(),name:"引っ越し 3寝室以上",price:null,active:true,adjust:null},{id:newServiceId(),name:"エアコンの取り外し・取り付け",price:150,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 1K/1DK",price:264,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 1LDK/2DK",price:330,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 2LDK/3DK",price:440,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 3LDK/4DK（エアコン内部の洗浄つき）",price:550,active:true,adjust:null},{id:newServiceId(),name:"壁紙染色（5㎡以下）",price:55,active:true,adjust:null},{id:newServiceId(),name:"フローリング洗浄ワックス（10帖以下）",price:132,active:true,adjust:null}],
- payments:{connected:{square:{location:'L_DEMO_SYDNEY'}},rules:{deposit:'percent',depositPercent:'30',depositFixed:'100',due:'hours',dueHours:'24',dueDays:'2',reply:'24',remind:'3',unpaid:'cancel',cancelAfter:'12',cycle:'visit',lead:'3',payDay:'end',auto:'on',billDay:'end',monthDue:'0',chase:'1-7'}},
+ payments:{connected:{square:{location:'L_DEMO_SYDNEY'}},rules:{deposit:'percent',depositPercent:'30',depositFixed:'100',due:'hours',dueHours:'24',dueDays:'2',reply:'24',remind:'3',unpaid:'cancel',cancelAfter:'12',cycle:'visit',lead:'3',payDay:'end',auto:'on',billDay:'end',invoiceDue:'0',chase:'1-7'}},
  mails:{},
  replies:[{id:'r1',title:'到着の遅れ',body:'{お客様の名前} 様\n\n本日の訪問が少し遅れています。到着は {到着予定時刻} ごろの予定です。ご迷惑をおかけして申し訳ありません。'},{id:'r2',title:'到着のお知らせ',body:'{お客様の名前} 様\n\n担当の{スタッフの表示名}が、{到着予定時刻} ごろにお伺いします。'},{id:'r3',title:'写真のお願い',body:'{お客様の名前} 様\n\nお見積もりのために、お品物の写真をこのメールへの返信でお送りください。'}],
  nextId:100};
@@ -73,7 +73,7 @@ const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','�
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
-const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['date-add','予約日時の追加'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
+const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['date-confirm','日時の確認'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['quote-yes','日時と金額の確認'],['date-change','予約日時の変更'],['date-add','予約日時の追加'],['invoice-mail','請求書の送付'],['receipt-mail','領収書の送付'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['invoice-remind','請求書の支払いの催促'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
 // Which timing an automatic mail belongs to is owned by AUTO_MAILS below.
 // When the money is taken: 後払い (after), 一部入金 (deposit) or 全額前払い (before).
 // One switch we set per vendor; deposit and before both take money before the work.
@@ -109,6 +109,8 @@ const AUTO_MAILS=[
  {type:'payment-remind',only:'upfront',when:()=>'期日までに決済がない場合',subject:'決済がまだ完了していません',body:'{お客様の名前} 様\n\n決済の期日を過ぎていますが、まだ決済が完了していません。\n\n下のボタンから決済を完了させてください。\n\nお支払いの金額：{決済の金額}',links:['決済に進む','予約をキャンセルする'],tokens:c=>[...MAIL_BASE,'予約日時','金額','決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],need:c=>['決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],note:c=>[c.unpaid,c.unpaid==='cancel'?'{キャンセルの日時}までに決済が確認できない場合、ご予約は自動でキャンセルされます。\nその際は、お知らせのメールが届きます。':CHASE_NONE]},
  {type:'auto-cancel',only:'upfront',when:c=>c.unpaid==='cancel'?'催促の後も決済がない場合':'今の設定では送信されません',subject:'ご予約をキャンセルしました',body:'{お客様の名前} 様\n\n決済が確認できなかったため、{予約日時} のご予約をキャンセルしました。',links:[],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','こちらのメールをもちまして、以後弊社からの自動メールはお送りいたしません。\n改めてご予約される際は、お手数ではございますが、予約フォームよりご予約くださいませ。\n\nよろしくお願い申し上げます。']},
  {type:'invoice-mail',when:()=>'作業完了の後、その場で受け取らなかった場合',subject:'請求書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\n作業の内容と金額を記載した請求書（PDF）を添付しました。\nご確認ください。\n\nご請求金額：{請求金額}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','金額','請求金額'],need:()=>['請求金額'],note:()=>['all','下のボタンから、お支払いをお願いいたします。\nお支払いを確認しましたら、領収書をお送りします。']},
+ // Jobber's overdue-invoice follow-ups: sent a set number of days after the due date (two at most), with the link to pay.
+ {type:'invoice-remind',when:()=>'請求書の支払いの期日を過ぎた場合（設定した日に、2回まで）',subject:'お支払いの期日を過ぎています（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n先日お送りした請求書のお支払いが、期日を過ぎても確認できていません。\n\nお支払いの金額：{請求書の金額}\nお支払いの期日：{請求書の期日}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','請求書の金額','請求書の期日'],need:()=>['請求書の金額','請求書の期日'],note:()=>['all','行き違いでお支払いいただいている場合は、ご容赦ください。']},
  {type:'receipt-mail',when:()=>'お支払いがすべて済んだ後（その場での受け取りを記録した時、または請求書の決済リンクで支払われた時）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nお支払いを確認いたしました。\n領収書（PDF）を添付しましたので、ご確認ください。\n\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額','返金の金額'],need:()=>['金額'],note:c=>c.values?.['返金の金額']?['refund','金額が変わったため、差額の {返金の金額} を、お支払いいただいた方法でご返金いたしました。\n\nまたのご利用をお待ちしております。']:['all','またのご利用をお待ちしております。']},
  // 定期 (2026-12-10 本人と合意): the next visit is told with its amount (本人「次回はこれだけかかります、みたいのは必ず来る」).
  {type:'next-visit',rec:true,when:()=>'定期のお客様の次の予約を、サーバーが作った場合（前の予約日時が過ぎた時）',subject:'次回のご予約のお知らせ（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n定期のご予約の、次回の日時をお知らせします。\n\n予約日時：{予約日時}\n金額：{金額}\nお支払い：{お支払い}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時','金額','お支払い'],need:()=>['予約日時','金額'],note:()=>['all','日時を変えたい時、お休みしたい時、定期をやめたい時は、上のボタンからお手続きください。']},
@@ -469,7 +471,9 @@ function payBySteps(redraw){
 const MONTH_DAYS=[...Array.from({length:28},(_,i)=>[String(i+1),(i+1)+'日']),['end','月末']];
 const dayIn=(value,month)=>value==='end'?new Date(2026,month+1,0):new Date(2026,month,Number(value));
 // The sample due date of December's payment: 全額前払い pays the month ahead (due on its first day); the others count from the bill.
-const monthDueText=r=>{const x={...state.payments.rules,...r};if(payTiming()==='before')return '12月1日';const d=dayIn(x.billDay||'end',11);return dateOnly(new Date(d.getTime()+(Number(x.monthDue)||0)*864e5));};
+const monthDueText=r=>{const x={...state.payments.rules,...r};if(payTiming()==='before')return '12月1日';const d=dayIn(x.billDay||'end',11);return dateOnly(new Date(d.getTime()+(Number(x.invoiceDue??x.monthDue)||0)*864e5));};
+// The sample due date of an invoice sent on 5 December.
+const invoiceDueText=r=>{const x={...state.payments.rules,...r};return dateOnly(new Date(2026,11,5+(Number(x.invoiceDue??x.monthDue)||0)));};
 // Mails we start ourselves wait for the morning. Replies to what a customer just did go at once.
 const MAIL_FROM=7,MAIL_UNTIL=23;
 const mailTime=d=>{const t=new Date(d);if(t.getHours()<MAIL_FROM||t.getHours()>=MAIL_UNTIL){if(t.getHours()>=MAIL_UNTIL)t.setDate(t.getDate()+1);t.setHours(MAIL_FROM,0,0,0);}return t;};
@@ -488,7 +492,7 @@ function mailDates(r,base=SAMPLE_BASE){
 }
 function mailContext(r=state.payments.rules,base){
  const d=mailDates(r,base),company=Object.fromEntries(COMPANY_FIELDS.map(([k,l])=>[l,state.company[k]]));
- return {before:takesUpfront(),deposit:payTiming()==='deposit'&&!base?.whole,unpaid:r.unpaid,values:{...MAIL_SAMPLE,'支払いの金額':money(SAMPLE_TOTAL*4),'支払いの期日':monthDueText(r),'決済の金額':money(payTiming()==='deposit'?depositOf(SAMPLE_TOTAL,r):SAMPLE_TOTAL),'請求金額':money(payTiming()==='deposit'?SAMPLE_TOTAL-depositOf(SAMPLE_TOTAL,r):payTiming()==='before'?0:SAMPLE_TOTAL),...company,[STAFF_TOKEN]:LOGIN_STAFF,'返事の期日':d.reply?deadline(d.reply):'','決済の期日':d.endText,'催促の日時':d.chase?deadline(d.chase):'','キャンセルの日時':d.stop?deadline(d.stop):''}};
+ return {before:takesUpfront(),deposit:payTiming()==='deposit'&&!base?.whole,unpaid:r.unpaid,values:{...MAIL_SAMPLE,'支払いの金額':money(SAMPLE_TOTAL*4),'支払いの期日':monthDueText(r),'請求書の金額':money(SAMPLE_TOTAL),'請求書の期日':invoiceDueText(r),'決済の金額':money(payTiming()==='deposit'?depositOf(SAMPLE_TOTAL,r):SAMPLE_TOTAL),'請求金額':money(payTiming()==='deposit'?SAMPLE_TOTAL-depositOf(SAMPLE_TOTAL,r):payTiming()==='before'?0:SAMPLE_TOTAL),...company,[STAFF_TOKEN]:LOGIN_STAFF,'返事の期日':d.reply?deadline(d.reply):'','決済の期日':d.endText,'催促の日時':d.chase?deadline(d.chase):'','キャンセルの日時':d.stop?deadline(d.stop):''}};
 }
 const autoMail=type=>AUTO_MAILS.find(m=>m.type===type);
 function mailText(type,c,first=false){
@@ -522,8 +526,8 @@ function payRulesPanel(templatesHref){
  const cycle=choice([['visit','1回ごと'],['month','1か月ごと']],r.cycle),lead=number(r.lead),payDay=choice(MONTH_DAYS,r.payDay),auto=choice([['on','使う'],['off','使わない']],r.auto),billDay=choice(MONTH_DAYS,r.billDay);
  // Jobber's payment terms (Due upon receipt, Net 7/15/30), counted from the bill; 全額前払い is due on the month's first day.
  // Jobber's two overdue follow-ups; it states no default days, so these are ours.
- const monthDue=choice([['0','請求日'],['7','請求日から7日'],['15','請求日から15日'],['30','請求日から30日']],r.monthDue),chase=choice([['1-7','期日の1日後と7日後'],['3-14','期日の3日後と14日後'],['off','送らない']],r.chase);
- if(recurring)Object.assign(f,{monthDue:field('1か月分の支払いの期日',monthDue,292),chase:field('期日を過ぎた時の催促メール',chase,292)});
+ const invDue=choice([['0','請求日'],['7','請求日から7日'],['15','請求日から15日'],['30','請求日から30日']],r.invoiceDue??r.monthDue??'0'),chase=choice([['1-7','期日の1日後と7日後'],['3-14','期日の3日後と14日後'],['off','送らない']],r.chase);
+ Object.assign(f,{invDue:field('請求書の支払いの期日',invDue,292),chase:field('期日を過ぎた時の催促メール',chase,292)});
  if(recurring)Object.assign(f,{cycle:field('定期の請求',cycle,292,help('お客様ごとに、予約一覧の予約の「定期」で変えられます。ここで選んだものが、新しい定期のお客様の最初の値になります。'))},ahead?{lead:field('予約日時の何日前',lead,292),payDay:field('毎月の支払い日',payDay,292),auto:field('自動の引き落とし',auto,292,help('使うと、お客様の支払い画面に「今後も自動で支払う」が出ます。選んだお客様だけ自動になります。'))}:{billDay:field('まとめて請求する日',billDay,292)});
  const byVisit=()=>recurring&&ahead&&cycle.value==='visit';
  const numbers=()=>[...(deposit?[depositKind.value==='percent'?['depositPercent',percent]:['depositFixed',fixedSum]]:[]),...(before?[[due.value==='hours'?'hours':'days',due.value==='hours'?hours:days]]:[]),['reply',reply],...(before?[['remind',remind],...(unpaid.value==='cancel'?[['cancelAfter',cancelAfter]]:[])]:[]),...(byVisit()?[['lead',lead]]:[])];
@@ -531,13 +535,15 @@ function payRulesPanel(templatesHref){
  const leadTooLate=()=>byVisit()&&(due.value==='hours'?Number(lead.value)*24<Number(hours.value):Number(lead.value)<=Number(days.value));
  // Days count back from the visit, so the whole chase has to end before the visit day starts.
  const cancelTooLate=()=>before&&due.value==='days'&&unpaid.value==='cancel'&&mailDates(draft()).stop>new Date(2026,11,14);
- const draft=()=>({billDay:billDay.value,monthDue:monthDue.value,deposit:depositKind.value,depositPercent:percent.value,depositFixed:fixedSum.value,reply:reply.value,due:due.value,dueHours:hours.value,dueDays:days.value,remind:remind.value,unpaid:unpaid.value,cancelAfter:cancelAfter.value}),context=()=>mailContext(draft());
- const replyExample=help(''),example=help(''),recurringExample=help(''),cancelExample=help('');
+ const draft=()=>({billDay:billDay.value,invoiceDue:invDue.value,deposit:depositKind.value,depositPercent:percent.value,depositFixed:fixedSum.value,reply:reply.value,due:due.value,dueHours:hours.value,dueDays:days.value,remind:remind.value,unpaid:unpaid.value,cancelAfter:cancelAfter.value}),context=()=>mailContext(draft());
+ const replyExample=help(''),example=help(''),recurringExample=help(''),cancelExample=help(''),invoiceExample=help('');
+ // Jobber's payment terms and overdue follow-ups, for every invoice (one visit's and the month's).
+ const drawInvoice=()=>{invoiceExample.textContent='例：12月5日に請求書を送ると、支払いの期日は'+invoiceDueText({invoiceDue:invDue.value})+(invDue.value==='0'?'（請求日）':'')+'です。'+(chase.value==='off'?'期日を過ぎても、催促のメールは送りません。':'期日を過ぎると、'+chase.value.split('-').map(n=>n+'日後').join('と')+'に催促のメールが自動送信されます。');};
  const mails=Object.fromEntries(autoMails().map(m=>[m.type,mailBox(m.type,context)]));
  const drawRecurring=()=>{if(!recurring)return;
   const once=deposit?'一部入金は、定期の1回目だけ受け取ります。':'';
-  const month=cycle.value==='month';f.chase.hidden=!month;f.monthDue.hidden=ahead||!month;
-  const late=!month?'':'\n支払いの期日は、'+(ahead?'その月の1日':monthDue.value==='0'?'請求日':'請求日から'+monthDue.value+'日')+'です。'+(chase.value==='off'?'期日を過ぎても、催促のメールは送りません。':'期日を過ぎると、'+chase.value.split('-').map(n=>n+'日後').join('と')+'に催促のメールが自動送信されます。');
+  const month=cycle.value==='month';
+  const late=!month?'':ahead?'\n支払いの期日は、その月の1日です。期日を過ぎた時の催促は、上の「作業完了後」の設定と同じです。':'\n1か月分の請求書の支払いの期日と催促は、上の「作業完了後」の設定と同じです。';
   if(!ahead){f.billDay.hidden=cycle.value!=='month';
    if(cycle.value==='visit'){recurringExample.textContent=(once?once+'2回目からは、':'')+'作業の後に、その場で受け取ります（1回だけの予約と同じです）。';return;}
    const d=dayIn(billDay.value,11);recurringExample.textContent=(billDay.value==='end'?'例：'+dateOnly(d)+'に、12月に作業が終わった分を1通の請求メールにまとめて自動送信されます。':'例：'+dateOnly(d)+'に、前の月の請求日の後から作業が終わった分を1通の請求メールにまとめて自動送信されます。')+(once?'\n'+once+'最初の月の請求から差し引きます。':'')+late;return;}
@@ -546,8 +552,9 @@ function payRulesPanel(templatesHref){
   const how=auto.value==='on'?'自動で引き落とされます。自動を選んでいないお客様には、同じ日に決済リンクが自動送信されます。':'決済リンクが自動送信されます。';
   recurringExample.textContent=!ok?'':cycle.value==='visit'?'例：予約日時が12月14日なら、'+day+'にその回の分が'+how+'支払いがなければ「お客様の支払い待ち」になり確定しません。'
    :'例：'+day+'に、翌月（1月）の予約の分（4回なら、1回の金額の4回分）が'+how+'支払いがなければ、その月の予約は「お客様の支払い待ち」になり確定しません。'+late;};
- for(const box of [cycle,payDay,auto,billDay,monthDue,chase])box.addEventListener('change',()=>{drawRecurring();f.lead?.setError('');});lead.addEventListener('input',drawRecurring);
- const draw=()=>{drawRecurring();const d=mailDates(draft());for(const m of Object.values(mails))m.draw();
+ for(const box of [cycle,payDay,auto,billDay])box.addEventListener('change',()=>{drawRecurring();f.lead?.setError('');});
+ for(const box of [invDue,chase])box.addEventListener('change',()=>draw());lead.addEventListener('input',drawRecurring);
+ const draw=()=>{drawRecurring();drawInvoice();const d=mailDates(draft());for(const m of Object.values(mails))m.draw();
   replyExample.textContent=!d.reply?'':'例：12月7日 10:00 に送信されると、'+deadline(d.reply)+' まで。';
   if(deposit){const pct=depositKind.value==='percent';f.depositPercent.hidden=!pct;f.depositFixed.hidden=pct;const v=depositOf(SAMPLE_TOTAL,draft());
    depositExample.textContent=!(v>0)?'':'例：ご予約の金額が '+money(SAMPLE_TOTAL)+' なら、一部入金は '+money(v)+'。残りの '+money(SAMPLE_TOTAL-v)+' は作業完了後に受け取ります。'+(pct?'':'ご予約の金額より多い場合は、ご予約の金額を一部入金として受け取ります。');}
@@ -567,9 +574,10 @@ function payRulesPanel(templatesHref){
   if(deposit)Object.assign(r,depositKind.value==='percent'?{deposit:'percent',depositPercent:percent.value.trim()}:{deposit:'fixed',depositFixed:fixedSum.value.trim()});
   if(before)Object.assign(r,{remind:remind.value.trim(),unpaid:unpaid.value,...(unpaid.value==='cancel'?{cancelAfter:cancelAfter.value.trim()}:{})});
   if(before)Object.assign(r,due.value==='hours'?{due:'hours',dueHours:hours.value.trim()}:{due:'days',dueDays:days.value.trim()});
-  if(recurring)Object.assign(r,{cycle:cycle.value},ahead?{auto:auto.value,...(cycle.value==='visit'?{lead:lead.value.trim()}:{payDay:payDay.value,chase:chase.value})}:cycle.value==='month'?{billDay:billDay.value,monthDue:monthDue.value,chase:chase.value}:{});
+  if(recurring)Object.assign(r,{cycle:cycle.value},ahead?{auto:auto.value,...(cycle.value==='visit'?{lead:lead.value.trim()}:{payDay:payDay.value})}:cycle.value==='month'?{billDay:billDay.value}:{});
+  Object.assign(r,{invoiceDue:invDue.value,chase:chase.value});delete r.monthDue;
   r.reply=reply.value.trim();reset();saved=formState(rules);status.textContent='✓ 保存しました';},{class:'primary'});
- const reset=()=>{depositKind.value=r.deposit;percent.value=r.depositPercent;fixedSum.value=r.depositFixed;due.value=r.due;hours.value=r.dueHours;days.value=r.dueDays;reply.value=r.reply;remind.value=r.remind;unpaid.value=r.unpaid;cancelAfter.value=r.cancelAfter;cycle.value=r.cycle;lead.value=r.lead;payDay.value=r.payDay;auto.value=r.auto;billDay.value=r.billDay;monthDue.value=r.monthDue;chase.value=r.chase;for(const box of Object.values(f))box.setError('');draw();};
+ const reset=()=>{depositKind.value=r.deposit;percent.value=r.depositPercent;fixedSum.value=r.depositFixed;due.value=r.due;hours.value=r.dueHours;days.value=r.dueDays;reply.value=r.reply;remind.value=r.remind;unpaid.value=r.unpaid;cancelAfter.value=r.cancelAfter;cycle.value=r.cycle;lead.value=r.lead;payDay.value=r.payDay;auto.value=r.auto;billDay.value=r.billDay;invDue.value=r.invoiceDue??r.monthDue??'0';chase.value=r.chase;for(const box of Object.values(f))box.setError('');draw();};
  const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  const ex=node=>el('div',{class:'rough-pay-example'},node);
  rules.append(el('div',{class:'rough-link-note'},icon('envelope-open-text'),el('p',{text:'例文には「メールテンプレート」の文章が自動で反映されます。\n文章の編集は「メールテンプレート」で行います。'}),el('a',{href:templatesHref,class:'rough-link-button'},' メールテンプレートを開く')),el('ol',{class:'rough-pay-steps rough-pay-flow'},
@@ -580,10 +588,10 @@ function payRulesPanel(templatesHref){
   payStep(before?4:3,deposit?'作業完了後、残りを受け取る':before?'作業完了後、領収書を送る':'作業完了後、その場で受け取る',false,
    help('予約一覧で作業を終了する時に確定金額を入れ、お客様にスタッフの端末で内容と金額を確かめてもらいます（立ち会っていない場合は確認なしで進めます）。\n'+(before&&!deposit?'確定金額が前払いの金額と同じ → 領収書（PDF）を添付したメールが自動で届きます。\n多い → 残りを受け取ります（その場で受け取れば領収書、受け取らなければ請求書と決済リンク）。\n少ない → 作業完了の画面で差額を返金し、領収書に返金を載せます。'
     :'その場で受け取った（カード・現金・振込）→ 領収書（PDF）を添付したメールが自動で届きます。\nその場で受け取らなかった → 請求書（PDF）と決済リンクのメールが自動で届き、支払われると領収書が届きます。'+(deposit?'\n確定金額が一部入金より少ない場合は、作業完了の画面で差額を返金します。':''))),
-   mails['receipt-mail'].node,mails['invoice-mail'].node)),
+   mails['receipt-mail'].node,mails['invoice-mail'].node,el('div',{class:'root-setting-row rough-pay-terms'},f.invDue,f.chase),ex(invoiceExample),mails['invoice-remind'].node)),
   ...(before?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'期日までに決済がない場合'}),help('夜'+MAIL_UNTIL+'時から翌朝'+MAIL_FROM+'時の間は、催促やキャンセルのメールは送信されません。翌朝'+MAIL_FROM+'時に送信されます。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'催促メールの自動送信',false,help('お客様は、メールに表示されている決済ボタンを選択するか、予約のキャンセルを選択できます。'),f.remind,mails['payment-remind'].node),
-   payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),ahead?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),el('div',{class:'root-setting-row'},f.auto,f.chase)]:[el('div',{class:'root-setting-row'},f.cycle,f.billDay),el('div',{class:'root-setting-row'},f.monthDue,f.chase)],el('div',{class:'rough-pay-example'},recurringExample),mails['month-remind']?.node,ahead?mails['month-fail']?.node:null)]:[]),
+   payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),ahead?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),el('div',{class:'root-setting-row'},f.auto)]:[el('div',{class:'root-setting-row'},f.cycle,f.billDay)],el('div',{class:'rough-pay-example'},recurringExample),mails['month-remind']?.node,ahead?mails['month-fail']?.node:null)]:[]),
   ...(before||vendorSetting('quote')!=='on'?[]:[el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'見積書で金額を直した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('写真・動画を見て、予約フォームの金額から見積書で金額を直した場合だけ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'お客様へ、見積書と、日時・金額の確認が自動送信',false,help('見積書（PDF）を添付したメールの直後に、「こちらの内容でよろしいですか？」のメールが届きます。お客様の返事の期日は、下の「他の日時を提案した場合」と同じです。'),mails['quote-yes'].node),
    payStep(2,'お客様の「はい」の後、予約が自動で確定',false,help('上の手順2と同じメールが届きます。'))))]),
@@ -894,7 +902,9 @@ export const bookingDates=base=>mailDates(state.payments.rules,base);
 export const bookingDateText=base=>{const v=mailContext(state.payments.rules,base).values;return {reply:v['返事の期日'],pay:v['決済の期日'],chase:v['催促の日時'],stop:v['キャンセルの日時']};};
 export const unpaidRule=()=>state.payments.rules.unpaid;
 // The 定期 rules, for the bookings screen: the first 請求 of a new customer and the pay or bill day.
-export const recurringRule=()=>{const r=state.payments.rules;return {cycle:r.cycle,lead:Number(r.lead)||3,payDay:r.payDay,auto:r.auto,billDay:r.billDay,monthDue:Number(r.monthDue)||0,chase:r.chase==='off'?[]:String(r.chase||'1-7').split('-').map(Number)};};
+export const recurringRule=()=>{const r=state.payments.rules;return {cycle:r.cycle,lead:Number(r.lead)||3,payDay:r.payDay,auto:r.auto,billDay:r.billDay,monthDue:invoiceRule().due,chase:invoiceRule().chase};};
+// Jobber's payment terms (Due upon receipt, Net 7/15/30) and two overdue follow-ups, for every invoice.
+export const invoiceRule=()=>{const r=state.payments.rules;return {due:Number(r.invoiceDue??r.monthDue)||0,chase:r.chase==='off'?[]:String(r.chase||'1-7').split('-').map(Number)};};
 function mailPreviewDialog(type){
  const label=mailLabel(type),c=mailContext();
  roughDialog(label+'のメールの例',el('div',{},

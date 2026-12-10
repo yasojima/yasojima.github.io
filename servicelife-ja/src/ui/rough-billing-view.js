@@ -9,10 +9,10 @@ const WEEK='日月火水木金土';
 const round2=n=>Math.round(n*100)/100;
 const dateCell=at=>{const d=new Date(at),n=v=>el('span',{class:'rough-bk-num',text:String(v)});return el('span',{class:'rough-bk-listwhen','aria-label':(d.getMonth()+1)+'/'+d.getDate()},n(d.getMonth()+1),'/',n(d.getDate()),'（'+WEEK[d.getDay()]+'）');};
 // 支払い前: nothing is due yet (後払い before the work, or a payment link not yet due).
-const STATES={before:['支払い前','is-cancel'],none:['未精算','is-wait'],part:['一部支払い済み','is-ok'],done:['精算済み','is-paid'],cancel:['キャンセル','is-cancel'],skip:['お休み','is-cancel']};
+const STATES={before:['支払い前','is-cancel'],none:['未精算','is-wait'],part:['一部支払い済み','is-ok'],done:['精算済み','is-paid'],cancel:['キャンセル','is-cancel'],skip:['お休み','is-cancel'],bad:['回収不能','is-cancel']};
 function money3(b){
  const total=b.status==='cancelled'?0:amount(b),got=round2(taken(b)),back=round2(b.refunded||0),rest=round2(total-got+back);
- return {total,got,back,rest,state:b.status==='cancelled'?(b.cancelBy==='skip'?'skip':'cancel'):rest<=0.004?'done':got>0?'part':b.status==='done'||b.overdue||b.failed?'none':'before'};
+ return {total,got,back,rest,state:b.status==='cancelled'?(b.cancelBy==='skip'?'skip':'cancel'):b.bad?'bad':rest<=0.004?'done':got>0?'part':b.status==='done'||b.overdue||b.failed?'none':'before'};
 }
 export function roughBillingView(){
  const node=el('section',{class:'bookings-content rough-tool rough-billing'});
