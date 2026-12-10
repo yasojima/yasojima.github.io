@@ -91,10 +91,13 @@ const miniOn = () => { try { return localStorage.getItem(MINI_STORE) === '1'; } 
 // Written only when the button is pressed (opening a page stores nothing); unfolding removes it.
 const applyMini = on => { document.body.classList.toggle('sidebar-mini', on); try { if (on) localStorage.setItem(MINI_STORE, '1'); else localStorage.removeItem(MINI_STORE); } catch { /* kept until reload */ } };
 document.body.classList.toggle('sidebar-mini', miniOn());
+// Folding with the button leaves the cursor on the strip; the menu stays folded until the cursor
+// leaves it, or it would open again over the page at once.
+document.addEventListener('mouseover', e => { if (!e.target.closest?.('.sidebar')) document.body.classList.remove('sidebar-rest'); });
 function miniToggle() {
   const on = document.body.classList.contains('sidebar-mini');
   const label = on ? 'メニューを広げる' : 'メニューを畳む';
-  const toggle = button(on ? '›' : '‹', () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); toggle.textContent = now ? '›' : '‹'; toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
+  const toggle = button(on ? '›' : '‹', () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.textContent = now ? '›' : '‹'; toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
   return toggle;
 }
 async function render() {

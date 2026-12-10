@@ -1059,10 +1059,10 @@ body.sidebar-mini .sidebar .menu a,body.sidebar-mini .sidebar .sidebar-role-butt
 body.sidebar-mini .sidebar footer{justify-content:flex-start;padding:0 10px}
 }
 @media(min-width:769px) and (hover:hover) and (pointer:fine){
-body.sidebar-mini .sidebar:hover{width:240px;box-shadow:6px 0 18px #0003;transition-delay:.12s}
-body.sidebar-mini .sidebar:hover .brand img{display:block}
-body.sidebar-mini .sidebar:hover .menu-group{visibility:visible}
-body.sidebar-mini .sidebar:hover .menu a>span,body.sidebar-mini .sidebar:hover .sidebar-role-button>span{display:inline}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover{width:240px;box-shadow:6px 0 18px #0003;transition-delay:.12s}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .brand img{display:block}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu-group{visibility:visible}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu a>span,body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .sidebar-role-button>span{display:inline}
 }
 /* 設定：人を選ぶチェックの一覧（チーム・社内チャットのグループ）。長くなったら枠の中で送る */
 .rough-people-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;max-height:220px;overflow:auto;padding:6px 0}
@@ -1083,7 +1083,7 @@ body.sidebar-mini .rough-ai{left:80px}
 .sidebar footer:has(.rough-ai-launcher){gap:8px}.sidebar footer .rough-ai-launcher+.logout{margin-left:-6px}
 .sidebar footer .rough-ai-launcher:hover,.sidebar footer .rough-ai-launcher.is-open{background:#ffffff1c}
 /* The robot's artwork is already trimmed, so it needs no offset to sit in the middle. */.rough-ai-launcher .fas.fa-robot,.rough-ai-mark .fas.fa-robot{--sk-icon-x:0em;--sk-icon-y:0em}
-body.sidebar-mini .sidebar:not(:hover) footer{flex-direction:column;justify-content:center;gap:2px}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher{margin-left:0}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher+.logout{margin-left:0}
+body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .sidebar footer{flex-direction:column;justify-content:center;gap:2px}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher{margin-left:0}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher+.logout,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher+.logout{margin-left:0}
 .rough-ai-launcher img,.rough-ai-mark img{filter:brightness(0) invert(1);width:24px;height:24px}
 .rough-ai-panel{width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px #0003;overflow:hidden}
 .rough-ai-panel[hidden]{display:none}
