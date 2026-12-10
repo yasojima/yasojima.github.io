@@ -83,11 +83,19 @@ export function askHref(x,me,role){
  return routeHash(role,'/chat/',new URLSearchParams({rough:'1',room,ref:'expense:'+x.id}));
 }
 export const expenseHref=id=>'#/expenses/?rough=1&id='+encodeURIComponent(id);
-// All expenses between two dates (inclusive): the booking's and the business's own (not those sent back to fix).
-export function expenseTotal(from,to){
- const own=state.own.filter(x=>x.state!=='fix'&&ymd(x.t)>=from&&ymd(x.t)<=to).reduce((n,x)=>n+x.sum,0);
- const booked=sampleBookings().flatMap(b=>expensesOf(b)).filter(x=>ymd(x.t)>=from&&ymd(x.t)<=to).reduce((n,x)=>n+x.sum,0);
- return round2(own+booked);
+// All expenses between two dates ('YYYY-MM-DD', inclusive): the booking's and the business's own
+// (not those sent back to fix), as {kind,sum}. expenseTotal and expenseByKind both count this list.
+function counted(from,to){
+ const own=state.own.filter(x=>x.state!=='fix'&&ymd(x.t)>=from&&ymd(x.t)<=to).map(x=>({kind:x.kind,sum:x.sum}));
+ const booked=sampleBookings().flatMap(b=>expensesOf(b)).filter(x=>ymd(x.t)>=from&&ymd(x.t)<=to).map(x=>({kind:x.item,sum:x.sum}));
+ return [...own,...booked];
+}
+export function expenseTotal(from,to){return round2(counted(from,to).reduce((n,x)=>n+x.sum,0));}
+// The same expenses by kind, largest first: [{kind,sum,n}]. Their sums add up to expenseTotal.
+export function expenseByKind(from,to){
+ const by=new Map();
+ for(const x of counted(from,to)){const r=by.get(x.kind)||{kind:x.kind,sum:0,n:0};r.sum+=x.sum;r.n++;by.set(x.kind,r);}
+ return [...by.values()].map(r=>({...r,sum:round2(r.sum)})).sort((a,b)=>b.sum-a.sum);
 }
 // Ad spend per medium between two dates ('YYYY-MM-DD', inclusive), from 経費 of 種類「広告」.
 export function adSpend(from,to){

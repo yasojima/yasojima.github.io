@@ -41,7 +41,8 @@ const isDone=b=>b.status==='done'&&!!b.at;
 // 売上 of one finished booking: its 確定金額 less what was given back (GST included, as the prices are).
 const earned=b=>round2(amount(b)-(b.refunded||0));
 // 未収金: finished, billed and not yet paid. Counted from the day it was billed (there is no due date).
-const owed=b=>isDone(b)&&!b.paid?Math.max(0,round2(amount(b)-taken(b))):0;
+// 回収不能 (Jobber's Bad debt): the rest written off leaves the balance owed and is listed on its own.
+const owed=b=>isDone(b)&&!b.paid&&!b.bad?Math.max(0,round2(amount(b)-taken(b))):0;
 const billedAt=b=>b.docs?.invoice?.t??b.docs?.month?.t??+new Date(b.at);
 const ageOf=b=>Math.max(0,Math.floor((NOW-billedAt(b))/DAY));
 const crew=b=>b.staff?(teamOf(b.staff)||[b.staff]):[];
@@ -57,7 +58,8 @@ function moves(from,to){
 }
 
 // Every figure of one period, so the period before can be counted the same way.
-function figures(from,to){
+// Exported so the AI's answers count with the same parts as this screen and show the same numbers.
+export function figures(from,to){
  const all=sampleBookings();
  const done=all.filter(b=>isDone(b)&&inRange(b.at,from,to));
  const sales=sum(done,earned),pays=moves(from,to),collected=sum(pays,x=>x.sum);
@@ -79,13 +81,13 @@ function span(){
  const ts=sampleBookings().flatMap(b=>[b.got,b.at?+new Date(b.at):null,...(b.pays||[]).map(p=>p.t),...(b.refunds||[]).map(r=>r.t)]).filter(Boolean);
  return [ymd(Math.min(...ts)),ymd(Math.max(...ts))];
 }
-function rangeOf(k){
+export function rangeOf(k){
  const n=new Date(NOW),y=n.getFullYear(),m=n.getMonth(),d=n.getDate(),w=(n.getDay()+6)%7; // weeks start on Monday
  const r={today:[at(y,m,d),at(y,m,d)],yesterday:[at(y,m,d-1),at(y,m,d-1)],week:[at(y,m,d-w),at(y,m,d-w+6)],lastweek:[at(y,m,d-w-7),at(y,m,d-w-1)],
   '30':[at(y,m,d-29),at(y,m,d)],month:[at(y,m,1),at(y,m+1,0)],lastmonth:[at(y,m-1,1),at(y,m,0)],year:[at(y,0,1),at(y,11,31)],'12m':[at(y-1,m,d+1),at(y,m,d)]};
  return k==='all'?span():r[k];
 }
-function before(k,from,to){
+export function before(k,from,to){
  if(k==='all')return null;
  const f=new Date(from+'T12:00'),t=new Date(to+'T12:00');
  if(k==='month'||k==='lastmonth')return [at(f.getFullYear(),f.getMonth()-1,1),at(f.getFullYear(),f.getMonth(),0)];
@@ -117,10 +119,10 @@ const opener=(text,open)=>button(text,open,{class:'rough-rep-open'});
 // A figure opens the bookings behind it; a figure with nothing behind it is plain.
 const tile=(label,value,sub,open)=>el(open?'button':'article',open?{type:'button',class:'dashboard-kpi rough-rep-kpi',onclick:open}:{class:'dashboard-kpi'},el('small',{text:label}),el('strong',{text:value}),el('p',{text:sub||'\u00a0'}));
 const card=(title,tools,content,tip,cls='')=>el('article',{class:'dashboard-card '+cls},el('div',{class:'rough-dash-head'},el('h3',{},title,tip?infoTip(tip,title+'の説明'):null),tools),content);
-const facts=pairs=>el('dl',{class:'rough-rep-facts'},pairs.filter(Boolean).map(([k,v])=>[el('dt',{text:k}),el('dd',{text:v})]));
+const facts=pairs=>el('dl',{class:'rough-rep-facts'},pairs.filter(Boolean).map(([k,v])=>[el('dt',{text:k}),el('dd',{},v)]));
 // Charts are drawn here with plain boxes (no outside chart library), with the numbers beside them.
 // Columns: one bar per day or month; a lighter part on top for booked work not yet finished.
-function columns(points,fmt){
+export function columns(points,fmt){
  const max=Math.max(0,...points.map(p=>p.value+(p.plan||0)))||1,every=Math.ceil(points.length/12);
  return el('div',{class:'rough-chart-cols',role:'img','aria-label':points.map(p=>p.label+' '+fmt(p.value)).join('、')},
   points.map((p,i)=>el('div',{class:'rough-chart-col',title:p.label+'：売上 '+fmt(p.value)+(p.plan?'・予定 '+fmt(p.plan):'')},
@@ -129,7 +131,7 @@ function columns(points,fmt){
    el('small',{text:i%every===0?p.short:''}))));
 }
 // Rows: one horizontal bar per item, with the number beside it.
-function bars(items,fmt){
+export function bars(items,fmt){
  const max=Math.max(0,...items.map(x=>x.value))||1;
  return el('div',{class:'rough-chart-rows'},items.map(x=>el('div',{class:'rough-chart-row'},
   el('span',{class:'rough-chart-label'},clipText(x.label)),
@@ -138,11 +140,27 @@ function bars(items,fmt){
 }
 const csvCell=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
 
+// 人件費と利益 (叩き台): staff pay is not decided per booking, so it is counted from 勤怠 — days and
+// hours worked in the period × 時給・日当, and 月給 by the share of its month. How to count it is to be
+// decided with the owner when 売上管理 is built (仕様書/売上管理.md「人件費の算出方法」).
+// Returns {sales,spent,staff,profit,rows}; rows: [{s (the STAFF record: name, pay {how,rate}),
+// w ({days,hours} worked), cost}]. Only the days up to today count: pay for days not yet worked has not been spent.
+export function profitOf(from,to){
+ const today=ymd(NOW),until=to<today?to:today,days=Math.max(0,(Date.parse(until)-Date.parse(from))/DAY+1);
+ const rows=STAFF.filter(s=>people().includes(s.name)).map(s=>{const w=workedBetween(s.name,from,until,today),p=s.pay;
+  const monthDays=new Date(+from.slice(0,4),+from.slice(5,7),0).getDate();
+  const cost=round2(p.how==='hour'?w.hours*p.rate:p.how==='day'?w.days*p.rate:p.rate*Math.min(1,days/monthDays));
+  return {s,w,cost};});
+ const sales=figures(from,to).sales,spent=expenseTotal(from,to),staff=round2(rows.reduce((n,r)=>n+r.cost,0));
+ return {sales,spent,staff,profit:round2(sales-spent-staff),rows};
+}
+
 const TIP={
  sales:'作業終了した予約の確定金額の合計です（作業日で数えます）。\n返金した分は引きます。キャンセルした予約は入りません。\nお金を受け取ったかどうかは問いません（受け取ったお金は「入金」）。\n金額はGST込みです。',
  collected:'期間に受け取ったお金の合計です（受け取った日で数えます）。\n返金は、返した日に引きます。',
  avg:'平均単価＝売上÷作業終了した予約の数。',
- owed:'作業終了して請求したのに、まだ受け取っていない金額です（期間によらず、今日の時点）。\n経過は、請求した日（作業日）からの日数です。',
+ owed:'作業終了して請求したのに、まだ受け取っていない金額です（期間によらず、今日の時点）。回収不能として閉じたものは入りません。\n経過は、請求した日（作業日）からの日数です。',
+ bad:'回収不能として閉じた予約の、閉じた残りの金額です（期間によらず、今日の時点）。\n未収金には入りません。売上はそのままです。\n取り消すと、未収金に戻ります。',
  leads:'初めてのお客様（フラグ「新規」）の受付を、受付日で数えます。同じお客様は1人です。\n「予約が確定」は、そのうち予約が確定したお客様です。',
  booked:'期間に予約が確定した数です（確定した日で数えます）。後でキャンセルされたものも入ります。\n定期の2回目からは、同じ定期の続きなので数えません。',
  askRate:'受付の成約率＝期間に受けた受付のうち、見積書を送ったか予約が確定したもの÷期間に受けた受付。\n同じ受付どうしで比べるので、100%を超えません。\n定期の2回目からは受付に入りません。',
@@ -177,8 +195,8 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const prev=()=>before(view.preset,view.from,view.to);
  function csv(){
   const list=sampleBookings().filter(b=>b.at&&inRange(b.at,view.from,view.to));
-  const lines=[['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','支払方法','広告の媒体','フラグ','対応状況'],
-   ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status])];
+  const lines=[['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','フラグ','対応状況'],
+   ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,b.bad?.sum||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status])];
   const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
   return documentLink(el('a',{class:'rough-side rough-rep-csv',download:'売上_'+view.from+'_'+view.to+'.csv'},icon('download'),' CSVを出力'),URL.createObjectURL(blob));
  }
@@ -222,9 +240,13 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const payCard=card('入金（支払方法別）',null,el('div',{},el('p',{class:'rough-rep-big',text:signed(F.collected)}),bars(methods,x=>x.n+'件・'+signed(x.value)+(x.value>0&&gross?'（'+pct(x.value,gross)+'%）':''))),'期間に受け取ったお金を、支払方法ごとに分けます（受け取った日で数えます）。\n割合は、返金を引く前の受け取った金額に対するものです。');
   // 未収金の経過日数
   const buckets=[['30日以内',b=>ageOf(b)<=30],['31〜60日',b=>ageOf(b)>30&&ageOf(b)<=60],['61日以上',b=>ageOf(b)>60]].map(([label,ok])=>{const l=owedList.filter(ok);return {label,value:sum(l,owed),n:l.length};});
+  // 回収不能 (Jobber's Bad debt report: every invoice in bad debt status).
+  const badList=F.all.filter(b=>b.bad).sort((x,y)=>y.bad.t-x.bad.t),badTotal=sum(badList,b=>b.bad.sum);
+  const badLine=badList.length?opener(money(badTotal)+'（'+badList.length+'件）',()=>drill('回収不能',TIP.bad,badList,[...BK,['閉じた日',b=>slash(b.bad.t)],['確定金額',b=>money(amount(b)),'is-num'],['受け取り済み',b=>money(round2(taken(b))),'is-num'],['回収不能',b=>money(b.bad.sum),'is-num']])):money(0);
   const ageCard=card('未収金の経過日数',null,el('div',{},bars(buckets,x=>x.n+'件・'+money(x.value)),
-   owedList.length?el('div',{class:'rough-rep-top'},el('h4',{class:'rough-rep-sub',text:'未収金の多いお客様'}),owedList.slice(0,3).map(b=>el('div',{class:'rough-rep-topline'},noLink(b),clipText(b.name),el('span',{class:'rough-rep-topnum',text:money(owed(b))})))):null),
-   TIP.owed);
+   owedList.length?el('div',{class:'rough-rep-top'},el('h4',{class:'rough-rep-sub',text:'未収金の多いお客様'}),owedList.slice(0,3).map(b=>el('div',{class:'rough-rep-topline'},noLink(b),clipText(b.name),el('span',{class:'rough-rep-topnum',text:money(owed(b))})))):null,
+   facts([['回収不能',badLine]])),
+   TIP.owed+'\n\n'+TIP.bad);
 
   // 受付から予約まで: the new customers, those sent a quote, and those with a fixed booking.
   const ids=F.leads.map(b=>b.id),mine=id=>F.all.filter(b=>b.id===id);
@@ -304,17 +326,9 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
     el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table rough-rep-ads'},
      el('thead',{},el('tr',{},[[tag?'媒体':'答え'],['広告費','is-num'],['受付','is-num'],['確定した予約','is-num'],['平均単価','is-num'],['予約の金額','is-num'],['ROI','is-num'],['ROAS','is-num'],['']].map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),el('tbody',{},trs))))];
  }
- // 人件費と利益 (叩き台): staff pay is not decided per booking, so it is counted from 勤怠 — days and
- // hours worked in the period × 時給・日当, and 月給 by the share of its month. How to count it is to be
- // decided with the owner when 売上管理 is built (仕様書/売上管理.md「人件費の算出方法」).
+ // 人件費と利益: counted by profitOf (above), the same as the AI's answers.
  function labour(){
-  // Only the days up to today: pay for days not yet worked has not been spent.
-  const today=ymd(NOW),until=view.to<today?view.to:today,days=Math.max(0,(Date.parse(until)-Date.parse(view.from))/DAY+1);
-  const rows=STAFF.filter(s=>people().includes(s.name)).map(s=>{const w=workedBetween(s.name,view.from,until,today),p=s.pay;
-   const monthDays=new Date(+view.from.slice(0,4),+view.from.slice(5,7),0).getDate();
-   const cost=round2(p.how==='hour'?w.hours*p.rate:p.how==='day'?w.days*p.rate:p.rate*Math.min(1,days/monthDays));
-   return {s,w,cost};});
-  const sales=figures(view.from,view.to).sales,spent=expenseTotal(view.from,view.to),staff=round2(rows.reduce((n,r)=>n+r.cost,0)),profit=round2(sales-spent-staff);
+  const {sales,spent,staff,profit,rows}=profitOf(view.from,view.to);
   const tip='勤怠から数えます：期間のうち今日までの分を数えます。勤務開始・終了を押した日はその時刻（実績）、押していない日は予定の勤務です。\n時給は働いた時間×時給、日当は出勤日数×日当、月給は数えた日数の分だけ（その月の日数で割ります）。\n数え方は叩き台です。売上管理を作る時に決めます。';
   return [el('div',{class:'dashboard-kpis rough-rep-kpis'},[['売上',money(sales)],['経費',money(spent)],['人件費',money(staff)],['利益',signed(profit)]].map(([k,v])=>el('article',{class:'dashboard-kpi'+(k==='利益'&&profit<0?' is-minus':'')},el('small',{text:k}),el('strong',{text:v})))),
    el('div',{class:'rough-rep-two'},

@@ -1461,6 +1461,11 @@ const wayText=u=>{const r=recurringRule(),ahead=before()&&!deposit();
 // 1か月ごとの支払いの期日 (Jobber's payment terms, counted from the bill; 全額前払い is due on the month's first day, as rent).
 const monthDue=(b,k,t)=>monthAhead(b)?+new Date(k+'-01T00:00'):t+recurringRule().monthDue*864e5;
 const monthOf=y=>monthAfter(y)?y.docs?.month?.key:y.at?keyOf(y.at):null;
+// The due date of the bill this booking is waiting on: its invoice's, or its month's bill (1か月ごと). null when nothing is
+// owed on a bill yet, or it is paid, cancelled or closed as 回収不能. For reports' aging (before due, 1–30 days past, …).
+export const dueOf=b=>{if(!b||b.paid||b.bad||b.status==='cancelled')return null;
+ if(monthly(b)){const k=monthOf(b),x=k&&seriesOf(b).bills[k];return x&&!x.paid?x.due??monthDue(b,k,x.t):null;}
+ return b.docs?.invoice?invDue(b):null;};
 // A month late or whose automatic payment failed marks its visits; 全額前払い holds them back until it is paid (no money, no visit).
 function monthLate(s,k,flag){for(const y of seriesBookings(s.id).filter(y=>y.status!=='cancelled'&&!y.paid&&visitN(y)>1&&monthOf(y)===k)){y[flag]=true;if(monthAhead(y)&&y.status==='fixed')y.status='unpaid';}}
 function monthSettled(s,k){const x=s.bills[k];if(x){x.overdue=false;x.failed=false;}for(const y of seriesBookings(s.id).filter(y=>visitN(y)>1&&monthOf(y)===k)){y.overdue=false;y.failed=false;if(monthAhead(y)&&y.status==='unpaid')y.status='fixed';}}
