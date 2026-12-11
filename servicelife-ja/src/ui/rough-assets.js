@@ -81,13 +81,32 @@ export function vehicleAlerts(){
 }
 
 export const licencesOf=who=>assets.licences.filter(l=>l.who===who);
+// Who may change a licence: 管理者権限以上 (or one person) everyone's, the others only their own.
+export const canEditLicence=(role,me,who,one=false)=>one||role==='company_admin'||who===me;
+// The save rules of a licence, and its save: one place for 資格・許可証's window and スキマくんAI.
+// next: {who, name, number, due}; file: a certificate chosen in this page (kept only while it is open).
+const realDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=new Date(s+'T12:00');return !isNaN(d)&&ymdOf(d)===s;};
+export const licenceProblems=({name,due})=>[
+ !String(name||'').trim()&&['name','資格・免許を選んでください。'],
+ due&&!realDay(due)&&['due','期限の日付が正しくありません。'],
+].filter(Boolean);
+export function saveLicence(l,next,file=null){
+ if(l)Object.assign(l,next);else{l={id:nextId('L-'),...next};assets.licences.push(l);}
+ if(file){const old=files.get(l.id);if(old)URL.revokeObjectURL(old.url);files.set(l.id,{name:file.name,url:URL.createObjectURL(file)});l.file=file.name;}
+ keepAssets();return l;
+}
 export function licenceAlerts(who=null){
  return assets.licences.filter(l=>(!who||l.who===who)&&alerting(l.due)).map(l=>({l,text:l.who+'：'+l.name+(dueState(l.due).key==='over'?' の期限が切れています':' の期限まで'+dueState(l.due).label.replace('以内','を切りました')),late:dueState(l.due).key==='over'}));
 }
 // What a person lacks for a service on a date: [] when fine. Used by 予約一覧's assignment choices.
-export function missingFor(who,service,date){
+export function lacksFor(who,service,date){
  const need=assets.rules.filter(r=>service&&service.includes(r.service)).map(r=>r.licence);
- return [...new Set(need)].map(name=>{const l=assets.licences.find(x=>x.who===who&&x.name===name);return !l?name+'がない':l.due&&l.due<date?name+'の期限切れ':null;}).filter(Boolean);
+ return [...new Set(need)].map(name=>{const l=assets.licences.find(x=>x.who===who&&x.name===name);return !l?{name,due:null}:l.due&&l.due<date?{name,due:l.due}:null;}).filter(Boolean);
+}
+export const missingFor=(who,service,date)=>lacksFor(who,service,date).map(x=>x.name+(x.due?'の期限切れ':'がない'));
+// What of a vehicle is out of date on the work day (an item not yet renewed whose due date is before it).
+export function vehicleLapsed(label,date){
+ const v=vehicleOf(label);return v?v.items.filter(it=>it.state==='todo'&&it.due&&it.due<date).map(it=>({name:it.name,due:it.due})):[];
 }
 export const licenceNames=()=>[...new Set([...assets.licences.map(l=>l.name),...assets.rules.map(r=>r.licence)])].sort();
 

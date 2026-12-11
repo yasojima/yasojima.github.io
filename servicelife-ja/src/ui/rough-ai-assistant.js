@@ -1,8 +1,9 @@
 import {el,button,icon} from './elements.js';
-import {ask,JOBS,OUT_OF_SCOPE,roomFor} from './rough-ai-agent.js';
+import {ask,JOBS,OUT_OF_SCOPE,roomFor,ACT_SAVE,ACT_UNDO,canUndo} from './rough-ai-agent.js';
+import {dueState} from './rough-assets.js';
 import {aiTestAvailable} from '../core/test-ai.js';
 import {openExpenseDraft} from './rough-expenses-view.js';
-import {giveTasks,solo} from './rough-tasks.js';
+import {giveTasks,solo,taskById} from './rough-tasks.js';
 import {bookingHref,money,sampleBookings} from './rough-bookings-view.js';
 import {opensBookings} from './rough-chores.js';
 import {refCard} from './rough-chat-cards.js';
@@ -20,6 +21,7 @@ const STORE='sukimakun-preview-ai-2';
 const talks=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||{};}catch{return {};}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(talks));}catch{/* kept until reload */}};
 const pad=n=>String(n).padStart(2,'0');
+const dayLong=s=>{if(!s)return '';const d=new Date(s+'T12:00');return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';};
 const dayText=s=>{if(!s)return '期日なし';const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）';};
 
 function shrink(file){
@@ -47,7 +49,11 @@ export function roughAssistant(){
  const photoName=el('span');
  const photoLine=el('div',{class:'rough-ai-sub',hidden:true,style:'display:flex;align-items:center;gap:6px;padding:8px 12px 0'},icon('receipt'),photoName,
   button('×',()=>setPhoto(null),{'aria-label':'写真を外す',title:'写真を外す',style:'border:0;background:none;padding:0 6px;font-size:16px;line-height:1'}));
- function setPhoto(f){photo=f&&/^image\/(jpeg|png)$/.test(f.type)?f:null;pick.value='';photoName.textContent=photo?'領収書の写真：'+photo.name:'';photoLine.hidden=!photo;box.placeholder=photo?'ひとこと足せます（例：カードで立替、軽トラ）':ASK;fit();if(f&&!photo)toast('JPEGかPNGの写真を選んでください');}
+ // A paper for an act's draft (a certificate's photo) is attached the same way; it stays in this page
+ // (not sent to the AI) and is saved with the draft when the person presses 保存.
+ const docFiles=new Map();
+ const acting=()=>{const b=who&&talk().filter(x=>x.answer?.ok&&!x.answer.unclear).at(-1);return b&&!b.done&&b.answer.job==='act'&&b.answer.target&&b.answer.takesDoc?b.answer:null;};
+ function setPhoto(f){photo=f&&/^image\/(jpeg|png)$/.test(f.type)?f:null;pick.value='';const a=acting();photoName.textContent=photo?(a?a.takesDoc:'領収書')+'の写真：'+photo.name:'';photoLine.hidden=!photo;box.placeholder=photo?(a?'ひとこと足せます（例：'+a.example+'）':'ひとこと足せます（例：カードで立替、軽トラ）'):ASK;fit();if(f&&!photo)toast('JPEGかPNGの写真を選んでください');}
  pick.addEventListener('change',()=>setPhoto(pick.files[0]));
  const close=button('×',()=>setOpen(false),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
@@ -85,8 +91,11 @@ export function roughAssistant(){
  // A line of a draft; the fields just changed in the talk are marked.
  const field=(k,v,a,label=k)=>el('div',{class:'rough-ai-line'},el('span',{text:k}),el('strong',{text:v}),a.edited?.includes(label)?el('small',{class:'rough-ai-sub',text:'直しました',style:'margin-left:6px;color:#2e7d32'}):'');
  // What the draft asks next: the fields it could not read, or what to change.
- const nextAsk=(a,save)=>a.missing?.length?a.missing.join('・')+'が分かりませんでした。'+a.missing.join('・')+'を書いてください（例：'+(a.missing.includes('金額')?'金額は72.80ドル':a.missing.includes('種類')?'種類は燃料':'内容は段ボールを届ける')+'）。'
-  :'どこを直しますか？ よければ「'+save+'」を押してください。';
+ // What the draft asks next: the fields it could not read, or 「これでいいですか」 (2026-12-12 本人: the
+ // person says yes, and the AI does it). doing: what the AI will do on yes.
+ const nextAsk=(a,doing)=>a.missing?.length?a.missing.join('・')+'が分かりませんでした。'+a.missing.join('・')+'を書いてください（例：'+(a.missing.includes('金額')?'金額は72.80ドル':a.missing.includes('種類')?'種類は燃料':'内容は段ボールを届ける')+'）。'
+  :'これでいいですか？「はい」と答えると、私が'+doing+'。直す所があれば書いてください。';
+ const yesButtons=(m,ready=true)=>el('div',{class:'rough-ai-acts'},button('やめる',()=>{m.done='cancel';keep();paint();}),button('はい',()=>submit('はい'),{class:'primary',disabled:!ready||busy}));
  function answer(a,m){
   if(!a.ok)return bubble('ai',el('p',{class:a.denied?'rough-ai-warn':'',text:a.reason}));
   if(a.job==='other')return bubble('ai',el('p',{text:OUT_OF_SCOPE}),el('p',{class:'rough-ai-sub',text:'今できること：'+JOBS.map(j=>j[1]).join('・')}));
@@ -103,26 +112,29 @@ export function roughAssistant(){
     head('勤務'),...(a.shifts.length?a.shifts.map(x=>row(x.from,x.who,el('small',{class:'rough-ai-sub',text:'〜'+x.to}))):[el('p',{class:'rough-ai-sub',text:'勤務の予定はありません。'})]),
     a.tasks.length?head('あなたのタスク'):'',...a.tasks.map(t=>row(t.time||'期日',t.text+(t.who&&t.who!==who.me?'（'+t.who+'）':''))),
     el('div',{class:'rough-ai-acts'},openButton('/calendar/'))));
-  if(a.job==='expense'){const d=a.draft,save=solo()?'開いて保存':'開いて申請';
+  // Done for the person (yes said): what it is now, its page, and 取り消す.
+  if(a.confirmed||a.job==='undo')return resultCard(a,m);
+  if(a.job==='act')return actCard(a,m);
+  if(a.job==='expense'){const d=a.draft,doing=solo()?'保存の画面に入れて開きます（最後の「保存」はあなたが押します）':'申請の画面に入れて開きます（最後の「申請」はあなたが押します）';
    if(m.saved)return bubble('ai',el('p',{text:solo()?'保存しました。':'申請しました。'}),expenseRef(m.saved));
    // Nothing changed: only the question; the draft above stays as it is.
    if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：金額は80ドル、支払方法は現金）。'}));
-   const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':(a.fromPhoto?'領収書の写真から':'')+'経費の下書きを作りました。';
-   return bubble('ai',el('p',{text:said}),
+   const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.fromPhoto?'今、私が領収書の写真から経費の申請の下書きを作りますね。':a.say||'経費の下書きを作りました。';
+   return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:said}),
     el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},field('種類',d.kind||'（まだ）',a),field('支払日',dayText(d.day),a),field('金額',d.sum?money(d.sum):'（まだ）',a),field('支払方法',d.pay,a),d.route?field('承認先',d.route,a):'',d.car?field('車両',d.car,a):'',d.memo?field('用途',d.memo,a):'',
      a.check?.length?el('p',{class:'rough-ai-warn',text:a.check.join('・')+'は読み取りがあいまいです。確かめてください。'}):'',
      a.fromPhoto&&!m.done?el('p',{class:'rough-ai-sub',text:'写真から読んだ金額・日付は、領収書と見比べてください。開いた画面の「領収書」にも同じ写真を付けてください。'}):'',
-     m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):m.done?'':button(save,()=>openExpenseDraft(d,who.me,x=>{m.saved=x.id;keep();paint();}),{class:'primary'})),
-    m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,save)}));}
-  if(a.job==='task'){const d=a.draft,save=solo()||d.who===who.me?'タスクにする':'頼む';
+     m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):m.done?'':yesButtons(m,!a.missing?.length)),
+    m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,doing)}));}
+  if(a.job==='task'){const d=a.draft,doing=solo()||d.who===who.me?'タスクにします':d.who+'さんに頼みます';
    if(m.saved)return bubble('ai',el('p',{text:solo()||d.who===who.me?'タスクにしました。':'頼みました。社内チャットにも届いています。'}),...m.saved.map(taskRef));
    if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：期日は金曜、担当はPriya）。'}));
-   const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':'タスクの下書きです。';
-   return bubble('ai',el('p',{text:said}),
+   const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.say||'タスクの下書きです。';
+   return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:said}),
     el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},solo()?'':field('担当',d.who,a),field('内容',d.text||'（まだ）',a),field('期日',dayText(d.due),a),
-     m.done||!d.text?'':el('div',{class:'rough-ai-acts'},button('やめる',()=>{m.done='cancel';keep();paint();}),button(save,()=>assign(m),{class:'primary'})),
+     m.done||!d.text?'':yesButtons(m),
      m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):''),
-    m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,save)}));}
+    m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,doing)}));}
   if(a.job==='howto')return howtoCard(a);
   if(a.job==='price')return priceCard(a);
   if(a.job==='money')return moneyCard(a);
@@ -185,20 +197,88 @@ export function roughAssistant(){
     el('p',{class:'rough-ai-sub',text:'集計レポートと同じ計算です（売上は作業を終えた予約、経費は支払日、人件費は勤怠から数えます）。'}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
- function assign(m){
-  const d=m.answer.draft,me=who.me,self=solo()||d.who===me;
-  // The same way as a task added in the chat: its card goes into the chat and the person is told.
-  const made=giveTasks({text:d.text,due:d.due,people:[solo()?'':d.who],room:d.room||roomFor(me,d.who),by:solo()?'':me});
-  m.done=true;m.saved=made.map(t=>t.id);keep();paint();toast(self?'タスクにしました':d.who+'さんに頼みました');
+ // Acting for the person (2026-12-12 本人、議事録50項「基本の動き方」; the shape is rough-ai-acts.js):
+ // the steps by hand from the help, 「今、私が…しますね」, the evidence (the thing, each value now and
+ // after, the papers) and the person's press. Only the press writes, through the screen's own save.
+ const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・許可証で開く'}};
+ function guideLine(g){
+  if(!g?.steps?.length)return '';
+  return el('div',{style:'margin:0 0 6px;padding:6px 8px;border-radius:6px;background:#f3f6f4;font-size:12px;line-height:18px'},
+   el('div',{class:'rough-ai-sub',text:'自分でする時は（ヘルプ「'+g.name+'」より）'}),el('ol',{style:'margin:2px 0 0;padding-left:18px'},g.steps.map(s=>el('li',{text:s}))));
+ }
+ function actCard(a,m){
+  const look=ACT_LOOK[a.kind]||{icon:'edit',label:a.title,open:'開く'};
+  if(m.saved)return bubble('ai',el('p',{text:'保存しました。'}),refCard(m.saved,who.me,who.role));
+  if(a.unclear)return bubble('ai',el('p',{text:a.hint}));
+  if(!a.target)return bubble('ai',guideLine(a.guide),el('p',{text:a.text}),
+   el('div',{class:'rough-ai-acts',style:'flex-wrap:wrap;justify-content:flex-start'},...(a.choices||[]).map(c=>button(c.label,()=>submit(c.say))),openButton(a.open)));
+  const d=a.draft,show=(r,v)=>!v?'':r.type==='day'?dayLong(v)+'（'+dueState(v).label+'）':v;
+  const th=t=>el('th',{scope:'col',text:t,style:'padding:3px 6px;text-align:left;color:#5b6b62;font-weight:400;border-bottom:1px solid var(--border);white-space:nowrap'});
+  const line=(label,before,after,changed)=>el('tr',{},el('th',{scope:'row',text:label,style:'padding:4px 6px;text-align:left;color:#5b6b62;font-weight:400;white-space:nowrap;vertical-align:top'}),
+   el('td',{text:before||'—',style:'padding:4px 6px;vertical-align:top'}),
+   el('td',{text:after||'（まだ）',style:'padding:4px 6px;vertical-align:top;font-weight:'+(changed||!after?'600':'400')+';'+(changed?'color:#1b5e20':after?'':'color:#c62828')}));
+  // A value not given yet: （まだ） while it is needed, otherwise it stays as it is.
+  const rows=[...a.rows.map(r=>line(r.label,show(r,r.before),show(r,r.after)||(a.missing?.length?'':show(r,r.before)),!!r.after&&r.after!==r.before)),
+   ...(a.docs||[]).map(x=>line(x.label,x.before,x.after,true))];
+  const evidence=el('div',{class:'rough-chat-ref',style:'max-width:none;justify-items:stretch'},
+   el('div',{class:'rough-chat-reftop'},icon(look.icon),el('strong',{text:look.label})),
+   el('div',{class:'rough-chat-refmain',text:d.who?d.who+'：'+d.name:d.name}),
+   el('table',{style:'width:100%;border-collapse:collapse;font-size:13px'},el('thead',{},el('tr',{},th(''),th('今'),th('直した後'))),el('tbody',{},rows)),
+   el('div',{class:'rough-chat-refacts'},go(a.open,look.open)));
+  const ready=!a.missing?.length;
+  const next=a.missing?.length?a.missing.join('・')+'を教えてください（例：'+a.example+'）。'+(a.takesDoc&&!(a.docs||[]).length?a.takesDoc+'の写真を付けると、一緒に保存します。':'')
+   :'これでいいですか？「はい」と答えると、私が'+a.commit+'します。'+(a.takesDoc?'番号や'+a.takesDoc+'の写真も、ここで直せます。':'');
+  return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.say}),evidence,
+   m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):
+   m.done?'':yesButtons(m,ready),
+   m.done?'':el('p',{class:ready?'':'rough-ai-warn',text:next}));
+ }
+ // The yes (「いいよ」 or はい) came back checked once more: the AI does it with the screen's own save
+ // (ACT_SAVE; a task as 社内チャット gives it; an expense into the screen's 申請 window, whose last press
+ // stays the person's). Nothing is written before this. Afterwards (2026-12-12 本人 手順5): 「今こう
+ // なりました」, the thing as it is now (drawn from the data, not the draft), the link to its row, and 取り消す.
+ const LINK={licence:['/licenses/',r=>'id='+encodeURIComponent(r.id),'資格・許可証でこの行を開く'],task:['/chat/',r=>{const t=taskById(r.id);return t?'room='+encodeURIComponent(t.room)+'&board=tasks':'';},'社内チャットで開く'],
+  expense:['/expenses/',r=>'id='+encodeURIComponent(r.id),'経費でこの申請を開く']};
+ const pageLink=ref=>{const l=LINK[ref.type],s=l&&screen(l[0]);return s?el('a',{class:'rough-side rough-chat-refopen',href:s.href+(s.href.includes('?')?'&':'?rough=1&')+l[1](ref),text:l[2],onclick:()=>setOpen(false)}):'';};
+ function doIt(d,m){
+  const a=d.answer,me=who.me;
+  if(a.job==='act'){const file=a.draft.file?docFiles.get(a.draft.file)||null:null,r=ACT_SAVE[a.kind]?.(m.answer.draft,me,who.role,file)||{ok:false,reason:'保存できませんでした。'};
+   if(!r.ok){m.answer={ok:false,reason:r.reason};return;}
+   m.result={ref:r.ref,before:r.before,said:'保存しました。今こうなりました。'};toast('保存しました');}
+  else if(a.job==='task'){const self=solo()||a.draft.who===me,t=m.answer.draft;
+   const made=giveTasks({text:t.text,due:t.due,people:[solo()?'':t.who],room:t.room||roomFor(me,t.who),by:solo()?'':me});
+   m.result={ref:{type:'task',id:made[0].id},said:self?'タスクにしました。今こうなりました。':'頼みました。今こうなりました。社内チャットにも届いています。'};toast(self?'タスクにしました':t.who+'さんに頼みました');}
+  else if(a.job==='expense'){m.result={waiting:true};
+   openExpenseDraft(m.answer.draft,me,x=>{m.result={ref:{type:'expense',id:x.id},said:(solo()?'保存しました。':'申請しました。')+'今こうなりました。'};keep();paint();});}
+  d.done=true;m.done=true;
+ }
+ function undo(m){
+  const last=talk().filter(x=>x.result?.ref&&!x.result.undone).at(-1);
+  if(!last){m.answer={ok:false,reason:'取り消すものがありません。'};return;}
+  const r=ACT_UNDO[last.result.ref.type]?.(last.result.ref,last.result.before,who.me,who.role)||{ok:false,reason:'これは、ここでは取り消せません。'};
+  if(!r.ok){m.answer={ok:false,reason:r.reason};return;}
+  last.result.undone=true;m.result={ref:last.result.ref,undone:true,said:last.result.ref.type==='task'?'取り消しました。タスクを削除しました。':'取り消しました。元に戻しました。今こうなっています。'};m.done=true;toast('取り消しました');
+ }
+ function resultCard(a,m){
+  const r=m.result;
+  if(!r)return bubble('ai',el('p',{text:'少し待ってください…'}));
+  if(r.waiting)return bubble('ai',el('p',{text:'申請の画面に入れて開きました。内容を確かめて、最後の「'+(solo()?'保存':'申請')+'」を押してください。'}));
+  const gone=r.undone&&r.ref.type==='task';
+  return bubble('ai',el('p',{text:r.said}),gone?'':refCard(r.ref,who.me,who.role),
+   gone?'':el('p',{class:'rough-ai-sub',text:'リンクを開いて、ちゃんとできているか、ご自分の目で確かめてください。'}),
+   el('div',{class:'rough-ai-acts',style:'justify-content:flex-start;align-items:center;flex-wrap:wrap'},gone?'':pageLink(r.ref),
+    !r.undone&&canUndo(r.ref,who.me,who.role)?button('取り消す',()=>submit('取り消して')):''));
  }
  function paint(){
   if(!who)return;
   const hello=bubble('ai',el('p',{text:'スキマくんAIです。'+(aiTestAvailable?'':'（この公開ページでは動きません。このMacで開いた版で動きます）')+'次のことができます。'}),
    el('ul',{class:'rough-ai-jobs'},JOBS.map(([,name,example])=>el('li',{},el('strong',{text:name}),el('span',{text:example})))),
-   el('p',{class:'rough-ai-sub',text:'保存や送信は、下書きを確かめてからあなたが押します。'}));
-  const asked=m=>bubble('me',m.text?el('p',{text:m.text}):'',m.photo?el('p',{class:'rough-ai-sub',text:'領収書の写真：'+m.photo}):'');
+   el('p',{class:'rough-ai-sub',text:'保存・変更・依頼は、下書きを見せて「これでいいですか」と聞きます。「はい」と答えると、私が行います。'}));
+  const asked=m=>bubble('me',m.text?el('p',{text:m.text}):'',m.photo?el('p',{class:'rough-ai-sub',text:(m.doc||'領収書')+'の写真：'+m.photo}):'');
   feed.replaceChildren(hello,...talk().flatMap(m=>[asked(m),card(m)]),busy?bubble('ai',el('p',{class:'rough-ai-thinking',text:busy==='photo'?'領収書を読んでいます…（30秒ほどかかります）':'考えています…（はじめの1回は30秒ほどかかります）'})):'');
   feed.scrollTop=feed.scrollHeight;send.disabled=!!busy;attach.disabled=!!busy;
+  // With an act's draft open, the photo is its paper (証書), not a receipt.
+  const doc=acting()?.takesDoc||'領収書';attach.title=doc+'の写真を付ける';attach.setAttribute('aria-label',doc+'の写真を付ける');
  }
  // said: a choice pressed in an answer (sent as if typed); otherwise what is in the box.
  async function submit(said=''){
@@ -206,9 +286,14 @@ export function roughAssistant(){
   // The turn before goes with the request, so 「違う」 and the details after a choice are read with it.
   // (A question back about a draft is not a turn of its own: the draft it asked about is.)
   const before=talk().filter(x=>x.answer?.ok&&!x.answer.unclear).at(-1),prev=before?{text:before.text,answer:before.answer,done:!!(before.done||before.saved)}:null;
-  const m={text,...(file?{photo:file.name}:{})};talk().push(m);if(!said){box.value='';setPhoto(null);}busy=file?'photo':true;paint();
-  const image=file?await shrink(file):'';
-  m.answer=file&&!image?{ok:false,reason:'写真を読み込めませんでした。JPEGかPNGの写真を選んでください。'}:await ask(text,who.me,image,prev,who.role);
+  // A photo with an act's draft open is its paper: kept here, not read by the AI.
+  const act=file?acting():null,doc=act?file.name:'';if(doc)docFiles.set(doc,file);
+  const m={text,...(file?{photo:file.name}:{}),...(act?{doc:act.takesDoc}:{})};talk().push(m);if(!said){box.value='';setPhoto(null);}busy=file&&!act?'photo':true;paint();
+  const image=file&&!act?await shrink(file):'';
+  m.answer=file&&!act&&!image?{ok:false,reason:'写真を読み込めませんでした。JPEGかPNGの写真を選んでください。'}:await ask(text,who.me,image,prev,who.role,doc);
+  // Yes to a draft: the AI does it; 取り消して: the screen's own undo of what was just done.
+  if(m.answer.ok&&m.answer.confirmed&&before)doIt(before,m);
+  else if(m.answer.ok&&m.answer.job==='undo')undo(m);
   // A changed draft takes the place of the one before it (that one keeps no buttons).
   if(m.answer.ok&&m.answer.edited?.length&&before&&!before.done)before.done='replaced';
   busy=false;keep();paint();box.focus();

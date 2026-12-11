@@ -232,7 +232,7 @@ function listView(role){
 // The review-only control (見本を最初に戻す) sits in the sidebar, as on 予約一覧.
 export function roughCustomersView(me='',role='company_admin',query=new URLSearchParams()){
  const id=query.get('id');
- const node=id?detailView(id,role):listView(role);
+ const node=id?detailView(id,role,query):listView(role);
  const tools=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'顧客名簿の見本（確認用）'},el('div',{class:'menu-group',text:'顧客名簿の見本（確認用）'}),
   el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{sessionStorage.removeItem(COLS_STORE);}catch{/* nothing kept */}state.filter=structuredClone(EMPTY);state.q='';state.cols=firstCols();state.sort='latest';state.dir='desc';dispatchEvent(new HashChangeEvent('hashchange'));toast('顧客名簿の見本を最初の状態に戻しました');})));
  return {title:'顧客名簿',titleIcon:'users',node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};

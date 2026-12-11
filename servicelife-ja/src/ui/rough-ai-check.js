@@ -7,6 +7,7 @@
 //   person; a value the answer got wrong goes back to the model once.
 // - What this person may do (c.can, lent by the screens' permission rules).
 // No page and no network here, like rough-ai-core.js.
+import {actProblems} from './rough-ai-acts.js';
 const realDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=new Date(s+'T12:00');return !isNaN(d)&&d.toISOString().slice(0,10)===s;};
 const FIELD={kind:'種類',other:'種類',ad:'広告の媒体',day:'支払日',sum:'金額',route:'承認先',pay:'支払方法',car:'車両'};
 
@@ -17,6 +18,11 @@ export function checkAnswer(a,c,me){
  const out={answer:a,retry:[],missing:[],denied:'',hidden:0};
  if(!a?.ok)return out;
  const can=c.can||{};
+ // The steps by hand: the help's own sentences, word for word.
+ if(a.guide){const tp=(c.help||[]).find(x=>x.path===a.guide.path);
+  if(!tp||a.guide.name!==tp.name||!a.guide.steps.every(s=>tp.steps.includes(s)))out.retry.push('手順が、ヘルプの文と同じではありません。');}
+ // Acting for the person (rough-ai-acts.js): the evidence, the screen's save rules and the permission.
+ if(a.job==='act'){const k=actProblems(a,c,me);out.retry.push(...k.retry);out.missing.push(...k.missing);if(k.denied)out.denied=k.denied;}
  if(a.job==='booking'||a.job==='schedule'){
   const nos=a.nos||[],known=nos.filter(no=>c.bookings.some(b=>b.no===no));
   if(known.length<nos.length)out.retry.push('受付番号 '+nos.filter(no=>!known.includes(no)).join('・')+' の予約はありません。');

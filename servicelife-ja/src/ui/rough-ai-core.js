@@ -9,7 +9,8 @@
 // Bookings are answered by their numbers only; the screen draws each card from its own data.
 // Every answer goes through the checker (rough-ai-check.js) before it is shown.
 import {checkAnswer} from './rough-ai-check.js';
-export const JOBS=[['expense','経費の下書き','例：昨日BPで軽トラに給油、72.80ドル、カードで立替（領収書の写真も読めます）'],['task','タスクを頼む','例：Marcusに明日までに段ボール10枚を頼んで'],['booking','予約を探して開く','例：Noah Taylorさんの予約を開いて'],['schedule','予定と時刻','例：明日の予定は？／今何時？／経費'],['calc','料金と収支の計算','例：不用品回収 1トン車2回でいくら？／今月の収支は？']];
+import {actIn,actChange,actAnswer,guideOf,YES,UNDO} from './rough-ai-acts.js';
+export const JOBS=[['expense','経費の下書き','例：昨日BPで軽トラに給油、72.80ドル、カードで立替（領収書の写真も読めます）'],['task','タスクを頼む','例：Marcusに明日までに段ボール10枚を頼んで'],['booking','予約を探して開く','例：Noah Taylorさんの予約を開いて'],['act','登録を直す','例：運転免許を更新したので、期限を直して'],['schedule','予定と時刻','例：明日の予定は？／今何時？／経費'],['calc','料金と収支の計算','例：不用品回収 1トン車2回でいくら？／今月の収支は？']];
 // Said when the request is not about スキマくん, or when the person says the reading was not
 // what they meant (2026-12-10 本人: apologise as the assistant made only for スキマくん).
 export const OUT_OF_SCOPE='すみません。私はスキマくん専用のアシスタントのため、そのご用件にはお答えできません。';
@@ -865,14 +866,21 @@ function onlyName(c,text){
  const m=/^([A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*)?)(?:\s*(?:さん|様|さま|くん|ちゃん))?$/.exec(t);
  return !!m&&latinWords(m[1]).every(w=>c.bookings.some(b=>b.name.split(/\s+/).some(p=>close(w,p))));
 }
-const CHECKED=['booking','schedule','expense','task','price','money','howto'];
+const CHECKED=['booking','schedule','expense','task','price','money','howto','act'];
+// What the acts (rough-ai-acts.js) read with: the same readers as the drafts here.
+const H={plain,dayIn,ymd,staffIn};
+// The steps by hand and 「今、私が…しますね」 on a first draft (the same shape as the acts).
+const FIRST={expense:['/expenses/',/経費を申請/,'今、私が経費の申請の下書きを作りますね。'],task:['/chat/',/タスクにする/,'今、私がタスクの下書きを作りますね。']};
+const withGuide=(c,r)=>r.ok&&FIRST[r.job]&&!r.edited?.length?{...r,guide:guideOf(c,FIRST[r.job][0],FIRST[r.job][1]),say:FIRST[r.job][2]}:r;
 export function makeAgent(getContext,askModel,report=()=>{}){
- return {async ask(raw,me,image='',prev=null,role='company_admin'){
+ // doc: the name of a paper attached to a draft of an act (a certificate's photo): kept in the page, not sent.
+ return {async ask(raw,me,image='',prev=null,role='company_admin',doc=''){
   let text=plain(raw).slice(0,1000);
   const c=getContext(me,role),trace={calls:0,broken:0,retries:0,checks:0};
-  if(!text&&!image)return {ok:false,reason:'やりたいことを書いてください。'};
+  if(!text&&!image&&!doc)return {ok:false,reason:'やりたいことを書いてください。'};
   // The checker sees every answer; a value it finds wrong goes back to the model once (redo).
   const checked=async(r,redo=null)=>{
+   r=withGuide(c,r);
    if(!r.ok||!CHECKED.includes(r.job))return {...r,trace};
    let a=r,k=checkAnswer(a,c,me),retried=false;
    if(k.retry.length&&redo){retried=true;trace.checks++;const again=await redo(k.retry.join(' '));if(again.ok){a=again;k=checkAnswer(a,c,me);}}
@@ -883,6 +891,20 @@ export function makeAgent(getContext,askModel,report=()=>{}){
    if(b.nos)return {...b,nos:b.nos.slice(0,MAX_FOUND),more:b.nos.length>MAX_FOUND,trace};
    return {...b,missing:[...new Set([...(b.missing||[]),...k.missing])],trace};
   };
+  // 「これでいいですか」 answered yes: the draft is checked once more (save rules, permission) and the
+  // page then saves it for the person (confirmed). Nothing is written before this yes.
+  const asked=prev&&!prev.done&&['act','task','expense'].includes(prev.answer?.job)&&(prev.answer.target||prev.answer.draft)&&!prev.answer.unclear?prev.answer:null;
+  if(asked&&!image&&!doc&&YES.test(text)){
+   if(asked.missing?.length)return {...asked,edited:[],unclear:true,hint:'まだ'+asked.missing.join('・')+'が分かりません。'+asked.missing.join('・')+'を教えてください。',trace};
+   const r=await checked(asked.job==='act'?actAnswer(c,asked.kind,asked.draft,me):{...asked,edited:[]});
+   return r.ok?{...r,confirmed:true}:r;}
+  // Just saved: 「取り消して」 takes it back with the screen's own undo (the page does it).
+  if(prev&&prev.done&&!image&&UNDO.test(text)&&['act','task'].includes(prev.answer?.job))return {ok:true,job:'undo',trace};
+  // An act's draft shown and not yet saved: a new date or number, or a paper attached, changes it.
+  const acting=prev&&!prev.done&&prev.answer?.job==='act'&&prev.answer.target?prev.answer:null;
+  if(acting&&!image){const r=actChange(c,acting,text,me,H,doc);if(r)return checked(r);
+   if(!text)return {ok:true,job:'act',...acting,edited:[],unclear:true,hint:'何を直しますか（例：'+acting.example+'）。',trace};}
+  if(doc&&!text)return {ok:false,reason:'写真は、資格・免許の下書きを作ってから付けてください（例：運転免許を更新した）。',trace};
   // A draft shown and not yet saved: what follows may change it (金額は80ドル, やっぱり現金で).
   const pending=prev&&!prev.done&&['expense','task'].includes(prev.answer?.job)&&prev.answer.draft?prev.answer:null;
   // 「違う」 to the answer before: what follows it is read afresh; nothing left → apologise, or ask
@@ -912,6 +934,9 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   }
   let job='expense';
   if(!image){
+   // A change to what the app keeps (運転免許を更新した): the act's draft and its evidence.
+   const act=actIn(c,text,me,H);
+   if(act)return checked(act);
    const short=shortAnswer(c,text,me);
    if(short)return checked(short);
    // The answer before asked for the details of one job (経費を申請する → 経費).

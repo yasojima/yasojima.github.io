@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
-import {bookingHref,when,sampleBookings,NOW,money} from './rough-bookings-view.js';
+import {bookingHref,when,sampleBookings,NOW,money,moneyDues,dueSpan,dueDot,seriesEnds} from './rough-bookings-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
 import {chores,involves,isAdmin,askChatHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
@@ -55,7 +55,7 @@ export function roughTodoView(me='',role='company_admin'){
    el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:'今日の予定：'+(s?s.from+' 〜 '+s.to:'休み')})),
    p&&p.to?'':button(p?'勤務終了':'勤務開始',press,{class:p?'rough-work-end':'primary'}));
  }
- const node=el('section',{class:'dashboard-content rough-todo rough-tool'}),tbody=el('tbody');
+ const node=el('section',{class:'dashboard-content rough-todo rough-tool'}),tbody=el('tbody'),moneyBody=el('tbody');
  let period='week';
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
  function paint(){
@@ -65,6 +65,11 @@ export function roughTodoView(me='',role='company_admin'){
   tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:x.b?(x.b.at?when(x.b.at):'候補 '+x.b.slots.length+'件'):'—'}),el('td',{},clipText(x.text)),
    el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label}),soloStaff()?null:el('a',{class:'rough-todo-open',href:askChatHref(x.ref,me,role),text:'チャットで聞く'}))))));
   paintWork();
+  // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).
+  const dues=admin?moneyDues():[];
+  moneyBody.replaceChildren(...[...dues.filter(d=>d.late),...dues.filter(d=>!d.late)].map(d=>el('tr',{},el('td',{},dueDot(d)),el('td',{text:d.kind}),el('td',{},el('a',{href:bookingHref(d.b.no),text:d.b.no})),el('td',{},clipText(d.b.name)),
+   el('td',{class:'is-num',text:money(d.sum)}),el('td',{text:when(new Date(d.due))}),el('td',{class:d.late?'rough-dash-over':'',text:dueSpan(d)}))));
+  if(!dues.length)moneyBody.append(el('tr',{},el('td',{colspan:7,class:'empty',text:'期日のある未払いはありません。'})));
   // The numbers of each section, each opening that screen.
   const day0=range('day')[0],[mf,mt]=range('month');
   // Same as 集計レポート: money received this month, less refunds made this month.
@@ -75,6 +80,7 @@ export function roughTodoView(me='',role='company_admin'){
    ['今日の予約',myBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===day0).length+'件','#/appointments/?rough=1'],
    admin?['今月の売上',money(Math.round(sales*100)/100),'#/reports/?rough=1']:null,
    ['対応が必要',list.length+'件',null],
+   admin?['お金の期日切れ',dues.filter(d=>d.late).length+'件',null]:null,
    soloStaff()?null:[admin?'確認待ちの経費':'修正を頼まれた経費',money2.length+'件','#/expenses/?rough=1'],
    ['期日を過ぎたタスク',late+'件','#/chat/?rough=1&board=tasks'],
    soloStaff()?null:['自分宛ての未読',unreadToMe(me,role)+'件','#/chat/?rough=1&tab=to'],
@@ -87,6 +93,8 @@ export function roughTodoView(me='',role='company_admin'){
   // The same tasks as 社内チャット (rough-tasks.js); finishing one here tells the chat, as it does there.
   for(const t of myTasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:(t.time?t.time.replace(/^0/,'')+'　':'')+t.text+(t.who?'（'+personName(t.who)+'）':''),late:t.due<today,
    href:t.ref?.type==='booking'?bookingHref(t.ref.id):null,check:canCompleteTask(t,me,role)?()=>{setTaskDone(t,me,true);toast('タスクを完了にしました');}:null});
+  // 定期の終わり: on its end day, and from 30 days before it as a note to ask the customer whether to go on (Jobber: Ending within 30 days).
+  if(admin)for(const x of seriesEnds()){const soon=ymd(new Date(new Date(x.until+'T12:00').getTime()-30*864e5));if(x.until>=from&&x.until<=to||today>=soon&&x.until>=today)rows.push({date:x.until,kind:'定期の終わり',text:x.b.name+'　'+x.every+'の定期が、この日で終わります',href:bookingHref(x.b.no)});}
   // Reminders are the business's (insurance, rego, month end): shown to 管理者権限以上.
   if(admin)for(const r of reminders())for(const x of reminderDates(r,'2000-01-01',to))if(!x.done&&(x.date>=from||x.date<today))rows.push({date:x.date,kind:'リマインダー',text:r.text,late:x.date<today,check:()=>{tickReminder(r,x.date,true);toast('リマインダーを済みにしました');}});
   rows.sort((a,b)=>a.date.localeCompare(b.date)||a.kind.localeCompare(b.kind));
@@ -104,6 +112,8 @@ export function roughTodoView(me='',role='company_admin'){
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：ダッシュボード'})),me?work:null,kpis,
   el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('bell'),' 対応が必要'),
    el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳しく',''].map(text=>el('th',{scope:'col',text})))),tbody))),
+  !admin?null:el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('credit-card'),' お金の期日'),
+   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table rough-dash-money'},el('thead',{},el('tr',{},['状態','内容','受付番号','お客様','金額','期日','残り・超過'].map((text,i)=>el('th',{scope:'col',class:i===4?'is-num':'',text})))),moneyBody))),
   el('div',{class:'dashboard-two rough-dash-two'+(admin?'':' is-one')},
    el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clipboard-check'),' やること'),tabs),
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),

@@ -59,6 +59,7 @@ import { roughShiftView } from './ui/rough-shift-view.js';
 import { roughExpensesView } from './ui/rough-expenses-view.js';
 import { roughChatView } from './ui/rough-chat-view.js';
 import { roughTodoView } from './ui/rough-dashboard-view.js';
+import { roughBellCount, roughBellPopover } from './ui/rough-bell.js';
 import { roughReportsView } from './ui/rough-reports-view.js';
 import { roughBillingView } from './ui/rough-billing-view.js';
 import { roughMenu, roughOpens } from './ui/rough-menu.js';
@@ -181,10 +182,14 @@ async function render() {
     const title = menuLabel || view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
     const hamburger = button(icon('bars'), () => { const open = sidebar.classList.toggle('open'); hamburger.setAttribute('aria-expanded', String(open)); }, { class: 'hamburger', 'aria-label': 'メニュー', 'aria-expanded': 'false' });
     let closePopover = null;
-    const bell = button([tileIcon('bell', 34), el('span', { class: 'notification-count', text: data ? (data.notifications.count > 99 ? '99+' : data.notifications.count) : '' })], () => {
+    // The new screens' bell counts what needs the person now (rough-bell.js); the old screens keep their own.
+    const roughBell = roughMode(place.query), bellCount = roughBell ? roughBellCount(accountName, place.role) : data?.notifications.count;
+    const bell = button([tileIcon('bell', 34), el('span', { class: 'notification-count', hidden: roughBell && !bellCount, text: bellCount == null ? '' : bellCount > 99 ? '99+' : String(bellCount) })], () => {
       if (closePopover && bell.getAttribute('aria-expanded') === 'true') { closePopover(); closePopover = null; }
-      else closePopover = notificationPopover(bell, place.role);
-    }, { class: 'bell', 'aria-label': '通知', 'aria-expanded':'false', disabled: !data });
+      else closePopover = roughBell ? roughBellPopover(bell, accountName, place.role) : notificationPopover(bell, place.role);
+    }, { class: 'bell', 'aria-label': roughBell ? '通知（' + bellCount + '件）' : '通知', 'aria-expanded':'false', disabled: !roughBell && !data });
+    // Work done on the page (作業終了, 受け取りを記録…) changes the count without a move to another page, so it is read again now and then.
+    const recount = roughBell ? setInterval(() => { const n = roughBellCount(accountName, place.role), badge = bell.querySelector('.notification-count'); badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); bell.setAttribute('aria-label', '通知（' + n + '件）'); }, 2000) : null;
     const header = el('header', { class: 'page-header ' + (view?.headerClass||'') + (view?.compactHeader ? ' settings-header' : '') + (place.path === '/reminders/' ? ' reminders-header' : '') }, hamburger, el('h1', {}, icon(view?.titleIcon || (['/reminders/','/notifications/'].includes(place.path) ? 'bell' : 'clipboard-list')), view?.heading || ' ' + title),
       view?.headerExtra,
       view?.add ? button([icon('plus'), ' '+(view.addLabel || '予約を追加')], () => view.add(), { class: 'primary add-booking' }) : null,
@@ -195,7 +200,7 @@ async function render() {
     const kept = menuScroll();
     app.replaceChildren(sidebar, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
     keepMenuScroll(kept);
-    view?.mount(); dispose = () => { closePopover?.(); view?.dispose(); };
+    view?.mount(); dispose = () => { clearInterval(recount); closePopover?.(); view?.dispose(); };
     document.title = title + '｜SUKIMAKUN';
   } catch (error) {
     if (current === generation) { dispose(); app.replaceChildren(el('p', { role: 'alert', class: 'fatal', text: '表示できませんでした：' + error.message })); }

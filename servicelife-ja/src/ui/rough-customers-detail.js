@@ -172,6 +172,7 @@ const MAIL_FILES={quote:'見積書',invoice:'請求書',receipt:'領収書',mont
 function threadOf(p){
  return [...p.list.map(b=>({t:b.got,b,side:'form',title:'予約フォームから依頼',text:b.service})),
   ...p.list.flatMap(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice').map(m=>({t:m.t,b,side:'us',title:mailLabel(m.type),text:m.files?.length?'添付：'+m.files.map(f=>MAIL_FILES[f]||f).join('・'):'',failed:m.failed}))),
+  ...p.list.flatMap(b=>booking.inboxOf(b).map(m=>({t:m.t,b,side:'form',title:'お客様からの返信',text:m.text}))),
   ...p.msgs.map(m=>({t:m.t,b:p.list.find(b=>b.no===m.no)||{no:m.no},side:'us',title:'返信',text:m.text,sample:true}))].sort((x,y)=>x.t-y.t);
 }
 const replyTemplates=()=>{try{return settings.replyTemplates?.()||[];}catch{return [];}};
@@ -181,7 +182,7 @@ function msgTab(p,redraw){
   el('div',{class:'rough-cs-bubblehead'},el('strong',{text:m.title+(m.failed?'（送れませんでした）':'')}),el('a',{href:bookingHref(m.b.no),text:m.b.no})),
   m.text?el('p',{text:m.text}):null,el('span',{class:'rough-cs-bubbletime',text:stamp(m.t)+(m.sample?'・見本のため送っていません':'')}))):el('li',{class:'rough-cs-empty',text:'やり取りはまだありません。'}));
  if(!books.length)return card('MSG',null,thread);
- const no=el('select',{'aria-label':'どの予約のこと'},books.map(b=>el('option',{value:b.no,text:b.no+'　'+b.service})));
+ const no=el('select',{'aria-label':'どの予約のこと'},books.map(b=>el('option',{value:b.no,text:b.no+'　'+b.service})));if(pickNo&&books.some(b=>b.no===pickNo))no.value=pickNo;
  const text=el('textarea',{rows:3,placeholder:'お客様へのメッセージ','aria-label':'お客様へのメッセージ'});
  const fill=s=>s.replaceAll('{お客様の名前}',p.name).replaceAll('{受付番号}',no.value);
  const temps=replyTemplates();
@@ -189,7 +190,7 @@ function msgTab(p,redraw){
  const send=async()=>{
   if(!text.value.trim()){text.focus();return;}
   if(!await confirmPopup('このメッセージを送りますか？',[p.name+' 様（'+p.mail+'）','受付番号 '+no.value],{go:true,tip:'業者の共通のアドレスから、メールで送ります。\nこの見本では、実際には送りません。'}))return;
-  const o=own(p.id);o.msgs=[...(o.msgs||[]),{t:Math.max(NOW,Date.now()),no:no.value,text:text.value.trim()}];keep();redraw();toast('メッセージを送りました（見本のため、実際には送っていません）');};
+  const o=own(p.id);o.msgs=[...(o.msgs||[]),{t:Math.max(NOW,Date.now()),no:no.value,text:text.value.trim()}];keep();booking.inboxDone(no.value);redraw();toast('メッセージを送りました（見本のため、実際には送っていません）');};
  const composer=el('div',{class:'rough-cs-composer'},el('div',{class:'rough-cs-composerrow'},el('label',{class:'rough-cs-composerno'},el('span',{text:'受付番号'}),no)),text,chips,
   el('div',{class:'rough-cs-composerfoot'},button([icon('paper-plane'),' 送信'],send,{class:'primary'})));
  const node=card(['MSG',infoTip('このお客様とのやり取りです。\n左はお客様から、右は会社からです。\nメッセージは、選んだ受付番号の予約のこととして残ります。','MSGの説明')],null,thread,composer);
@@ -214,9 +215,12 @@ function bookingsTab(p){
    el('td',{class:'is-num'+(b.refunded?' rough-cs-minus':'')},b.refunded?el('span',{text:'−'+money(b.refunded)}):none()));}),'予約はありません。','rough-cs-bookings'));
 }
 
-export function detailView(id,role){
+// From a booking's 「MSGで返事」: open on MSG with that booking chosen to answer.
+let pickNo='';
+export function detailView(id,role,query=new URLSearchParams()){
  const node=el('section',{class:'bookings-content rough-cs-detail'}),admin=role==='company_admin';
  if(tabOf!==id){tab='info';tabOf=id;noteShow='all';}
+ if(query.get('tab')==='msg'){tab='msg';pickNo=query.get('no')||'';}
  const body=el('div',{class:'rough-cs-body'}),head=el('div');
  const nav=el('nav',{class:'policy-tabs rough-tabs rough-cs-tabs',role:'tablist','aria-label':'お客様の情報の分類'});
  function show(k){tab=k;draw();}
