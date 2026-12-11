@@ -1,6 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
 import {staffPanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
+import {checklistsPanel} from './rough-checklists.js';
 import {STAFF} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {vendorSetting} from '../core/vendor-settings.js';
@@ -13,7 +14,7 @@ const MENU=[
  ['設定トップ',[['overview','概要','home']]],
  ['会社',[['company','会社情報','building']]],
  ['署名・書類',[['signatures','署名・発行者情報','signature']]],
- ['サービス・請求',[['services','サービスと料金','tags'],['payments','決済と請求','credit-card']]],
+ ['サービス・請求',[['services','サービスと料金','tags'],['checklists','チェックリスト','clipboard-check'],['payments','決済と請求','credit-card']]],
  ['スタッフ',[['staff','スタッフとチーム','people-group'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
  ['顧客',[['status','ステータス管理','flag'],['ads','広告の媒体','bullhorn']]],
  ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
@@ -297,7 +298,7 @@ export function roughSettingsView(role,query,me=''){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

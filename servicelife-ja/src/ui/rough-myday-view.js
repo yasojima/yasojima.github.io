@@ -1,6 +1,7 @@
 import {el,button} from './elements.js';
 import {clipText} from './rough-settings-view.js';
-import {sampleBookings,bookingHref,statusOf,teamOf,NOW,placeLink} from './rough-bookings-view.js';
+import {sampleBookings,bookingHref,statusOf,teamOf,NOW,placeLink,staffBookingPage} from './rough-bookings-view.js';
+import {opensBookings} from './rough-chores.js';
 import {shiftOf,punchOf,ymd} from './rough-staff.js';
 import {staffNotices,markRead} from './rough-staff-notices.js';
 
@@ -16,7 +17,17 @@ function todayChanges(me){
   el('ul',{},list.map(n=>el('li',{},el('span',{class:'rough-bk-dot is-'+n.color},n.label),clipText(n.text)))));
 }
 const involves=(who,me)=>!!who&&(who===me||(teamOf(who)||[]).includes(me));
-export function roughMyDayView(me=''){
+// 担当スタッフ has no 予約一覧: a 受付番号 here opens that booking inside 本日の予定 (?no=), showing only the work
+// (rough-bookings-view.js staffBookingPage). The other roles open it in 予約一覧.
+const dayHref=no=>'#/my-day/?rough=1&no='+encodeURIComponent(no);
+function bookingHere(me,no){
+ const page=staffBookingPage(no,me),back=el('p',{class:'rough-bk-links'},el('a',{href:'#/my-day/?rough=1',text:'本日の予定に戻る'}));
+ const node=el('section',{class:'bookings-content rough-bookings rough-myday rough-myday-booking'},back,page||el('p',{class:'rough-bk-later',text:'受付番号 '+no+' の予約は、あなたの担当ではないため開けません。'}));
+ return {title:'本日の予定',titleIcon:'calendar-day',node,mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+}
+export function roughMyDayView(me='',role='technician',query=new URLSearchParams()){
+ if(query.get('no')&&!opensBookings(role))return bookingHere(me,query.get('no'));
+ const href=no=>opensBookings(role)?bookingHref(no):dayHref(no);
  const node=el('section',{class:'bookings-content rough-tool rough-myday'});
  const today=ymd(new Date(NOW)),s=shiftOf(me,today),p=punchOf(me,today);
  const rows=[];
@@ -32,7 +43,7 @@ export function roughMyDayView(me=''){
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：本日の予定'})),notice,
   el('p',{class:'rough-myday-shift'},el('strong',{text:'今日の勤務：'}),s?s.from+' 〜 '+s.to:'休み','　',p?(p.to?'（'+p.from+' 〜 '+p.to+' 勤務済み）':'（'+p.from+' から勤務中）'):'',' ',el('a',{href:'#/dashboard/?rough=1',text:'勤務開始・終了はダッシュボード'})),
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-myday-table'},el('thead',{},el('tr',{},['時刻','受付番号','お客様','サービス','現場','現場の連絡先','電話','状態'].map(t=>el('th',{scope:'col',text:t})))),
-   el('tbody',{},rows.length?rows.map(({b,at,extra,survey})=>el('tr',{},el('td',{text:at.slice(11,16).replace(/^0/,'')+(extra?'（追加）':survey?'（下見）':'')}),el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{},clipText(b.name)),el('td',{},clipText(b.service)),
+   el('tbody',{},rows.length?rows.map(({b,at,extra,survey})=>el('tr',{},el('td',{text:at.slice(11,16).replace(/^0/,'')+(extra?'（追加）':survey?'（下見）':'')}),el('td',{},el('a',{href:href(b.no),text:b.no})),el('td',{},clipText(b.name)),el('td',{},clipText(b.service)),
     el('td',{},placeLink(b.address.split(',').slice(0,2).join(','),'現場')),...(b.site?[el('td',{},clipText(b.site.name)),el('td',{},el('a',{href:'tel:'+b.site.phone.replace(/\s/g,''),text:b.site.phone}))]:[el('td',{text:'—'}),el('td',{text:'—'})]),
     el('td',{text:survey?(b.survey.done?'下見の終了':'下見の予定'):STATE_TEXT[statusOf(b)]||''}))):[el('tr',{},el('td',{colspan:8,class:'empty',text:'今日の予定はありません。'}))]))));
  addEventListener('rough-staff-notices',paintNotice);

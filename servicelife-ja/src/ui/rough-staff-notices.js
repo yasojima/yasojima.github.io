@@ -1,7 +1,5 @@
-import {sampleBookings,bookingHref,teamOf,NOW} from './rough-bookings-view.js';
+import {sampleBookings,bookingHref,teamOf,NOW,sampleKey} from './rough-bookings-view.js';
 import {soloStaff} from './rough-staff.js';
-import {payTiming} from './rough-settings-view.js';
-import {vendorSetting} from '../core/vendor-settings.js';
 import {opensBookings} from './rough-chores.js';
 import {BK} from './rough-chat-store.js';
 import {routeHash} from '../core/router.js';
@@ -22,7 +20,6 @@ const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+
 const TODAY=dayOf(NOW);
 const state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||{};}catch{return {};}})();
 const save=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}};
-const setKey=()=>payTiming()+'|'+vendorSetting('quote');
 const evKey=e=>e.t+'|'+e.text;
 const people=who=>who?teamOf(who)||[who]:[];
 // Who goes when: person → sorted 'what|at'. A cancelled booking holds nobody. Added dates only once the customer said yes.
@@ -49,7 +46,7 @@ function diff(b,before,after){
 // any was made since; nobody is told about their own change.
 function sync(me){
  if(soloStaff())return null;
- const key=setKey(),list=sampleBookings();
+ const key=sampleKey(),list=sampleBookings();
  let bucket=state[key],changed=false;
  if(!bucket){bucket=state[key]={snap:Object.fromEntries(list.map(b=>[b.no,{plan:plan(b),last:lastT(b)}])),list:[],read:{}};save();return bucket;}
  const byNo=new Map(list.map(b=>[b.no,b]));
@@ -83,7 +80,7 @@ export function staffNotices(me){
   return {...n,label,color,text,read:newer||!!bucket.read[n.id],today:[n.at,n.old].some(x=>x?.slice(0,10)===TODAY)};
  });
 }
-export function markRead(ids){const bucket=state[setKey()];if(!bucket)return;for(const id of ids)bucket.read[id]=1;save();dispatchEvent(new Event('rough-staff-notices'));}
+export function markRead(ids){const bucket=state[sampleKey()];if(!bucket)return;for(const id of ids)bucket.read[id]=1;save();dispatchEvent(new Event('rough-staff-notices'));}
 // Where a notice opens: the booking in 予約一覧; for 担当スタッフ (who has no 予約一覧), 本日の予定 when it is about
 // today, else the booking's own talk in 社内チャット while they still go to it. null: nothing more to open.
 export function noticeHref(n,me,role){
