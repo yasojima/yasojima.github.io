@@ -1,7 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue,companySnapshot} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
-import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo,moneyDues,allTips,tipShares} from './rough-bookings-view.js';
+import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo,moneyDues,allTips,tipShares,gstShare} from './rough-bookings-view.js';
 import {countryRule} from './rough-country.js';
 import * as bookings from './rough-bookings-view.js';
 import {isAdmin} from './rough-chores.js';
@@ -279,10 +279,15 @@ function badLines(b,m,add){
   else{const v=Math.max(0,s.owed-lowered);s.v=v;lowered+=v;add(b,s.t,'bad',s.label,-v);}
  }
 }
+// The GST of an amount of a booking, as its papers count it (予約一覧, a line can be GST-free: Jobber's Exempt from tax):
+// 1/11 of the taxable part (gstShare). A sale, a refund and its adjustment note take the booking's share; what a
+// cancelled booking keeps (its cancellation fee, and that fee left unpaid) is all taxable, as its fee invoice.
+const gstOfShare=(v,share)=>gstIn(round2(v*share));
+const gstOf=(b,v,kind)=>gstOfShare(v,kind!=='refund'&&b.status==='cancelled'?1:gstShare(b));
 const MONTH_PAY=/^定期（.+分）$/;
 const monthLabel=k=>+k.slice(5)+'月分';
 function liveLines(basis){
- const out=[],add=(b,t,kind,label,v,ref='',g)=>{if(t!=null&&(Math.abs(v)>0.004||g&&Math.abs(g)>0.004))out.push({b,t,kind,label,sum:round2(v),gst:g??gstIn(round2(v)),ref});};
+ const out=[],add=(b,t,kind,label,v,ref='',g)=>{if(t!=null&&(Math.abs(v)>0.004||g&&Math.abs(g)>0.004))out.push({b,t,kind,label,sum:round2(v),gst:g??gstOf(b,round2(v),kind),ref});};
  const list=sampleBookings(),bills=monthBills(),ahead=payTiming()==='before',covered=new Map();
  // 全額前払い・1か月ごと: the month is paid ahead as one bill for all its visits, some not made yet. So the money and the sale
  // are the bill's; a visit counts only what differs from its share (1回の金額).
@@ -304,7 +309,7 @@ function liveLines(basis){
   // A fee put back to the booking (予約を戻す) moves no money: the fee's money becomes the booking's, on that day.
   if(basis==='cash'||b.voided&&!b.docs?.invoice){for(const x of items)add(b,x.t,kind(x),x.label,x.sum,x.ref);
    // (A deposit held as security: taken back into it in moneyOf, and counted when put to the price.)
-   if(gstAsk('deposit')!=='security')for(const m of b.moves||[]){add(b,m.t,'cancel','キャンセル料の取りやめ',-m.sum,m.paper?adjustNo(b,m):'');add(b,m.t,'sale','キャンセル料から回したお金',m.sum);}continue;}
+   if(gstAsk('deposit')!=='security')for(const m of b.moves||[]){add(b,m.t,'cancel','キャンセル料の取りやめ',-m.sum,m.paper?adjustNo(b,m):'',gstIn(-m.sum));add(b,m.t,'sale','キャンセル料から回したお金',m.sum);}continue;}
   const cancelled=b.status==='cancelled';
   if(bill){
    const share=b.quote??b.price,more=cancelled?0:round2(amount(b)-share);
@@ -344,7 +349,7 @@ function one(b,items,st,add){
  const before=t=>!cancelled||t<c,docs=st.docs.filter(([,t])=>before(t)),first=items.find(x=>x.sum>0&&before(x.t));
  const base=b.quote??b.price;let counted=0;
  // The GST of the sale is the GST of its documents: each step adds what the total's GST grew by (one cent kept right).
- const count=(t,label,v)=>{const g=round2(gstIn(round2(counted+v))-gstIn(round2(counted)));counted=round2(counted+v);add(b,t,'sale',label,v,'',g);};
+ const share=gstShare(b),count=(t,label,v)=>{const g=round2(gstOfShare(round2(counted+v),share)-gstOfShare(round2(counted),share));counted=round2(counted+v);add(b,t,'sale',label,v,'',g);};
  // A payment taken with the document on the same day (作業終了後, with its receipt) counts on the document.
  if(docs[0]&&(!first||ymd(docs[0][1])<=ymd(first.t)))count(docs[0][1],docs[0][0],amount(b));
  else if(first){count(first.t,first.label+'の日',base);
@@ -357,7 +362,7 @@ function one(b,items,st,add){
   // put to it), so what it adds beyond the money kept counts then (s 29-5), not on the day the customer cancelled.
   const feeAt=b.cancelBy==='customer'&&b.checked>c&&(st.until==null||b.checked<=st.until)?b.checked:c;
   const kept=Math.max(feeAt===c?st.fee||0:0,sum(items.filter(x=>x.t<=c),x=>x.sum));
-  add(b,c,'cancel','キャンセル',kept-counted,'',round2(gstIn(round2(kept))-gstIn(counted)));
+  add(b,c,'cancel','キャンセル',kept-counted,'',round2(gstIn(round2(kept))-gstOfShare(counted,share)));
   if(feeAt!==c&&(st.fee||0)>kept+0.004)add(b,feeAt,'cancel','キャンセル料',round2(st.fee-kept),'',round2(gstIn(round2(st.fee))-gstIn(round2(kept))));
   for(const x of items)if(x.kind==='refund'&&x.t>c)add(b,x.t,'refund',x.label,x.sum,x.ref);
   // A cancellation fee billed and not paid: closed as 回収不能, or 12 months past the fee invoice's due date.

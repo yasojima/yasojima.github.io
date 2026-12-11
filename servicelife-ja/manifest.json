@@ -346,7 +346,7 @@
     "src/ui/rough-menu.js": "84cf6e1e30690a5b21cc0679a01a50e09bc2623ce82fb07ec42ce1f3a6e06d43",
     "src/ui/rough-mode.js": "553135461e637066d6296248a7fc0890b8247aba699592a90e58099e7a51cecb",
     "src/ui/rough-myday-view.js": "740920f6dc95d6cc382820ee93c74fc386c50429213f66927d2600eeb78b9028",
-    "src/ui/rough-reports-view.js": "c31c91b6f96482f24769c471c56fdc03373f294d562dcb498c10062198ae8786",
+    "src/ui/rough-reports-view.js": "d4ec643ed896e7b9aae500d0d720e61f46e0ece7ad455cffc7767f67e487a14c",
     "src/ui/rough-settings-extra.js": "2117eddeebab77c03d6b9ff0e20939f086d9ae78068e6da6d9a8cbe5a38eb3fc",
     "src/ui/rough-settings-view.js": "5f1ab0c931c79fa9dc82b08fcb763dc13f1188b49a83f9e672d565a37ededf79",
     "src/ui/rough-settings-work.js": "1f0647ec187baff846b81c9ca498f94d9f74881e31c8b55522e7104cb3edd801",
