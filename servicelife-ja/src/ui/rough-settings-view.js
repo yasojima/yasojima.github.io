@@ -16,7 +16,7 @@ const MENU=[
  ['署名・書類',[['signatures','署名・発行者情報','signature']]],
  ['サービス・請求',[['services','サービスと料金','tags'],['checklists','チェックリスト','clipboard-check'],['payments','決済と請求','credit-card']]],
  ['スタッフ',[['staff','スタッフとチーム','people-group'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
- ['顧客',[['status','ステータス管理','flag'],['ads','広告の媒体','bullhorn']]],
+ ['顧客',[['status','ステータス管理','flag'],['fields','自由な欄','clipboard-list'],['ads','広告の媒体','bullhorn']]],
  ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
  ['経費',[['expense-kinds','経費の種類と承認先','receipt']]],
  ['その他',[['feedback','お客様からのご意見','star'],['commissions','歩合給','percent']]]];
@@ -292,12 +292,14 @@ export function undoToast(text,{seconds=15,onUndo,onDone}){
  undoNode?.settle();
  let left=seconds,over=false;
  const count=el('span',{class:'local-toast-count','aria-hidden':'true',text:String(left)});
- const end=ok=>{if(over)return;over=true;clearInterval(timer);removeEventListener('pagehide',settle);node.remove();if(undoNode===node){undoNode=null;document.body.classList.remove('has-undo');}if(ok)onDone?.();};
+ const end=ok=>{if(over)return;over=true;clearInterval(timer);removeEventListener('pagehide',settle);node.remove();if(undoNode===node){undoNode=null;document.body.classList.remove('has-undo');document.body.style.removeProperty('--undo-room');}if(ok)onDone?.();};
  const settle=()=>end(true);
  const node=el('div',{class:'local-toast is-undo',role:'status'},el('span',{text}),button('元に戻す',()=>{end(false);onUndo();},{class:'local-toast-undo'}),count);
  const timer=setInterval(()=>{left--;count.textContent=String(left);if(left<=0)settle();},1000);
  node.settle=settle;addEventListener('pagehide',settle);
  undoNode=node;document.body.classList.add('has-undo');document.body.append(node);
+ // While it shows, the page gets that much room at its bottom, so the last row's 「…」 can be scrolled out from under it.
+ document.body.style.setProperty('--undo-room',Math.ceil(node.getBoundingClientRect().height)+32+'px');
 }
 
 export function roughSettingsView(role,query,me=''){
@@ -307,7 +309,7 @@ export function roughSettingsView(role,query,me=''){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
@@ -894,6 +896,71 @@ function departmentDialog(dept,redraw){
 }
 async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属しているスタッフは「部署なし」になります。'))return;state.departments=state.departments.filter(x=>x!==d);redraw();toast('部署を削除しました');}
 
+// 自由な欄 (Jobber's Custom fields, help.getjobber.com/en/articles/custom-fields/): the vendor's own fields, each with a name, a
+// value type (True/False, Numeric, Area, Drop Down, Text) that cannot be changed once made, what it applies to and an optional
+// default value for new items. Internal: only the company's own people see them. Deleting one takes its values away too
+// (Jobber: it cannot be reversed). Ours apply to 予約 (shown in 受付 of the booking page, filled in there) or 顧客.
+export const FIELD_TYPES=[['bool','はい・いいえ'],['number','数'],['area','面積'],['select','選ぶ'],['text','文字']];
+const FIELD_TO=[['booking','予約'],['customer','顧客']];
+state.fields=[
+ {id:'cf1',name:'駐車場',type:'select',options:['建物の前に停められる','近くのパーキング','停められない'],to:'booking',value:''},
+ {id:'cf2',name:'エレベーター',type:'bool',to:'booking',value:''},
+ {id:'cf3',name:'作業する広さ',type:'area',to:'booking',value:''},
+ {id:'cf4',name:'鍵の預かり',type:'bool',to:'customer',value:'no'}];
+// The fields of 予約 or 顧客, in the order set here (to: 'booking' | 'customer').
+export const customFields=to=>state.fields.filter(f=>f.to===to);
+const typeName=t=>FIELD_TYPES.find(([k])=>k===t)[1];
+const blank=v=>v==null||v===''||typeof v==='object'&&!(v.l>0&&v.w>0);
+// A value as text ('' when none). Area: length × width in metres, and the square metres.
+export const fieldText=(f,v)=>{if(blank(v))return '';if(f.type==='bool')return v==='yes'?'はい':'いいえ';
+ if(f.type==='area')return v.l+' × '+v.w+' m（'+Math.round(v.l*v.w*100)/100+' ㎡）';return String(v);};
+// The control for one field's value: {node, read() → the value or '' , check() → a mistake or ''}.
+export function fieldControl(f,v){
+ if(f.type==='bool'){const x=el('input',{type:'checkbox','aria-label':f.name});x.checked=v==='yes';return {node:el('label',{class:'rough-check rough-cf-bool'},x,el('span',{text:'はい'})),read:()=>x.checked?'yes':'no',check:()=>''};}
+ if(f.type==='select'){const x=el('select',{'aria-label':f.name},el('option',{value:''},'選んでください'),(f.options||[]).map(o=>el('option',{value:o},o)));x.value=(f.options||[]).includes(v)?v:'';return {node:x,read:()=>x.value,check:()=>''};}
+ if(f.type==='area'){const num=(n,name)=>{const x=el('input',{type:'number',min:'0',step:'0.01','aria-label':f.name+'の'+name,style:'width:96px'});x.value=v&&typeof v==='object'?String(v[n]):'';return x;};
+  const l=num('l','縦（m）'),w=num('w','横（m）');
+  return {node:el('div',{class:'rough-unit'},l,el('span',{text:'×'}),w,el('span',{text:'m'})),read:()=>l.value===''&&w.value===''?'':{l:Number(l.value),w:Number(w.value)},
+   check:()=>l.value===''&&w.value===''?'':!(Number(l.value)>0&&Number(w.value)>0)?'縦と横を、0より大きい数で入れてください。':''};}
+ const x=input(v==null?'':String(v),{maxlength:f.type==='number'?'12':'200',...(f.type==='number'?{inputmode:'decimal'}:{})});x.setAttribute('aria-label',f.name);
+ return {node:x,read:()=>f.type==='number'&&x.value.trim()!==''?Number(x.value.trim()):x.value.trim(),check:()=>f.type==='number'&&x.value.trim()!==''&&!/^-?[0-9]+(\.[0-9]+)?$/.test(x.value.trim())?'数を入れてください（例：3 または 2.5）。':''};
+}
+function fieldsPanel(){
+ const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'fields'});
+ const draw=()=>{
+  const rows=to=>customFields(to).map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{text:typeName(f.type)}),el('td',{},clipText(fieldText(f,f.value)||'—')),el('td',{},rowActions(editButton(f.name+'を編集',()=>fieldDialog(f,to,draw)),deleteButton(f.name+'を削除',()=>deleteField(f,draw))))));
+  panel.replaceChildren(el('h2',{text:'自由な欄'}),el('p',{class:'root-setting-description',text:'予約や顧客に、業者が自分で決めた欄を足します。社内の人だけが見ます（お客様には見えません）。'}),
+   sub('予約の欄',addButton('予約の欄を追加',()=>fieldDialog(null,'booking',draw))),
+   help('予約のページの「受付」に、この順で出ます。値は、予約のページの鉛筆から入れます。'),
+   listTable(['名前','形','初めの値',''],rows('booking'),'予約の欄はありません。'),
+   sub('顧客の欄',addButton('顧客の欄を追加',()=>fieldDialog(null,'customer',draw))),
+   help('お客様ごとに持つ欄です。'),
+   listTable(['名前','形','初めの値',''],rows('customer'),'顧客の欄はありません。'));
+ };
+ draw();
+ return panel;
+}
+const FIELD_TIP='・名前：予約のページや顧客名簿に出る、欄の名前です。\n・形：入れる値の種類です。作った後は変えられません。\n　はい・いいえ／数／面積（縦×横のm）／選ぶ（選択肢から1つ）／文字\n・初めの値：新しい予約（お客様）に、最初から入る値です。なくてもかまいません。\n\n欄を削除すると、入れた値も消えます。元には戻せません。';
+function fieldDialog(f,to,redraw){
+ const name=input(f?.name||'',{maxlength:'40',placeholder:'例：駐車場'}),type=choice(FIELD_TYPES,f?.type||'text');type.disabled=!!f;
+ const options=el('textarea',{rows:4,'aria-label':'選択肢',placeholder:'1行に1つ'});options.value=(f?.options||[]).join('\n');
+ const fName=field('名前',name,292),fType=field('形',type,292),fOpts=field('選択肢（1行に1つ）',options,600),slot=el('div');
+ let ctl=null;
+ const shape=()=>({type:type.value,options:options.value.split('\n').map(x=>x.trim()).filter(Boolean),name:name.value.trim()||'初めの値'});
+ const paint=(v=ctl?ctl.read():f?.value??'')=>{fOpts.hidden=type.value!=='select';ctl=fieldControl(shape(),v);slot.replaceChildren(field('初めの値（なくてもよい）',ctl.node,600));};
+ type.addEventListener('change',()=>paint(''));options.addEventListener('input',()=>{if(type.value==='select')paint();});paint();
+ roughDialog(f?'欄を編集':(to==='booking'?'予約の欄を追加':'顧客の欄を追加'),el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fName,fType),fOpts,slot),{tip:FIELD_TIP,onSave(){
+  fName.setError('');fOpts.setError('');const v=name.value.trim(),x=shape();
+  if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
+  if(state.fields.some(y=>y!==f&&y.to===to&&y.name===v)){fName.setError('同じ名前の欄があります。');name.focus();return '入力を確認してください。';}
+  if(x.type==='select'&&x.options.length<2){fOpts.setError('選択肢を2つ以上入れてください。');options.focus();return '入力を確認してください。';}
+  const bad=ctl.check();if(bad)return bad;
+  const value=ctl.read(),kept={name:v,...(x.type==='select'?{options:x.options}:{}),value:x.type==='bool'&&value==='no'&&!f?'':value};
+  if(f)Object.assign(f,kept);else state.fields.push({id:'cf'+state.nextId++,type:x.type,to,...kept});
+  redraw();toast(f?'「'+v+'」を変更しました':'「'+v+'」を追加しました');}});
+}
+async function deleteField(f,redraw){if(!await askDelete(f.name,'この欄に入れた値も消えます。'))return;state.fields=state.fields.filter(x=>x!==f);redraw();toast('「'+f.name+'」を削除しました');}
+
 // When a dialog opened by mouse closes, the browser returns focus to the
 // button that opened it and may draw the keyboard focus ring there (after any
 // key press inside the dialog). Mouse users should not see that ring;
@@ -1180,7 +1247,7 @@ export function bookingDocument(key,d){
   ...[d.rows.some(r=>r[4])].map(desc=>el('table',{class:'rough-doc-table'+(desc?' has-desc':'')},el('thead',{},el('tr',{},['内容',...(desc?['説明']:[]),'数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
    el('tbody',{},d.rows.map(r=>row(r[0],...(desc?[r[4]||'']:[]),r[1],r[1]?r[3]??r[2]:'',r[2]))))),
   el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),
-   gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null,
+   gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:d.gst??gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null,
    // Money received that is not for the lines above (a fee taken back: what went to the booking).
    ...(d.more||[]).map(([k,x])=>el('div',{},el('span',{text:k}),el('span',{text:x}))),
    el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+(gstIncluded(c)?'（GST込み）':'')}),el('span',{text:d.total}))),

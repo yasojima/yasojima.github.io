@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,clipText,confirmPopup,closedOn} from './rough-settings-view.js';
-import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop} from './rough-bookings-view.js';
+import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
 import {STAFF,TEAMS,shiftOf,soloStaff,staffAvatar} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
@@ -202,7 +202,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // The button above the list (its heading) folds it away, so the days get the width; the count stays on the button.
  function paintSide(){
   if(!office){side.hidden=true;sideBtn.hidden=true;return;}
-  const list=sampleBookings().filter(b=>statusOf(b)==='pick'&&b.status!=='cancelled').sort((a,b)=>a.got-b.got);
+  const list=sampleBookings().filter(b=>statusOf(b)==='pick'&&b.status!=='cancelled'&&!isArchived(b)).sort((a,b)=>a.got-b.got);
   sideBtn.hidden=false;sideCount.textContent=String(list.length);sideArrow.textContent=folded?'›':'‹';
   sideBtn.setAttribute('aria-expanded',String(!folded));sideBtn.title=folded?'一覧を開く':'一覧を畳む';
   side.hidden=folded;
