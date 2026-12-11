@@ -7,9 +7,9 @@
 import {el,button} from './elements.js';
 import {toast,askDelete} from './rough-settings-view.js';
 import {photos,TASK_TYPES,FILE_MAX,fileSize,templatesOf,saveTemplates} from './rough-chat-store.js';
-import {giveTasks,saveTask,taskProblems} from './rough-tasks.js';
+import {giveTasks,saveTask,taskProblems,personName,samePerson} from './rough-tasks.js';
 import {line,monthDays,weekNames,ymd,pad} from './rough-chat-parts.js';
-import {staffAvatar} from './rough-staff.js';
+import {staffAvatar,idOf} from './rough-staff.js';
 
 export const pdfMark=(size=24)=>el('img',{src:new URL('./icons/doc-pdf.png',import.meta.url).href,width:String(size),height:String(size),alt:'','aria-hidden':'true'});
 const dayText=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日';};
@@ -23,7 +23,7 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
  const {me,one,giving}=ctx,today=ymd(new Date(ctx.now()));
  let dest=task?task.room:room;if(!ctx.rooms().some(([id])=>id===dest))dest=ctx.rooms()[0]?.[0];
  let due=task?task.due:today,time=task?task.time||'':'';
- let people=task?[task.who]:one?['']:!giving?[me]:[from?.who&&from.who!==me?from.who:me];
+ let people=task?[personName(task.who)]:one?['']:!giving?[me]:[from?.who&&!samePerson(from.who,me)?personName(from.who):me];
  const files=task?structuredClone(task.files||[]):(from?.photos||[]).filter(p=>photos.has(p.id)).map(imageOf);
  const media=structuredClone(task?task.media||[]:from?.media||[]);
  let month=(()=>{const d=new Date((due||today)+'T12:00');return [d.getFullYear(),d.getMonth()];})();
@@ -101,7 +101,7 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
   const bad=taskProblems({text:v,people:who,due,time},one);if(bad.length){showErr(bad.map(x=>x[1]).join('\n'));return;}
   const b=ctx.bookingOf(dest),ref=b?{type:'booking',id:b.no}:task?(task.room===dest?task.ref||null:null):from?.ref?.type==='booking'?from.ref:null;
   if(task){
-   Object.assign(task,{text:v,due,room:dest,who:who[0]});
+   Object.assign(task,{text:v,due,room:dest,who:who[0]?idOf(who[0]):''});
    if(time)task.time=time;else delete task.time;if(ref)task.ref=ref;else delete task.ref;
    if(files.length)task.files=files;else delete task.files;if(media.length)task.media=media;else delete task.media;
    saveTask(task);toast('タスクを変更しました');close(true,dest);return;

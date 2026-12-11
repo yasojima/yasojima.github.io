@@ -1,13 +1,13 @@
 import {el,button,icon,tileIcon} from './elements.js';
-import {clipText,infoTip,toast,roughDialog,field,askDelete,mailLabel,confirmPopup} from './rough-settings-view.js';
+import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,mailLabel,confirmPopup} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import * as booking from './rough-bookings-view.js';
 import {bookingHref,money,amount,placeLink,NOW} from './rough-bookings-view.js';
 import {flagName,markers,markerColor,quoteMarker} from './rough-settings-extra.js';
 import {mediaDialog,mediaText} from './rough-media.js';
-import {own,keep,findPerson,mergesInto,unmerge,round2,reviewPairs} from './rough-customers-data.js';
+import {own,keep,findPerson,mergesInto,unmerge,round2,reviewPairs,openBookings,keepUntil,archive,unarchive,remove,KEEP_YEARS} from './rough-customers-data.js';
 import {reviewDialog} from './rough-customers-review.js';
-import {WORD,listHref,customerHref,none,dayCell,whenCell,dayText,stamp,stateCell,card,rows,openRow} from './rough-customers-parts.js';
+import {WORD,ARCHIVED,listHref,customerHref,none,dayCell,whenCell,dayText,stamp,stateCell,card,rows,openRow} from './rough-customers-parts.js';
 
 // One customer's page (叩き台). Tabs as in Jobber's client page (Client information・Communication) and the
 // 仕様 (概要・MSG・予約一覧). 概要 follows Jobber's sections: contact info → properties → schedule → billing,
@@ -15,7 +15,7 @@ import {WORD,listHref,customerHref,none,dayCell,whenCell,dayText,stamp,stateCell
 const TABS=[['info','概要'],['msg','MSG'],['bookings','予約一覧']];
 let tab='info',tabOf='';
 const tagMark=k=>el('span',{class:'rough-tagmark','aria-hidden':'true',text:k==='flag'?'🚩':'🏷️'});
-const headFlag=p=>{const n=flagName(p.flag);return n?el('span',{class:'rough-taglabel'},tagMark('flag'),clipText(n)):none();};
+const headFlag=p=>{const n=p.archived?ARCHIVED.name:flagName(p.flag);return n?el('span',{class:'rough-taglabel'},tagMark('flag'),clipText(n)):none();};
 const tel=p=>el('a',{href:'tel:'+p.phone.replace(/\s/g,''),class:'rough-cs-tel',text:p.phone});
 const ME='会社管理者';
 
@@ -40,9 +40,43 @@ function markDialog(p,redraw){
   tip:(auto?'「'+auto+'」は自動で付くので、ここでは選べません。\n':'')+WORD.tag+'の種類は、設定のステータス管理（マーカー）で増やせます。',onSave(){
   own(p.id).markers=[...list.querySelectorAll('input:checked')].map(x=>x.value);keep();redraw();toast(WORD.tag+'を保存しました');}});
 }
-async function removeCustomer(p){
- if(!await askDelete(p.name+' 様',"これまでの予約は、予約一覧に残ります。"))return;
- own(p.id).removed=true;keep();location.hash=listHref();toast(p.name+' 様を削除しました');
+// ---- アーカイブと削除（Jobber「Archive」「Delete」。管理者権限以上） ----
+const nowT=()=>Math.max(NOW,Date.now());
+const noList=(xs,most=3)=>xs.slice(0,most).map(b=>b.no).join('・')+(xs.length>most?' ほか'+(xs.length-most)+'件':'');
+// Jobber: open work has to be finished first (requests・quotes・jobs closed, invoices paid or bad debt).
+async function archiveCustomer(p,redraw,asked=false){
+ const open=openBookings(p);
+ if(open.length){await confirmPopup('アーカイブできません',['終わっていない予約があります。',noList(open),'完了して精算・返金するか、取り消してから、アーカイブしてください。'],{ok:'閉じる'});return;}
+ if(!asked&&!await confirmPopup('アーカイブの確認',['「'+p.name+' 様」をアーカイブしますか？','顧客名簿の一覧に出なくなります。'],{go:true,
+  tip:'これまでの予約・書類・支払いの記録は、そのまま残ります。\n予約一覧・予約スケジュール・集計レポートの見え方も変わりません。\n一覧で見る時は、詳細検索の'+WORD.flag+'で「'+ARCHIVED.name+'」を選びます。\nこのお客様から新しい受付があると、自動でアーカイブから戻ります。'}))return;
+ archive(p.id);redraw();
+ undoToast(p.name+' 様をアーカイブしました',{onUndo(){unarchive(p.id);redraw();}});
+}
+async function unarchiveCustomer(p,redraw){
+ if(!await confirmPopup('アーカイブを戻す',['「'+p.name+' 様」を、顧客名簿の一覧に戻しますか？'],{go:true}))return;
+ unarchive(p.id);redraw();toast(p.name+' 様をアーカイブから戻しました');
+}
+// Jobber deletes the client with all their work and cannot undo it. Here a customer with a tax record younger
+// than 5 years cannot be deleted (ATO), also when the customer asks for their personal information to go:
+// what Australian law makes the vendor keep is not destroyed (Privacy Act, APP 11.2).
+async function removeCustomer(p,redraw){
+ const hold=keepUntil(p);
+ if(hold&&(hold.open||hold.t>nowT())){
+  const why=hold.open?['取引が終わっていない予約があるため、削除できません。',noList(hold.open),'終わった日から'+KEEP_YEARS+'年間は、記録を残します。']
+   :['請求書・領収書・支払い・経費の記録があるため、削除できません。','最後の記録：'+hold.b.no,'削除できる日：'+dayText(hold.t)+'から'];
+  const tip='オーストラリアでは、業者は請求書・領収書・支払い・経費の記録を'+KEEP_YEARS+'年間残します（ATO）。\n5年は、記録を作った日と取引が終わった日の、遅い方から数えます。\n\nお客様から個人情報の削除を頼まれた時も、法律で残す記録は消しません（プライバシー法 APP 11.2）。\n一覧から外す時は、アーカイブを使います。';
+  if(p.archived||openBookings(p).length){await confirmPopup('削除できません',why,{ok:'閉じる',tip});return;}
+  if(await confirmPopup('削除できません',[...why,'代わりに、アーカイブしますか？'],{go:true,tip}))archiveCustomer(p,redraw,true);
+  return;
+ }
+ // Jobber lists what goes with the client before deleting it.
+ const open=openBookings(p),notes=p.notes.length,msgs=threadOf(p).length;
+ const goes=['予約 '+p.list.length+'件',...(notes?['メモ '+notes+'件']:[]),...(msgs?['MSG '+msgs+'件']:[])].join('・');
+ const extra=el('div',{class:'rough-cs-delextra'},el('p',{text:'一緒に削除するもの：'+goes+(p.list.length?'（'+noList(p.list)+'）':'')}),
+  ...(p.list.length?[el('p',{text:'予約一覧・予約スケジュール・集計レポートからも消えます。'})]:[]),
+  open.length?el('p',{class:'rough-cs-warn',text:'終わっていない予約があります：'+noList(open)}):null);
+ if(!await askDelete(p.name+' 様','',extra))return;
+ remove(p.id);location.hash=listHref();toast(p.name+' 様を削除しました');
 }
 async function undoMerge(p,m,redraw){
  if(!await confirmPopup('統合を戻しますか？',[m.from+' を、別のお客様に戻します。'],{go:true,tip:'統合の後に付けたメモ・'+WORD.tag+'は、'+p.id+' に残ります。'}))return;
@@ -111,7 +145,8 @@ function infoTab(p,admin,redraw,show){
   el('dl',{class:'rough-cs-facts'},facts.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
   el('h4',{class:'rough-cs-subhead'},'これまでの連絡先',infoTip('予約・編集・取り込みで入った名前と連絡先です。\n変わった時だけ1行ずつ増え、前のものも残ります。\n一番上が今の連絡先です。','これまでの連絡先の説明')),
   rows([['日時'],['名前'],['電話番号'],['メール'],['どこから']],changes.map(c=>el('tr',{},el('td',{},whenCell(c.t)),el('td',{},clipText(c.name)),el('td',{},clipText(c.phone)),el('td',{},clipText(c.mail||'—')),el('td',{},FROM(c)))),'連絡先はありません。','rough-cs-contacts'),
-  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>editDialog(p,redraw)),button([icon('trash'),' 削除'],()=>removeCustomer(p),{class:'rough-cs-delete'})):null);
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>editDialog(p,redraw)),p.archived?button([icon('box-open'),' アーカイブを戻す'],()=>unarchiveCustomer(p,redraw)):button([icon('box-archive'),' アーカイブ'],()=>archiveCustomer(p,redraw)),
+   button([icon('trash'),' 削除'],()=>removeCustomer(p,redraw),{class:'rough-cs-delete'})):null);
  // 住所 (Jobber の Properties). The visit itself always uses the booking's own address.
  const placeCard=card(['住所',infoTip('予約ごとに入力された住所です。\n現住所は、一番新しい予約のお客様の住所です。\n旧住所・新住所は、引っ越しの予約の搬出元と搬入先です。\n訪問先は、いつもその予約の住所を使います。','住所の説明')],null,
   rows([['住所'],['区分'],['予約','is-num'],['最新の受付番号']],p.places.map(x=>el('tr',{},el('td',{},placeLink(x.a.split(',').slice(0,2).join(','),'住所')),el('td',{text:PLACE_KIND[x.kind]}),el('td',{class:'is-num',text:x.n+'件'}),el('td',{},x.last.no?el('a',{href:bookingHref(x.last.no),text:x.last.no}):el('span',{text:'CSVの取り込み'})))),'住所はありません。','rough-cs-places'));
@@ -121,8 +156,8 @@ function infoTab(p,admin,redraw,show){
  const payCard=card('支払いの履歴',null,rows([['日時'],['受付番号'],['内容'],['金額','is-num']],p.money.map(x=>el('tr',{},el('td',{},whenCell(x.t)),el('td',{},el('a',{href:bookingHref(x.b.no),text:x.b.no})),el('td',{},clipText(x.text)),el('td',{class:'is-num'+(x.sum<0?' rough-cs-minus':''),text:(x.sum<0?'−':'')+money(Math.abs(x.sum))}))),'受け取りの記録はまだありません。','rough-cs-pay',
   el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:3,text:'今の未払い'}),el('td',{class:'is-num'+(p.owed?' rough-cs-due':''),text:money(p.owed)})))));
  // The right column, as Jobber's: Overview, Last communication, Notes. 利用実績 holds the 仕様's four and the balance.
- const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
- const overview=card(['利用実績',infoTip('支払い済みの利用だけを数えます（無料の見積もりだけ・キャンセルは数えません）。\n未払いは、作業が終わってまだ受け取っていない金額です。','利用実績の説明')],null,
+ const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],...(p.back?[['返すお金',money(p.back),'is-due']]:[]),['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
+ const overview=card(['利用実績',infoTip('支払い済みの利用だけを数えます（無料の見積もりだけ・キャンセルは数えません）。\n未払いは、作業が終わってまだ受け取っていない金額です。\n返すお金は、多く受け取った分や取り消した予約の分で、まだ返金していない金額です（ある時だけ出ます）。\n返金すると、返金総額に移ります。','利用実績の説明')],null,
   el('dl',{class:'rough-cs-sums'},sums.map(([k,v,c])=>el('div',{class:c||''},el('dt',{text:k}),el('dd',{text:v})))));
  const last=threadOf(p).filter(x=>x.side!=='form').at(-1);
  const lastCard=card('最後の連絡',last?button('MSGを開く',()=>show('msg'),{class:'rough-link-button'}):null,
@@ -195,6 +230,9 @@ export function detailView(id,role){
     el('span',{class:'rough-cs-tagbox is-flag'},headFlag(p)),
     el('span',{class:'rough-cs-tagbox is-marker'},...p.marks.map(m=>el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m)},tagMark('tag'),el('span',{text:m}))),
      admin?button(icon('pen'),()=>markDialog(p,draw),{class:'rough-icon-button rough-cs-markedit','aria-label':WORD.tag+'を付ける',title:WORD.tag+'を付ける'}):null)),
+   // Archived: say so at the top, with the way back for 管理者 (Jobber: 「Unarchive」 at the top of the client).
+   p.archived?el('div',{class:'rough-cs-review is-head is-archived',role:'status'},el('span',{class:'rough-cs-reviewtext'},el('strong',{text:'アーカイブしたお客様です'}),
+    el('span',{text:stamp(p.archived.t)+' にアーカイブしました。顧客名簿の一覧には出ません。'})),admin?button('アーカイブを戻す',()=>unarchiveCustomer(p,draw),{class:'rough-side'}):null):null,
    // 確認事項 near the ステータス (仕様：NEWの近くに出す。管理者権限以上だけ). The words are the 仕様's 文の案.
    ...(admin?reviewPairs().filter(x=>x.keep.id===p.id||x.drop.id===p.id).map(x=>{const o=x.keep.id===p.id?x.drop:x.keep,b=[...o.list].sort((u,v)=>v.got-u.got)[0];
     return el('div',{class:'rough-cs-review is-head',role:'status'},el('span',{class:'rough-cs-reviewtext'},el('strong',{text:'同じお客様の可能性があります'}),

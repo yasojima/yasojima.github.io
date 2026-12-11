@@ -1,6 +1,6 @@
 import {NOW,sampleBookings,teamOf} from './rough-bookings-view.js';
-import {STAFF} from './rough-staff.js';
-import {work} from './rough-work-store.js';
+import {STAFF,idOf,nameOf} from './rough-staff.js';
+import {work,keepWork} from './rough-work-store.js';
 
 // The messages of 社内チャット, kept in one place so other screens can post into a chat
 // (経費の修正依頼 and 「チャットで聞く」 put the thing's card there). Sample rows only, kept
@@ -8,10 +8,28 @@ import {work} from './rough-work-store.js';
 // shows the thing's current state, not a copy (rough-chores.js).
 // seen: how far each person has read each chat ({person:{room:time}}), so unread counts and
 // 既読 are per person, as the people are switched in the sample (権限).
+// People are kept by their number (ID, rough-staff.js), as tasks are: who wrote a message, who it
+// calls (to), 既読・通知・ピン止め・ブックマーク・テンプレート per person, the two people of a 1:1 chat
+// and a group's members. So a new name, or a new person with the name of one removed, never takes
+// another person's messages or chats; the screen shows the name the number has now (nameOf). The
+// samples, and a tab kept before the numbers, name the person: they move to the number when read.
+// Every function here takes a person by name or by number.
 const STORE='sukimakun-preview-chat-7';
 export const T=s=>+new Date('2026-'+s.replace(' ','T'));
-// A direct chat between two people has one id, whichever of the two opens it.
-export const dmId=(a,b)=>'dm:'+[a,b].sort().join('|');
+const pid=x=>x?idOf(x):'';
+// A direct chat between two people has one id, whichever of the two opens it: their two numbers.
+export const dmId=(a,b)=>'dm:'+[pid(a),pid(b)].sort().join('|');
+// A chat's id as kept now (a 1:1 chat named by names before the numbers moves to the numbers).
+export const roomKey=id=>id?.startsWith('dm:')?dmId(...id.slice(3).split('|')):id;
+// The people a message calls (@名前), kept with it by number (to), so the call stays with the person when the name changes.
+// They are the people chosen (宛先, a reply, an invite: their numbers) whose @名前 is still in the words; the name alone
+// decides nothing (a new person may have the name of one removed). The samples, and a writer that names no one chosen
+// (経費の修正依頼), are read by the name of a person on the staff now. @全員 and @担当 are worked out when read (calledIn).
+// A name is called only when @名前 ends there: a space, the end of the words, さん・様, or a mark (、。,.!? and ！？):
+// 「@Kevin Doyleさん」 calls Kevin Doyle, and 「@Kevin Doyle」 does not call 「Kevin D」.
+export const callsName=(text,name)=>!!name&&new RegExp('@'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\s|$|さん|様|[、。,.!?！？])').test(String(text||''));
+export const mentionIds=text=>STAFF.filter(s=>callsName(text,s.name)).map(s=>s.id);
+const chosenIn=(text,ids)=>[...new Set(ids.map(pid))].filter(id=>id&&callsName(text,nameOf(id)));
 // media: the sample's stand-in photos (rough-media.js). Photos chosen in the sample are kept
 // only while the page is open (photos below), like the receipts of 経費.
 const MESSAGES=[
@@ -38,7 +56,24 @@ const MESSAGES=[
 // Where the others had read to, so 既読 shows both read and unread people.
 const SEEN={'Marcus Bell':{genba:T('12-07 16:40'),all:T('12-06 08:00'),'bk:R-0000001009':T('12-07 18:05')},'Priya Nair':{genba:T('12-07 17:25'),all:T('12-06 08:00'),office:T('12-06 10:00')},'Kevin Doyle':{all:T('12-06 07:30')},'Jordan Rivera':{all:T('12-06 09:00')}};
 const fresh=()=>({messages:structuredClone(MESSAGES),seen:structuredClone(SEEN),muted:{},enter:false,scheduled:[],pruned:{},pins:{},next:MESSAGES.length+1});
-export const chat=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
+// Names to numbers (see above). Kept per person: the same person under a name and a number come together.
+function byIds(c){
+ const per=(o,join,inner=v=>v)=>{const out={};for(const [k,v] of Object.entries(o||{})){const id=pid(k),x=inner(v);out[id]=id in out?join(out[id],x):x;}return out;};
+ const rooms=(o,join)=>{const out={};for(const [k,v] of Object.entries(o||{})){const id=roomKey(k);out[id]=id in out?join(out[id],v):v;}return out;};
+ for(const m of c.messages){m.who=pid(m.who);m.room=roomKey(m.room);if(m.quote)m.quote.who=pid(m.quote.who);if(!m.to)m.to=mentionIds(m.text);}
+ for(const x of c.scheduled||[]){x.who=pid(x.who);x.room=roomKey(x.room);}
+ c.seen=per(c.seen,(a,b)=>rooms({...a,...b},Math.max),v=>rooms(v,Math.max));
+ c.muted=per(c.muted,(a,b)=>({...a,...b}),v=>rooms(v,(a,b)=>a||b));
+ c.pins=per(c.pins,(a,b)=>[...new Set([...a,...b])],v=>[...new Set(v.map(roomKey))]);
+ c.bookmarks=per(c.bookmarks,(a,b)=>[...a,...b.filter(x=>!a.some(y=>y.id===x.id))]);
+ c.templates=per(c.templates,(a,b)=>[...new Set([...a,...b])]);
+ c.pruned=rooms(c.pruned,(a,b)=>a||b);
+ // A group's members are kept in 設定's list: when names moved to numbers there, that list is kept too.
+ const was=JSON.stringify(work.groups);for(const g of work.groups)if(g.members)g.members=[...new Set(g.members.map(pid))];
+ if(JSON.stringify(work.groups)!==was)keepWork();
+ return c;
+}
+export const chat=(()=>{try{return byIds(JSON.parse(sessionStorage.getItem(STORE))||fresh());}catch{return byIds(fresh());}})();
 // quiet: only remember it (marking a chat as read while it is open must not redraw every screen).
 export const keepChat=(quiet=false)=>{try{sessionStorage.setItem(STORE,JSON.stringify(chat));}catch{/* kept until reload */}if(!quiet)dispatchEvent(new Event('rough-chat'));};
 // Photos and files chosen in the sample: id → data URL (the page's rules allow data: images, not blob:).
@@ -65,15 +100,22 @@ function prune(){
 }
 export const hasPruned=room=>!!chat.pruned?.[room];
 prune();
+// The sample's messages are kept from the first time they are read, as the server has them: the
+// people in them stay the numbers they were written by, whatever names are changed later in 設定.
+// A tab kept before the numbers is kept again as soon as its names have moved to the numbers.
+const keepMoved=()=>{try{if(sessionStorage.getItem(STORE)!==JSON.stringify(chat))keepChat(true);}catch{/* kept until reload */}};
+keepMoved();
 // Pinned chats, per person, in the order they were pinned (Chatwork's pins, without its limit of 5:
 // 本人「無制限でいい」「ピン止めした順番から上に並んでいく」).
-export const pinsOf=who=>chat.pins?.[who]||[];
+export const pinsOf=who=>chat.pins?.[pid(who)]||[];
 export function togglePin(who,room){
- if(!chat.pins)chat.pins={};const list=pinsOf(who);
- chat.pins[who]=list.includes(room)?list.filter(r=>r!==room):[...list,room];keepChat();
+ if(!chat.pins)chat.pins={};const list=pinsOf(who);room=roomKey(room);
+ chat.pins[pid(who)]=list.includes(room)?list.filter(r=>r!==room):[...list,room];keepChat();
 }
+// who: the writer ('' in マイチャット and for a one-person business).
 export function postMessage(room,who,text,ref=null,extra={}){
- const m={id:'m'+chat.next++,room,who,t:lastTime()+6e4,text,...(ref?{ref}:{}),...extra};
+ room=roomKey(room);who=pid(who);
+ const {to:chosen,...rest}=extra,m={id:'m'+chat.next++,room,who,t:lastTime()+6e4,text,...(ref?{ref}:{}),...rest,to:chosen?chosenIn(text,chosen):mentionIds(text)};
  chat.messages.push(m);prune();
  // Whoever writes has read the chat up to their own message.
  if(who)markSeen(who,room,m.t,false);
@@ -85,9 +127,9 @@ export function postMessage(room,who,text,ref=null,extra={}){
 // message passes its time, or when the sample moves the clock to it (sendDue(at)).
 export const SCHED_MIN=30*6e4,SCHED_MAX=60*864e5,SCHED_STEP=10*6e4;
 export const schedFirst=()=>Math.ceil((lastTime()+SCHED_MIN)/SCHED_STEP)*SCHED_STEP;
-export const scheduled=(room,who)=>(chat.scheduled||[]).filter(s=>s.room===room&&s.who===who).sort((a,b)=>a.at-b.at);
+export const scheduled=(room,who)=>(chat.scheduled||[]).filter(s=>s.room===roomKey(room)&&s.who===pid(who)).sort((a,b)=>a.at-b.at);
 export function schedule(s){
- if(!chat.scheduled)chat.scheduled=[];
+ if(!chat.scheduled)chat.scheduled=[];s.who=pid(s.who);s.room=roomKey(s.room);
  if(!s.id)s.id='s'+chat.next++;
  if(!chat.scheduled.includes(s))chat.scheduled.push(s);
  keepChat();return s;
@@ -103,31 +145,31 @@ export function sendDue(now=lastTime()){
 }
 // Before this, everything counts as read (the sample starts in the middle of the week).
 export const START=T('12-07 12:30');
-export const seenBy=(person,room)=>chat.seen[person]?.[room]??START;
-export function markSeen(person,room,t=lastTime(),save=true){const was=seenBy(person,room);(chat.seen[person]||(chat.seen[person]={}))[room]=Math.max(was,t);if(save)keepChat(true);}
+export const seenBy=(person,room)=>chat.seen[pid(person)]?.[roomKey(room)]??START;
+export function markSeen(person,room,t=lastTime(),save=true){const was=seenBy(person,room);(chat.seen[pid(person)]||(chat.seen[pid(person)]={}))[roomKey(room)]=Math.max(was,t);if(save)keepChat(true);}
 // Messages in a chat that this person has not read yet (not their own, not deleted).
-export const unreadIn=(person,room,mine=person)=>chat.messages.filter(m=>m.room===room&&m.who&&m.who!==mine&&!m.gone&&m.t>seenBy(person,room)).length;
+export const unreadIn=(person,room,mine=person)=>chat.messages.filter(m=>m.room===roomKey(room)&&m.who&&m.who!==pid(mine)&&!m.gone&&m.t>seenBy(person,room)).length;
 // 未読 (the message's …): this message and those after it are unread again (Chatwork's API: 「ここで
 // 指定したID以降のメッセージを未読にします」), so the count in the list comes back.
-export function markUnread(person,room,t){(chat.seen[person]||(chat.seen[person]={}))[room]=t-1;keepChat();}
+export function markUnread(person,room,t){(chat.seen[pid(person)]||(chat.seen[pid(person)]={}))[roomKey(room)]=t-1;keepChat();}
 // ブックマーク: per person, with when it was added (the list shows the newest first).
-export const bookmarksOf=who=>(chat.bookmarks?.[who]||[]).filter(b=>chat.messages.some(m=>m.id===b.id)).sort((a,b)=>b.at-a.at);
-export const isBookmarked=(who,id)=>!!chat.bookmarks?.[who]?.some(b=>b.id===id);
+export const bookmarksOf=who=>(chat.bookmarks?.[pid(who)]||[]).filter(b=>chat.messages.some(m=>m.id===b.id)).sort((a,b)=>b.at-a.at);
+export const isBookmarked=(who,id)=>!!chat.bookmarks?.[pid(who)]?.some(b=>b.id===id);
 let marks=0;
 export function toggleBookmark(who,id){
- if(!chat.bookmarks)chat.bookmarks={};const list=chat.bookmarks[who]||[];
- chat.bookmarks[who]=list.some(b=>b.id===id)?list.filter(b=>b.id!==id):[...list,{id,at:lastTime()+(++marks)}];keepChat();
+ if(!chat.bookmarks)chat.bookmarks={};const list=chat.bookmarks[pid(who)]||[];
+ chat.bookmarks[pid(who)]=list.some(b=>b.id===id)?list.filter(b=>b.id!==id):[...list,{id,at:lastTime()+(++marks)}];keepChat();
 }
 // テンプレート (タスクを追加): the text of a task, per person. Chatwork's official pages do not say what
 // a template keeps, so the draft keeps the text only.
 const TEMPLATES=['2トン車の点検を予約する','お客様に見積もりの返事をする','作業の前後の写真をチャットに送る'];
-export const templatesOf=who=>chat.templates?.[who]||TEMPLATES;
-export function saveTemplates(who,list){if(!chat.templates)chat.templates={};chat.templates[who]=list;keepChat(true);}
+export const templatesOf=who=>chat.templates?.[pid(who)]||TEMPLATES;
+export function saveTemplates(who,list){if(!chat.templates)chat.templates={};chat.templates[pid(who)]=list;keepChat(true);}
 // 更新 (本人「サーバーで詰まってる可能性もあったりするから、それを強制的に読み込む」): read what is
 // kept again. In production this asks the server; the sample reads this tab's copy.
 export function reloadChat(){
  const raw=sessionStorage.getItem(STORE);if(raw===null)return;
- const saved=JSON.parse(raw);for(const k of Object.keys(chat))delete chat[k];Object.assign(chat,saved);prune();
+ const saved=byIds(JSON.parse(raw));for(const k of Object.keys(chat))delete chat[k];Object.assign(chat,saved);prune();keepMoved();
 }
 
 // The chats. Groups come from 設定 › 社内チャットのグループ (members null = everyone); a 1:1 chat
@@ -135,34 +177,43 @@ export function reloadChat(){
 // ServiceTitan's job conversations are: the people who go there, and whoever wrote in it or was
 // called into it with @ (ServiceTitan: an @ adds the person to the conversation).
 export const BK='bk:';
-export const staffNames=()=>STAFF.map(x=>x.name);
-export const groupMembers=g=>g.members?staffNames().filter(n=>g.members.includes(n)):staffNames();
+// The people of the business, by number; and the people of a group (null = everyone).
+export const staffIds=()=>STAFF.map(x=>x.id);
+export const groupMembers=g=>g.members?staffIds().filter(id=>g.members.some(x=>pid(x)===id)):staffIds();
 export const bookingOfRoom=id=>id?.startsWith(BK)?sampleBookings().find(b=>b.no===id.slice(BK.length))||null:null;
-export const assignedTo=b=>b?.staff?(teamOf(b.staff)||[b.staff]):[];
-// The people a message calls: @名前, @全員 (everyone in the chat), and in a booking's conversation
-// @担当 (the people assigned to the booking; Jobber's @assigned).
+// The people assigned to a booking, by number (a booking names its staff or team).
+export const assignedTo=b=>b?.staff?(teamOf(b.staff)||[b.staff]).map(pid):[];
+// The people a message calls, by number: @名前 (kept as to), @全員 (everyone in the chat), and in a
+// booking's conversation @担当 (the people assigned to the booking; Jobber's @assigned).
 export function calledIn(m,members){
- const names=staffNames().filter(n=>m.text.includes('@'+n));
- if(m.text.includes('@全員'))names.push(...members);
- if(m.text.includes('@担当'))names.push(...assignedTo(bookingOfRoom(m.room)));
- return [...new Set(names)].filter(n=>n!==m.who);
+ const ids=[...(m.to||mentionIds(m.text))];
+ if(m.text?.includes('@全員'))ids.push(...members);
+ if(m.text?.includes('@担当'))ids.push(...assignedTo(bookingOfRoom(m.room)));
+ return [...new Set(ids)].filter(n=>n!==m.who);
 }
+// A message's words changed (編集): the people it called stay called while their @名前 is still there; a name written
+// anew calls the person on the staff with it, unless someone already called has that name.
+export function rewrite(m,text){const kept=chosenIn(text,m.to||[]),names=kept.map(nameOf);
+ m.text=text;m.to=[...kept,...mentionIds(text).filter(id=>!kept.includes(id)&&!names.includes(nameOf(id)))];m.edited=true;keepChat();}
+// The people in a chat, by number.
 export function roomMembers(id){
+ id=roomKey(id);
  if(id==='me')return [];
  if(id.startsWith('dm:'))return id.slice(3).split('|');
  const g=work.groups.find(x=>x.id===id);if(g)return groupMembers(g);
  const b=bookingOfRoom(id);if(!b)return [];
  const set=new Set(assignedTo(b));
- for(const m of chat.messages)if(m.room===id){if(m.who)set.add(m.who);for(const n of staffNames())if(m.text.includes('@'+n))set.add(n);}
- return staffNames().filter(n=>set.has(n));
+ for(const m of chat.messages)if(m.room===id){if(m.who)set.add(m.who);for(const n of m.to||mentionIds(m.text))set.add(n);}
+ return staffIds().filter(n=>set.has(n));
 }
 // Who sees a chat: its members; a booking's conversation also the office (ServiceTitan: the office
 // sees every conversation from the job's record). A one-person business has only マイチャット.
 export function canSeeRoom(id,me,role){
+ id=roomKey(id);me=pid(me);
  if(id==='me')return true;
  if(bookingOfRoom(id))return role!=='technician'||roomMembers(id).includes(me);
  return roomMembers(id).includes(me);
 }
 // Messages that call this person and are not read yet (自分宛て; the dashboard shows the count).
-export const toMe=(m,me)=>!!m.who&&m.who!==me&&calledIn(m,roomMembers(m.room)).includes(me);
+export const toMe=(m,me)=>!!m.who&&m.who!==pid(me)&&calledIn(m,roomMembers(m.room)).includes(pid(me));
 export const unreadToMe=(me,role)=>chat.messages.filter(m=>m.room!=='me'&&canSeeRoom(m.room,me,role)&&toMe(m,me)&&m.t>seenBy(me,m.room)).length;

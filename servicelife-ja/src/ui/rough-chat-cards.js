@@ -2,7 +2,7 @@
 // is now, with the small helpers they use. One place, so the chat screen and スキマくんAI show the same card.
 import {el,button,icon} from './elements.js';
 import {roughDialog} from './rough-settings-view.js';
-import {taskById,canSeeTask,canCompleteTask,isLate} from './rough-tasks.js';
+import {taskById,canSeeTask,canCompleteTask,isLate,personName} from './rough-tasks.js';
 import {photos,fileSize,BK,canSeeRoom} from './rough-chat-store.js';
 import {expenseById,openExpense,expenseState,canSeeExpense} from './rough-expenses-view.js';
 import {money,when,sampleBookings,needsAction,bookingHref} from './rough-bookings-view.js';
@@ -64,8 +64,8 @@ export const CARDS={
  // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
  task:{label:'タスク',icon:'clipboard-check',find:taskById,see:canSeeTask,name:t=>t.text,
   state:t=>t.done?dot('is-ok','完了'):isLate(t)?dot('is-fix','期限切れ'):dot('is-wait','未完了'),
-  body:(t,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:t.text}),sub((t.who?'担当：'+t.who+'　':'')+'期日：'+dueText(t)),
-   t.done&&t.doneBy?sub('完了：'+t.doneBy+'　'+stamp(t.doneAt)):'',t.ref?.type==='booking'?bookingChip(t.ref.id,role):'',
+  body:(t,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:t.text}),sub((t.who?'担当：'+personName(t.who)+'　':'')+'期日：'+dueText(t)),
+   t.done&&t.doneBy?sub('完了：'+personName(t.doneBy)+'　'+stamp(t.doneAt)):'',t.ref?.type==='booking'?bookingChip(t.ref.id,role):'',
    fileStrip(t),!t.done&&canCompleteTask(t,me,role)&&ctx?button('完了にする',()=>ctx.done(t),{class:'primary rough-chat-refopen'}):'']},
 };
 export const cardName=ref=>{const c=CARDS[ref?.type],x=c?.find(ref.id);return c?c.label+'：'+(x?c.name(x):'—'):'';};

@@ -5,6 +5,7 @@ import {flagName,flags,markers,markerColor} from './rough-settings-extra.js';
 import {STORE,people,reviewPairs,resetStore,parseCsv,guessColumn,judgeRows,addImports,CSV_FIELDS,SAMPLE_CSV} from './rough-customers-data.js';
 import {WORD,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
 import {detailView} from './rough-customers-detail.js';
+import {ARCHIVED} from './rough-customers-parts.js';
 import {reviewDialog} from './rough-customers-review.js';
 export {customerHref};
 
@@ -16,7 +17,8 @@ export {customerHref};
 // Fixed-length columns have a fixed width; 名前, タグ and the words on the right share what is left.
 // The first columns are the 仕様's nine (U80・U86). The others, as in Housecall Pro, are chosen in 「表示する列」.
 // sort: what the first click does ('up' smallest or A first, 'down' largest or newest first).
-const flagCell=p=>{const n=flagName(p.flag);return n?clipText(n):none();};
+// An archived customer shows アーカイブ in place of the ステータス (Jobber's Status: Archived).
+const flagCell=p=>{const n=p.archived?ARCHIVED.name:flagName(p.flag);return n?clipText(n):none();};
 // In the list the ステータス and the タグ are words only; a tag's colour is a small dot before it.
 const tagCell=p=>{const m=p.marks;if(!m.length)return none();
  return el('span',{class:'rough-cs-tag is-'+markerColor(m[0])},m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]));};
@@ -47,13 +49,14 @@ const state={q:'',page:1,size:25,sort:'latest',dir:'desc',filter:structuredClone
 const PAGE_SIZES=[10,25,50,100];
 const shownCols=()=>COLUMNS.filter(c=>c.always||state.cols.includes(c.key));
 const filterCount=()=>{const f=state.filter;return [f.flags.length,f.markMode&&f.marks.length,f.places.length,f.useFrom||f.useTo,f.found.length,f.quote,f.due,f.next,f.pay,
- f.countMin!==''||f.countMax!=='',f.totalMin!==''||f.totalMax!=='',f.refundMin!==''||f.refundMax!==''].filter(Boolean).length;};
+ f.countMin!==''||f.countMax!=='',f.totalMin!==''||f.totalMax!=='',f.refundMin!==''||f.refundMax!=='',f.withArchived].filter(Boolean).length;};
 const inRange=(v,min,max)=>(min===''||v>=Number(min))&&(max===''||v<=Number(max));
 const yesNo=(want,has)=>!want||(want==='yes')===has;
-function matches(p){
- const q=state.q.trim().toLowerCase(),f=state.filter,digits=q.replace(/[^0-9]/g,'');
+function matches(p,f=state.filter){
+ const q=state.q.trim().toLowerCase(),digits=q.replace(/[^0-9]/g,'');
  if(q&&![p.name,p.mail,p.id,...p.list.map(b=>b.no)].some(x=>(x||'').toLowerCase().includes(q))&&!(digits.length>=3&&p.phone.replace(/[^0-9]/g,'').includes(digits)))return false;
- if(f.flags.length&&!f.flags.includes(p.flag))return false;
+ // As in Jobber, archived customers leave the list and come back with the ステータス「アーカイブ」.
+ if(p.archived?!f.withArchived&&!f.flags.includes(ARCHIVED.key):f.flags.length&&!f.flags.includes(p.flag))return false;
  if(f.markMode==='and'&&f.marks.length&&!f.marks.every(m=>p.marks.includes(m)))return false;
  if(f.markMode==='not'&&f.marks.length&&f.marks.some(m=>p.marks.includes(m)))return false;
  if(f.places.length&&!f.places.includes(p.place))return false;
@@ -63,6 +66,13 @@ function matches(p){
  if(f.pay&&!p.pays.includes(f.pay))return false;
  if(!yesNo(f.quote,p.quoteSent)||!yesNo(f.due,p.owed>0)||!yesNo(f.next,p.next!==null))return false;
  return inRange(p.count,f.countMin,f.countMax)&&inRange(p.total,f.totalMin,f.totalMax)&&inRange(p.refunded,f.refundMin,f.refundMax);
+}
+// When nothing is found but archived customers would be, say so and offer to show them.
+// 「アーカイブも表示」 adds them to what is shown, whatever the ステータス of the others (cleared with the conditions).
+function hiddenNote(all,redraw){
+ if(state.filter.flags.includes(ARCHIVED.key)||state.filter.withArchived)return null;
+ const f=state.filter,more={...f,withArchived:true},n=all.filter(p=>p.archived&&matches(p,more)).length;
+ return n?el('span',{class:'rough-cs-hidden'},'アーカイブしたお客様に '+n+'人います。',button('アーカイブも表示',()=>{state.filter=more;state.page=1;redraw();},{class:'rough-link-button'})):null;
 }
 // 最初の並びは最終利用の新しい順（ServiceTitan の顧客一覧のレポートと同じ）。空の欄は並べ替えの向きによらず下へ、
 // 同じ値の中は登録日の新しい順。
@@ -102,7 +112,9 @@ function filterDialog(redraw){
  const from=el('input',{type:'date',value:f.useFrom,'aria-label':'開始日'}),to=el('input',{type:'date',value:f.useTo,'aria-label':'終了日'});
  const count=pair(f.countMin,f.countMax),total=pair(f.totalMin,f.totalMax,'$'),refund=pair(f.refundMin,f.refundMax,'$');
  const body=el('div',{class:'rough-form rough-cs-filter'},
-  field(WORD.flag,el('div',{class:'rough-cs-checks'},flags().map(x=>box('flag',x.key,x.name,f.flags.includes(x.key)))),552),
+  // 「アーカイブも表示」 is one of the conditions (Gmail's 「Include archived」): kept by 絞り込む, gone with 条件をクリア or when unticked.
+  field(WORD.flag,el('div',{},el('div',{class:'rough-cs-checks'},[...flags(),ARCHIVED].map(x=>box('flag',x.key,x.name,f.flags.includes(x.key)))),
+   el('div',{class:'rough-cs-checks'},box('withArchived','on','アーカイブも表示',!!f.withArchived))),552,null,'アーカイブしたお客様は、次の時だけ出ます。\n・「'+ARCHIVED.name+'」を選んだ時：アーカイブしたお客様だけ\n・「アーカイブも表示」を付けた時：ほかのお客様と一緒に'),
   field(WORD.tag,el('div',{},markMode,markWrap),552,null,'「すべて付いている」は、選んだ'+WORD.tag+'が全部付いているお客様を出します。\n「どれも付いていない」は、選んだ'+WORD.tag+'が1つも付いていないお客様を出します。'),
   field('地域',el('div',{},placeMode,placeWrap),552),
   field('利用日',el('div',{class:'rough-cs-range is-date'},from,el('span',{text:'〜'}),to),552,null,'この期間に、支払い済みの利用があったお客様を出します。\n片方だけでも選べます。'),
@@ -111,14 +123,14 @@ function filterDialog(redraw){
   field('未払い',radios('due',YES_NO,f.due),552,null,'作業が終わって、まだ受け取っていない金額があるかどうかです。'),
   field('次の予約',radios('next',YES_NO,f.next),552,null,'これからの予約（日時がまだ決まっていない予約も含みます）があるかどうかです。'),
   field('決済方法',radios('pay',[['','指定しない'],...choices(all,p=>p.pays).map(x=>[x,x])],f.pay),552,null,'その方法で支払ったことがあるお客様を出します。\n方法の名前は、予約一覧で受け取りを記録した時のものです。'),
-  field('利用回数',count.node,552,null,'支払い済みの利用を数えます。無料の見積もりだけの予約は数えません。\n0〜0で、まだ利用のないお客様を探せます。'),
+  field('利用回数',count.node,552,null,'支払い済みの利用を数えます。\n無料の見積もりだけの予約は数えません。\n0〜0にすると、まだ利用のないお客様を探せます。'),
   field('累計売上',total.node,552,null,'支払い済みの利用で受け取った金額の合計（返金を引いた額）です。'),
   field('返金額',refund.node,552,null,'このお客様のすべての予約の返金の合計です。'));
  const sync=()=>{const v=n=>body.querySelector('input[name="'+n+'"]:checked')?.value;markWrap.hidden=!v('markMode');placeWrap.hidden=v('placeMode')!=='on';foundWrap.hidden=v('foundMode')!=='on';};
  body.addEventListener('change',sync);sync();
  const got=name=>[...body.querySelectorAll('input[name="'+name+'"]:checked')].map(x=>x.value);
  const apply=close=>{const one=n=>got(n)[0]||'';
-  state.filter={flags:got('flag'),markMode:one('markMode'),marks:one('markMode')?got('mark'):[],places:one('placeMode')==='on'?got('place'):[],found:one('foundMode')==='on'?got('found'):[],
+  state.filter={flags:got('flag'),withArchived:got('withArchived').length>0,markMode:one('markMode'),marks:one('markMode')?got('mark'):[],places:one('placeMode')==='on'?got('place'):[],found:one('foundMode')==='on'?got('found'):[],
    useFrom:from.value,useTo:to.value,quote:one('quote'),due:one('due'),next:one('next'),pay:one('pay'),
    countMin:count.lo.value,countMax:count.hi.value,totalMin:total.lo.value,totalMax:total.hi.value,refundMin:refund.lo.value,refundMax:refund.hi.value};
   state.page=1;close();redraw();};
@@ -131,7 +143,7 @@ function columnDialog(redraw){
  const list=el('div',{class:'rough-cs-colchecks'},COLUMNS.map(c=>{const x=el('input',{type:'checkbox',name:'col',value:c.key});x.checked=c.always||state.cols.includes(c.key);x.disabled=!!c.always;return el('label',{class:'rough-check'},x,c.head);}));
  const show=(keys,close)=>{state.cols=keys;try{sessionStorage.setItem(COLS_STORE,JSON.stringify(keys));}catch{/* kept until reload */}
   if(!shownCols().some(c=>c.key===state.sort)){state.sort='latest';state.dir='desc';}close();redraw();};
- plainDialog('表示する列','チェックを付けた列を一覧に出します。顧客IDと名前はいつも出します。\n列を多くすると、表を横に動かして見ることになります。',el('div',{class:'rough-form rough-cs-filter'},list),close=>[
+ plainDialog('表示する列','チェックを付けた列を、一覧に出します。\n顧客IDと名前は、いつも出します。\n列を多くすると、表を横に動かして見ることになります。',el('div',{class:'rough-form rough-cs-filter'},list),close=>[
   el('span',{class:'rough-foot-left'},button('最初の列に戻す',()=>{list.querySelectorAll('input:not(:disabled)').forEach(x=>{x.checked=firstCols().includes(x.value);});})),
   button('キャンセル',close),button('表示する',()=>show([...list.querySelectorAll('input:checked:not(:disabled)')].map(x=>x.value),close),{class:'primary'})],480).classList.add('rough-cs-coldialog');
 }
@@ -168,7 +180,7 @@ const csvCell=v=>/[",\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v;
 function exportCsv(list){
  const heads=['顧客ID','名前','電話番号','メール','登録の住所',WORD.flag,WORD.tag,'利用回数','累計売上','未払い','初回利用','最終利用','登録日','きっかけ','主な決済方法'];
  const day=t=>t?new Date(t).toISOString().slice(0,10):'';
- const lines=[heads,...list.map(p=>[p.id,p.name,p.phone,p.mail,p.home,flagName(p.flag)||'',p.marks.join('・'),String(p.count),String(p.total),String(p.owed),day(p.first),day(p.latest),day(p.since),p.found,p.pay])];
+ const lines=[heads,...list.map(p=>[p.id,p.name,p.phone,p.mail,p.home,(p.archived?ARCHIVED.name:flagName(p.flag))||'',p.marks.join('・'),String(p.count),String(p.total),String(p.owed),day(p.first),day(p.latest),day(p.since),p.found,p.pay])];
  const blob=new Blob(['﻿'+lines.map(r=>r.map(x=>csvCell(String(x??''))).join(',')).join('\r\n')],{type:'text/csv'});
  const a=el('a',{href:URL.createObjectURL(blob),download:'customers-'+new Date().toISOString().slice(0,10)+'.csv'});
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -192,7 +204,7 @@ function listView(role){
  const review=el('div',{class:'rough-cs-review',role:'status'});
  const body=el('div'),count=el('div',{class:'count',role:'status'}),pager=el('div',{class:'pagination'});
  function draw(){
-  const all=people(),list=order(all.filter(matches)),pages=Math.max(1,Math.ceil(list.length/state.size)),cols=shownCols();shownList=list;
+  const all=people(),list=order(all.filter(p=>matches(p))),pages=Math.max(1,Math.ceil(list.length/state.size)),cols=shownCols();shownList=list;
   state.page=Math.min(Math.max(1,Number(state.page)||1),pages);
   const from=(state.page-1)*state.size,shown=list.slice(from,from+state.size),n=filterCount();
   badge.textContent=n?String(n):'';badge.hidden=!n;funnel.classList.toggle('is-on',!!n);clear.hidden=!n;
@@ -204,7 +216,7 @@ function listView(role){
   body.replaceChildren(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table rough-cs-table rough-cs-full',style:'min-width:'+least+'px'},
    el('colgroup',{},cols.map(c=>el('col',c.w?{style:'width:'+c.w+'px'}:{}))),
    el('thead',{},el('tr',{},cols.map(c=>c.sort?sortHead(c,draw):el('th',{scope:'col',class:c.num?'is-num':'',text:c.head})))),
-   el('tbody',{},shown.length?shown.map(p=>listRow(p,cols)):el('tr',{},el('td',{colspan:cols.length,class:'empty',text:'該当するお客様はいません。'}))))));
+   el('tbody',{},shown.length?shown.map(p=>listRow(p,cols)):el('tr',{},el('td',{colspan:cols.length,class:'empty'},'該当するお客様はいません。',hiddenNote(all,draw)))))));
   count.textContent=list.length?'全'+list.length+'人中 '+(from+1)+'～'+(from+shown.length)+'人':'全0人';
   const go=x=>{state.page=x;draw();};
   pager.replaceChildren(button('‹ 前へ',()=>go(state.page-1),{disabled:state.page<=1}),el('span',{text:'ページ'}),

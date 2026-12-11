@@ -426,6 +426,9 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-period-note{display:block;font-size:11px;line-height:14px;color:var(--subtle)}
 .rough-clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rough-clip-full{position:fixed;z-index:30;max-width:min(460px,calc(100vw - 24px));white-space:pre-line;word-break:auto-phrase;text-wrap:pretty;background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 24px #0003;padding:8px 12px;font-size:13px;line-height:20px;overflow-wrap:anywhere;pointer-events:none}
+.rough-clip-full .rough-tip-item{padding-left:1em;text-indent:-1em}
+.rough-clip-full .rough-tip-step{padding-left:1.3em;text-indent:-1.3em}
+.rough-clip-full .rough-tip-gap{height:8px}
 .rough-adjust-none{color:var(--subtle)}
 .rough-live .rough-adjust-down,.rough-dialog .rough-adjust-down{color:#d32f2f;font-weight:600}
 .rough-live .rough-adjust-up,.rough-dialog .rough-adjust-up{color:#1565c0;font-weight:600}
@@ -708,7 +711,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-pay.is-part{background:#e3f2fd;color:#1565c0}
 .rough-bk-settle{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;max-width:600px;padding:10px 12px;border:1px solid #e0e0e0;border-radius:6px;background:#fafafa;font-size:13px;line-height:20px}.rough-bk-settle strong{font-size:14px}
 .sidebar-vendor-choices button{white-space:nowrap}.sidebar-vendor-choices:has(>:nth-child(3)) button{padding:4px 2px;font-size:11px}
-.rough-form .rough-bk-settle{margin:4px 0 12px}
+.rough-form .rough-bk-settle{margin:4px 0 12px}.rough-bk-settle[hidden]{display:none}
 .rough-bk-check{display:grid;gap:8px;max-width:600px}.rough-bk-checkacts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.rough-bk-checked{margin:0;padding:10px 12px;border-radius:6px;background:#e8f5e9;color:#1b5e20;font-size:13px;line-height:20px}.rough-bk-checked.is-absent{background:#eceff1;color:#455a64}.rough-bk-check>.rough-link-button,.rough-bk-check>button{justify-self:start}
 .rough-cust-error{margin:4px 0 0;color:#c62828;font-size:12px;line-height:18px}
 .rough-cust-dialog .dialog-body{background:#f7faf7}.rough-cust{display:grid;gap:12px;font-size:15px;line-height:24px}.rough-cust-company{margin:0;color:#1b5e20;font-weight:700;font-size:16px}.rough-cust-lead{margin:0;font-size:16px;line-height:26px}.rough-cust-table{border:1px solid #dfe7df;border-radius:8px;background:#fff}.rough-cust-row{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;border-top:1px solid #edf2ed}.rough-cust-row:first-child{border-top:0}.rough-cust-row span{color:#5f6b5f;flex-shrink:0}.rough-cust-row strong{text-align:right;font-weight:600;overflow-wrap:anywhere}.rough-cust-row.is-total strong{font-size:18px;color:#1b5e20}.rough-cust-agree{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}.rough-cust-agree input{width:22px;height:22px;accent-color:#2e7d32}.rough-cust-note{margin:0;color:#5f6b5f;font-size:13px}.rough-cust input[type=text]{font-size:16px;min-height:44px}
@@ -879,7 +882,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-exp-kpis{grid-template-columns:repeat(4,minmax(0,200px))}
 .booking-table.rough-exp-table{table-layout:fixed;min-width:760px}.rough-exp-table th:nth-child(1){width:96px}.rough-exp-table th:nth-child(2){width:136px}.rough-exp-table th:nth-child(3){width:104px}.rough-exp-table th:nth-child(5){width:20%}.rough-exp-table th:nth-child(6){width:112px}.rough-exp-table th:last-child{width:84px}.rough-exp-table.is-solo th:nth-child(5){width:84px}
 .rough-exp-state{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rough-exp-state i{width:8px;height:8px;border-radius:50%;background:#9e9e9e;flex:none}.rough-exp-state.is-wait i{background:#f9a825}.rough-exp-state.is-fix{color:#c62828;font-weight:600}.rough-exp-state.is-fix i{background:#e53935}.rough-exp-state.is-ok i{background:#1565c0}.rough-exp-state.is-paid i{background:#43a047}
-.rough-exp-notice{margin:0 0 12px;color:#c62828;font-weight:600;font-size:13px}.rough-exp-reason{margin:0;padding:10px 12px;border-left:3px solid #e53935;background:#fff5f5;font-size:13px;line-height:1.6}
+.rough-exp-notice{margin:0 0 12px;color:#c62828;font-weight:600;font-size:13px}.rough-exp-warn{color:#c62828;font-weight:600}.rough-exp-table.has-gst th:nth-child(4){width:96px}.rough-exp-table.has-gst th:nth-child(5){width:auto}.rough-exp-table.has-gst th:nth-child(6){width:20%}.rough-exp-table.has-gst th:nth-child(7){width:112px}.rough-exp-table.has-gst.is-solo th:nth-child(5),.rough-exp-table.has-gst.is-solo th:nth-child(6){width:auto}.rough-exp-table.has-gst.is-solo th:last-child,.rough-exp-table.has-gst th:last-child{width:84px}.rough-exp-reason{margin:0;padding:10px 12px;border-left:3px solid #e53935;background:#fff5f5;font-size:13px;line-height:1.6}
 .rough-exp-filters{flex-wrap:wrap}.rough-exp-period{display:inline-flex;align-items:center;gap:6px}.rough-exp-period input{width:150px}
 .rough-exp-split{display:grid;grid-template-columns:repeat(2,minmax(0,360px));gap:16px;margin-top:16px}.rough-exp-sum h3{margin:0 0 8px;font-size:14px}.rough-exp-sum .booking-table td{padding:8px 12px}.rough-exp-sum .is-num{text-align:right;font-variant-numeric:tabular-nums;width:110px}.rough-exp-sum tbody tr{cursor:default}
 .rough-exp-dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;margin:0;font-size:13px}.rough-exp-dl dt{color:var(--subtle)}.rough-exp-dl dd{margin:0;overflow-wrap:anywhere}.rough-exp-dl a{color:#1565c0;text-decoration:underline}
@@ -936,7 +939,11 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-rep-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.rough-rep-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:16px;align-items:start}.rough-rep-stack{display:grid;gap:16px;align-content:start}
 .rough-rep-kpi{font:inherit;color:inherit;text-align:left;border:0;cursor:pointer}.rough-rep-kpi:hover{background:#f5f6f7}.rough-rep-kpis .dashboard-kpi p{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rough-rep-bar .rough-exp-period select{height:38px;padding:0 10px}
 .rough-rep-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.rough-rep-kpis+.rough-rep-two{margin-top:0}.rough-rep-wide{margin-top:16px}.rough-rep-wide .rough-rep-table th.is-num{width:128px}
-.rough-rep-legend{display:flex;gap:16px;font-size:12px;color:var(--subtle);margin:-4px 0 2px}.rough-rep-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:#43a047}.rough-rep-legend .is-plan::before{background:#c8e6c9}
+.rough-rep-basis:empty{display:none}
+.rough-rep-basis:not(:empty){display:flex;align-items:center;gap:16px}.rough-rep-lock{display:inline-flex;align-items:center;gap:12px;margin-left:auto;font-size:13px;color:var(--subtle)}
+.rough-rep-asks{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-left:auto;font-size:12px;color:#555}
+.rough-rep-ask{display:inline-flex;align-items:center;gap:6px}
+.rough-rep-ask select{height:28px;font-size:12px;padding:0 6px}.rough-rep-due .rough-rep-facts{margin:0;padding:0;border:0}.rough-rep-open.rough-exp-warn{color:#c62828}.rough-rep-basis{margin:-4px 0 12px}.rough-rep-gst .rough-rep-table th:nth-child(2){width:64px}.rough-rep-gst .rough-rep-table th:nth-child(n+3){width:104px}.rough-rep-table tr.rough-rep-total td{font-weight:700;border-top:2px solid var(--border)}.rough-rep-legend{display:flex;gap:16px;font-size:12px;color:var(--subtle);margin:-4px 0 2px}.rough-rep-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:#43a047}.rough-rep-legend .is-plan::before{background:#c8e6c9}
 .rough-chart-bar.is-plan{background:#c8e6c9}.rough-chart-bar.is-under{border-radius:0}.rough-chart-col:hover .rough-chart-bar.is-plan{background:#a5d6a7}
 .rough-rep-big{margin:0 0 12px;font-size:22px;line-height:28px;font-weight:700;color:#1b5e20;font-variant-numeric:tabular-nums}
 .rough-rep-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:13px}.rough-rep-facts dt{color:var(--subtle)}.rough-rep-facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -1015,6 +1022,8 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-cal-event{position:absolute;z-index:2;border-radius:6px;padding:3px 6px;font-size:11px;line-height:15px;overflow:hidden;border:1px solid #9e9e9e;background:#f1f1f1;display:grid;align-content:start;gap:1px}
 .rough-cal-event.is-waiting{background:#fff4d6;border-color:#f9a825}.rough-cal-event.is-done{background:#e8f5e9;border-color:#43a047}.rough-cal-event.is-finished{background:#f1f1f1;border-color:#9e9e9e}
 .rough-cal-line{display:flex;gap:4px;align-items:center;min-width:0;white-space:nowrap}.rough-cal-line.is-sub{color:#555}
+/* 下見 (a visit to look before the quote): told apart from a booking by a dashed edge and its tag. */
+.rough-cal-event.is-survey{border-style:dashed;background:#fff}.rough-cal-key.is-survey i{background:#fff;border:1px dashed #616161}.rough-cal-tag{flex:none;font-size:10px;line-height:14px;padding:0 4px;border:1px solid #9e9e9e;border-radius:4px;background:#fff;color:#333}
 .rough-cal-line a{color:#1a56b0}
 .rough-cal-dot{display:none}
 .rough-cal-need{position:absolute;right:3px;top:3px;background:#c62828;color:#fff;border-radius:8px;padding:0 6px;font-size:10px;line-height:15px}
@@ -1022,6 +1031,8 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-help-card h3{margin:0 0 6px;font-size:15px}.rough-help-card p{margin:0 0 6px;font-size:13px}.rough-help-card ul{margin:0 0 6px;padding-left:18px;font-size:13px;display:grid;gap:3px}
 .rough-help-video{color:var(--subtle)}
 .rough-myday-shift{font-size:13px;margin:0 0 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.booking-table.rough-myday-table{table-layout:fixed;min-width:860px}.rough-myday-table th:nth-child(1){width:120px}.rough-myday-table th:nth-child(2){width:136px}.rough-myday-table th:nth-child(7){width:124px}.rough-myday-table th:nth-child(8){width:112px}.rough-myday-table td{white-space:nowrap;overflow:hidden}.rough-myday-table td a{color:#1565c0}
+.rough-cal-line .fa-phone{flex:none;font-size:10px;color:#555}
 .rough-cal-fulls small{white-space:nowrap}
 .rough-dialog .rough-veh-items,.rough-dialog .booking-table{width:100%}
 /* 予約を開いたページ：13インチ（高さ760px以下）で、受付と日時の候補まで最初の画面に入るよう余白を詰める。並びは変えない */
@@ -1116,6 +1127,10 @@ body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .si
 .rough-bk-clienttags{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto}
 .rough-bk-tagbox{display:flex;align-items:center;white-space:nowrap}
 .rough-bk-tagbox.is-flag{width:88px}.rough-bk-tagbox.is-marker{width:144px}
+/* マーカーは文字の色だけで、背景のパネルを付けない（2026-12-12 本人「背景ごと青にするのは今のデザインと合わない」）。フラグと同じ並び */
+.rough-bk-tagbox .rough-marker{width:auto;min-width:0;padding:0;background:none;text-align:left;font-size:inherit;line-height:inherit}
+/* 青は下の住所のリンクと見分けがつかないので、黒の文字にする。🏷でマーカーと分かる（2026-12-12 本人） */
+.rough-bk-tagbox .rough-marker.is-blue,.rough-cs-tagbox .rough-marker.rough-taglabel.is-blue{color:#222}
 /* 狭い幅：NEW・フラグ・マーカーは名前の下の行の決まった枠に */
 .rough-bk-client{container:bkclient/inline-size}
 @container bkclient (max-width:340px){.rough-bk-clientname{flex-wrap:wrap;row-gap:6px}.rough-bk-clientname>strong{flex:1 0 calc(100% - 60px)}.rough-bk-clienttags{order:3;margin-left:0;min-width:0;max-width:100%}.rough-bk-tagbox.is-marker{width:auto;flex:1 1 0;min-width:0;max-width:144px}}
@@ -1136,3 +1151,12 @@ body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .si
 .rough-taglabel{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;vertical-align:middle}.rough-taglabel>.fas{flex:none;font-size:10px;color:var(--subtle)}.rough-marker.rough-taglabel{justify-content:center}.rough-marker.rough-taglabel>.fas{color:inherit}
 /* The customer ID sits in the label column and フラグ・マーカー in the value column, on the same line as the addresses below. */.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}@container bkclient (min-width:400px){.rough-bk-widepage .rough-bk-jobmain .rough-bk-clientid{display:contents}}.rough-bookings .rough-bk-clientid .rough-bk-idlink{justify-self:start;align-self:center;flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin:-6px 0;min-height:0;align-self:center;justify-self:start;max-width:100%}
 .rough-tagmark{flex:none;font-size:12px;line-height:1}
+
+/* 変更の理由などの、2つから選ぶボタン（左のメニューの業者の設定と同じ形を、白い小窓の色で） */
+.rough-seg{display:flex;width:100%;border:1px solid #cfd8cf;border-radius:6px;overflow:hidden}
+.rough-seg button{flex:1;min-height:36px;padding:6px 10px;border:0;border-radius:0;background:#fff;color:#333;font:500 13px/20px Inter,Arial,sans-serif;white-space:nowrap}
+.rough-seg button+button{border-left:1px solid #cfd8cf}
+.rough-seg button:hover{background:#f2f5f2}
+.rough-seg button[aria-pressed=true]{background:#5fb45f;color:#0b2a14;font-weight:600}
+/* お客様に届く自動メールが、まだない時：空の枠に「—」 */
+.rough-bk-mailempty{display:flex;align-items:center;justify-content:center;min-height:72px;border:1px dashed #cfd8cf;border-radius:6px;color:#888;font-size:16px}

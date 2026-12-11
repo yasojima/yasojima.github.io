@@ -2,8 +2,9 @@
 // screens so a task is entered once and shows in both places. Sample rows only,
 // kept in this browser tab; nothing is saved on a server.
 import {vendorSetting} from '../core/vendor-settings.js';
-import {postMessage,T} from './rough-chat-store.js';
+import {postMessage,T,roomKey} from './rough-chat-store.js';
 import {NOW} from './rough-bookings-view.js';
+import {idOf,nameOf} from './rough-staff.js';
 const STORE='sukimakun-preview-tasks-6';
 const TASKS=[
  {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'},media:[{kind:'photo',subject:'boxes'}],at:T('12-07 17:05')},
@@ -24,9 +25,22 @@ const REMINDERS=[
  {id:'r3',text:'1トン車の登録（Rego）の更新',due:'2026-12-20',repeat:'year',done:[]},
  {id:'r4',text:'月末の経費の締め',due:'2026-12-31',repeat:'month',done:[]},
 ];
-const fresh=()=>({tasks:structuredClone([...TASKS,...SOLO]),reminders:structuredClone(REMINDERS),next:10});
-let state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
+// A task keeps its people by their number (ID: 担当 who, 依頼者 by, 完了した人 doneBy), so a new name, or a new person with
+// the name of one removed, never takes another person's tasks. The samples name the person; a tab kept before the
+// numbers did too: both move to the number when read.
+const PEOPLE_KEYS=['who','by','doneBy'],isId=x=>/^U-\d+$/.test(x||'');
+// Its chat too: a 1:1 chat is named by the two numbers (rough-chat-store.js).
+const byId=t=>{for(const k of PEOPLE_KEYS)if(t[k]&&!isId(t[k]))t[k]=idOf(t[k]);t.room=roomKey(t.room);return t;};
+const fresh=()=>({tasks:structuredClone([...TASKS,...SOLO]).map(byId),reminders:structuredClone(REMINDERS),next:10});
+let state=(()=>{try{const s=JSON.parse(sessionStorage.getItem(STORE));if(s)s.tasks.forEach(byId);return s||fresh();}catch{return fresh();}})();
+// The screens pass a person by name (the signed-in sample person, a name chosen in a list); these compare and show by number.
+export const samePerson=(a,b)=>!!a&&!!b&&idOf(a)===idOf(b);
+export const personName=x=>x?nameOf(x):'';
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-tasks'));};
+// The sample's tasks are kept from the first time they are read, as the chat's messages are (rough-chat-store.js), and kept
+// again as soon as a tab kept before the numbers has moved to them.
+const keepMoved=()=>{try{const v=JSON.stringify(state);if(sessionStorage.getItem(STORE)!==v)sessionStorage.setItem(STORE,v);}catch{/* kept until reload */}};
+keepMoved();
 export const solo=()=>vendorSetting('staff')==='solo';
 // The tasks of the current pattern (1人 or 複数).
 export const tasks=()=>state.tasks.filter(t=>(t.room==='me')===solo());
@@ -37,10 +51,10 @@ export const taskById=id=>state.tasks.find(t=>t.id===id);
 // makes tasks only for themselves (Workyard) and cannot delete (Housecall Pro). The person it is
 // given to and the person who asked may complete it (Chatwork). A one-person business does everything.
 export const office=role=>solo()||role==='company_admin'||role==='csr';
-export const canSeeTask=(t,me,role)=>office(role)||t.who===me||t.by===me;
+export const canSeeTask=(t,me,role)=>office(role)||samePerson(t.who,me)||samePerson(t.by,me);
 export const canGiveTasks=role=>office(role);
-export const canEditTask=(t,me,role)=>office(role)||t.by===me;
-export const canCompleteTask=(t,me,role)=>office(role)||t.who===me||t.by===me;
+export const canEditTask=(t,me,role)=>office(role)||samePerson(t.by,me);
+export const canCompleteTask=(t,me,role)=>office(role)||samePerson(t.who,me)||samePerson(t.by,me);
 export const canDeleteTask=(t,me,role)=>office(role);
 // What stops a task from being saved, as [field, message] pairs (none when it can be saved). The task form and
 // スキマくんAI's check use this one rule. one: a one-person business, where a task has no assignee.
@@ -57,10 +71,12 @@ export const taskProblems=({text,people=[],due='',time=''},one=solo())=>[
 // files: images and PDFs put on the task ({id,name,size,type}); media: the sample's stand-in photos.
 // A task is kept (本人「タスクは永久保存」), with its files, after its chat messages are gone.
 export function giveTasks({text,people,due='',time='',room,by,ref=null,msg='',files=[],media=[]}){
- return people.map(who=>{
-  const t={id:newId('t'),done:false,by,who,room,text,due,...(time?{time}:{}),...(ref?{ref}:{}),...(msg?{msg}:{}),...(files.length?{files:structuredClone(files)}:{}),...(media.length?{media:structuredClone(media)}:{})};
+ room=roomKey(room);
+ return people.map(name=>{
+  const who=name?idOf(name):'',from=by?idOf(by):'';
+  const t={id:newId('t'),done:false,by:from,who,room,text,due,...(time?{time}:{}),...(ref?{ref}:{}),...(msg?{msg}:{}),...(files.length?{files:structuredClone(files)}:{}),...(media.length?{media:structuredClone(media)}:{})};
   saveTask(t);
-  t.at=postMessage(room,by,(who&&who!==by?'@'+who+' タスクをお願いします。':'タスクを追加しました。'),{type:'task',id:t.id}).t;saveTask(t);
+  t.at=postMessage(room,by,(who&&who!==from?'@'+nameOf(who)+' タスクをお願いします。':'タスクを追加しました。'),{type:'task',id:t.id},{to:who&&who!==from?[who]:[]}).t;saveTask(t);
   return t;
  });
 }
@@ -68,7 +84,7 @@ export function giveTasks({text,people,due='',time='',room,by,ref=null,msg='',fi
 // the chat is told when a task is done; Connecteam: the creator is told).
 export function setTaskDone(t,me,done){
  t.done=done;
- if(done){t.doneBy=solo()?'':me;t.doneAt=postMessage(t.room,solo()?'':me,(t.by&&t.by!==me?'@'+t.by+' ':'')+'タスクを完了しました。',{type:'task',id:t.id}).t;}
+ if(done){const ask=t.by&&!samePerson(t.by,me);t.doneBy=solo()?'':idOf(me);t.doneAt=postMessage(t.room,solo()?'':me,(ask?'@'+nameOf(t.by)+' ':'')+'タスクを完了しました。',{type:'task',id:t.id},{to:ask?[t.by]:[]}).t;}
  else{delete t.doneBy;delete t.doneAt;}
  saveTask(t);
 }
@@ -79,7 +95,7 @@ export const isLate=t=>!t.done&&!!t.due&&t.due<ymd(new Date(NOW));
 // newest made first.
 export const taskOrder=(a,b)=>isLate(a)!==isLate(b)?(isLate(a)?-1:1):isLate(a)?((a.due+(a.time||''))<(b.due+(b.time||''))?-1:1):(b.at||0)-(a.at||0);
 // 更新: read what is kept again (the server, in production).
-export function reloadTasks(){const raw=sessionStorage.getItem(STORE);if(raw!==null)state=JSON.parse(raw);}
+export function reloadTasks(){const raw=sessionStorage.getItem(STORE);if(raw!==null){state=JSON.parse(raw);state.tasks.forEach(byId);keepMoved();}}
 export const reminders=()=>state.reminders;
 export const newId=p=>p+(state.next++);
 export function saveTask(t){if(!state.tasks.includes(t))state.tasks.push(t);keep();}

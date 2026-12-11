@@ -1,9 +1,10 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff} from './rough-staff.js';
+import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
-import {sampleBookings,money} from './rough-bookings-view.js';
+import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
 // - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
@@ -37,35 +38,40 @@ function peopleBoxes(names,chosen){
 }
 const payText=p=>p?.rate?money(p.rate)+'／'+PAY_HOW[p.how].slice(0,1):'—';
 const teamsOf=name=>Object.keys(TEAMS).filter(t=>TEAMS[t].includes(name));
-const bookedBy=name=>sampleBookings().filter(b=>b.status!=='cancelled'&&b.staff===name);
+// On a booking: as its staff, the staff of an added date, or the person for its 下見 still to come.
+const bookedBy=name=>sampleBookings().filter(b=>b.status!=='cancelled'&&whoOn(b).includes(name));
 
 // スタッフとチーム -------------------------------------------------------------------------------
 function personDialog(p,draw,me){
  const name=text(p?.name,{maxlength:'40',placeholder:'例：Sam Lee'}),role=pick(Object.entries(ROLE_NAMES),p?.role||'technician');
  const dept=pick([['','なし'],...departmentNames().map(d=>[d,d])],p?.dept||''),fieldBox=el('input',{type:'checkbox'});fieldBox.checked=p?p.field:true;
- const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'});
+ const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'}),since=el('input',{type:'date'});since.value=TODAY;
  const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',dept,292);
  const fField=field('現場',el('label',{class:'rough-check'},fieldBox,'現場に出る（予約に割り当てられる）'),292);
  const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
+ // A pay changed applies from a day: the days worked before it keep the pay they had (rough-staff.js setPay).
+ // A person added has one pay from the start (no day to choose), so no day they worked is counted at $0.
+ const fSince=field('給与を適用する日',since,292,null,'給与を変えた時に、新しい給与を使い始める日です。\nこの日から後に働いた日は、新しい給与で数えます。\nこの日より前に働いた日は、前の給与のままです。\n予約の作業時間の人件費も、作業した日の給与で数えます。');
  // アイコン: a photo from the phone, tablet or computer, shown wherever the person appears (社内チャット ほか).
  // Kept in a hidden input too, so a new photo counts as a change when the window is closed.
  const photo=el('input',{type:'hidden',value:p?.photo||''}),face=el('span',{}),picker=el('input',{type:'file',accept:'image/*',hidden:true});
  const pickBtn=button('画像を選ぶ',()=>picker.click(),{class:'rough-row-button'}),dropBtn=button('外す',()=>{photo.value='';showFace();},{class:'rough-row-button'});
  const showFace=()=>{face.replaceChildren(staffAvatar(name.value.trim()||'?',64,photo.value));pickBtn.textContent=photo.value?'画像を変える':'画像を選ぶ';dropBtn.hidden=!photo.value;};
- const fPhoto=field('アイコン',el('div',{class:'rough-avatar-pick'},face,pickBtn,dropBtn,picker,photo),440,null,'社内チャットなど、スタッフが出る所に表示します。\nスマホ・タブレット・パソコンにある画像から選べます。真ん中を正方形に切り取り、小さくして保存します。\n選ばない時は、名前の頭文字が出ます。');
+ const fPhoto=field('アイコン',el('div',{class:'rough-avatar-pick'},face,pickBtn,dropBtn,picker,photo),440,null,'社内チャットなど、スタッフが出る所に表示します。\nスマホ・タブレット・パソコンにある画像から選べます。\n真ん中を正方形に切り取り、小さくして保存します。\n選ばない時は、名前の頭文字が出ます。');
  picker.addEventListener('change',async()=>{const f=picker.files[0];picker.value='';if(!f)return;fPhoto.setError('');
   try{photo.value=await photoFromFile(f);showFace();}catch(e){fPhoto.setError(PHOTO_ERRORS[e.message]||PHOTO_ERRORS.read);}});
  name.addEventListener('input',showFace);showFace();
- const body=el('div',{class:'rough-form'},fPhoto,el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate));
+ const body=el('div',{class:'rough-form'},fPhoto,el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate),p?el('div',{class:'root-setting-row'},fSince):null);
  roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:680,saveLabel:'スタッフを保存',onSave(){
-  [fName,fRate,fRole].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
+  [fName,fRate,fRole,fSince].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(STAFF.some(x=>x!==p&&x.name===v)){fName.setError('同じ名前のスタッフがいます。');name.focus();return '入力を確認してください。';}
   if(p&&v!==p.name&&(teamsOf(p.name).length||bookedBy(p.name).length)){fName.setError('チームや予約に入っているので、名前は変えられません（見本の制限）。');name.focus();return '入力を確認してください。';}
   if(p&&p.role==='company_admin'&&role.value!=='company_admin'&&STAFF.filter(x=>x.role==='company_admin').length<2){fRole.setError('会社管理者は最低1人必要です。');role.focus();return '入力を確認してください。';}
   if(rate.value.trim()&&!(r>0)){fRate.setError('金額を数字で入れてください。');rate.focus();return '入力を確認してください。';}
-  const next={name:v,role:role.value,dept:dept.value,field:fieldBox.checked,pay:{how:how.value,rate:rate.value.trim()?r:0},photo:photo.value};
-  if(p)Object.assign(p,next);else STAFF.push({...next,notify:null});
+  if(p&&!since.value){fSince.setError('給与を適用する日を入れてください。');since.focus();return '入力を確認してください。';}
+  const next={name:v,role:role.value,dept:dept.value,field:fieldBox.checked,photo:photo.value};
+  const q=p?Object.assign(p,next):addStaff({...next,id:newStaffId(),notify:null,pays:[]});setPay(q,how.value,rate.value.trim()?r:0,p?since.value:null);
   if(!next.field)for(const t of teamsOf(v))TEAMS[t]=TEAMS[t].filter(n=>n!==v);
   keepStaff();draw();toast(p?'スタッフを保存しました':'スタッフを追加しました');}});
 }
@@ -74,8 +80,8 @@ async function removePerson(p,draw,me){
   :bookedBy(p.name).length?'予約に割り当てられています（'+bookedBy(p.name).length+'件）。予約一覧で割り当てを変えてから削除してください。'
   :teamsOf(p.name).length?'チーム（'+teamsOf(p.name).join('・')+'）に入っています。チームから外してから削除してください。':'';
  if(why){await confirmPopup('削除できません',['「'+p.name+'」は削除できません。',why],{ok:'閉じる'});return;}
- if(!await askDelete(p.name,'勤怠・経費の過去の記録は残ります。'))return;
- STAFF.splice(STAFF.indexOf(p),1);keepStaff();draw();toast('スタッフを削除しました');
+ if(!await askDelete(p.name,'勤怠の記録（勤務の時間と給与）は、'+KEEP_YEARS+'年間残ります。経費の記録も残ります。'))return;
+ removeStaff(p,NOW);draw();toast('スタッフを削除しました');
 }
 function teamDialog(name,draw){
  const field_=STAFF.filter(s=>s.field).map(s=>s.name),members=name?TEAMS[name]:[];
@@ -142,9 +148,10 @@ export function expenseKindsPanel(){
 }
 
 // 社内チャットのグループ ------------------------------------------------------------------------------
+// A group keeps its members by number (as 社内チャット does, rough-chat-store.js); the boxes show the names.
 function groupDialog(g,draw){
  const names=STAFF.map(s=>s.name),name=text(g?.label,{maxlength:'30',placeholder:'例：Aチームの連絡'}),about=el('textarea',{rows:'3',maxlength:'200',placeholder:'例：Aチームの現場の段取りと引き継ぎ。'});about.value=g?.about||'';
- const all=el('input',{type:'checkbox'});all.checked=!g||!g.members;const who=peopleBoxes(names,g?.members||names);
+ const all=el('input',{type:'checkbox'});all.checked=!g||!g.members;const who=peopleBoxes(names,g?.members?g.members.map(nameOf):names);
  const sync=()=>{who.node.hidden=all.checked||!!g?.fixed;};all.addEventListener('change',sync);
  const fName=field('グループの名前',name,440),fAbout=field('概要',about,440,null,'チャットの右側の「概要」に出ます。'),
   fWho=field('メンバー',el('div',{},g?.fixed?note('全体のお知らせは、いつも全員です。'):el('label',{class:'rough-check'},all,'全員（新しく入ったスタッフも自動で入る）'),who.node),440);
@@ -154,7 +161,7 @@ function groupDialog(g,draw){
   if(!v){fName.setError('グループの名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(work.groups.some(x=>x!==g&&x.label===v)){fName.setError('同じ名前のグループがあります。');name.focus();return '入力を確認してください。';}
   if(!g?.fixed&&!all.checked&&list.length<2){fWho.setError('2人以上を選んでください。');return '入力を確認してください。';}
-  const next={label:v,about:about.value.trim(),members:g?.fixed||all.checked?null:list};
+  const next={label:v,about:about.value.trim(),members:g?.fixed||all.checked?null:list.map(idOf)};
   if(g)Object.assign(g,next);else work.groups.push({id:newGroupId(),...next});keepWork();draw();toast(g?'グループを保存しました':'グループを追加しました');}});
 }
 export function chatGroupsPanel(){

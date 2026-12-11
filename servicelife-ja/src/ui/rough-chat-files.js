@@ -6,10 +6,10 @@
 import {el,button} from './elements.js';
 import {roughDialog,toast,askDelete} from './rough-settings-view.js';
 import {chat,keepChat,photos,fileSize} from './rough-chat-store.js';
-import {tasks,canSeeTask,saveTask} from './rough-tasks.js';
+import {tasks,canSeeTask,saveTask,personName} from './rough-tasks.js';
 import {mediaStrip} from './rough-media.js';
 import {line} from './rough-chat-parts.js';
-import {staffAvatar} from './rough-staff.js';
+import {staffAvatar,idOf,nameOf} from './rough-staff.js';
 import {pdfMark} from './rough-chat-taskform.js';
 
 // The sample's space: what is used here, out of a limit that 本人 has not decided (調査結果.md 未確定).
@@ -20,15 +20,16 @@ const PAGE=20;
 const photoName=(t,i)=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return 'IMG_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+(i?'_'+(i+1):'')+'.jpg';};
 const stamp=t=>{const d=new Date(t);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
 
-// Every file this person can see: {key,name,size,kind,t,who,room,msg|task,url|media}.
+// Every file this person can see: {key,name,size,kind,t,who,mine,room,msg|task,url|media}. who is the
+// name of the person who sent it, as it is now; mine (sent by this person) goes by the number.
 export function fileItems(ctx){
  const out=[],sizeOf=(url,i)=>url?Math.round(url.length*0.75):SAMPLE_SIZE[i%SAMPLE_SIZE.length];
- for(const m of chat.messages){if(!ctx.seeRoom(m.room))continue;const who=m.who||ctx.me;
-  (m.media||[]).forEach((x,i)=>out.push({key:m.id+':m'+i,name:photoName(m.t,i),size:sizeOf(null,i+m.t/6e4),kind:'image',t:m.t,who,room:m.room,msg:m,media:x}));
-  (m.photos||[]).forEach(p=>out.push({key:m.id+':'+p.id,name:p.name,size:sizeOf(photos.get(p.id),0),kind:'image',t:m.t,who,room:m.room,msg:m,url:photos.get(p.id)||null,pid:p.id}));}
- for(const t of tasks()){if(!canSeeTask(t,ctx.me,ctx.role))continue;const who=t.by||ctx.me;
-  (t.media||[]).forEach((x,i)=>out.push({key:t.id+':m'+i,name:photoName(t.at||0,i),size:sizeOf(null,i+1),kind:'image',t:t.at||0,who,room:t.room,task:t,media:x}));
-  (t.files||[]).forEach(f=>out.push({key:t.id+':'+f.id,name:f.name,size:f.size,kind:f.type==='application/pdf'?'pdf':'image',t:t.at||0,who,room:t.room,task:t,url:photos.get(f.id)||null,fid:f.id}));}
+ for(const m of chat.messages){if(!ctx.seeRoom(m.room))continue;const who=m.who?nameOf(m.who):ctx.me,mine=!m.who||m.who===idOf(ctx.me);
+  (m.media||[]).forEach((x,i)=>out.push({key:m.id+':m'+i,name:photoName(m.t,i),size:sizeOf(null,i+m.t/6e4),kind:'image',t:m.t,who,mine,room:m.room,msg:m,media:x}));
+  (m.photos||[]).forEach(p=>out.push({key:m.id+':'+p.id,name:p.name,size:sizeOf(photos.get(p.id),0),kind:'image',t:m.t,who,mine,room:m.room,msg:m,url:photos.get(p.id)||null,pid:p.id}));}
+ for(const t of tasks()){if(!canSeeTask(t,ctx.me,ctx.role))continue;const who=personName(t.by)||ctx.me,mine=!t.by||idOf(t.by)===idOf(ctx.me);
+  (t.media||[]).forEach((x,i)=>out.push({key:t.id+':m'+i,name:photoName(t.at||0,i),size:sizeOf(null,i+1),kind:'image',t:t.at||0,who,mine,room:t.room,task:t,media:x}));
+  (t.files||[]).forEach(f=>out.push({key:t.id+':'+f.id,name:f.name,size:f.size,kind:f.type==='application/pdf'?'pdf':'image',t:t.at||0,who,mine,room:t.room,task:t,url:photos.get(f.id)||null,fid:f.id}));}
  return out;
 }
 function remove(x){
@@ -59,7 +60,7 @@ export function openFileBoard(ctx,{room=''}={}){
    el('span',{class:'rough-fb-pages'},button(line('left'),()=>{page--;paint();},{class:'rough-icon-button','aria-label':'前のページ',disabled:page===0}),el('span',{text:(page+1)+' / '+pages}),button(line('right'),()=>{page++;paint();},{class:'rough-icon-button','aria-label':'次のページ',disabled:page>=pages-1})));
   const rows=list.slice(page*PAGE,page*PAGE+PAGE);
   table.replaceChildren(el('div',{class:'rough-fb-row is-head'},el('span'),el('span',{text:'ファイル名'}),head('t','日付'),head('size','サイズ'),el('span')),
-   ...(rows.length?rows.map(x=>{const box=el('input',{type:'checkbox','aria-label':x.name+'を選ぶ'});box.checked=chosen.has(x.key);box.disabled=x.who!==ctx.me;box.title=x.who===ctx.me?'':'自分が送ったファイルだけ削除できます';
+   ...(rows.length?rows.map(x=>{const box=el('input',{type:'checkbox','aria-label':x.name+'を選ぶ'});box.checked=chosen.has(x.key);box.disabled=!x.mine;box.title=x.mine?'':'自分が送ったファイルだけ削除できます';
      box.addEventListener('change',()=>{box.checked?chosen.add(x.key):chosen.delete(x.key);paint();});
      return el('div',{class:'rough-fb-row'+(pick?.key===x.key?' is-on':'')},el('span',{class:'rough-fb-thumb'},thumb(x)),
       button(x.name,()=>{pick=x;paint();},{class:'rough-fb-name','aria-label':x.name+'の詳細'}),el('span',{class:'rough-fb-date',text:stamp(x.t)}),el('span',{class:'rough-fb-size',text:fileSize(x.size)}),el('span',{},box));})

@@ -3,7 +3,7 @@ import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-s
 import {bookingHref,when,sampleBookings,NOW,money} from './rough-bookings-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
 import {chores,involves,isAdmin,askChatHref} from './rough-chores.js';
-import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone} from './rough-tasks.js';
+import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
 import {unreadToMe} from './rough-chat-store.js';
 
 // Dashboard rough: what needs action now (対応が必要), what is due today / this week /
@@ -38,7 +38,7 @@ function reminderDialog(r){
 export function roughTodoView(me='',role='company_admin'){
  const admin=isAdmin(role);
  const myBookings=()=>sampleBookings().filter(b=>admin||involves(b,me));
- const myTasks=()=>tasks().filter(t=>admin||t.who===me);
+ const myTasks=()=>tasks().filter(t=>admin||samePerson(t.who,me));
  const kpis=el('div',{class:'dashboard-kpis rough-dash-kpis'});
  // 勤務開始・勤務終了 (in the app, the top of its first screen). The phone app also checks its
  // notifications here; the sample shows that check with the person's last known state.
@@ -85,7 +85,7 @@ export function roughTodoView(me='',role='company_admin'){
   const [from,to]=range(period),today=range('day')[0],rows=[];
   for(const b of myBookings())if(b.status!=='cancelled'&&b.at&&b.at.slice(0,10)>=from&&b.at.slice(0,10)<=to)rows.push({date:b.at.slice(0,10),kind:'予約',text:b.at.slice(11,16).replace(/^0/,'')+'　'+b.name+'　'+b.service,href:bookingHref(b.no)});
   // The same tasks as 社内チャット (rough-tasks.js); finishing one here tells the chat, as it does there.
-  for(const t of myTasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:(t.time?t.time.replace(/^0/,'')+'　':'')+t.text+(t.who?'（'+t.who+'）':''),late:t.due<today,
+  for(const t of myTasks())if(!t.done&&t.due&&t.due<=to&&(t.due>=from||t.due<today))rows.push({date:t.due,kind:'タスク',text:(t.time?t.time.replace(/^0/,'')+'　':'')+t.text+(t.who?'（'+personName(t.who)+'）':''),late:t.due<today,
    href:t.ref?.type==='booking'?bookingHref(t.ref.id):null,check:canCompleteTask(t,me,role)?()=>{setTaskDone(t,me,true);toast('タスクを完了にしました');}:null});
   // Reminders are the business's (insurance, rego, month end): shown to 管理者権限以上.
   if(admin)for(const r of reminders())for(const x of reminderDates(r,'2000-01-01',to))if(!x.done&&(x.date>=from||x.date<today))rows.push({date:x.date,kind:'リマインダー',text:r.text,late:x.date<today,check:()=>{tickReminder(r,x.date,true);toast('リマインダーを済みにしました');}});

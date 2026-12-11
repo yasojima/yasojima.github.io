@@ -26,7 +26,7 @@ export const roomFor=(me,who)=>solo()?'me':!who||who===me?'genba':dmId(me,who);
 // rules: the screens' save rules, when they lend them (経費の申請・タスクの追加); not written again here.
 const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().timezone,solo:solo(),staff:STAFF.map(s=>s.name),kinds:expenses.KINDS,pays:expenses.PAYS,cars:CARS,routes:work.routes,
  bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||''})),
- tasks:tasks().map(t=>({id:t.id,text:t.text,who:t.who||'',by:t.by||'',due:t.due||'',time:t.time||'',done:!!t.done})),
+ tasks:tasks().map(t=>({id:t.id,text:t.text,who:taskStore.personName(t.who),by:taskStore.personName(t.by),due:t.due||'',time:t.time||'',done:!!t.done})),
  shiftsOn:(day,who)=>people(who).map(x=>({who:x,...(shiftOf(x,day)||{})})).filter(s=>s.from),expenseTotal:expenses.expenseTotal,roomFor,
  // The prices of 設定「サービスと料金」 and the money of 集計レポート, from their own parts (the same numbers as the screens).
  prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,profit:p.profit};},

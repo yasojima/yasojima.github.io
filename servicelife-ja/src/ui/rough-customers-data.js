@@ -1,4 +1,4 @@
-import {sampleBookings,amount,taken,marksOf,NOW} from './rough-bookings-view.js';
+import {sampleBookings,monthBills,owedBack,amount,taken,marksOf,NOW} from './rough-bookings-view.js';
 import {quoteMarker} from './rough-settings-extra.js';
 import {mediumName} from './rough-ads.js';
 
@@ -6,10 +6,10 @@ import {mediumName} from './rough-ads.js';
 // A customer is the bookings with the same 顧客ID; nothing of a booking is copied or overwritten here.
 // What belongs to the customer itself is kept in this browser tab only: contact edits (a new row each,
 // the old ones stay), tags, notes, MSG drafts, merges (and their undo), CSV imports and deletes.
-export const STORE='sukimakun-preview-customers';
+import {STORE,readStore,intoOf} from './rough-customers-gone.js';
+export {STORE};
 const blankStore=()=>({v:2,people:{},merges:[],imports:[],apart:[]});
-const read=()=>{try{const x=JSON.parse(sessionStorage.getItem(STORE));return x?.v===2?x:blankStore();}catch{return blankStore();}};
-let saved=read();
+let saved=readStore()||blankStore();
 export const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(saved));}catch{/* kept until reload */}};
 export const own=id=>saved.people[id]||(saved.people[id]={});
 export const resetStore=()=>{saved=blankStore();try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}};
@@ -30,7 +30,7 @@ const fixedAt=b=>(b.mails||[]).find(m=>m.type==='booking-fixed')?.t;
 const avg=xs=>xs.length?xs.reduce((n,x)=>n+x,0)/xs.length:null;
 
 // 統合 (ServiceTitan「Undo Merge」と同じく戻せる): the merged 顧客ID points at the one kept.
-const into=id=>{let x=id;for(let i=0;i<20;i++){const m=saved.merges.find(y=>y.from===x);if(!m)break;x=m.into;}return x;};
+const into=id=>intoOf(saved.merges,id);
 export const mergesInto=id=>saved.merges.filter(m=>into(m.into)===id);
 
 // 連絡先: every name・phone・mail the customer gave (each booking, each edit, the CSV row), oldest first.
@@ -71,14 +71,22 @@ function person(id,list,o,imp){
  const marks=o.markers?[...(auto&&fromBookings.includes(auto)?[auto]:[]),...o.markers]:fromBookings;
  const home=last?homeOf(last):imp?.address||'';
  const paid=list.flatMap(b=>(b.pays||[]).map(p=>({b,t:p.t,kind:'pay',text:p.label+'・'+(p.how||'—'),sum:p.sum})));
- const back=list.flatMap(b=>(b.refunds||[]).map(r=>({b,t:r.t,kind:'refund',text:r.label||'返金',sum:-r.sum})));
- return {id,list,last,imported:!!imp,contacts,
+ // The 定期's refunds (money taken in advance for visits that did not happen) are kept on its month bills, not on a booking.
+ const ss=new Set(list.map(b=>b.series).filter(Boolean)),monthBack=monthBills().filter(x=>ss.has(x.series)).flatMap(x=>(x.refunds||[]).map(r=>({...r,b:list.filter(y=>y.series===x.series).at(-1)})));
+ const back=[...list.flatMap(b=>(b.refunds||[]).map(r=>({b,t:r.t,kind:'refund',text:r.label||'返金',sum:-r.sum}))),
+  ...monthBack.map(r=>({b:r.b,t:r.t,kind:'refund',text:'定期の返金',sum:-r.sum}))];
+ // Back from the archive when a new booking comes (Jobber: new work unarchives the client), or when a merge
+ // brings bookings that are still going; kept as it is after that, as in Jobber.
+ if(o.archived&&list.some(b=>b.got>o.archived.t||isOpen(b))){delete own(id).archived;delete o.archived;keep();}
+ return {id,list,last,imported:!!imp,contacts,archived:o.archived||null,
   name:now.name,phone:now.phone,mail:now.mail,home,place:placeOf(home),places:placesOf(list,home,imp),
   // ステータス: 利用あり once there is a paid use; until then what the latest booking had. A CSV row is an
   // existing customer of the vendor, so it starts as 利用あり (仕様：取り込んだ人は既存のお客様とし、NEWは付けない).
   flag:uses.length||imp?'used':last.flag,marks,
   count:uses.length,total:round2(uses.reduce((n,b)=>n+taken(b)-(b.refunded||0),0)),
-  refunded:round2(list.reduce((n,b)=>n+(b.refunded||0),0)),
+  refunded:round2(list.reduce((n,b)=>n+(b.refunded||0),0)+monthBack.reduce((n,r)=>n+r.sum,0)),
+  // 返すお金: what is still to give back (予約一覧's owedBack: paid more than the final amount, or a cancelled booking's refund).
+  back:round2(list.reduce((n,b)=>n+owedBack(b),0)),
   // 未払い (Jobber: current balance, ServiceTitan: Balance Due): finished work whose payment is not recorded yet.
   owed:round2(list.filter(b=>b.status==='done'&&!b.paid).reduce((n,b)=>n+Math.max(0,amount(b)-taken(b)+(b.refunded||0)),0)),
   first:uses[0]?.at||null,latest:uses.at(-1)?.at||null,useDays:uses.map(b=>b.at),next:nextOf(list),
@@ -103,6 +111,44 @@ export function people(){
  });
 }
 export const findPerson=id=>people().find(p=>p.id===into(id));
+
+// ---- アーカイブと削除（Jobber「Archive」「Delete」） ----
+// 進行中の予約 (Jobber: requests・quotes archived or converted, jobs closed, invoices paid or bad debt).
+// A cancelled booking is closed once its money is settled: nothing left to refund and no unpaid キャンセル料.
+// Money still to give back (予約一覧's owedBack: paid more than the final amount, or a refund left) keeps any booking open.
+const isOpen=b=>!b.bad&&!b.voided&&(b.status==='cancelled'?Math.abs(taken(b)-(b.refunded||0)-(b.fee||0))>0.004:b.status!=='done'||!b.paid)||owedBack(b)>0.004;
+// The 定期's month bills of the customer (by the 定期, so a month paid in advance whose visits were taken off still counts).
+const billsOf=p=>{const ss=new Set(p.list.map(b=>b.series).filter(Boolean));return monthBills().filter(x=>ss.has(x.series));};
+const lastOf=(p,x)=>p.list.filter(b=>b.series===x.series).at(-1);
+// A month still going: not paid nor written off, or money taken in advance for visits that will not happen and not
+// given back yet (予約一覧's 「…分を返金していません」, read from the month bill's unused).
+const billOpen=x=>!x.bad&&(!x.paid||(x.unused||0)>0.004);
+export const openBookings=p=>{const xs=p.list.filter(isOpen);for(const x of billsOf(p))if(billOpen(x)){const b=lastOf(p,x);if(b&&!xs.includes(b))xs.push(b);}return xs;};
+// 税の記録 (ATO: invoices・receipts・records of payments and of expenses). A quote is not one; voided invoices stay records.
+// Each booking's: its documents, payments, refunds, write-offs, adjustment notes, expenses, the voiding, the work itself when done
+// (a supply, even before it is billed), and the 定期's month bills it is in (issued, paid, receipt, refunds, write-offs).
+const TAX_DOCS=['invoice','receipt','month','monthrc'];
+const ts=xs=>(xs||[]).map(x=>x?.t).filter(Boolean);
+// A paper replaced or voided: when it was made and when it ended.
+const ends=xs=>(xs||[]).flatMap(x=>[x?.t,x?.end?.t]).filter(Boolean);
+export function taxRecords(p){
+ const own=p.list.flatMap(b=>[...Object.entries(b.docs||{}).filter(([k,d])=>d?.t&&TAX_DOCS.includes(k.split('@')[0])).map(([,d])=>d.t),
+  ...ends(b.prev),...ts(b.pays),...ts(b.refunds),...ts(b.bads),...ts(b.adjusts),...ts(b.expenses),...(b.voided?.t?[b.voided.t]:[]),...(b.status==='done'&&b.at?[+new Date(b.at)]:[])].map(t=>({b,t})));
+ const month=billsOf(p).flatMap(x=>{const b=lastOf(p,x);return [x.t,x.paid,x.rc?.t,...ends(x.rcPrev),...ts(x.refunds),...ts(x.bads)].filter(Boolean).map(t=>({b,t}));});
+ return [...own,...month].sort((x,y)=>y.t-x.t);
+}
+export const KEEP_YEARS=5;
+// ATO: 5 years from when the record was made or the transaction was completed, whichever is later.
+// {open} while a booking with a record is still going (the 5 years have not started); {t,b} the first day the
+// customer can be deleted (the start of that day); null when there is no tax record.
+export function keepUntil(p){
+ const recs=taxRecords(p);if(!recs.length)return null;
+ const open=openBookings(p).filter(b=>recs.some(r=>r.b===b));if(open.length)return {open};
+ const d=new Date(recs[0].t);d.setFullYear(d.getFullYear()+KEEP_YEARS);d.setHours(0,0,0,0);return {t:+d,b:recs[0].b};
+}
+export function archive(id){own(id).archived={t:Math.max(NOW,Date.now())};keep();}
+export function unarchive(id){delete own(id).archived;keep();}
+export function remove(id){own(id).removed={t:Math.max(NOW,Date.now())};keep();}
 
 // ---- 確認事項：似たお客様 ----
 // The server never joins two customers by itself unless 名前 and one of 電話番号・メール・識別番号 match

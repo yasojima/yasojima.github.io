@@ -7,7 +7,7 @@
 // 「タスクの期日をカレンダー上でひと目で確認できる」, so what a press does is the draft's choice.
 import {el,button} from './elements.js';
 import {roughDialog} from './rough-settings-view.js';
-import {tasks,canSeeTask,isLate,taskOrder} from './rough-tasks.js';
+import {tasks,canSeeTask,isLate,taskOrder,samePerson,personName} from './rough-tasks.js';
 import {line,monthDays,weekNames,ymd} from './rough-chat-parts.js';
 import {staffAvatar} from './rough-staff.js';
 
@@ -20,11 +20,11 @@ export function openTaskBoard(ctx){
  const now=new Date(ctx.now()),today=ymd(now);
  let who='mine',view='list',done=false,room='',person='',dueF='',dayF='',form=null,month=[now.getFullYear(),now.getMonth()];
  const visible=()=>tasks().filter(t=>canSeeTask(t,ctx.me,ctx.role));
- const mine=()=>visible().filter(t=>ctx.one||t.who===ctx.me);
- const asked=()=>ctx.one?[]:visible().filter(t=>t.by===ctx.me&&t.who!==ctx.me);
+ const mine=()=>visible().filter(t=>ctx.one||samePerson(t.who,ctx.me));
+ const asked=()=>ctx.one?[]:visible().filter(t=>samePerson(t.by,ctx.me)&&!samePerson(t.who,ctx.me));
  const base=()=>who==='mine'?mine():asked();
  // The other person on a task: who asked (自分のタスク) or who it is given to (依頼したタスク).
- const other=t=>(who==='mine'?t.by:t.who)||'';
+ const other=t=>personName(who==='mine'?t.by:t.who);
  const weekEnd=()=>{const d=new Date(now);d.setDate(d.getDate()+(7-d.getDay())%7);return ymd(d);};
  const inDue=t=>!dueF||(dueF==='late'?isLate(t):dueF==='none'?!t.due:!!t.due&&t.due<=(dueF==='today'?today:weekEnd()));
  const filtered=()=>base().filter(t=>(!room||t.room===room)&&(!person||other(t)===person)&&inDue(t));

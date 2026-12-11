@@ -10,6 +10,8 @@ export const customerHref=id=>listHref()+'&id='+encodeURIComponent(id);
 // What this screen calls the flag and the markers: Jobber's Clients list says Status and Tags,
 // and 設定 already has 「ステータス管理」 for them.
 export const WORD={flag:'ステータス',tag:'タグ'};
+// Jobber's Archived. It is not one of the 設定's ステータス: it is set and taken off on 顧客名簿 only.
+export const ARCHIVED={key:'archived',name:'アーカイブ'};
 const WEEK='日月火水木金土';
 export const pad=n=>String(n).padStart(2,'0');
 export const none=()=>el('span',{class:'rough-bk-none',text:'—'});

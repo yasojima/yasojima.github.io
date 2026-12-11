@@ -3,18 +3,23 @@
 // the times are kept on the server. Sample rows only, kept in this browser tab.
 import {vendorSetting} from '../core/vendor-settings.js';
 import {el} from './elements.js';
+import {TODAY} from './rough-assets.js';
 const STORE='sukimakun-preview-shifts-3';
 const pad=n=>String(n).padStart(2,'0');
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
 // notifications, as of the last time the app was opened (null = on).
-// pay: how the person is paid (時給 hour・日当 day・月給 month) and the amount, for 人件費 in 集計レポート.
+// pays: how the person is paid (時給 hour・日当 day・月給 month) and the amount, each with the day it applies from (from:
+// 'YYYY-MM-DD', the company's date; null = from the start), oldest first. A change applies from its day, as pay rates do
+// in Xero and Jobber: the days before keep the pay they had (集計レポートの人件費, 予約の作業時間). payOn gives a day's pay.
 // role and dept: the role (利用者と権限) and 部署. All of these are edited in 設定 › スタッフとチーム.
+// id: the person's own number (in production, the server's). 勤怠 keeps the records by it, so a new name, or someone
+// with the name of a person removed, never takes another person's records.
 const STAFF_SAMPLE=[
- {name:'Alex Morgan',role:'company_admin',dept:'全社共通',field:true,notify:null,pay:{how:'hour',rate:36}},
- {name:'Priya Nair',role:'company_admin',dept:'営業部',field:true,notify:null,pay:{how:'hour',rate:34}},
- {name:'Marcus Bell',role:'technician',dept:'',field:true,notify:'2026-12-07',pay:{how:'day',rate:260}},
- {name:'Kevin Doyle',role:'technician',dept:'',field:true,notify:null,pay:{how:'hour',rate:30}},
- {name:'Jordan Rivera',role:'csr',dept:'経理部',field:false,notify:null,pay:{how:'month',rate:5200}},
+ {id:'U-0001',name:'Alex Morgan',role:'company_admin',dept:'全社共通',field:true,notify:null,pays:[{from:null,how:'hour',rate:36}]},
+ {id:'U-0002',name:'Priya Nair',role:'company_admin',dept:'営業部',field:true,notify:null,pays:[{from:null,how:'hour',rate:34}]},
+ {id:'U-0003',name:'Marcus Bell',role:'technician',dept:'',field:true,notify:'2026-12-07',pays:[{from:null,how:'day',rate:260}]},
+ {id:'U-0004',name:'Kevin Doyle',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0005',name:'Jordan Rivera',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'month',rate:5200}]},
 ];
 // チーム (the people sent out together): 予約一覧 assigns a team like one person, 経費 can name one.
 const TEAMS_SAMPLE={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Priya Nair','Marcus Bell'],'Cチーム':['Alex Morgan','Priya Nair','Marcus Bell']};
@@ -23,10 +28,11 @@ const roster=(()=>{try{return JSON.parse(sessionStorage.getItem(ROSTER));}catch{
 // Changed in place, so every screen that imported them sees the change. Written only when changed.
 export const STAFF=roster?.staff||structuredClone(STAFF_SAMPLE);
 export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
-export const keepStaff=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS}));}catch{/* kept until reload */}dispatchEvent(new Event('rough-staff'));};
+const keepStaffQuiet=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS}));}catch{/* kept until reload */}};
+export const keepStaff=()=>{keepStaffQuiet();dispatchEvent(new Event('rough-staff'));};
 export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
-// The usual week, Sunday first (getDay order). null = 休み.
+// The usual week, Sunday first (getDay order). null = 休み. The samples name the person; they are kept by ID (below).
 const USUAL={
  'Alex Morgan':[null,S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),null],
  'Priya Nair':[null,S('08:00','17:00'),S('08:00','17:00'),null,S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00')],
@@ -41,6 +47,52 @@ const PUNCHES={'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08'},'Priya Nair|20
 const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),punches:structuredClone(PUNCHES)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};
+// Records kept by name (the samples, and a tab opened before the IDs) move to the person's ID once. A removed person
+// keeps their name in shiftState.former[id] = {name, pays, at}.
+const isId=k=>/^U-\d+$/.test(k);
+// The pay on a day ('YYYY-MM-DD'): the last one applying from that day or before. null before the first.
+const payIn=(pays,day)=>{const x=(pays||[]).filter(y=>y.from==null||y.from<=day).at(-1);return x?{how:x.how,rate:x.rate}:null;};
+// p.pay reads the pay as of today (shown in 設定, and read where only today's pay is wanted). Not kept: pays is.
+const withPay=p=>Object.defineProperty(p,'pay',{get(){return payIn(this.pays,TODAY);},configurable:true,enumerable:false});
+export const payOn=(who,day)=>{const id=idOf(who);return payIn((STAFF.find(p=>p.id===id)||shiftState.former?.[id])?.pays,day);};
+// A pay set from a day: a pay already starting that day is replaced; the same pay as the one then in effect adds nothing.
+export function setPay(p,how,rate,from){
+ const now=payIn(p.pays,from);if(now&&now.how===how&&Number(now.rate)===Number(rate))return false;
+ const sorted=[...(p.pays||[]).filter(x=>x.from!==from),{from,how,rate}].sort((x,y)=>(x.from??'').localeCompare(y.from??''));
+ p.pays=sorted;return true;
+}
+// A person added in 設定 (the pay applies from the day chosen there).
+export const addStaff=p=>{STAFF.push(withPay(p));return p;};
+const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+let lastId=Math.max(0,...[...STAFF_SAMPLE,...STAFF].map(x=>Number(String(x.id||'').slice(2))||0),...Object.keys(shiftState.former||{}).filter(isId).map(k=>Number(k.slice(2))));
+export const newStaffId=()=>'U-'+String(++lastId).padStart(4,'0');
+(()=>{
+ let moved=false;const old=shiftState.former||{},taken=id=>STAFF.some(x=>x.id===id),sampleId=n=>STAFF_SAMPLE.find(x=>x.name===n)?.id;
+ // A name removed and then given to someone new (the old form kept both under the name): the sample's ID stays with the
+ // person removed, the new person gets a new one, and the days up to the removal stay with the person removed.
+ for(const p of STAFF)if(!p.id){const id=sampleId(p.name);p.id=id&&!old[p.name]&&!taken(id)?id:newStaffId();moved=true;}
+ const gone=new Map();
+ const former=Object.fromEntries(Object.entries(old).map(([k,v])=>{if(isId(k))return [k,v];moved=true;const id=sampleId(k)&&!taken(sampleId(k))?sampleId(k):newStaffId();gone.set(k,{id,until:v.at!=null?dayOf(v.at):null});return [id,{name:k,...v}];}));
+ const ids=new Map(STAFF.map(p=>[p.name,p.id]));
+ // The usual week (no date) stays with the person removed: the new person with that name starts with an empty week.
+ const idFor=(n,date)=>{const g=gone.get(n);if(g&&(!ids.has(n)||date==null||g.until==null||date<=g.until))return g.id;if(!ids.has(n)){const id=newStaffId();ids.set(n,id);former[id]={name:n,pays:[],at:null};}return ids.get(n);};
+ const rekey=(list,byDay)=>Object.fromEntries(Object.entries(list||{}).map(([k,v])=>{const cut=k.indexOf('|'),who=byDay?k.slice(0,cut):k;if(isId(who))return [k,v];moved=true;return [idFor(who,byDay?k.slice(cut+1):null)+(byDay?k.slice(cut):''),v];}));
+ Object.assign(shiftState,{usual:rekey(shiftState.usual),days:rekey(shiftState.days,true),punches:rekey(shiftState.punches,true)});
+ shiftState.former=former;
+ // A tab opened before the pay history kept one pay: it becomes the pay from the start.
+ for(const p of [...STAFF,...Object.values(former)])if(!p.pays){p.pays=p.pay?[{from:null,how:p.pay.how,rate:p.pay.rate}]:[];delete p.pay;moved=true;}
+ for(const p of [...STAFF,...Object.values(former)])withPay(p);
+ if(moved){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}keepStaffQuiet();}
+})();
+// A person's ID from their name or ID. A removed person is found by the name they had (the one removed last), unless
+// someone on the staff list now has it.
+export const idOf=who=>STAFF.find(p=>p.id===who)?.id||STAFF.find(p=>p.name===who)?.id||(shiftState.former?.[who]?who:Object.entries(shiftState.former||{}).filter(([,f])=>f.name===who).map(([k])=>k).at(-1))||who;
+export const nameOf=who=>STAFF.find(p=>p.id===who)?.name||shiftState.former?.[who]?.name||STAFF_SAMPLE.find(p=>p.id===who)?.name||who;
+// What 勤怠 keeps of a removed person: {name, pays, at} (集計レポート counts their 人件費 from it).
+export const formerOf=who=>shiftState.former?.[idOf(who)]||null;
+// The key of one person's day, and their usual week (made empty for a person added since).
+export const dayKey=(who,date)=>idOf(who)+'|'+date;
+export const usualWeek=who=>{const k=idOf(who);return shiftState.usual[k]||(shiftState.usual[k]=Array(7).fill(null));};
 export const soloStaff=()=>vendorSetting('staff')==='solo';
 // The people shown: a one-person business shows only that person (the signed-in one, else the first).
 export const people=(me='')=>{const all=STAFF.map(s=>s.name);return soloStaff()?[all.includes(me)?me:all[0]]:all;};
@@ -77,18 +129,44 @@ export function photoFromFile(file){
 }
 export const PHOTO_ERRORS={type:'画像のファイルを選んでください。',size:'20MBまでの画像を選んでください。',read:'この画像は読み込めませんでした。JPEG・PNGの画像を選んでください。'};
 // The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the usual week.
-export const shiftOf=(who,date)=>{const own=shiftState.days[who+'|'+date];if(own)return own.off?null:own;return shiftState.usual[who]?.[new Date(date+'T12:00').getDay()]||null;};
+export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return shiftState.usual[idOf(who)]?.[new Date(date+'T12:00').getDay()]||null;};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];
  const date=at.slice(0,10),time=at.slice(11,16);
  return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=shiftOf(n,date);return s&&s.from<=time&&time<s.to;});
 }
+// Field staff working the whole of a job: from its start ('YYYY-MM-DDTHH:MM') for its length in hours (Jobber and Housecall
+// Pro offer the people free for the visit's whole length). A job running past midnight has no one.
+export function workingFor(at,hours=0){
+ if(!at)return [];
+ const date=at.slice(0,10),from=at.slice(11,16),m=Number(from.slice(0,2))*60+Number(from.slice(3,5))+Math.round(hours*60);
+ if(m>24*60)return [];
+ const to=pad(Math.floor(m/60))+':'+pad(m%60);
+ return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=shiftOf(n,date);return s&&s.from<=from&&(hours?to<=s.to:from<s.to);});
+}
 export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-// The actual start and end of work that day ({from,to}; to is '' while working).
-export const punchOf=(who,date)=>(shiftState.punches||{})[who+'|'+date]||null;
+// The actual start and end of work that day ({from,to}; to is '' while working). Fair Work: time records are kept for
+// 7 years, also after the person leaves, and changed only to correct a mistake. So nothing here deletes one: a
+// correction keeps what it was, who changed it, when and why (edits), and the records of a removed person stay.
+export const punchOf=(who,date)=>(shiftState.punches||{})[dayKey(who,date)]||null;
+export const KEEP_YEARS=7;
+export function fixPunch(who,date,next,why,by,t){
+ shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
+ shiftState.punches[k]={from:next.from,to:next.to,edits:[...(p?.edits||[]),{t,by,prev:p?{from:p.from,to:p.to}:null,next:{from:next.from,to:next.to},why}]};
+ keepShifts();return shiftState.punches[k];
+}
+// Taking someone off the staff list keeps, with 勤怠 (kept KEEP_YEARS), the pay they had (all of it, with its days) and
+// when they were taken off, so 集計レポート still counts the 人件費 of the days they worked
+// (shiftState.former[id] = {name, pays, at}).
+export function removeStaff(p,t){
+ shiftState.former={...(shiftState.former||{}),[p.id]:withPay({name:p.name,pays:structuredClone(p.pays||[]),at:t})};
+ STAFF.splice(STAFF.indexOf(p),1);keepShifts();keepStaff();
+}
+// People no longer on the staff list whose work is still on record: their IDs (nameOf gives the name they had).
+export const formerStaff=()=>[...new Set(Object.keys(shiftState.punches||{}).map(k=>k.split('|')[0]))].filter(id=>!STAFF.some(s=>s.id===id));
 export function punch(who,date,time){
- shiftState.punches=shiftState.punches||{};const k=who+'|'+date,p=shiftState.punches[k];
+ shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
  if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to)p.to=time;
  keepShifts();return shiftState.punches[k];
 }

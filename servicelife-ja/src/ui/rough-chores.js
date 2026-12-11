@@ -1,7 +1,7 @@
 import {needsAction,bookingHref,teamOf} from './rough-bookings-view.js';
 import {expenseAlerts,expenseHref,expenseById} from './rough-expenses-view.js';
 import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,assets} from './rough-assets.js';
-import {soloStaff} from './rough-staff.js';
+import {soloStaff,idOf} from './rough-staff.js';
 import {dmId,BK} from './rough-chat-store.js';
 import {routeHash} from '../core/router.js';
 
@@ -30,9 +30,10 @@ export function chores(me,role){
 export function askRoom(ref,me,role){
  if(soloStaff())return 'me';
  if(ref.type==='booking')return BK+ref.id;
- const person=ref.type==='expense'?expenseById(ref.id)?.by:ref.type==='licence'?assets.licences.find(l=>l.id===ref.id)?.who:'';
- if(isAdmin(role)&&person&&person!==me&&!teamOf(person))return dmId(me,person);
- return ref.type==='expense'||ref.type==='doc'?'office':ref.type==='licence'&&person===me?'office':'genba';
+ // The person by number (an expense's 申請者 is byId): a new person with the name of one removed is someone else.
+ const person=ref.type==='expense'?expenseById(ref.id)?.byId:ref.type==='licence'?assets.licences.find(l=>l.id===ref.id)?.who:'',self=!!person&&idOf(person)===idOf(me);
+ if(isAdmin(role)&&person&&!self&&!teamOf(person))return dmId(me,person);
+ return ref.type==='expense'||ref.type==='doc'?'office':ref.type==='licence'&&self?'office':'genba';
 }
 // 「チャットで聞く」: 社内チャット in that room, with the thing's card ready to send.
 export const askChatHref=(ref,me,role)=>routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:askRoom(ref,me,role),ref:ref.type+':'+ref.id}));
