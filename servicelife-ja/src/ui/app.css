@@ -1209,6 +1209,12 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-bk-inboxmsg{padding:12px 14px;background:#f6f7f8;border-radius:8px}
 .rough-bk-inboxmsg small{color:#666}
 .rough-bk-inboxmsg p{margin:6px 0 0;white-space:pre-wrap}
+/* 見積書の変更の依頼（見積書を直す小窓の上）と、設定の「予約日時の前のお知らせ」。 */
+.rough-bk-askbox{margin:0 0 14px;padding:12px 14px;background:#f6f7f8;border-radius:8px}
+.rough-bk-askbox strong{display:block;font-size:12px;line-height:18px;color:#666;font-weight:600}
+.rough-bk-askbox p{margin:6px 0 0;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rough-remind-set{width:760px;max-width:100%;margin:0 0 20px}.rough-remind-set h3{margin:12px 0 4px;font-size:15px;line-height:22px}
+.rough-live .rough-remind-table td:last-child,.rough-live .rough-remind-table th:last-child{width:92px}
 
 /* 予約スケジュール：週・日（担当別）の切り替え、日時を決める予約の横の一覧、ドラッグの影。 */
 /* あなたの予定の変更 (rough-staff-notices.js) under the bell's list: the unread in bold, the read in grey; the time at the right. */
