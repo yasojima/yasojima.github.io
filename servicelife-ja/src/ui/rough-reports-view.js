@@ -1,10 +1,14 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue,companySnapshot} from './rough-settings-view.js';
-import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo} from './rough-bookings-view.js';
+import * as settings from './rough-settings-view.js';
+import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo,moneyDues,allTips,tipShares} from './rough-bookings-view.js';
+import {countryRule} from './rough-country.js';
+import * as bookings from './rough-bookings-view.js';
+import {isAdmin} from './rough-chores.js';
 import {flagName} from './rough-settings-extra.js';
 import {media,mediumName,tagLink,addMedium,removeMedium,DIRECT} from './rough-ads.js';
 import {adSpend,expenseTotal,expenseGst,expenseHrefOf,gstIn} from './rough-expenses-view.js';
-import {STAFF,PAY_HOW,workedBetween,soloStaff,people,formerStaff,formerOf,nameOf,shiftState,payOn} from './rough-staff.js';
+import {STAFF,PAY_HOW,workedBetween,soloStaff,people,formerStaff,formerOf,nameOf,shiftState,payOn,shiftOf} from './rough-staff.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {documentLink} from '../core/local-files.js';
 
@@ -66,6 +70,18 @@ function moves(from,to){
  return out.sort((x,y)=>x.t-y.t);
 }
 
+// 広告の媒体: per medium (tag: the mark of the link the customer came by; otherwise the customer's own answer),
+// the requests received in the period, the bookings made from them and their amount, and 広告費 (tagged media only).
+export function mediaRows(from,to,tag=true){
+ const sourceOf=tag?b=>b.via||'':b=>b.found||'未回答';
+ const asked=sampleBookings().filter(b=>!laterVisit(b)&&inRange(b.got,from,to)),spend=adSpend(from,to);
+ const keys=tag?[...media().map(m=>m.key),'']:[...new Set(asked.map(sourceOf))].sort((a,b)=>asked.filter(x=>sourceOf(x)===b).length-asked.filter(x=>sourceOf(x)===a).length);
+ return keys.map(k=>{const list=asked.filter(b=>sourceOf(b)===k),jobs=list.filter(b=>b.status!=='cancelled'&&bookedAt(b)!=null),revenue=sum(jobs,earned),cost=tag&&k?spend[k]||0:null;
+  return {k,list,jobs,revenue,cost,avg:jobs.length?round2(revenue/jobs.length):null};});
+}
+const roi=(r,c)=>c?Math.round((r-c)/c*100):null,roas=(r,c)=>c?Math.round(r/c*10)/10:null;
+function mediaTotal(rows){const paid=rows.filter(r=>r.cost);const c=sum(paid,r=>r.cost),r=sum(paid,r=>r.revenue);return {cost:c,revenue:r,roi:roi(r,c),roas:roas(r,c)};}
+
 // Every figure of one period, so the period before can be counted the same way.
 // Exported so the AI's answers count with the same parts as this screen and show the same numbers.
 export function figures(from,to){
@@ -91,9 +107,9 @@ function span(){
  return [ymd(Math.min(...ts)),ymd(Math.max(...ts))];
 }
 export function rangeOf(k){
- const [y,m,d]=partsOf(ymd(NOW)),w=(new Date(Date.UTC(y,m,d)).getUTCDay()+6)%7,q=m-m%3,fy=m>=FY_START?y:y-1; // weeks start on Monday; q: the quarter's first month; fy: the year the financial year began
+ const [y,m,d]=partsOf(ymd(NOW)),w=(new Date(Date.UTC(y,m,d)).getUTCDay()-weekStart()+7)%7,q=m-m%3,fy=m>=fyStart()?y:y-1; // w: days since the week began; q: the quarter's first month; fy: the year the financial year began
  const r={today:[at(y,m,d),at(y,m,d)],yesterday:[at(y,m,d-1),at(y,m,d-1)],week:[at(y,m,d-w),at(y,m,d-w+6)],lastweek:[at(y,m,d-w-7),at(y,m,d-w-1)],
-  '30':[at(y,m,d-29),at(y,m,d)],month:[at(y,m,1),at(y,m+1,0)],lastmonth:[at(y,m-1,1),at(y,m,0)],quarter:[at(y,q,1),at(y,q+3,0)],lastquarter:[at(y,q-3,1),at(y,q,0)],year:[at(y,0,1),at(y,11,31)],fy:[at(fy,FY_START,1),at(fy+1,FY_START,0)],lastfy:[at(fy-1,FY_START,1),at(fy,FY_START,0)],'12m':[at(y-1,m,d+1),at(y,m,d)]};
+  '30':[at(y,m,d-29),at(y,m,d)],month:[at(y,m,1),at(y,m+1,0)],lastmonth:[at(y,m-1,1),at(y,m,0)],quarter:[at(y,q,1),at(y,q+3,0)],lastquarter:[at(y,q-3,1),at(y,q,0)],year:[at(y,0,1),at(y,11,31)],fy:[at(fy,fyStart(),1),at(fy+1,fyStart(),0)],lastfy:[at(fy-1,fyStart(),1),at(fy,fyStart(),0)],'12m':[at(y-1,m,d+1),at(y,m,d)]};
  return k==='all'?span():r[k];
 }
 export function before(k,from,to){
@@ -102,7 +118,7 @@ export function before(k,from,to){
  if(k==='month'||k==='lastmonth')return [at(y,m-1,1),at(y,m,0)];
  if(k==='quarter'||k==='lastquarter')return [at(y,m-3,1),at(y,m,0)];
  if(k==='year')return [at(y-1,0,1),at(y-1,11,31)];
- if(k==='fy'||k==='lastfy')return [at(y-1,FY_START,1),at(y,FY_START,0)];
+ if(k==='fy'||k==='lastfy')return [at(y-1,fyStart(),1),at(y,fyStart(),0)];
  const len=Math.round((Date.parse(to)-Date.parse(from))/DAY)+1;
  return [at(y,m,d-len),at(y,m,d-1)];
 }
@@ -417,7 +433,7 @@ function setGstLock(date){
 }
 // The last days of the periods already over (the vendor's BAS period), newest first.
 function periodEnds(){
- const out=[],step={month:1,quarter:3,year:12}[gstAsk('period')],first=gstAsk('period')==='year'?FY_START:0;
+ const out=[],step={month:1,quarter:3,year:12}[gstAsk('period')],first=gstAsk('period')==='year'?fyStart():0;
  let [y,m]=partsOf(ymd(NOW));while((m-first+12)%step)m--; // the first month of the period now
  for(let i=0;i<8;i++){out.push(at(y,m,0));m-=step;if(m<0){m+=12;y--;}}
  return out;
@@ -428,11 +444,12 @@ const TIP={
  sales:'作業終了した予約の確定金額の合計です（作業日で数えます）。\n返金した分は引きます。\nキャンセルした予約は入りません。\nお金を受け取ったかどうかは問いません（受け取ったお金は「入金」）。\n金額は請求書と同じです（GSTを申請している業者はGST込み）。',
  collected:'期間に受け取ったお金の合計です（受け取った日で数えます）。\n返金は、返した日に引きます。',
  avg:'平均単価＝売上÷作業終了した予約の数。',
- schedule:()=>['決めた区分の期間が終わると、その期間の集計をメールで送ります。',...EVERY().map(([,l,when,what])=>'・'+l+'：'+when+'に、'+what+'の分'),'',
-  '時刻は会社の時間帯（'+(companySnapshot().timezone||'')+'）です。','送り先は、スタッフでなくても入れられます（会計士など）。','',
-  'メールには、今回と前の期間の数字と、集計レポートを開くボタンがあります。','添付は、PDF（集計）とCSV（予約ごとの売上'+(gstIncluded()?'・GSTの明細':'')+'）です。','',
-  'この見本では、メールは送りません。','「見る」で、直近に送った分のメールを見られます。'].join('\n'),
- reportMail:'直近に送った分の見本です（この見本では送りません）。\n数字は、集計レポートで同じ期間を選んだ時と同じです。\n未収金は、送る時点の金額です（この見本では今日の金額）。\n\nPDFを押すと中身を見られます。\nCSVを押すと保存できます。',
+ tips:'お客様から受け取ったチップです（受け取った日で数えます）。\n売上・入金・GSTには入りません。\n業績（売上の順位など）とは別に数えます。\n\n・渡す額：業者が受け取ったチップ（カードなど）を、担当のスタッフに分けた額です。勤怠の「承認と締め」で渡します。\n・うち渡し済み：そのうち、もう渡した額です。\n・本人の受け取り（申告）：スタッフが直接受け取ったチップ（現金など）で、本人のものです。\n\nこのタブは、管理者権限以上の人だけに出ます。',
+ schedule:()=>['決めたレポートを、期間の最後の日にメールで送ります。',...EVERY().map(([,l,when,what])=>'・'+l+'：'+when+'に、'+what),'',
+  '初めは、日報と週報を、会社情報のメールアドレスへ送ります。','時刻は、営業の終わりの2時間前です（変えられます）。','',
+  'メールの上の方に短いまとめ、その下に大事な数字と、1つ前の期間との比べ（例：+3件（+12%））があります。','ほかの数字と、くわしい表は、添付のPDFとCSVです。','',
+  'この見本では、メールは送りません。','「メールの見本」で、どのレポートも、どの日の分も見られます。'].join('\n'),
+ reportMail:'送るメールの見本です（この見本では送りません）。\nレポートと日を選ぶと、その日に送る分になります。\n期間の途中の日を選ぶと、期間の初めからその日までの分です。\n最初の予約より前の日を選ぶと、始めたばかりの業者に届くメールになります。\n\n数字は、集計レポートとスキマくんAIと同じ計算です。\n比べは、1つ前の同じ長さの期間とです（日報は前日比）。\n週間・月間の途中経過は、先週・先月の同じ日数分と比べます。\n前の期間が0の時は、%を出しません。\n未払いと、日報の明日の予定のお金の期日は、今日の時点です。',
  owed:'作業終了して、まだ受け取っていない金額です（期間によらず、今日の時点）。\n回収不能として閉じたものは入りません。\n\n期日から：請求書（1か月ごとの予約は、その月の請求）の支払いの期日を過ぎてからの日数です。期日の日が終わってから数えます。\n請求前：まだ請求書や月の請求を送っていないものです。',
  bad:'回収不能として閉じた予約の、閉じた残りの金額です（期間によらず、今日の時点）。\n未収金には入りません。\n売上はそのままです。\n取り消すと、未収金に戻ります。',
  gstAccrual:()=>'発生主義：請求書を送った日か、お金を受け取った日の、早い方の期で数えます。'+(payTiming()==='after'||payTiming()==='deposit'&&gstAsk('deposit')==='security'?'':'\n'+(payTiming()==='deposit'?'一部入金':'前払い')+'を受け取った時は、その日に予約の金額を全部数えます。')+'\n作業の後に金額が変わった時は、差の分を請求書（または領収書）の日に数えます。\n差額を返した時は、この差で数えたので、返金では減らしません。\n請求書を直した時は、最初の請求書の日のまま、新しい金額で数えます。\n無効にした請求書は数えず、受け取ったお金だけを、受け取った日の期で数えます。'+(payTiming()==='before'?'\n定期の1か月ごとは、その月の分をまとめた請求の日に数えます。':''),
@@ -480,9 +497,9 @@ async function copy(text,name){
 const csvBlob=lines=>new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
 const csvLink=f=>documentLink(el('a',{class:'rough-side rough-rep-csv',download:f.name},icon('download'),' CSVを出力'),URL.createObjectURL(f.blob));
 function salesCsv(from,to){
- const list=sampleBookings().filter(b=>b.at&&inRange(b.at,from,to));
- return {name:'売上_'+from+'_'+to+'.csv',blob:csvBlob([['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','フラグ','対応状況'],
-  ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,b.bad?.sum||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status])])};
+ const list=sampleBookings().filter(b=>b.at&&inRange(b.at,from,to)),tipsIn=allTips().filter(x=>inRange(x.t,from,to));
+ return {name:'売上_'+from+'_'+to+'.csv',blob:csvBlob([['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','フラグ','対応状況','チップ'],
+  ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,b.bad?.sum||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status,sum(tipsIn.filter(x=>x.b===b),x=>x.sum)])])};
 }
 function gstCsv(basisKey,from,to){
  const basis=BASES.find(([k])=>k===basisKey)[1];
@@ -491,121 +508,231 @@ function gstCsv(basisKey,from,to){
   ...gstBuys(from,to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,x.vendor||'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.noInvoice?'BAS Excluded':x.gst?'GST on Expenses':'GST Free Expenses',basis])])};
 }
 
-// --- 定期送信: the report sent by mail on a schedule, as Jobber's Report Scheduler app and Housecall Pro's
-// scheduled reports do (仕様書/売上管理.md「定期送信」). A schedule: {id, every, time 'HH:MM' in the company's
-// time zone, to [addresses]}. A send covers the period that has just ended. The demo keeps the schedules for the
-// tab and sends nothing (CLAUDE.md 7項); the mail can be looked at as it would go out.
-const FY_START=6; // the month (0 = January) the vendor's financial year begins: July in Australia
+// --- 定期送信: the reports sent by mail on their own (仕様書/売上管理.md「定期送信」). One setting for the business:
+// which reports go out, the time, and to whom (Jobber's Report Scheduler: recipients one per field; Housecall Pro's
+// scheduled reports: a summary, a PDF and a link to the live report). Only the time and the recipients change;
+// what a report holds is the same for every business. Each report is sent on the last day of its period, at the
+// same time every day (closed days too), and counts that period up to then. The demo keeps the setting for the tab
+// and sends nothing (CLAUDE.md 7項); the mail can be looked at as it would go out.
+// The first day of the week and the month the financial year begins, from the country (rough-country.js).
+const weekStart=()=>countryRule('weekStart'),fyStart=()=>countryRule('fyStart');
+const WEEKDAY='日月火水木金土',weekDay=k=>WEEKDAY[(weekStart()+k)%7];
 const monthName=m=>(((m%12)+12)%12+1)+'月';
-const EVERY=()=>[['day','日','毎日','前の日'],['week','週','毎週月曜日','前の週（月〜日）'],['month','月','毎月1日','前の月'],
- ['first','上半期',monthName(FY_START+6)+'1日',monthName(FY_START)+'〜'+monthName(FY_START+5)],
- ['second','下半期',monthName(FY_START)+'1日',monthName(FY_START+6)+'〜'+monthName(FY_START+11)],
- ['year','年',monthName(FY_START)+'1日','前の年度（'+monthName(FY_START)+'〜'+monthName(FY_START+11)+'）']];
+// [key, name, when it is sent, what it counts, this period, the one before]
+const EVERY=()=>[['day','日報','毎日','その日の分・週間と月間の途中経過・翌日の予定','今日','昨日'],['week','週報','毎週'+weekDay(6)+'曜日','その週（'+weekDay(0)+'〜'+weekDay(6)+'）の分','今週','先週'],['month','月報','毎月の最後の日','その月の分','今月','先月'],
+ ['first','上半期',monthName(fyStart()+5)+'の最後の日',monthName(fyStart())+'〜'+monthName(fyStart()+5)+'の分','この半期','前の半期'],
+ ['second','下半期',monthName(fyStart()+11)+'の最後の日',monthName(fyStart()+6)+'〜'+monthName(fyStart()+11)+'の分','この半期','前の半期'],
+ ['year','年報',monthName(fyStart()+11)+'の最後の日','その年度（'+monthName(fyStart())+'〜'+monthName(fyStart()+11)+'）の分','この年度','前の年度']];
 const everyOf=k=>EVERY().find(([v])=>v===k);
-const SCHEDULE_STORE='rough-report-mails';
-let schedules=null;
-const scheduleList=()=>schedules??=(()=>{try{const kept=JSON.parse(sessionStorage.getItem(SCHEDULE_STORE)||'null');if(Array.isArray(kept))return kept;}catch{/* none kept */}
- return [{id:'RS-1',every:'month',time:'07:00',to:[companySnapshot().email||'']}];})();
-const keepSchedules=()=>{try{sessionStorage.setItem(SCHEDULE_STORE,JSON.stringify(schedules));}catch{/* kept until reload */}};
-// The period a send on that day covers: the day, week (Monday to Sunday), month, half or financial year just ended.
-function coveredBy(every,day){
+// 営業時間 of 設定「会社情報」 (read through the module, as the settings screen keeps it).
+const hoursNow=()=>settings.businessHours?.()||{start:'09:00',end:'18:00'};
+const BEFORE=[1,2,3,4];
+const SEND_STORE='rough-report-send';
+let sendSetting=null;
+// From the start (the week's free trial: seven 日報 and one 週報), 日報 and 週報 go to the business's own address,
+// two hours before the day's business ends.
+const sendSet=()=>sendSetting??=(()=>{try{const kept=JSON.parse(sessionStorage.getItem(SEND_STORE)||'null');if(kept&&Array.isArray(kept.on))return kept;}catch{/* none kept */}
+ return {on:['day','week'],to:[companySnapshot().email||''],time:{how:'before',hours:2,at:'18:00'}};})();
+const keepSend=()=>{try{sessionStorage.setItem(SEND_STORE,JSON.stringify(sendSetting));}catch{/* kept until reload */}};
+const minutesOf=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5),hmOf=n=>{n=Math.max(0,Math.min(23*60+59,n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};
+// The time of the day's mails: the end of 営業時間 less the hours chosen, or a set time. 営業時間 is the same on
+// every day, so a closed day sends at the time of the business day before it.
+const sendTime=(t=sendSet().time)=>t.how==='before'?hmOf(minutesOf(hoursNow().end)-60*t.hours):t.at;
+// The whole period of that kind holding the day: the day, its week (Monday to Sunday), month, half or financial year.
+function periodOf(every,day){
  const [y,m,d]=partsOf(day);
- if(every==='day')return [cal(y,m,d-1),cal(y,m,d-1)];
- if(every==='week'){const w=(new Date(Date.UTC(y,m,d)).getUTCDay()+6)%7;return [cal(y,m,d-w-7),cal(y,m,d-w-1)];}
- const len=every==='month'?1:every==='year'?12:6;return [cal(y,m-len,1),cal(y,m,0)];
+ if(every==='day')return [day,day];
+ if(every==='week'){const w=(new Date(Date.UTC(y,m,d)).getUTCDay()-weekStart()+7)%7;return [cal(y,m,d-w),cal(y,m,d-w+6)];}
+ if(every==='month')return [cal(y,m,1),cal(y,m+1,0)];
+ const k=(m-fyStart()+12)%12,start=m-k,len=every==='year'?12:6,first=every==='year'?start:start+(k<6?0:6);
+ return [cal(y,first,1),cal(y,first+len,0)];
 }
-const sendsOn=(every,day)=>{const [,m,d]=partsOf(day);
- return every==='day'||every==='week'&&new Date(day+'T12:00:00Z').getUTCDay()===1||d===1&&(every==='month'||(every==='year'||every==='second')&&m===FY_START||every==='first'&&m===(FY_START+6)%12);};
+// What a mail sent that day counts (its period up to that day), and the same period just before.
+const coveredBy=(every,day)=>[periodOf(every,day)[0],day];
+const priorOf=(every,from)=>{const [y,m,d]=partsOf(from);return periodOf(every,cal(y,m,d-1));};
+const sendsOn=(every,day)=>{if(every==='day')return true;const [y,m,d]=partsOf(day);
+ if(every==='week')return new Date(Date.UTC(y,m,d)).getUTCDay()===(weekStart()+6)%7;
+ const last=cal(y,m+1,0)===day;return last&&(every==='month'||every==='first'&&m===(fyStart()+5)%12||(every==='second'||every==='year')&&m===(fyStart()+11)%12);};
 const companyClock=t=>new Intl.DateTimeFormat('en-GB',{timeZone:companySnapshot().timezone||undefined,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);
-// The next send from now, and the last one already sent (the mail shown as the example).
-function sendDay(s,next){
- const today=ymd(NOW),clock=companyClock(NOW);
- let [y,m,d]=partsOf(today);
- for(let i=0;i<800;i++){const day=cal(y,m,d+(next?i:-i));
-  if(sendsOn(s.every,day)&&(day!==today||(next?s.time>clock:s.time<=clock)))return day;}
- return null;
+// The next send of a report from now; the last one sent by now (the day the example shows).
+function sendDay(every,next){
+ const today=ymd(NOW),clock=companyClock(NOW),time=sendTime(),[y,m,d]=partsOf(today);
+ for(let i=0;i<800;i++){const day=cal(y,m,d+(next?i:-i));if(sendsOn(every,day)&&(day!==today||(next?time>clock:time<=clock)))return day;}
+ return today;
 }
 const dayTime=(day,time)=>slash(day+'T12:00')+' '+time;
 const coverText=(from,to)=>from===to?slash(from+'T12:00'):slash(from+'T12:00')+'〜'+slash(to+'T12:00');
-// The figures of a period: those the screen shows first (概要, 人件費と利益, and GST for a business that has applied).
-function reportFigures(from,to){
- const F=figures(from,to),P=profitOf(from,to),rows=[['売上',money(F.sales)],['入金',money(F.collected)],['新しい予約',F.booked.length+'件'],['経費',money(P.spent)],['人件費',money(P.staff)],['利益',money(P.profit)]];
- if(gstIncluded()){const due=round2(sum(gstLines(gstAsk('basis'),from,to),x=>x.gst)-sum(gstBuys(from,to),x=>x.gst));rows.push([due<0?'戻るGST':'納めるGST',money(Math.abs(due))]);}
- return {rows,F};
+// Every number of a period for the reports by mail, from the parts of this screen and of スキマくんAI
+// (profitOf: 売上・経費・人件費・利益, the AI's money; figures: 入金・予約・お客様; mediaRows: 広告の媒体;
+// gstLines・gstBuys: GST) and the bookings' own tips (allTips, tipShares): nothing counted again here.
+// Tips are kept apart from 売上 and GST (Jobber shows them in their own Tip column and as non-taxable).
+// Each person's part of each tip in the period: {no, b, t, day, how, kind 'company' (渡す額: the business took it and
+// hands it on) | 'own' (本人の受け取り: taken by the person, as they said), who, sum, paid}. 予約一覧's tipPayouts when it is
+// there; until then every part is counted from allTips and tipShares as the business's.
+const tipParts=(from,to)=>bookings.tipPayouts?bookings.tipPayouts(from,to):allTips().filter(x=>inRange(x.t,from,to)).flatMap(x=>tipShares(x).filter(s=>s.sum>0.004).map(s=>({no:x.b.no,b:x.b,t:x.t,day:ymd(x.t),how:x.how,kind:x.kind||'company',who:s.who,sum:s.sum,paid:x.paidTo?.[s.who]||null})));
+// Per person: 渡す額 (and how much of it is handed over), 本人の受け取り, the total and the number of tips.
+function tipPeople(parts){
+ const by=new Map();
+ for(const x of parts){const r=by.get(x.who)||{who:x.who,company:0,paid:0,own:0,n:0};r[x.kind==='own'?'own':'company']=round2(r[x.kind==='own'?'own':'company']+x.sum);if(x.kind!=='own'&&x.paid)r.paid=round2(r.paid+x.sum);r.n++;by.set(x.who,r);}
+ return [...by.values()].map(r=>({...r,sum:round2(r.company+r.own)})).sort((a,z)=>z.sum-a.sum);
 }
-function reportMail(s,day){
- const e=everyOf(s.every),[from,to]=coveredBy(s.every,day),[pf,pt]=coveredBy(s.every,from);
- const now=reportFigures(from,to),was=reportFigures(pf,pt),owedNow=sum(sampleBookings(),owed),company=companySnapshot().name||'';
- const pdfName='集計レポート_'+e[1]+'_'+from+'_'+to+'.pdf';
- const files=[salesCsv(from,to),...(gstIncluded()?[gstCsv(gstAsk('basis'),from,to)]:[])];
- const figTable=()=>el('table',{class:'rough-rep-mailtable'},el('thead',{},el('tr',{},el('th',{text:'項目'}),el('th',{class:'is-num',text:'今回'}),el('th',{class:'is-num',text:'前の期間'}))),
-  el('tbody',{},now.rows.map(([k,v],i)=>el('tr',{},el('td',{text:k}),el('td',{class:'is-num',text:v}),el('td',{class:'is-num',text:was.rows[i][1]}))),
-   el('tr',{},el('td',{text:'未収金（送る時点）'}),el('td',{class:'is-num',text:money(owedNow)}),el('td',{class:'is-num',text:'—'}))));
- // The PDF: the same figures on one page, with the money in by payment method (Housecall Pro sends the report as a PDF).
- const pdf=()=>{const pays=now.F.pays,methods=[...new Set(pays.map(x=>x.how))].map(how=>{const l=pays.filter(x=>x.how===how);return [how,l.length,sum(l,x=>x.sum)];});
+export function periodNumbers(from,to){
+ const F=figures(from,to),P=profitOf(from,to);
+ const refunds=F.pays.filter(x=>x.how==='返金'),cancels=sampleBookings().filter(b=>b.status==='cancelled'&&inRange(b.cancelAt,from,to));
+ const tips=allTips().filter(x=>inRange(x.t,from,to)),tipBy=tipPeople(tipParts(from,to));
+ const media=mediaRows(from,to,true),tagged=media.filter(r=>r.k),ad=mediaTotal(media);
+ const gst=gstIncluded()?round2(sum(gstLines(gstAsk('basis'),from,to),x=>x.gst)-sum(gstBuys(from,to),x=>x.gst)):null;
+ return {sales:P.sales,collected:F.collected,booked:F.booked.length,done:F.done.length,avg:F.avg,leads:F.leads.length,askRate:F.askRate,backRate:F.backRate,
+  cancelN:cancels.length,cancelSum:sum(cancels,amount),refundN:refunds.length,refundSum:round2(-sum(refunds,x=>x.sum)),
+  tipN:tips.length,tipSum:sum(tips,x=>x.sum),tipBy,
+  adAsked:tagged.reduce((n,r)=>n+r.list.length,0),adJobs:tagged.reduce((n,r)=>n+r.jobs.length,0),adRevenue:sum(tagged,r=>r.revenue),adCost:ad.cost,adRoi:ad.roi,media,
+  spent:P.spent,staff:P.staff,profit:P.profit,gst,F};
+}
+// The numbers of a report, in the order of the screen (概要's tiles, then キャンセル・返金・チップ, 広告の媒体,
+// 人件費と利益, GST). body: shown in the mail itself ('long': only from 月報 up); the rest go to the PDF and CSV.
+const NUMBERS=()=>[
+ {k:'sales',label:'売上',kind:'money',body:true},{k:'collected',label:'入金',kind:'money',body:true},{k:'booked',label:'新しい予約',kind:'count',body:true},
+ {k:'cancelN',label:'キャンセル',kind:'count',body:true,also:n=>money(n.cancelSum)},{k:'refundSum',label:'返金',kind:'money',body:true,also:n=>n.refundN+'件'},
+ {k:'tipSum',label:'チップ',kind:'money',body:true,also:n=>n.tipN+'件'},{k:'adJobs',label:'広告からの予約',kind:'count',body:true,also:n=>money(n.adRevenue)},
+ {k:'spent',label:'経費',kind:'money',body:'long'},{k:'staff',label:'人件費',kind:'money',body:'long'},{k:'profit',label:'利益',kind:'money',body:'long'},
+ ...(gstIncluded()?[{k:'gst',label:'納めるGST',kind:'money',body:'long'}]:[]),
+ {k:'done',label:'作業終了',kind:'count'},{k:'avg',label:'平均単価',kind:'money'},{k:'leads',label:'新しいお客様',kind:'count'},{k:'askRate',label:'受付の成約率',kind:'rate'},{k:'backRate',label:'リピートの割合',kind:'rate'},
+ {k:'cancelSum',label:'キャンセルの金額',kind:'money'},{k:'refundN',label:'返金の件数',kind:'count'},{k:'tipN',label:'チップの件数',kind:'count'},
+ {k:'adAsked',label:'広告からの受付',kind:'count'},{k:'adRevenue',label:'広告からの予約の金額',kind:'money'},{k:'adCost',label:'広告費',kind:'money'}];
+const valueText=(v,kind)=>v==null?'—':kind==='money'?money(v):kind==='rate'?v+'%':v+'件';
+// The change from the period before: '+3件（+12%）'; a share only from a period before above 0 (not for a loss); a rate in points.
+function diffOf(now,was,kind){
+ if(now==null||was==null)return null;
+ const d=round2(now-was),sign=d>0?'+':d<0?'−':'±';
+ const amount=kind==='money'?money(Math.abs(d)):kind==='rate'?Math.abs(Math.round(d*10)/10)+'ポイント':Math.abs(d)+'件';
+ return {text:sign+amount.replace(/^−/,''),pct:kind!=='rate'&&was>0&&now>=0&&d!==0?(d>0?'+':'−')+Math.round(Math.abs(d)/Math.abs(was)*100)+'%':''};
+}
+const diffText=(now,was,kind)=>{const x=diffOf(now,was,kind);return x?x.text+(x.pct?'（'+x.pct+'）':''):'';};
+const VS={day:'前日比',week:'前週比',month:'前月比',first:'前の半期比',second:'前の半期比',year:'前年比'};
+// The next day of a 日報: what the screens show for it (予約一覧・勤怠・ダッシュボードのお金の期日), from their own parts.
+function nextDayOf(day){
+ const [y,m,d]=partsOf(day),next=cal(y,m,d+1);
+ const list=sampleBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===next).sort((a,b)=>a.at<b.at?-1:1);
+ const working=people().filter(x=>shiftOf(x,next)?.from).length,open=sampleBookings().filter(b=>b.status!=='cancelled'&&!b.at).length;
+ const dues=moneyDues(),late=dues.filter(x=>x.late),soon=dues.filter(x=>x.soon);
+ return {next,list,working,open,late,soon};
+}
+// 週間・月間の途中経過 of a 日報: from the week's (month's) first day to that day, against the same number of days
+// of the week (month) before, as a part of a period against the whole of the one before always looks smaller.
+function toDate(every,day){
+ const [from]=periodOf(every,day),[y,m,d]=partsOf(from),[,,dd]=partsOf(day),days=Math.round((Date.parse(day)-Date.parse(from))/DAY);
+ const pf=every==='week'?cal(y,m,d-7):cal(y,m-1,1),plast=every==='week'?cal(y,m,d-7+days):cal(y,m-1,Math.min(dd,new Date(Date.UTC(y,m,0)).getUTCDate()));
+ return {from,to:day,pf,pt:plast};
+}
+const TO_DATE=[['sales','売上','money'],['booked','新しい予約','count'],['collected','入金','money'],['tipSum','チップ','money']];
+// The ways to ask スキマくんAI, one a day, so the first week shows each kind of question once.
+const AI_ASKS=['今週の売上は、先週と比べてどう？','明日の予定は？','今月の経費の内訳は？','昨日BPで給油、72.80ドル、カードで立替（経費の下書き）','先月の利益は？','明日までに見積書を送るタスクを作って','予約一覧の使い方を教えて'];
+const aiAskOf=day=>AI_ASKS[Math.round(Date.parse(day+'T12:00:00Z')/DAY)%AI_ASKS.length];
+const csvOf=(name,lines)=>({name,blob:csvBlob(lines)});
+function reportMail(every,day,to=sendSet().to){
+ const e=everyOf(every),[from,toDay]=coveredBy(every,day),[pf,pt]=priorOf(every,from),[,,,,cur]=e,vs=VS[every];
+ const now=periodNumbers(from,toDay),was=periodNumbers(pf,pt),owedList=sampleBookings().filter(b=>owed(b)>0),owedSum=sum(owedList,owed);
+ const company=companySnapshot().name||'',time=sendTime(),long=!['day','week'].includes(every),list=NUMBERS();
+ const none=!sampleBookings().some(b=>b.got&&ymd(b.got)<=toDay);
+ const quiet=!now.sales&&!now.collected&&!now.booked&&!now.done&&!now.cancelN&&!now.refundN&&!now.tipN;
+ const said=(k,kind)=>{const x=diffOf(now[k],was[k],kind);return x?vs+' '+x.text+(x.pct?'、'+x.pct:''):'';};
+ const ytd=every==='day'?[['week','週間の途中経過','先週同期比'],['month','月間の途中経過','先月同期比']].map(([k,title,word])=>{const r=toDate(k,day);return {title,word,...r,now:periodNumbers(r.from,r.to),was:periodNumbers(r.pf,r.pt)};}):[];
+ // The summary at the top: the sample puts it together from the numbers; in production スキマくんAI writes it
+ // from the same numbers only (仕様書/売上管理.md「定期送信」).
+ const summary=none?['まだご予約はありません。','予約フォームのリンクを、ホームページやSNSに貼ると、お客様から予約が届きます。']:[
+  quiet?cur+'は、新しい予約・作業の終了・入金はありませんでした。':(now.sales?cur+'の':cur+'は作業の終了がなく、')+[now.sales?'売上は '+money(now.sales)+'（'+said('sales','money')+'）':'',now.booked?'新しい予約は '+now.booked+'件（'+said('booked','count')+'）':'',now.collected?'入金は '+money(now.collected):''].filter(Boolean).join('、')+(now.sales?'です。':'でした。'),
+  ...(now.cancelN||now.refundN?[[now.cancelN?'キャンセルが '+now.cancelN+'件':'',now.refundN?'返金が '+now.refundN+'件（'+money(now.refundSum)+'）':''].filter(Boolean).join('、')+'ありました。']:[]),
+  ...ytd.slice(0,1).filter(x=>x.from<x.to).map(x=>'今週ここまでの売上は '+money(x.now.sales)+'（'+x.word+' '+diffText(x.now.sales,x.was.sales,'money')+'）です。'),
+  owedList.length?'未払いは '+owedList.length+'件（'+money(owedSum)+'）あります。':'未払いはありません。',
+  ...(long?['利益は '+money(now.profit)+' です（経費と人件費を引いた額）。']:[])];
+ const line=(k,v,c)=>[el('dt',{text:k}),el('dd',{},el('strong',{text:v}),c?el('span',{text:'　'+c}):null)];
+ // Main numbers that are 0 now and before (no キャンセル either day) are left to the attachments.
+ const shown=list.filter(n=>(n.body===true||n.body==='long'&&long)&&(['sales','collected','booked'].includes(n.k)||now[n.k]||was[n.k]));
+ const main=el('dl',{class:'rough-rep-mailfacts'},...shown.map(n=>line(n.label,valueText(now[n.k],n.kind)+(n.also?'・'+n.also(now):''),vs+' '+diffText(now[n.k],was[n.k],n.kind))),
+  line('未払い',owedList.length+'件・'+money(owedSum),'送る時点'));
+ const ytdBlocks=ytd.flatMap(x=>[el('div',{class:'rough-mail-sep',text:x.title+'（'+slash(x.from+'T12:00').slice(5)+'〜'+slash(x.to+'T12:00').slice(5)+'）'}),
+  el('dl',{class:'rough-rep-mailfacts'},...TO_DATE.map(([k,label,kind])=>line(label,valueText(x.now[k],kind),x.word+' '+diffText(x.now[k],x.was[k],kind))))]);
+ let plan=[];
+ if(every==='day'){const n=nextDayOf(day),wd=WEEKDAY[new Date(n.next+'T12:00:00Z').getUTCDay()];
+  plan=[el('div',{class:'rough-mail-sep',text:'明日（'+slash(n.next+'T12:00').slice(5)+'・'+wd+'）の予定'}),
+   el('dl',{class:'rough-rep-mailfacts'},
+    line('予約',n.list.length?n.list.length+'件':'なし',n.list.length?'最初は '+n.list[0].at.slice(11,16):''),
+    ...(soloStaff()?[]:[line('出勤',n.working+'人')]),
+    line('日時がまだの予約',n.open+'件'),
+    line('お金の期日',n.late.length||n.soon.length?(n.late.length?'期日切れ '+n.late.length+'件・'+money(sum(n.late,x=>x.sum)):'')+(n.late.length&&n.soon.length?'、':'')+(n.soon.length?'1日以内 '+n.soon.length+'件':''):'なし'))];}
+ // The attachments: every number in the PDF and in a CSV, with 広告の媒体 and チップ by person.
+ const rows=list.map(n=>[n.label,valueText(now[n.k],n.kind),valueText(was[n.k],n.kind),diffText(now[n.k],was[n.k],n.kind)||'—']);
+ const mediaLines=now.media.filter(r=>r.k||r.list.length).map(r=>{const p=was.media.find(x=>x.k===r.k);return [mediumName(r.k),r.list.length+'件',r.jobs.length+'件',money(r.revenue),r.cost==null?'—':money(r.cost),diffText(r.jobs.length,p?p.jobs.length:0,'count')||'—'];});
+ const nums=csvOf('集計の数字_'+e[1]+'_'+from+'_'+toDay+'.csv',[['項目',cur+'（'+from+'〜'+toDay+'）',e[5]+'（'+pf+'〜'+pt+'）',vs],...rows,[],['広告の媒体','受付','予約','予約の金額','広告費','予約の'+vs],...mediaLines,[],['チップ（人ごと）','渡す額','本人の受け取り（申告）','合計'],...now.tipBy.map(x=>[x.who,x.company.toFixed(2),x.own.toFixed(2),x.sum.toFixed(2)])]);
+ const pdfName=e[1]+'_'+from+'_'+toDay+'.pdf',files=[nums,salesCsv(from,toDay),...(gstIncluded()?[gstCsv(gstAsk('basis'),from,toDay)]:[])];
+ const docTable=(heads,body,empty)=>el('table',{class:'rough-doc-table rough-rep-doctable'},el('thead',{},el('tr',{},heads.map(h=>el('th',{text:h})))),
+  el('tbody',{},body.length?body.map(r=>el('tr',{},r.map(c=>el('td',{text:c})))):el('tr',{},el('td',{text:empty}),...heads.slice(1).map(()=>el('td')))));
+ const pdf=()=>{const pays=now.F.pays.filter(x=>x.how!=='返金'),methods=[...new Set(pays.map(x=>x.how))].map(how=>{const l=pays.filter(x=>x.how===how);return [how,l.length+'件',money(sum(l,x=>x.sum))];});
   return el('div',{class:'rough-doc-page rough-doc-a4 rough-rep-pdf'},
-   el('div',{class:'rough-doc-head'},el('div',{},el('div',{class:'rough-doc-title-big',text:'集計レポート（'+e[1]+'）'}),el('div',{text:coverText(from,to)})),el('div',{class:'rough-doc-issuer',text:company})),
-   el('div',{class:'rough-doc-caption',text:'集計'}),figTable(),
-   el('div',{class:'rough-doc-caption',text:'入金（支払方法別）'}),
-   el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},el('th',{text:'支払方法'}),el('th',{text:'件数'}),el('th',{text:'金額'}))),
-    el('tbody',{},methods.length?methods.map(([h,n,v])=>el('tr',{},el('td',{text:h}),el('td',{text:n+'件'}),el('td',{text:money(v)}))):el('tr',{},el('td',{text:'この期間の入金はありません。'}),el('td'),el('td')))),
-   el('p',{class:'rough-doc-note',text:'作成：'+dayTime(day,s.time)+'（'+(companySnapshot().timezone||'')+'）'}));};
- const openPdf=()=>roughDialog(pdfName,el('div',{class:'rough-rep-pdfbox'},pdf()),{width:780});
- const attach=el('div',{class:'rough-rep-attach'},
-  button([icon('file-pdf'),' '+pdfName],openPdf,{class:'rough-link-button'}),
+   el('div',{class:'rough-doc-head'},el('div',{},el('div',{class:'rough-doc-title-big',text:e[1]}),el('div',{text:coverText(from,toDay)})),el('div',{class:'rough-doc-issuer',text:company})),
+   el('div',{class:'rough-doc-caption',text:'集計'}),docTable(['項目',cur,e[5],vs],rows,''),
+   el('div',{class:'rough-doc-caption',text:'広告の媒体'}),docTable(['媒体','受付','予約','予約の金額','広告費',vs],mediaLines,'この期間の受付はありません。'),
+   el('div',{class:'rough-doc-caption',text:'チップ（人ごと・売上とは別）'}),docTable(['スタッフ','渡す額','本人の受け取り','合計'],now.tipBy.map(x=>[x.who,money(x.company),money(x.own),money(x.sum)]),'この期間のチップはありません。'),
+   el('div',{class:'rough-doc-caption',text:'入金（支払方法別）'}),docTable(['支払方法','件数','金額'],methods,'この期間の入金はありません。'),
+   el('p',{class:'rough-doc-note',text:'作成：'+dayTime(day,time)+'（'+(companySnapshot().timezone||'')+'）'}));};
+ const attach=el('div',{class:'rough-rep-attach'},button([icon('file-pdf'),' '+pdfName],()=>roughDialog(pdfName,el('div',{class:'rough-rep-pdfbox'},pdf()),{width:780}),{class:'rough-link-button'}),
   ...files.map(f=>documentLink(el('a',{class:'rough-link-button',download:f.name},icon('file-csv'),' '+f.name),URL.createObjectURL(f.blob))));
  return el('div',{class:'rough-mail rough-rep-mail'},
-  el('div',{class:'rough-mail-head'},el('div',{text:'宛先：'+s.to.join(', ')}),el('div',{text:'件名：集計レポート（'+e[1]+'）'+coverText(from,to)}),el('div',{text:'送信：'+dayTime(day,s.time)})),
-  el('p',{class:'rough-mail-text',text:company+'の'+coverText(from,to)+'の集計です。'}),
-  figTable(),
-  el('div',{class:'rough-mail-links'},el('a',{class:'rough-mail-button',href:'#/reports/?rough=1',text:'集計レポートを開く'})),
-  el('div',{class:'rough-mail-sep',text:'添付'}),attach,
+  el('div',{class:'rough-mail-head'},el('div',{text:'宛先：'+to.join(', ')}),el('div',{text:'件名：'+e[1]+'（'+coverText(from,toDay)+'）｜'+company}),el('div',{text:'送信：'+dayTime(day,time)})),
+  el('div',{class:'rough-rep-summary'},summary.map(t=>el('p',{text:t}))),
+  none?el('div',{class:'rough-mail-links'},el('a',{class:'rough-mail-button',href:'#/reports/?rough=1&tab=ads',text:'予約フォームのリンクを作る'})):[main,...ytdBlocks,...plan,
+   el('div',{class:'rough-mail-links'},el('a',{class:'rough-mail-button',href:'#/reports/?rough=1',text:'集計レポートを開く'})),
+   el('div',{class:'rough-mail-sep',text:'添付（ほかの数字と、くわしい表）'}),attach],
+  el('div',{class:'rough-rep-aibox'},el('p',{text:'ご不明な点は、管理画面のスキマくんAIにお尋ねください。答えられる範囲で、詳しい内訳をお示しします。'}),
+   el('p',{class:'rough-rep-aiask',text:'聞き方の例：「'+aiAskOf(day)+'」'}),
+   el('a',{class:'rough-rep-ailink',href:'#/dashboard/?rough=1&ai=1',text:'スキマくんAIに聞く'})),
   el('p',{class:'rough-mail-foot',text:'このメールは、集計レポートの定期送信で送っています。送り先・時刻の変更や停止は、集計レポートの「定期送信」からできます。'}));
 }
-const scheduleName=s=>{const e=everyOf(s.every);return e[1]+'：'+e[3]+'・'+s.time;};
-function scheduleDialog(){
- const box=el('div',{class:'rough-rep-sched'});
- const draw=()=>{const list=scheduleList();
-  box.replaceChildren(el('div',{class:'rough-rep-schedhead'},button([icon('plus'),' 追加'],()=>editSchedule(null,draw),{class:'primary'})),
-   table([['区分'],['次に送る日時'],['送り先'],['メール'],['','rough-rep-act']],list.map(s=>{const e=everyOf(s.every),next=sendDay(s,true);
-    return el('tr',{},el('td',{text:e[1]}),el('td',{text:next?dayTime(next,s.time):'—'}),el('td',{},clipText(s.to.join(', '))),
-     el('td',{},button('見る',()=>{const day=sendDay(s,false);roughDialog('メールの見本',reportMail(s,day),{width:680,tip:TIP.reportMail});},{class:'rough-rep-open'})),
-     el('td',{class:'rough-rep-act'},button(icon('edit'),()=>editSchedule(s,draw),{class:'rough-icon-button',title:'変更','aria-label':'変更'}),
-      button(icon('trash'),async()=>{if(!await askDelete(scheduleName(s)))return;schedules=list.filter(x=>x!==s);keepSchedules();draw();toast('定期送信を削除しました');},{class:'rough-icon-button rough-icon-delete',title:'削除','aria-label':'削除'})));}),
-    'まだありません。「追加」から、送る区分と送り先を決めます。'));};
- draw();
- roughDialog('定期送信',box,{width:760,tip:TIP.schedule()});
+// The example of a mail: any report on any day (a day before the first booking shows a business just started).
+function mailExample(first){
+ const pick=el('select',{'aria-label':'レポート'},EVERY().map(([v,l])=>el('option',{value:v},l)));pick.value=first;
+ const day=el('input',{type:'date','aria-label':'見本の日'});day.value=sendDay(first,false);
+ const slot=el('div');
+ const draw=()=>slot.replaceChildren(reportMail(pick.value,day.value||ymd(NOW)));
+ pick.addEventListener('change',()=>{day.value=sendDay(pick.value,false);draw();});day.addEventListener('change',draw);draw();
+ roughDialog('メールの見本',el('div',{},el('div',{class:'rough-rep-mailpick'},pick,day),slot),{width:680,tip:TIP.reportMail,quietOnTop:true});
 }
 const MAIL_RE=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
-function editSchedule(s,redraw){
- const every=el('select',{'aria-label':'区分'},EVERY().map(([v,l,,c])=>el('option',{value:v},l+'：'+c)));every.value=s?.every||'month';
- const time=el('input',{type:'time',step:'900','aria-label':'送る時刻'});time.value=s?.time||'07:00';
+function scheduleDialog(){
+ const s=sendSet(),h=hoursNow();
+ const boxes=EVERY().map(([v,l,when,what])=>{const x=el('input',{type:'checkbox',name:'send',value:v});x.checked=s.on.includes(v);return el('label',{class:'rough-check rough-rep-sendrow'},x,el('strong',{text:l}),el('span',{text:when+'・'+what}));});
+ const how=el('select',{'aria-label':'送る時刻'},...BEFORE.map(n=>el('option',{value:'b'+n},'営業の終わりの'+n+'時間前')),el('option',{value:'at'},'決まった時刻'));
+ how.value=s.time.how==='before'?'b'+s.time.hours:'at';
+ const at=el('input',{type:'time',step:'900','aria-label':'決まった時刻'});at.value=s.time.at||'18:00';
  const rows=el('div',{class:'rough-rep-tolist'});
  const addTo=v=>{const x=el('input',{type:'email',placeholder:'name@example.com','aria-label':'送り先のメールアドレス'});x.value=v||'';
   const row=el('div',{class:'rough-rep-torow'},x,button(icon('times'),()=>{if(rows.children.length>1)row.remove();else x.value='';},{class:'rough-icon-button',title:'外す','aria-label':'外す'}));rows.append(row);return x;};
- (s?.to?.length?s.to:[companySnapshot().email||'']).forEach(addTo);
+ (s.to.length?s.to:[companySnapshot().email||'']).forEach(addTo);
  const more=button([icon('plus'),' 送り先を足す'],()=>addTo('').focus(),{class:'rough-link-button rough-rep-more'});
+ const timeNow=()=>how.value==='at'?{how:'at',hours:s.time.hours||2,at:at.value}:{how:'before',hours:+how.value.slice(1),at:at.value||'18:00'};
  const next=el('p',{class:'root-setting-help'});
- const sync=()=>{const d=sendDay({every:every.value,time:time.value||'00:00'},true);if(!d){next.textContent='';return;}const [f,t]=coveredBy(every.value,d);next.textContent='次に送る日時：'+dayTime(d,time.value||'—')+'（'+coverText(f,t)+'の分）';};
- every.addEventListener('change',sync);time.addEventListener('input',sync);sync();
- const fe=field('区分',every,292),ft=field('送る時刻',time,292,null,'会社の時間帯（'+(companySnapshot().timezone||'')+'）の時刻です。'),fto=field('送り先',el('div',{},rows,more),600,null,'メールアドレスは、スタッフでなくても入れられます（会計士など）。\n1つの欄に1つずつ入れます。');
- const body=el('div',{class:'rough-form rough-rep-schedform'},el('div',{class:'root-setting-row'},fe,ft),next,fto);
- roughDialog(s?'定期送信を変更':'定期送信を追加',body,{width:680,onSave(){
+ const sync=()=>{at.hidden=how.value!=='at';const on=[...body.querySelectorAll('input[name=send]:checked')].map(x=>x.value),t=sendTime(timeNow());
+  next.textContent=(how.value==='at'?'':'営業時間 '+h.start+'〜'+h.end+' → '+t+' に送ります。')+(on.length&&t?'次に送る：'+on.map(k=>{const save=sendSetting;sendSetting={...s,time:timeNow()};const d=sendDay(k,true);sendSetting=save;return everyOf(k)[1]+' '+slash(d+'T12:00').slice(5);}).join('・'):'');};
+ const fr=field('送るレポート',el('div',{class:'rough-rep-sendlist'},boxes),600),ft=field('送る時刻',el('div',{class:'rough-rep-timerow'},how,at),600,null,'時刻は会社の時間帯（'+(companySnapshot().timezone||'')+'）です。\n定休日も同じ時刻に送ります。\n週報・月報などは、期間の最後の日の同じ時刻に送ります。\n\n変えられるのは時刻と送り先だけです。\nレポートの中身は、どの業者も同じです。');
+ const fto=field('送り先',el('div',{},rows,more),600,null,'メールアドレスは、スタッフでなくても入れられます（会計士など）。\n1つの欄に1つずつ入れます。');
+ const body=el('div',{class:'rough-form rough-rep-schedform'},fr,ft,next,fto);
+ body.addEventListener('change',sync);at.addEventListener('input',sync);sync();
+ roughDialog('定期送信',body,{width:680,tip:TIP.schedule(),left:button('メールの見本',()=>mailExample([...body.querySelectorAll('input[name=send]:checked')][0]?.value||'day')),onSave(){
   ft.setError('');fto.setError('');
-  if(!time.value){ft.setError('時刻を入れてください。');time.focus();return '入力を確認してください。';}
-  const boxes=[...rows.querySelectorAll('input')],vals=boxes.map(x=>x.value.trim()),bad=boxes.find((x,i)=>vals[i]&&!MAIL_RE.test(vals[i]));
+  if(how.value==='at'&&!at.value){ft.setError('時刻を入れてください。');at.focus();return '入力を確認してください。';}
+  const inputs=[...rows.querySelectorAll('input')],vals=inputs.map(x=>x.value.trim()),bad=inputs.find((x,i)=>vals[i]&&!MAIL_RE.test(vals[i]));
   if(bad){fto.setError('メールアドレスの形を確かめてください：'+bad.value.trim());bad.focus();return '入力を確認してください。';}
-  const to=[...new Set(vals.filter(Boolean))];
-  if(!to.length){fto.setError('送り先のメールアドレスを入れてください。');boxes[0].focus();return '入力を確認してください。';}
-  const next={every:every.value,time:time.value,to};
-  if(s)Object.assign(s,next);else schedules=[...scheduleList(),{id:'RS-'+Date.now(),...next}];
-  keepSchedules();redraw();toast(s?'定期送信を変更しました':'定期送信を追加しました');}});
+  const to=[...new Set(vals.filter(Boolean))],on=[...body.querySelectorAll('input[name=send]:checked')].map(x=>x.value);
+  if(on.length&&!to.length){fto.setError('送り先のメールアドレスを入れてください。');inputs[0].focus();return '入力を確認してください。';}
+  sendSetting={on,to,time:timeNow()};keepSend();toast(on.length?'定期送信を保存しました':'定期送信を止めました');}});
 }
 
 export function roughReportsView(me='',role='company_admin',query=new URLSearchParams()){
  const node=el('section',{class:'bookings-content rough-tool rough-reports'});
  const [f0,t0]=rangeOf('month');
- const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],...(gstIncluded()?[['gst','GST']]:[])];
+ const admin=isAdmin(role);
+ // チップ: who took how much, for 管理者権限以上 only (not shown to the others at all).
+ const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],...(admin?[['tips','チップ']]:[]),...(gstIncluded()?[['gst','GST']]:[])];
  const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false};
  const basPeriod=()=>{if(view.chosen)return;view.preset=BAS_PRESET[gstAsk('period')];[view.from,view.to]=rangeOf(view.preset);preset.value=view.preset;from.value=view.from;to.value=view.to;};
  const preset=el('select',{'aria-label':'期間'},PRESETS.map(([v,l])=>el('option',{value:v},l)));preset.value=view.preset;
@@ -619,9 +746,27 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const prev=()=>before(view.preset,view.from,view.to);
  function csv(){
   if(view.tab==='gst')return csvLink(gstCsv(view.basis,view.from,view.to));
+  if(view.tab==='tips')return csvLink(csvOf('チップ_'+view.from+'_'+view.to+'.csv',[['日付','受付番号','スタッフ','区分','受け取り方法','金額','渡した日'],...tipParts(view.from,view.to).map(x=>[x.day,x.no,x.who,x.kind==='own'?'本人の受け取り（申告）':'渡す額',x.how||'',x.sum.toFixed(2),x.paid?ymd(x.paid.t):''])]));
   return csvLink(salesCsv(view.from,view.to));
  }
 
+ // チップ (Square's tips by team member, with cash tips the person declares apart): per person 渡す額 (the business took
+ // it and hands it on; how much is handed already), 本人の受け取り (申告), the total and the number of tips. Apart from
+ // 売上 and GST, and from the work rankings (業績).
+ function tipsTab(){
+  const parts=tipParts(view.from,view.to),rows=tipPeople(parts),p=prev(),was=p?periodNumbers(...p):null,N=periodNumbers(view.from,view.to);
+  const company=sum(rows,r=>r.company),own=sum(rows,r=>r.own),paid=sum(rows,r=>r.paid);
+  const cols=[['日付',x=>slash(x.t)],['受付番号',x=>noLink(x.b)],['区分',x=>x.kind==='own'?'本人の受け取り':'渡す額'],['受け取り方法',x=>clipText(x.how||'')],['渡した日',x=>x.kind==='own'?'—':x.paid?slash(x.paid.t):'まだ'],['金額',x=>money(x.sum),'is-num']];
+  const mine=who=>parts.filter(x=>x.who===who).sort((x,y)=>y.t-x.t);
+  const tiles=el('div',{class:'dashboard-kpis rough-rep-kpis'},
+   tile('チップの合計',money(N.tipSum),versus(N.tipSum,was?.tipSum,money),parts.length?()=>drill('チップ',TIP.tips,[...parts].sort((x,y)=>y.t-x.t),[['スタッフ',x=>clipText(x.who)],...cols]):null),
+   tile('渡す額',money(company),'うち渡し済み '+money(paid),null),
+   tile('本人の受け取り（申告）',money(own),'\u00a0',null),
+   tile('件数',N.tipN+'件',versus(N.tipN,was?.tipN,n=>n+'件'),null));
+  const tableCard=card(soloStaff()?'自分のチップ':'スタッフ別のチップ',null,table([['スタッフ'],['渡す額','is-num'],['うち渡し済み','is-num'],['本人の受け取り','is-num'],['合計','is-num'],['件数','is-num']],
+   rows.map(r=>el('tr',{},el('td',{},opener(r.who,()=>drill(r.who+'のチップ',TIP.tips,mine(r.who),cols))),num(money(r.company)),num(money(r.paid)),num(money(r.own)),num(money(r.sum)),num(r.n+'件'))),'この期間のチップはありません。'),TIP.tips,'rough-rep-wide');
+  return [tiles,tableCard];
+ }
  // 概要: the figures of money (売上・入金・平均単価・未収金) and of work (お客様・予約・成約・リピート), then
  // the charts and tables behind them.
  function sales(){
@@ -716,15 +861,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  // what came of them; 広告費 from 経費. ROI＝(予約の金額－広告費)÷広告費, ROAS＝予約の金額÷広告費 (Housecall Pro's job revenue of the attributed jobs).
  function ads(){
   const tag=view.src==='tag';
-  const rowsFor=(from,to,tag)=>{
-   const sourceOf=tag?b=>b.via||'':b=>b.found||'未回答';
-   const asked=sampleBookings().filter(b=>!laterVisit(b)&&inRange(b.got,from,to)),spend=adSpend(from,to);
-   const keys=tag?[...media().map(m=>m.key),'']:[...new Set(asked.map(sourceOf))].sort((a,b)=>asked.filter(x=>sourceOf(x)===b).length-asked.filter(x=>sourceOf(x)===a).length);
-   return keys.map(k=>{const list=asked.filter(b=>sourceOf(b)===k),jobs=list.filter(b=>b.status!=='cancelled'&&bookedAt(b)!=null),revenue=sum(jobs,earned),cost=tag&&k?spend[k]||0:null;
-    return {k,list,jobs,revenue,cost,avg:jobs.length?round2(revenue/jobs.length):null};});
-  };
-  const roi=(r,c)=>c?Math.round((r-c)/c*100):null,roas=(r,c)=>c?Math.round(r/c*10)/10:null;
-  const total=rows=>{const paid=rows.filter(r=>r.cost);const c=sum(paid,r=>r.cost),r=sum(paid,r=>r.revenue);return {cost:c,revenue:r,roi:roi(r,c),roas:roas(r,c)};};
+  const rowsFor=mediaRows,total=mediaTotal;
   // The summary is always the tagged media (広告費 belongs to them), whichever way the table counts.
   const rows=rowsFor(view.from,view.to,tag),p=prev(),T=total(tag?rows:rowsFor(view.from,view.to,true)),was=p?total(rowsFor(...p,true)):null;
   const w=k=>was?was[k]:undefined,roiText=v=>v==null?'—':(v>0?'+':'')+v+'%',roasText=v=>v==null?'—':v+'倍';
@@ -803,7 +940,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   tabs.replaceChildren(...TABS().map(([v,l])=>button(l,()=>{view.tab=v;if(v==='gst')basPeriod();paint();},{class:'rough-dash-tab'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);
   csvSlot.replaceChildren(csv());
-  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():labour()));
+  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():view.tab==='tips'?tipsTab():labour()));
  }
  // The vendor's GST answers, changed here only to look at each way (in production they come from the hearing sheet).
  const asks=gstIncluded()?GST_ASKS.map(a=>{const x=el('select',{'aria-label':a.label},a.choices.map(([v,l])=>el('option',{value:v},l)));x.value=gstAsk(a.key);
