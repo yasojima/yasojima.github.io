@@ -467,6 +467,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-doc-total td{font-weight:700;border-bottom:0}
 .rough-doc-note{margin:12px 0 0;color:var(--subtle);font-size:11px}
 .rough-mail-attach{display:flex;align-items:center;gap:6px;margin-top:4px}
+.rough-mail-billto{margin-top:4px}
 .rough-mail-attach .rough-link-button{padding:0}
 .rough-doc-fit{margin:8px 0 16px}
 /* A dialog that makes a document: the inputs on the left, the whole A4 page (portrait, scaled down) on the right, kept in view. */

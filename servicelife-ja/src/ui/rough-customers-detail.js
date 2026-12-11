@@ -1,5 +1,5 @@
 import {el,button,icon,tileIcon} from './elements.js';
-import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,mailLabel,confirmPopup} from './rough-settings-view.js';
+import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,mailLabel,confirmPopup,PAY_TERMS,termsName,invoiceRule} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import * as booking from './rough-bookings-view.js';
 import {bookingHref,money,amount,placeLink,NOW} from './rough-bookings-view.js';
@@ -40,6 +40,33 @@ function markDialog(p,redraw){
   tip:(auto?'「'+auto+'」は自動で付くので、ここでは選べません。\n':'')+WORD.tag+'の種類は、設定のステータス管理（マーカー）で増やせます。',onSave(){
   own(p.id).markers=[...list.querySelectorAll('input:checked')].map(x=>x.value);keep();redraw();toast(WORD.tag+'を保存しました');}});
 }
+// ---- 請求と連絡の設定（Jobber の顧客の Payment terms・Billing address・Communication settings。管理者権限以上） ----
+// Kept on the customer (the kept one after a merge); 予約一覧 reads them when it makes a paper or sends an automatic mail.
+// The papers made before keep what they were made with (keepPapers copies them first).
+const billOf=p=>own(p.id).bill||{};
+const commsOf=p=>own(p.id).comms||{};
+const companyTerms=()=>termsName(invoiceRule().terms);
+const BILL_TIP='これから作る請求書・領収書に使います。\n前に送った書類は変わりません。\n\n・支払いの期日：請求書を送った日から数えます。空の時は、設定の「決済と請求」の初めの値を使います。\n・請求先の住所：請求書・領収書の宛名の住所です。訪問先と違う時は、作業の場所も一緒に載ります。空の時は、予約の訪問先を使います。\n・請求書を送るメール：請求書・領収書・支払いの催促のメールの宛先です。空の時は、お客様のメールに送ります。';
+function billDialog(p,redraw){
+ const b=billOf(p),terms=el('select',{'aria-label':'支払いの期日'},[['','会社の初めの値（'+companyTerms()+'）'],...PAY_TERMS].map(([v,l])=>el('option',{value:v},l)));terms.value=b.terms||'';
+ const address=el('input',{type:'text',value:b.address||'',placeholder:'空の時は、予約の訪問先'}),mail=el('input',{type:'email',value:b.mail||'',placeholder:p.mail});
+ const ft=field('支払いの期日',terms,292),fa=field('請求先の住所',address,600),fm=field('請求書を送るメール',mail,600);
+ roughDialog('請求',el('div',{class:'rough-form'},ft,fa,fm),{saveLabel:'保存',tip:BILL_TIP,onSave(){
+  fm.setError('');
+  if(mail.value.trim()&&!/^\S+@\S+\.\S+$/.test(mail.value.trim())){fm.setError('メールの形を確認してください。');mail.focus();return '入力を確認してください。';}
+  const x={terms:terms.value,address:address.value.trim(),mail:mail.value.trim()};for(const k of Object.keys(x))if(!x[k])delete x[k];
+  booking.keepPapers();const o=own(p.id);if(Object.keys(x).length)o.bill=x;else delete o.bill;keep();redraw();toast('請求を保存しました');}});
+}
+// Jobber turns these on for every client and lets each one be turned off; the other mails (the date fixed, the papers,
+// a refund) always go, as they are the booking itself.
+const COMMS_TIP='このお客様に送る自動のメールのうち、止められるものです。\n「送らない」にすると、そのメールはこのお客様に届きません。\n予約一覧の経過には「'+booking.OFF_WORD+'」と残ります。\n\n・予約日時の前のお知らせ：予約日時と下見の前のお知らせです。現場の連絡先に送る設定の予約は、現場の連絡先には届きます。\n・お返事のお願い：日時や見積書への「はい」を待つ時のお願いです。\n・支払いの催促：請求書と1か月分の請求の、期日を過ぎた時の催促です。期日を過ぎると、ダッシュボードの「対応が必要」に出ます。\n\n予約の確定・請求書・領収書・返金などのメールは、いつも送ります。';
+function commsDialog(p,redraw){
+ const c=commsOf(p),boxes=booking.CLIENT_MAILS.map(x=>{const s=el('select',{'aria-label':x.name},el('option',{value:'on'},'送る'),el('option',{value:'off'},'送らない'));s.value=c[x.k]===false?'off':'on';return [x,s];});
+ roughDialog('連絡の設定',el('div',{class:'rough-form'},boxes.map(([x,s])=>field(x.name,s,292))),{width:520,saveLabel:'保存',tip:COMMS_TIP,onSave(){
+  const o=own(p.id),off=Object.fromEntries(boxes.filter(([,s])=>s.value==='off').map(([x])=>[x.k,false]));
+  if(Object.keys(off).length)o.comms=off;else delete o.comms;keep();redraw();toast('連絡の設定を保存しました');}});
+}
+
 // ---- アーカイブと削除（Jobber「Archive」「Delete」。管理者権限以上） ----
 const nowT=()=>Math.max(NOW,Date.now());
 const noList=(xs,most=3)=>xs.slice(0,most).map(b=>b.no).join('・')+(xs.length>most?' ほか'+(xs.length-most)+'件':'');
@@ -159,10 +186,19 @@ function infoTab(p,admin,redraw,show){
  const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],...(p.back?[['返すお金',money(p.back),'is-due']]:[]),['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
  const overview=card(['利用実績',infoTip('支払い済みの利用だけを数えます（無料の見積もりだけ・キャンセルは数えません）。\n未払いは、作業が終わってまだ受け取っていない金額です。\n返すお金は、多く受け取った分や取り消した予約の分で、まだ返金していない金額です（ある時だけ出ます）。\n返金すると、返金総額に移ります。','利用実績の説明')],null,
   el('dl',{class:'rough-cs-sums'},sums.map(([k,v,c])=>el('div',{class:c||''},el('dt',{text:k}),el('dd',{text:v})))));
- const last=threadOf(p).filter(x=>x.side!=='form').at(-1);
+ const last=threadOf(p).filter(x=>x.side!=='form'&&!x.off).at(-1);
  const lastCard=card('最後の連絡',last?button('MSGを開く',()=>show('msg'),{class:'rough-link-button'}):null,
   last?el('div',{class:'rough-cs-last'},el('strong',{text:last.title}),el('span',{text:stamp(last.t)+'・'+last.b.no})):el('p',{class:'rough-cs-empty',text:'連絡はまだありません。'}));
- return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,placeCard,nextCard,payCard),el('aside',{class:'rough-cs-side'},overview,lastCard,noteCard(p,redraw))));
+ // 請求 (Jobber: payment terms, billing address and the billing contact on the client). Always here, the defaults when empty.
+ const bl=billOf(p),soft=text=>el('span',{class:'rough-cs-default',text});
+ const billCard=card(['請求',infoTip(BILL_TIP,'請求の説明')],null,
+  el('dl',{class:'rough-cs-facts'},[['支払いの期日',bl.terms?el('span',{text:termsName(bl.terms)}):soft(companyTerms()+'（会社の初めの値）')],
+   ['請求先の住所',bl.address?clipText(bl.address):soft('訪問先と同じ')],['請求書を送るメール',bl.mail?clipText(bl.mail):soft(p.mail+'（お客様のメール）')]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>billDialog(p,redraw))):null);
+ const cm=commsOf(p),commsCard=card(['連絡の設定',infoTip(COMMS_TIP,'連絡の設定の説明')],null,
+  el('dl',{class:'rough-cs-sums rough-cs-comms'},booking.CLIENT_MAILS.map(x=>el('div',{class:cm[x.k]===false?'is-off':''},el('dt',{text:x.name}),el('dd',{text:cm[x.k]===false?'送らない':'送る'})))),
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>commsDialog(p,redraw),{'aria-label':'連絡の設定を編集'})):null);
+ return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,placeCard,nextCard,billCard,payCard),el('aside',{class:'rough-cs-side'},overview,lastCard,commsCard,noteCard(p,redraw))));
 }
 
 // ---- MSG：お客様とのやり取りをチャットの形で（Jobber の Communication・Housecall Pro の Activity feed） ----
@@ -171,7 +207,7 @@ function infoTab(p,admin,redraw,show){
 const MAIL_FILES={quote:'見積書',invoice:'請求書',receipt:'領収書',month:'1か月分の請求書',monthrc:'1か月分の領収書'};
 function threadOf(p){
  return [...p.list.map(b=>({t:b.got,b,side:'form',title:'予約フォームから依頼',text:b.service})),
-  ...p.list.flatMap(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice').map(m=>({t:m.t,b,side:'us',title:mailLabel(m.type),text:m.files?.length?'添付：'+m.files.map(f=>MAIL_FILES[f]||f).join('・'):'',failed:m.failed}))),
+  ...p.list.flatMap(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice').map(m=>({t:m.t,b,side:'us',title:mailLabel(m.type)+(m.off?'：'+booking.OFF_WORD:m.to==='bill'?'（請求先あて）':''),text:m.files?.length?'添付：'+m.files.map(f=>MAIL_FILES[f.split('@')[0]]||f).join('・'):'',failed:m.failed,off:m.off}))),
   ...p.list.flatMap(b=>booking.inboxOf(b).map(m=>({t:m.t,b,side:'form',title:'お客様からの返信',text:m.text}))),
   ...p.msgs.map(m=>({t:m.t,b:p.list.find(b=>b.no===m.no)||{no:m.no},side:'us',title:'返信',text:m.text,sample:true}))].sort((x,y)=>x.t-y.t);
 }

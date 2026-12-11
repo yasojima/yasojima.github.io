@@ -1,7 +1,7 @@
 import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject} from './rough-settings-view.js';
-import {goneCustomers} from './rough-customers-gone.js';
+import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,termsDue,termsName} from './rough-settings-view.js';
+import {goneCustomers,readStore,intoOf} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
 import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn} from './rough-staff.js';
@@ -446,7 +446,37 @@ function payOf(b){
 const PAY_FILTERS=()=>[...(deposit()?['未精算','一部支払い済み']:['未精算']),'精算済み','回収不能','請求書なし','返すお金あり','返金あり'];
 const payTag=b=>{const [text,kind]=payOf(b);return kind?el('span',{class:'rough-bk-pay is-'+kind,text}):el('span',{class:'rough-bk-none',text});};
 // An invoice's due date (Jobber's payment terms): kept on the invoice when it is sent, else counted from it.
-function invDue(b){const v=b.docs?.invoice;return v?v.due??v.t+invoiceRule().due*864e5:null;}
+function invDue(b){const v=b.docs?.invoice;return v?v.due??termsDue(v.t,invoiceRule().terms):null;}
+// ---- お客様ごとの決まり（Jobber の顧客の設定）：顧客名簿のお客様の「請求」「連絡の設定」で決める ----
+// Jobber: the client's own payment terms come before the company's (https://help.getjobber.com/en/articles/set-invoice-payment-terms/);
+// invoices go to the client's billing address, with the job's property on them (https://help.getjobber.com/en/articles/properties/);
+// the client's communication settings turn off its reminders and follow-ups, the rest still goes
+// (https://help.getjobber.com/en/articles/emails-and-text-messages-settings/, https://help.getjobber.com/en/articles/automations).
+// Read from 顧客名簿's store each time (no loop of imports); a merged customer takes the kept one's.
+export const clientOf=b=>{const s=readStore();return (s&&b?.id&&s.people[intoOf(s.merges,b.id)])||{};};
+const termsOf=b=>clientOf(b).bill?.terms||invoiceRule().terms;
+const billNow=b=>{const x=clientOf(b).bill||{};return {address:x.address||'',mail:x.mail||''};};
+// A paper keeps the billing it was made with (freeze copies it). One made in this tab takes the customer's of then; the
+// samples' papers were made before any was set.
+const billOn=(b,made)=>made?made.bill??(made.t>=NOW?billNow(b):{}):billNow(b);
+const siteLines=b=>b.address+(b.to?'\n→ '+b.to:'');
+const addressOn=(b,made)=>{const a=billOn(b,made).address;return a&&a!==b.address?a+'\n作業の場所：'+siteLines(b):siteLines(b);};
+// The terms a paper was made with: its own, the company's for a sample paper, else the customer's of now (a draft).
+const termsAt=(b,made)=>made?.terms??(made&&made.t<NOW?invoiceRule().terms:termsOf(b));
+const dueLine=(due,v,tz)=>'お支払いの期日：'+ymd(due,tz)+(v==null?'':'（'+termsName(v)+'）');
+// Automatic mails a customer can stop (Jobber's Upcoming assessment or visit reminders, Outstanding quote follow-ups and
+// Overdue invoice follow-ups). The mail before the visit asking to pay (payment-remind) is not one: the automatic cancel
+// stands on it, and it is stopped per booking (自動の催促を止める).
+export const CLIENT_MAILS=[{k:'remind',name:'予約日時の前のお知らせ',types:['visit-remind','survey-remind']},{k:'yes',name:'お返事のお願い',types:['yes-remind']},{k:'chase',name:'支払いの催促',types:['invoice-remind','month-remind']}];
+export const OFF_WORD='送らない（お客様の設定）';
+// 顧客名簿 copies the papers made so far before it changes a customer's billing, so they keep what they were made with.
+export const keepPapers=()=>keep();
+const mailOff=(b,type)=>{const c=clientOf(b).comms||{};return CLIENT_MAILS.some(x=>c[x.k]===false&&x.types.includes(type));};
+// The mails that carry the papers go to the customer's mail for papers when there is one (Jobber's billing contact).
+const BILL_MAILS=['invoice-mail','invoice-remind','auto-fail','receipt-mail','month-bill','month-remind','month-fail','month-receipt'];
+const addressed=(b,type,site=false)=>site?{to:'site'}:mailOff(b,type)?{off:true}:BILL_MAILS.includes(type)&&billNow(b).mail?{to:'bill',addr:billNow(b).mail}:{};
+// A step's words when the mail it sends is stopped by the customer.
+const sendWord=(b,type,word='を送る')=>mailOff(b,type)?'：'+OFF_WORD:word;
 // A cancellation fee the money held did not cover is billed with an invoice of its own. It follows the rules of an invoice
 // after the work (Jobber: an invoice is an invoice): its due date and follow-ups, 対応が必要, 回収不能 and 無効.
 const feeOwed=b=>b.status==='cancelled'&&!!b.docs?.invoice&&!b.paid&&!b.bad&&left(b)>0.004;
@@ -681,9 +711,11 @@ function docData(b,k,value,o={}){
  const owed=k==='receipt'&&value-paid>0.004?Math.round((value-paid)*100)/100:0;
  if(owed)rows.push(['お支払いの残り（後ほどお支払いください）','','−'+money(owed)]);
  const to=made?made.billTo:b.billTo;
- return {issuer:made?.issuer,no:docNo(b,k,made),date:ymd(made?.t||later(b),made?.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:b.address+(b.to?'\n→ '+b.to:''),phone:b.phone,
+ // An invoice says when it is due (Jobber's payment terms on the invoice): kept with it, or worked out for a draft.
+ const terms=k==='invoice'?termsAt(b,made):null,due=k==='invoice'?made?.due??termsDue(made?.t||later(b),terms):null;
+ return {issuer:made?.issuer,no:docNo(b,k,made),date:ymd(made?.t||later(b),made?.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:k==='quote'?siteLines(b):addressOn(b,made),phone:b.phone,
   rows,subtotal:money(value),total:money(k==='invoice'?Math.max(0,value-paid):value-owed),
-  notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+(p.moved&&!(made?.t<p.moved)?payName(p):p.label)+'（'+p.how+'）　'+money(p.sum)),...refunds.map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?[(o.auto??made?.auto)?PAY_BY_CARD:PAY_BY_LINK]:[],
+  notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+(p.moved&&!(made?.t<p.moved)?payName(p):p.label)+'（'+p.how+'）　'+money(p.sum)),...refunds.map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?[dueLine(due,terms,made?.issuer?.timezone),(o.auto??made?.auto)?PAY_BY_CARD:PAY_BY_LINK]:[],
   sign:k==='quote'||gone?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed),img:o.sign!==undefined?o.signImg||'':b.absent?'':b.signImg||''}};
 }
 const docPage=(b,k,value,o={})=>bookingDocument(k,docData(b,k,value,o));
@@ -706,13 +738,13 @@ function monthLines(b,k){
 // payment, an automatic one too) and lists every payment, as the receipt of one visit does.
 // Its refunds are those of the month's visits (a visit given back from its own 返金) and of the 定期 (行わない予約の分).
 function monthData(b,kind='invoice',k=monthKeyOf(b)){
- const bill=seriesOf(b).bills[k],{own,list,pays,dep,total,lines}=monthLines(b,k),head={booking:'明細のとおり',name:b.name,address:b.address,phone:b.phone,subtotal:money(total)};
+ const bill=seriesOf(b).bills[k],{own,list,pays,dep,total,lines}=monthLines(b,k),head={booking:'明細のとおり',name:b.name,address:addressOn({...b,to:null},kind==='receipt'?bill.rc:b.docs.month),phone:b.phone,subtotal:money(total)};
  if(kind==='receipt')return {...head,issuer:bill.rc?.issuer,no:docNo(b,'monthrc@'+k),date:ymd(bill.rc?.t??bill.paid,bill.rc?.issuer?.timezone),rows:lines,total:money(total),
   notes:[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),'お支払い：'+ymd(bill.paid)+'　'+own+'（'+bill.how+'）　'+money(bill.sum),
    ...upTo([...seriesBookings(b.series).filter(x=>monthKeyOf(x)===k).flatMap(x=>x.refunds||[]),...(bill.refunds||[])],bill.rc??{t:bill.paid}).map(r=>'ご返金：'+ymd(r.t)+'　'+(r.label?r.label+'　':'')+'−'+money(r.sum))]};
  const m=b.docs.month,rows=[...lines,...(dep>0.004?[[pays.every(p=>p.label==='一部入金')?'お支払い済み（一部入金）':'お支払い済み','','−'+money(dep)]]:[])];
  return {...head,issuer:m.issuer,no:docNo(b,'month'),date:ymd(m.t,m.issuer?.timezone),rows,total:money(round2(total-dep)),
-  notes:['作業が完了し、まだご請求していない分を、まとめてご請求します。',bill.how==='自動の引き落とし'?PAY_BY_CARD:PAY_BY_LINK]};
+  notes:['作業が完了し、まだご請求していない分を、まとめてご請求します。',dueLine(bill.due??monthDue(b,k,bill.t),bill.terms??invoiceRule().terms,m.issuer?.timezone),bill.how==='自動の引き落とし'?PAY_BY_CARD:PAY_BY_LINK]};
 }
 // A paper once made is a copy of that moment (仕様書 予約一覧.md「書類」): what it shows (lines, amounts, the customer, the company
 // billed, GST and the issuer) and its total are kept with it when it is made, and it always opens from that copy. A paper made
@@ -721,10 +753,12 @@ function monthData(b,kind='invoice',k=monthKeyOf(b)){
 const PAPERS=['quote','invoice','receipt','month'];
 function freeze(b){
  for(const k of PAPERS){const d=b.docs?.[k];if(!d||d.page)continue;
+  // The customer's billing and the due date as they were when the paper was made (顧客名簿 › 請求 changes the next ones only).
+  if(k!=='quote'&&d.bill===undefined)d.bill=billOn(b,d);if(k==='invoice'&&d.due==null){d.due=invDue(b);d.terms??=termsAt(b,d);}
   if(k==='month'){const key=d.key||monthKeyOf(b);d.page=monthData(b,'invoice',key);d.value=seriesOf(b)?.bills[key]?.sum??null;}
   else{d.value=docValue(b,k);d.page=docData(b,k,d.value,{made:d});}}
- for(const a of b.adjusts||[])if(!a.page)a.page=adjustData(b,a);
- const s=seriesOf(b);if(s)for(const [k,x] of Object.entries(s.bills||{}))if(x.rc&&!x.rc.page){x.rc.page=monthData(b,'receipt',k);x.rc.value=monthLines(b,k).total;}
+ for(const a of b.adjusts||[])if(!a.page){if(a.bill===undefined)a.bill=billOn(b,a);a.page=adjustData(b,a);}
+ const s=seriesOf(b);if(s)for(const [k,x] of Object.entries(s.bills||{}))if(x.rc&&!x.rc.page){if(x.rc.bill===undefined)x.rc.bill=billOn(b,x.rc);x.rc.page=monthData(b,'receipt',k);x.rc.value=monthLines(b,k).total;}
 }
 const freezeAll=()=>{for(const b of BOOKINGS)freeze(b);};
 function openDoc(b,k){
@@ -753,7 +787,7 @@ export const adjustNo=(b,r)=>!r?.paper?'':r.paper.startsWith('receipt@')?r.paper
 const paperRef=(b,k)=>k==='receipt'||k.startsWith('monthrc@')?'receipt@'+docNo(b,k):k;
 function adjustData(b,a){
  const to=a.billTo!==undefined?a.billTo:b.billTo;
- return {issuer:a.issuer,no:docNo(b,'adjust@'+a.n),date:ymd(a.t,a.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:b.address+(b.to?'\n→ '+b.to:''),phone:b.phone,
+ return {issuer:a.issuer,no:docNo(b,'adjust@'+a.n),date:ymd(a.t,a.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:addressOn(b,a),phone:b.phone,
   rows:[[a.ref.no+(a.kind==='undo'?' のキャンセル料の取りやめ':' の返金'),'','−'+money(a.sum)]],total:money(a.sum),notes:['元の書類：'+a.ref.no+'（発行日 '+a.ref.date+'）','理由：'+a.why,...(a.kind==='undo'&&a.moved!=null?[feeUndoLine(a.sum,a.moved)]:[])],
   // A fee taken back reduces what was asked, which may have been paid only in part.
   ...(a.kind==='undo'?{intro:'次のとおり、キャンセル料を取りやめ、金額を調整（減額）いたします。'}:{})};
@@ -806,8 +840,11 @@ const docButton=(b,k)=>button([icon('file-pdf'),' '+DOC_NAMES[k]],()=>openDoc(b,
 // The mail as the customer gets it, with its attachments listed under the subject.
 // A mail sent keeps the names of the papers it carried (names): a paper made again later (請求書を直す) has a new number, and
 // the old mail still opens the old paper.
-function mailWith(b,type,files,base=baseOf(b),vals=values(b),clickable=true,html='',names=null){
+// addr: where it went (a mail sent); left out, a mail still to go shows the customer's mail for papers when it carries papers.
+function mailWith(b,type,files,base=baseOf(b),vals=values(b),clickable=true,html='',names=null,addr){
  const kept=html?Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild:null,sheet=kept||mailExample(type,vals,base,!!files?.includes('quote'));
+ const to=addr??(BILL_MAILS.includes(type)?billNow(b).mail:'');
+ if(to)sheet.querySelector('.rough-mail-head')?.append(el('div',{class:'rough-mail-billto'},'宛先：'+to+'（請求書を送るメール）'));
  const name=(k,i)=>names?.[i]??fileName(b,k),openIt=(k,i)=>{const p=prevPapers(b).find(p=>fileName(b,p.k,p)===name(k,i));if(p)openPrev(b,p);else openDoc(b,k);};
  if(files?.length)sheet.querySelector('.rough-mail-head')?.append(el('div',{class:'rough-mail-attach'},icon('paperclip'),'添付：',
   files.map((k,i)=>clickable?button(name(k,i),()=>openIt(k,i),{class:'rough-link-button'}):el('span',{text:name(k,i)}))));
@@ -1011,7 +1048,7 @@ function restore(b,was,series,after){
 // final: a step that cannot be taken back (a card refund, asked of the payment company at once): its mails still wait the 10
 // minutes, but no 取り消す is offered.
 function offerUndo(mark,redraw,text,final=false){
- const fns=held||[];held=null;const b=mark.b,fresh=(b.mails||[]).slice((mark.was.mails||[]).length),after=mark.series?structuredClone(seriesOf(b)):null,others=(mark.others||[]).map(([y,was])=>[y.no,was,snapOf(y)]);
+ const fns=held||[];held=null;const b=mark.b,fresh=(b.mails||[]).slice((mark.was.mails||[]).length).filter(m=>!m.off),after=mark.series?structuredClone(seriesOf(b)):null,others=(mark.others||[]).map(([y,was])=>[y.no,was,snapOf(y)]);
  if(!fresh.length&&final){fns.forEach(f=>f());redraw();toast(text);return;}
  if(!fresh.length){undoToast(text,{onUndo:()=>{restore(b,mark.was,mark.series,after);putBack(others);redraw();toast('受付番号 '+b.no+'：元に戻しました');}});return;}
  // A step that mails while another still waits: the earlier one is sent now, as the new step stands on it.
@@ -1033,11 +1070,11 @@ function resend(b,redraw){
  for(const m of b.mails||[])if(m.failed){delete m.failed;m.sending=true;}
  redraw();setTimeout(()=>{for(const m of b.mails||[])delete m.sending;redraw();toast('受付番号 '+b.no+'：お客様へのメールを送りました');},900);
 }
-const mailState=m=>m.wait?'（送信待ち）':m.sending?'（送信中）':m.failed?'（送信できませんでした）':'';
+const mailState=m=>m.off?'：'+OFF_WORD:m.wait?'（送信待ち）':m.sending?'（送信中）':m.failed?'（送信できませんでした）':'';
 // A mail keeps its subject as sent (filled in): お返事のお願い names the mail it waits on by it.
 const subjectOf=html=>{const d=document.createElement('template');d.innerHTML=html||'';return d.content.querySelector('.rough-mail-subject')?.textContent.replace(/^件名：/,'').trim()||'';};
 const copied=(b,type,t,extra,base,quote)=>{const html=copyOf(b,type,t,extra,base,quote);return {html,subject:subjectOf(html)};};
-const log=(b,t,...types)=>{b.mails=[...(b.mails||[]),...types.map(x=>({...sent(x,t),...copied(b,x,t)}))];if(mailTestOn())for(const type of types)sendOut(()=>testSend(b,type));};
+const log=(b,t,...types)=>{const to=types.map(x=>addressed(b,x));b.mails=[...(b.mails||[]),...types.map((x,i)=>({...sent(x,t),...copied(b,x,t),...to[i]}))];if(mailTestOn())types.forEach((type,i)=>{if(!to[i].off)sendOut(()=>testSend(b,type));});};
 // One mail with PDFs attached by the server (the attachment is not a separate step).
 // The sample mails were sent before this screen opened: when the samples are made, each gets its copy (with the values it was
 // sent with: a month's mail with its month's count and total), its subject and the names of its papers, and each paper its
@@ -1084,7 +1121,8 @@ function fillPlanRefunds(){let moved=false;
   r.on=carrier.no;moved=true;}
  return moved;}
 function loadAll(){BOOKINGS=load();let moved=false;for(const b of BOOKINGS)moved=fillRecords(b)||moved;moved=fillPlanRefunds()||moved;if(moved)keep();}
-const logWith=(b,t,type,files,extra={},base={})=>{files=withReport(b,type,files);b.mails=[...(b.mails||[]),{...sent(type,t),files,names:files.map(k=>fileName(b,k)),...copied(b,type,t,extra,base,files.includes('quote'))}];if(mailTestOn())sendOut(()=>testSend(b,type,files,extra,base));};
+// site: the mail goes to the site's contact (not stopped by the customer's settings, as Jobber's contacts have their own).
+const logWith=(b,t,type,files,extra={},base={},site=false)=>{files=withReport(b,type,files);const to=addressed(b,type,site);b.mails=[...(b.mails||[]),{...sent(type,t),files,names:files.map(k=>fileName(b,k)),...copied(b,type,t,extra,base,files.includes('quote')),...to}];if(mailTestOn()&&!to.off)sendOut(()=>testSend(b,type,files,extra,base));};
 async function testSend(b,type,files=[],extra={},base={}){
  const m=mailForSend(type,{...values(b),...extra},{...baseOf(b),...base},files.includes('quote'));if(files.length)m.text+='\n\n添付：'+files.map(k=>fileName(b,k)).join('、')+'（試験送信では、PDFは付きません）';
  const result=await sendTestMail({...m,to:b.name+' <'+b.mail+'>'});
@@ -1509,7 +1547,7 @@ async function deletePay(b,p,r){
 // made void, a right one that is not paid is closed as bad debt). A paper once sent is not changed: 直す makes a new
 // invoice with the next number and a new payment link, and the old one stays listed as 無効. The company billed (請求先の
 // 会社名・ABN, ATO: a tax invoice of $1,000 or more names the buyer or its ABN) goes on the papers made from then on.
-const newInvoice=(b,t)=>{const n=(b.prev||[]).filter(p=>p.k==='invoice').length+1;return {...issue(t),due:t+invoiceRule().due*864e5,billTo:b.billTo||null,...(n>1?{rev:n}:{})};};
+const newInvoice=(b,t)=>{const n=(b.prev||[]).filter(p=>p.k==='invoice').length+1,terms=termsOf(b);return {...issue(t),due:termsDue(t,terms),terms,billTo:b.billTo||null,...(n>1?{rev:n}:{})};};
 const docMail=(b,k)=>{const mk=monthKeyOf(b);return k==='monthrc'?seriesBookings(b.series).flatMap(x=>x.mails||[]).filter(m=>m.files?.includes('monthrc@'+mk)).sort((x,y)=>x.t-y.t).at(-1):[...(b.mails||[])].reverse().find(m=>m.files?.includes(k));};
 // What the paper was when it was taken back, kept as it was sent.
 // The papers taken back that a booking's mails may carry: its own, and the month receipts of its 定期 made again (kept on the
@@ -1523,6 +1561,8 @@ function openPrev(b,p){
  docLightbox(p.page?bookingDocument(kind,p.page):docPage(b,p.k,p.value,{made:p}),fileName(b,p.k,p),{print:true,tip:p.end.how==='void'?'この請求書は、'+fmt(p.end.t)+' に無効にしました。\n理由：'+p.end.why+'\n\nこの請求書の決済リンクは、使えません。':p.end.how==='undone'?'この'+DOC_NAMES[kind]+'は、'+fmt(p.end.t)+' に取りやめました。\n理由：'+p.end.why+'\n\nお支払いいただいたお金は、この予約の代金に回しました。':'この書類は、'+fmt(p.end.t)+' に新しい書類に差し替えました。\n理由：'+p.end.why});
 }
 const abnOk=v=>!v||/^\d{11}$/.test(v.replace(/\s/g,''));
+// The customer's billing (顧客名簿 › 請求) changed since the invoice was sent: sending it again is a change of its own.
+const billMoved=(b,old)=>{const was=old.bill||{},now=billNow(b);return (was.address||'')!==now.address||(was.mail||'')!==now.mail||termsAt(b,old)!==termsOf(b);};
 // 直す (an invoice sent and not paid) or 請求書を送る (no invoice stands: made void, or a payment taken off after the work).
 // A cancelled booking bills its cancellation fee again (its invoice was made void): the fee, up to the booking's amount.
 function billAgain(b,r){
@@ -1541,13 +1581,13 @@ function billAgain(b,r){
  roughDialog(old?'請求書を直す':'請求書を送る',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   old?el('p',{class:'rough-bk-nowdate',text:'今の請求書：'+docNo(b,'invoice')+'（'+money(charge(b))+'）'}):null,fv,stats,el('div',{class:'root-setting-row'},fc,fa),fw,el('h3',{text:'お客様に届く自動メール'}),mail),
   el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'送る請求書（PDF）'}),zoomable(preview,()=>fileName(b,'invoice',draft())))),
-  {width:DOCSPLIT_WIDTH,saveLabel:old?'直して送る':'送る',tip:old?'送った請求書の明細や宛名を直します。\n送った請求書は書き換えず、新しい番号の請求書を作って送ります。\n\n・前の請求書：「無効」として書類の欄に残ります。決済リンクは使えなくなります。\n・新しい請求書：新しい決済リンクを付けて、お客様に届きます。\n・支払いの期日：新しい請求書を送った日から数えます。':(fee?'キャンセル料の請求書を作って、決済リンクと一緒にお客様に送ります。\n前に無効にした請求書は、書類の欄に残ります。':'請求書を作って、決済リンクと一緒にお客様に送ります。')+'\n受け取り済みの分は、差し引いて請求します。',async onSave(){
+  {width:DOCSPLIT_WIDTH,saveLabel:old?'直して送る':'送る',tip:old?'送った請求書の明細や宛名を直します。\n送った請求書は書き換えず、新しい番号の請求書を作って送ります。\n\n・前の請求書：「無効」として書類の欄に残ります。決済リンクは使えなくなります。\n・新しい請求書：新しい決済リンクを付けて、お客様に届きます。\n・支払いの期日：新しい請求書を送った日から、お客様の支払いの期日で数えます（顧客名簿の「請求」。ない時は設定の初めの値）。\n・宛名の住所と送り先：お客様の「請求」の、今の請求先の住所と請求書を送るメールを使います。':(fee?'キャンセル料の請求書を作って、決済リンクと一緒にお客様に送ります。\n前に無効にした請求書は、書類の欄に残ります。':'請求書を作って、決済リンクと一緒にお客様に送ります。')+'\n受け取り済みの分は、差し引いて請求します。',async onSave(){
   const x=v(),bad=ed?.check();if(bad)return bad;
   if(fee?!input.value||!(x>0):!(x>0)){fv.setError(fee?'金額を入力してください。':'合計が$0です。単価を入れてください。');focusAmount();return '入力を確認してください。';}
   if(fee&&x>amount(b)+0.004){fv.setError('予約の金額（'+money(amount(b))+'）までにしてください。');input.focus();return '入力を確認してください。';}
   if(rest()<=0.004){fv.setError('受け取り済みの金額（'+money(taken(b)-(b.refunded||0))+'）より多い金額にしてください。\n請求しない時は、「無効にする」を使います。');focusAmount();return '入力を確認してください。';}
   if(!abnOk(abn.value)){fa.setError('ABNは11けたの数字です。');abn.focus();return '入力を確認してください。';}
-  if(old&&Math.abs(x-(fee?b.fee||0:amount(b)))<0.005&&(fee||linesKey(ed.list())===linesKey(itemsOf(b)))&&same(to(),b.billTo||null)){fv.setError('変更がありません。');focusAmount();return '入力を確認してください。';}
+  if(old&&Math.abs(x-(fee?b.fee||0:amount(b)))<0.005&&(fee||linesKey(ed.list())===linesKey(itemsOf(b)))&&same(to(),b.billTo||null)&&!billMoved(b,old)){fv.setError('変更がありません。');focusAmount();return '入力を確認してください。';}
   if(old&&!why.value.trim()){fw.setError('直す理由を入れてください。');why.focus();return '入力を確認してください。';}
   if(!await confirmPopup(old?'請求書を直す':'請求書を送る',old?['今の請求書（'+docNo(b,'invoice')+'）を無効にして、新しい請求書（'+money(rest())+'）を送りますか？','前の請求書の決済リンクは、使えなくなります。','お客様に「'+mailLabel('invoice-mail')+'」のメールが届きます。']:['請求書（'+money(rest())+'）を送りますか？','お客様に「'+mailLabel('invoice-mail')+'」のメールが届きます。'],old?{}:{go:true}))return false;
   const mark=hold(b),was=old?docNo(b,'invoice'):'';if(old)keepPrev(b,'invoice','fixed',why.value.trim(),t);
@@ -1570,7 +1610,7 @@ function voidInvoice(b,r){
 // is sent. Only a mail whose matter still stands: a payment link while it is not paid, a date to answer while it is asked.
 const ASKS_PAY=['payment-link','payment-remind','invoice-mail','invoice-remind','auto-fail','month-pay','month-bill','month-remind','month-fail'];
 function resendable(b,m){
- if(!m||m.type==='booking-notice'||m.wait||m.failed||m.sending||(b.mails||[]).some(x=>x.sending))return false;
+ if(!m||m.off||m.type==='booking-notice'||m.wait||m.failed||m.sending||(b.mails||[]).some(x=>x.sending))return false;
  if([...(b.mails||[])].reverse().find(x=>x.type===m.type)!==m)return false;
  if(['payment-link','payment-remind'].includes(m.type))return statusOf(b)==='unpaid';
  // The two 日時の確認 are one proposal: only the newest of them, so an older date is not sent again.
@@ -1604,7 +1644,8 @@ async function resendMail(b,m,r,after){
 }
 function mailDialog(b,m){
  const again=m.type!=='booking-notice'&&resendable(b,m)?button('送り直す',()=>resendMail(b,m,currentRedraw,busy=>{again.disabled=true;again.textContent=busy?'送信中…':'送りました';})):null;
- roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',mailWith(b,m.type,m.files,undefined,undefined,true,m.html,m.names),{width:640,left:again});
+ const sheet=mailWith(b,m.type,m.files,undefined,undefined,true,m.html,m.names,m.addr||'');
+ roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',m.off?el('div',{},el('p',{class:'rough-bk-later',text:'お客様の連絡の設定で、このメールは送りませんでした。'}),sheet):sheet,{width:640,left:again});
 }
 // The 「…」 of a paper: send it again, and for an invoice not paid, 直す or 無効にする.
 function docActs(b,k,r){
@@ -1994,16 +2035,18 @@ function sampleSteps(b,redraw){
  for(const x of open.filter(y=>y.ok&&payFirst(y)&&!y.paid))step('お客様が追加の料金を決済する',()=>{payExtra(b,x,'決済リンク');note(b,'お客様の追加の料金（'+money(x.add)+'）の決済が完了しました','paid','pay');logWith(b,later(b),'booking-fixed',[],{'予約日時':when(x.at)});});
  // お返事のお願い: once, half way to the reply's deadline (none after the 「はい」, or once the deadline has passed).
  const yes=s==='offered'&&!asking(b)&&!replyLate(b)?bookingDates(baseOf(b)).yesChase:null,asked=Math.max(lastSent(b,'date-confirm')||0,lastSent(b,'date-ask')||0,lastSent(b,'quote-yes')||0);
- if(yes&&!(b.mails||[]).some(m=>m.type==='yes-remind'&&m.t>=asked))step(fmt(yes)+'になる（お返事のお願いを送る）',()=>{const waited=[...(b.mails||[])].reverse().find(m=>['date-confirm','date-ask','quote-yes'].includes(m.type));logWith(b,+yes,'yes-remind',[],{'確認の内容':waited?.subject||subjectOf(waited?.html)||mailSubject(asksYes(b)?'quote-yes':'date-confirm')});note(b,'お客様の返事がまだのため、お返事のお願いを送りました','','date');});
+ if(yes&&!(b.mails||[]).some(m=>m.type==='yes-remind'&&m.t>=asked))step(fmt(yes)+'になる（お返事のお願い'+sendWord(b,'yes-remind')+'）',()=>{const waited=[...(b.mails||[])].reverse().find(m=>['date-confirm','date-ask','quote-yes'].includes(m.type));logWith(b,+yes,'yes-remind',[],{'確認の内容':waited?.subject||subjectOf(waited?.html)||mailSubject(asksYes(b)?'quote-yes':'date-confirm')});note(b,mailOff(b,'yes-remind')?'お客様の返事がまだですが、お客様の連絡の設定で、お返事のお願いは送りませんでした':'お客様の返事がまだのため、お返事のお願いを送りました','','date');});
  // 予約日時の前のお知らせ (Jobber's Assessment and Visit Reminders): at the times set in 設定 › メールテンプレート, for the date the
  // booking or its 下見 has now (a date changed is reminded again at its new time). Each time once, in order.
  const remindStep=(type,at,stage,what,vals)=>{
   const done=new Set((b.mails||[]).filter(m=>m.type===type&&m.forAt===at&&m.to!=='site').map(m=>m.n??0)),all=remindTimes(type,at).sort((x,y)=>x.t-y.t),open=all.filter(x=>!done.has(x.n));
   const next=open.find(x=>x.t>=later(b))||(!done.size&&open.length?{...open.at(-1),t:+mailTime(later(b))}:null);
   if(!next||next.t>=+new Date(at))return;
-  step(fmt(next.t)+'になる（'+mailLabel(type)+'を送る）',()=>{logWith(b,next.t,type,[],vals);Object.assign(b.mails.at(-1),{forAt:at,n:next.n});
-   const site=b.site?.remind&&b.site.mail;if(site){logWith(b,next.t,type,[],{...vals,'お客様の名前':b.site.name,'お客様のメールアドレス':b.site.mail});Object.assign(b.mails.at(-1),{forAt:at,n:next.n,to:'site'});}
-   note(b,'お客様'+(site?'と現場の連絡先':'')+'に、「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）を送りました','',stage);});};
+  // A customer who stopped the reminders gets none (the site's contact still does when the vendor said so).
+  const off=mailOff(b,type);
+  step(fmt(next.t)+'になる（'+mailLabel(type)+sendWord(b,type)+'）',()=>{logWith(b,next.t,type,[],vals);Object.assign(b.mails.at(-1),{forAt:at,n:next.n});
+   const site=b.site?.remind&&b.site.mail;if(site){logWith(b,next.t,type,[],{...vals,'お客様の名前':b.site.name,'お客様のメールアドレス':b.site.mail},{},true);Object.assign(b.mails.at(-1),{forAt:at,n:next.n});}
+   note(b,off?'「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）は、お客様の連絡の設定で、お客様には送りませんでした'+(site?'（現場の連絡先には送りました）':''):'お客様'+(site?'と現場の連絡先':'')+'に、「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）を送りました','',stage);});};
  if(s==='pick'&&b.survey&&!b.survey.done&&b.status!=='cancelled'&&+new Date(b.survey.at)>NOW)remindStep('survey-remind',b.survey.at,'survey','下見の日時',{'下見の日時':when(b.survey.at)});
  if(s==='fixed'&&b.at&&b.status!=='cancelled'&&+new Date(b.at)>NOW)remindStep('visit-remind',b.at,'fixed','予約日時',{'予約日時':when(b.at)});
  if(s==='offered'&&!asking(b)&&!replyLate(b))step('返事の期日を過ぎる',()=>{note(b,'お客様の返事の期日を過ぎました','warn','date');b.late=true;});
@@ -2021,7 +2064,7 @@ function sampleSteps(b,redraw){
   step('自動の引き落としに失敗する',()=>{delete b.charging;b.failed=true;const {page,value,...inv}=b.docs.invoice;b.docs={...b.docs,invoice:{...inv,auto:false}};note(b,'自動の引き落としに失敗しました。お客様に請求書と決済リンクを送りました','warn','take');logWith(b,later(b),'auto-fail',['invoice']);});}
  if(invoiceOwed(b)){const due=invDue(b),days=invoiceRule().chase,n=b.chased||0,remind=i=>{b.chased=i+1;logWith(b,due+days[i]*864e5,'invoice-remind',[],{'請求書の金額':money(Math.max(0,left(b))),'請求書の期日':md(due)});};
   if(!b.overdue)step(md(due)+'の期日を過ぎる（請求書の支払いがない）',()=>{b.overdue=true;note(b,'請求書の支払いの期日（'+md(due)+'）を過ぎました','warn',takeStage(b));if(days.length&&!b.noChase)remind(0);});
-  else if(n<days.length&&!b.noChase)step(md(due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促を送る）',()=>{note(b,(n+1)+'回目の催促のメールを送りました','',takeStage(b));remind(n);});}
+  else if(n<days.length&&!b.noChase)step(md(due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'invoice-remind')+'）',()=>{note(b,(n+1)+'回目の催促のメール'+(mailOff(b,'invoice-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'),'',takeStage(b));remind(n);});}
  if(s==='done'&&!b.paid&&!b.bad&&!b.charging&&b.docs?.invoice){const pay=auto=>{const sum=left(b);note(b,'お客様の決済（'+money(sum)+'）が完了しました'+(auto?'。今後は自動で支払います':''),'paid','take');if(auto)agree(seriesOf(b),b,later(b));settle(b,'決済リンク',sum,'作業終了後');sendReceipt(b);};
   // A 定期 customer not paying automatically yet can keep the card for the next times when paying (Jobber: keep on file).
   if(isRec(b)&&autoOffer()&&!seriesOf(b).auto&&!before())step('お客様が請求書から決済する（今後は自動で支払う）',()=>pay(true));
@@ -2210,7 +2253,7 @@ function timeline(b){
  return [{t:b.got,text:visitN(b)>1?'定期の予約として、サーバーが作りました（'+b.n+'回目）':'予約フォームから受付',kind:'',stage:'got'},...(b.events||[]).map(e=>({...e,stage:fit(e.stage||'got')})),
   ...(b.mails||[]).map(m=>({t:m.sentAt??m.t,mail:m,stage:fit((m.type==='refund-mail'&&m.from)||MAIL_STAGE[m.type]||'got')}))].sort((x,y)=>x.t-y.t);
 }
-const toWhom=m=>m.type==='booking-notice'?'御社':m.to==='site'?'現場の連絡先':'お客様';
+const toWhom=m=>m.type==='booking-notice'?'御社':m.to==='site'?'現場の連絡先':m.to==='bill'?'請求先':'お客様';
 const logRow=(b,x)=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
  el('span',{class:'rough-bk-time',text:fmt(x.t)}),
  x.mail?el('span',{class:'rough-bk-histtext'},icon('envelope'),' ',mailLabel(x.mail.type)+(mailLabel(x.mail.type).includes('あて')?'':'（'+toWhom(x.mail)+'あて）')+mailState(x.mail),x.mail.files?.length?el('span',{class:'rough-bk-clip',title:'添付：'+(x.mail.names||x.mail.files.map(k=>fileName(b,k))).join('、')},' ',icon('paperclip'),' '+x.mail.files.map(k=>DOC_NAMES[docKey(b,k)[0]]).join('・')):null):el('span',{class:'rough-bk-histtext',text:x.text}),
@@ -2218,7 +2261,7 @@ const logRow=(b,x)=>el('li',{class:x.mail?'is-mail':x.kind?'is-'+x.kind:''},
 // What has just happened and what the booking is waiting for (案A).
 function nowLine(b){
  const s=statusOf(b),last=timeline(b).at(-1);
- const happened=last.mail?'「'+mailLabel(last.mail.type).replace(/（.*あて）/,'')+'」を'+toWhom(last.mail)+'に送りました':last.text;
+ const happened=last.mail?'「'+mailLabel(last.mail.type).replace(/（.*あて）/,'')+'」'+(last.mail.off?'は、お客様の設定で送りませんでした':'を'+toWhom(last.mail)+'に送りました'):last.text;
  const waiting=b.status==='cancelled'?'この予約はキャンセルされました':s==='pick'?(surveyOpen(b)?'下見（'+when(b.survey.at)+'）を待っています':'日時を決めてください'):s==='offered'?(replyLate(b)?'お客様の返事の期日を過ぎています':'お客様の返事を待っています')
   :s==='unpaid'?(payLate(b)||b.failed?'決済の期日を過ぎています':'お客様の'+(depOf(b)?'一部入金の':'')+'支払いを待っています'):s==='fixed'?(b.staff?'作業日（'+when(b.at)+'）を待っています':'割り当ての決定を待っています')
   :b.paid?'すべて完了しました':monthAfter(b)?'毎月の請求日を待っています':b.docs?.invoice?'お客様の支払いを待っています（請求書を送信済み）':'お客様からの受け取りを待っています';
@@ -2716,7 +2759,7 @@ function billCard(b,r,title='支払い・書類',wait=null){
  const pays=tab==='pays'?payRows(b,r):[];
  const body=tab==='pays'?lines([['受け取った日時'],['内容'],['受け取り方法'],['状態'],['金額',1],['',1]],pays.length?pays:[emptyRow(6,'まだ受け取っていません。')])
   :tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1],['',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(6,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
-  :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
+  :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)+mailState(m)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':s==='done'&&mailOff(b,'invoice-remind')?'このお客様は、連絡の設定で支払いの催促を止めています。期日を過ぎても、催促のメールは送りません。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
   partHead(title,...acts),wait,
   s==='unpaid'&&!dep&&!monthly(b)&&!b.charging?payStats(b,label('金額',money(dueNow(b)))):el('div',{class:'rough-bk-stats'},label('支払いの時期',howPay(b)),dep?label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))):null,label('受け取り済み',money(taken(b))),b.refunded?label('返金済み',money(b.refunded)):null,
@@ -2760,7 +2803,8 @@ const wayText=u=>{const r=recurringRule(),ahead=before()&&!deposit();
  return u==='month'?(ahead?'1か月ごとに、前の月にまとめてお支払い':'1か月ごとに、'+(r.billDay==='end'?'月末':'毎月'+r.billDay+'日')+'にまとめてお支払い'):ahead?'1回ごとに、ご予約の前にお支払い':'1回ごとに、作業の後にお支払い';};
 // 1か月ごと: one row per month's money. 全額前払い asks the next month ahead; 後払い・一部入金 bill the work finished since the last bill.
 // 1か月ごとの支払いの期日 (Jobber's payment terms, counted from the bill; 全額前払い is due on the month's first day, as rent).
-const monthDue=(b,k,t)=>monthAhead(b)?Math.max(+new Date(k+'-01T00:00'),dayEnd(t)):t+recurringRule().monthDue*864e5;
+// A bill made in this tab takes the customer's terms (x0 below); the samples' bills were made with the company's.
+const monthDue=(b,k,t,terms=invoiceRule().terms)=>monthAhead(b)?Math.max(+new Date(k+'-01T00:00'),dayEnd(t)):termsDue(t,terms);
 const monthOf=y=>monthAfter(y)?y.docs?.month?.key:y.at?keyOf(y.at):null;
 // The due date of the bill this booking is waiting on: its invoice's, or its month's bill (1か月ごと). null when nothing is
 // owed on a bill yet, or it is paid, cancelled or closed as 回収不能. For reports' aging (before due, 1–30 days past, …).
@@ -2824,7 +2868,7 @@ function seriesSteps(b,step){
  // 自動の引き落とし: the month's bill is charged on its day and a receipt goes (Jobber: Last day of the month); one try, and a
  // failed one leaves the bill unpaid with a link to pay.
  const autoBill=autoOffer()&&s.auto,bill=fail=>{
-  const sum=round2(done.reduce((n,x)=>n+left(x),0)),x0={t:row.t,count:done.length,sum,paid:null,how:'',due:monthDue(b,row.k,row.t)},vals={'請求の月':monthName(row.k),'予約の回数':done.length+'回','請求金額':money(sum),'決済の金額':money(sum)};
+  const sum=round2(done.reduce((n,x)=>n+left(x),0)),x0={t:row.t,count:done.length,sum,paid:null,how:'',due:monthDue(b,row.k,row.t,termsOf(b)),terms:termsOf(b)},vals={'請求の月':monthName(row.k),'予約の回数':done.length+'回','請求金額':money(sum),'決済の金額':money(sum)};
   s.bills[row.k]=x0;for(const x of done)x.docs={...x.docs,month:issue(row.t,row.k)};
   if(!autoBill){for(const x of done)logWith(x,row.t,'month-bill',['month'],vals);return;}
   if(fail){x0.failed=true;for(const x of done)logWith(x,row.t,'month-fail',['month'],vals);note(b,'定期の'+monthName(row.k)+'分（'+money(sum)+'）の自動の引き落としに失敗しました。お客様に請求書と決済リンクを送りました','warn','take');return;}
@@ -2842,8 +2886,8 @@ function seriesSteps(b,step){
   // Past the due date: Jobber's overdue follow-ups, a set number of days after it (two at most), until it is paid.
   x.due??=monthDue(b,k,x.t);const days=recurringRule().chase,n=x.chased||0,remind=i=>{x.chased=i+1;logWith(b,x.due+days[i]*864e5,'month-remind',[],{'請求の月':monthName(k),'支払いの金額':money(x.sum),'支払いの期日':md(x.due)});};
   if(x.due&&!x.overdue)step(md(x.due)+'の期日を過ぎる（'+monthName(k)+'分の支払いがない）',()=>{x.overdue=true;monthLate(s,k,'overdue');
-   note(b,monthName(k)+'分の支払いの期日（'+md(x.due)+'）を過ぎました'+(days.length?'。'+md(x.due+days[0]*864e5)+'に催促のメールを送りました':''),'warn',ahead?'pay':'take');if(days.length)remind(0);});
-  else if(x.overdue&&n<days.length)step(md(x.due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促を送る）',()=>{note(b,monthName(k)+'分の'+(n+1)+'回目の催促のメールを送りました','warn',ahead?'pay':'take');remind(n);});}
+   note(b,monthName(k)+'分の支払いの期日（'+md(x.due)+'）を過ぎました'+(days.length?'。'+md(x.due+days[0]*864e5)+'の催促のメール'+(mailOff(b,'month-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'):''),'warn',ahead?'pay':'take');if(days.length)remind(0);});
+  else if(x.overdue&&n<days.length)step(md(x.due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'month-remind')+'）',()=>{note(b,monthName(k)+'分の'+(n+1)+'回目の催促のメール'+(mailOff(b,'month-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'),'warn',ahead?'pay':'take');remind(n);});}
 }
 // 予定を変更 (Jobber「Edit All Visits」→「Update Incomplete Visits」): how often, the weekday and the time, from the first
 // visit of the new schedule. The visits made and not come yet move to it in order, keeping their 受付番号 and money (Jobber

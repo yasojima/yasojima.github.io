@@ -78,6 +78,9 @@
 .rough-cs-sums .is-due dd{color:#c25700}.rough-cs-sums .is-minus dd{color:#c62828}
 .rough-cs-last{display:grid;gap:2px;font-size:13px;line-height:20px}.rough-cs-last span{color:var(--subtle);font-size:12px}
 .rough-cs-empty{margin:0;color:var(--subtle);font-size:13px}
+/* 請求・連絡の設定：空の時の初めの値は薄く、止めたメールは「送らない」を薄く */
+.rough-cs-default{color:var(--subtle)}
+.rough-cs-comms>div:first-child dd{font-size:13px}.rough-cs-comms dd{font-weight:600}.rough-cs-comms .is-off dd{color:var(--subtle)}
 .rough-cs-notes .rough-bk-noteempty{min-height:140px}
 /* 詳細の中の表：外枠の緑の見出しを付けず、カードの中に軽く置く */
 .rough-cs-card .booking-table thead{background:none;color:var(--subtle)}

@@ -60,7 +60,7 @@ function kpiOf(list,uses){
  return {
   photos:list.reduce((n,b)=>n+(b.media||[]).filter(m=>m.kind==='photo').length,0),videos:list.reduce((n,b)=>n+(b.media||[]).filter(m=>m.kind!=='photo').length,0),
   // MSG to the 確定: the mails of a booking before it was fixed (the vendor's 予約の受付 is not one), on average.
-  mails:avg(fixed.map(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice'&&m.t<=fixedAt(b)).length)),
+  mails:avg(fixed.map(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice'&&!m.off&&m.t<=fixedAt(b)).length)),
   quote:round2(quoted.reduce((n,b)=>n+b.quote,0)),final:round2(quoted.reduce((n,b)=>n+amount(b),0)),quoted:quoted.length,
   toFix:avg(fixed.map(b=>fixedAt(b)-b.got)),fixedN:fixed.length,uses:uses.length};
 }

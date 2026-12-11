@@ -1,5 +1,5 @@
 import {el,button,icon} from './elements.js';
-import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay} from './rough-settings-view.js';
+import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue} from './rough-settings-view.js';
 import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo} from './rough-bookings-view.js';
 import {flagName} from './rough-settings-extra.js';
 import {media,mediumName,tagLink,addMedium,removeMedium,DIRECT} from './rough-ads.js';
@@ -346,7 +346,7 @@ function one(b,items,st,add){
   for(const x of items)if(x.kind==='refund'&&x.t>c)add(b,x.t,'refund',x.label,x.sum,x.ref);
   // A cancellation fee billed and not paid: closed as 回収不能, or 12 months past the fee invoice's due date.
   const fee=st.feeDoc;
-  if(st.fee&&fee)badLines(b,{total:st.fee,...moneyIn(b,items,st),bads:st.bads,due:fee.due??fee.t+invoiceRule().due*DAY},add);
+  if(st.fee&&fee)badLines(b,{total:st.fee,...moneyIn(b,items,st),bads:st.bads,due:fee.due??termsDue(fee.t,invoiceRule().terms)},add);
   return;
  }
  refundLines(b,amount(b),items.filter(x=>x.kind==='pay'),items.filter(x=>x.kind==='refund'),add);

@@ -545,9 +545,9 @@ function payBySteps(redraw){
 const MONTH_DAYS=[...Array.from({length:28},(_,i)=>[String(i+1),(i+1)+'日']),['end','月末']];
 const dayIn=(value,month)=>value==='end'?new Date(2026,month+1,0):new Date(2026,month,Number(value));
 // The sample due date of December's payment: 全額前払い pays the month ahead (due on its first day); the others count from the bill.
-const monthDueText=r=>{const x={...state.payments.rules,...r};if(payTiming()==='before')return '12月1日';const d=dayIn(x.billDay||'end',11);return dateOnly(new Date(d.getTime()+(Number(x.invoiceDue??x.monthDue)||0)*864e5));};
+const monthDueText=r=>{const x={...state.payments.rules,...r};if(payTiming()==='before')return '12月1日';return dateOnly(new Date(termsDue(+dayIn(x.billDay||'end',11),String(x.invoiceDue??x.monthDue??'0'))));};
 // The sample due date of an invoice sent on 5 December.
-const invoiceDueText=r=>{const x={...state.payments.rules,...r};return dateOnly(new Date(2026,11,5+(Number(x.invoiceDue??x.monthDue)||0)));};
+const invoiceDueText=r=>{const x={...state.payments.rules,...r};return dateOnly(new Date(termsDue(+new Date(2026,11,5),String(x.invoiceDue??x.monthDue??'0'))));};
 // Mails we start ourselves wait for the morning. Replies to what a customer just did go at once.
 export const MAIL_FROM=7,MAIL_UNTIL=23;
 export const mailTime=d=>{const t=new Date(d);if(t.getHours()<MAIL_FROM||t.getHours()>=MAIL_UNTIL){if(t.getHours()>=MAIL_UNTIL)t.setDate(t.getDate()+1);t.setHours(MAIL_FROM,0,0,0);}return t;};
@@ -630,11 +630,11 @@ function payRulesPanel(templatesHref){
  const cycle=choice([['visit','1回ごと'],['month','1か月ごと']],r.cycle),lead=number(r.lead),payDay=choice(MONTH_DAYS,r.payDay),auto=choice([['on','使う'],['off','使わない']],r.auto),billDay=choice(MONTH_DAYS,r.billDay);
  // Jobber's payment terms (Due upon receipt, Net 7/15/30), counted from the bill; 全額前払い is due on the month's first day.
  // Jobber's two overdue follow-ups; it states no default days, so these are ours.
- const invDue=choice([['0','請求日'],['7','請求日から7日'],['15','請求日から15日'],['30','請求日から30日']],r.invoiceDue??r.monthDue??'0'),chase=choice([['1-7','期日の1日後と7日後'],['3-14','期日の3日後と14日後'],['off','送らない']],r.chase);
+ const invDue=choice(PAY_TERMS,r.invoiceDue??r.monthDue??'0'),chase=choice([['1-7','期日の1日後と7日後'],['3-14','期日の3日後と14日後'],['off','送らない']],r.chase);
  // Jobber's Require client signatures: the customer signs when saying 「はい」 to a quote (変更を頼む is always offered with it).
  const quoteOnly=vendorSetting('quote')==='on',sign=choice([['off','求めない'],['on','求める']],r.quoteSign||'off');
  sign.setAttribute('aria-label','承認の時のサイン');if(quoteOnly)f.sign=field('承認の時のサイン',sign,292);
- Object.assign(f,{invDue:field('請求書の支払いの期日',invDue,292),chase:field('期日を過ぎた時の催促メール',chase,292)});
+ Object.assign(f,{invDue:field('請求書の支払いの期日',invDue,292,null,'お客様に送る請求書の、支払いの期日の初めの値です。\n請求書を送った日から数えます。\n\nお客様ごとに変える時は、顧客名簿のお客様の「請求」で決めます。\nお客様の期日がある時は、そちらを使います。\n\n変えても、もう送った請求書の期日は変わりません。'),chase:field('期日を過ぎた時の催促メール',chase,292)});
  if(recurring)Object.assign(f,{cycle:field('定期の請求',cycle,292,help('お客様ごとに、予約一覧の予約の「定期」で変えられます。ここで選んだものが、新しい定期のお客様の最初の値になります。'))},ahead?{lead:field('予約日時の何日前',lead,292),payDay:field('毎月の支払い日',payDay,292),auto:field('自動の引き落とし',auto,292,autoHelp)}:{billDay:field('まとめて請求する日',billDay,292),auto:field('自動の引き落とし',auto,292,autoHelp)});
  const byVisit=()=>recurring&&ahead&&cycle.value==='visit';
  const numbers=()=>[...(deposit?[depositKind.value==='percent'?['depositPercent',percent]:['depositFixed',fixedSum]]:[]),...(before?[[due.value==='hours'?'hours':'days',due.value==='hours'?hours:days]]:[]),['reply',reply],...(before?[['remind',remind],...(unpaid.value==='cancel'?[['cancelAfter',cancelAfter]]:[])]:[]),...(byVisit()?[['lead',lead]]:[])];
@@ -1017,8 +1017,14 @@ export const bookingDateText=base=>{const v=mailContext(state.payments.rules,bas
 export const unpaidRule=()=>state.payments.rules.unpaid;
 // The 定期 rules, for the bookings screen: the first 請求 of a new customer and the pay or bill day.
 export const recurringRule=()=>{const r=state.payments.rules;return {cycle:r.cycle,lead:Number(r.lead)||3,payDay:r.payDay,auto:r.auto,billDay:r.billDay,monthDue:invoiceRule().due,chase:invoiceRule().chase};};
-// Jobber's payment terms (Due upon receipt, Net 7/15/30) and two overdue follow-ups, for every invoice.
-export const invoiceRule=()=>{const r=state.payments.rules;return {due:Number(r.invoiceDue??r.monthDue)||0,chase:r.chase==='off'?[]:String(r.chase||'1-7').split('-').map(Number)};};
+// Jobber's payment terms (https://help.getjobber.com/en/articles/set-invoice-payment-terms/): the same eight every account has
+// (Due upon receipt, Net 7/15/30/45/60, End of the month, End of next month). The company's choice is the first value; a
+// customer can have their own (顧客名簿 › 請求), which the invoice takes first. Net counts from the day the invoice is sent.
+export const PAY_TERMS=[['0','請求日'],['7','請求日から7日'],['15','請求日から15日'],['30','請求日から30日'],['45','請求日から45日'],['60','請求日から60日'],['eom','請求した月の末日'],['eonm','請求した翌月の末日']];
+export const termsName=v=>(PAY_TERMS.find(([k])=>k===String(v))||PAY_TERMS[0])[1];
+export function termsDue(t,v){const d=new Date(t);return v==='eom'||v==='eonm'?+new Date(d.getFullYear(),d.getMonth()+(v==='eom'?1:2),0,d.getHours(),d.getMinutes()):t+(Number(v)||0)*864e5;}
+// The company's payment terms and two overdue follow-ups, for every invoice. due: the days of a Net term (0 for the month's end).
+export const invoiceRule=()=>{const r=state.payments.rules,terms=String(r.invoiceDue??r.monthDue??'0');return {terms,due:Number(terms)||0,chase:r.chase==='off'?[]:String(r.chase||'1-7').split('-').map(Number)};};
 function mailPreviewDialog(type){
  const label=mailLabel(type),c=mailContext();
  roughDialog(label+'のメールの例',el('div',{},
