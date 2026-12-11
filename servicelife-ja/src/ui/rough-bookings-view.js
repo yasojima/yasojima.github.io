@@ -1,6 +1,6 @@
 import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,companyDay,companyNoon,money,mailSubject} from './rough-settings-view.js';
+import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,companyDay,companyNoon,money,mailSubject} from './rough-settings-view.js';
 import {goneCustomers} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
@@ -138,7 +138,7 @@ MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
   status:done?'done':'fixed',at,staff,car:CARS[car],paid:true,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],
   expenses:(EXP[name]||[]).map(([item,memo,sum],k)=>({id:no+'-E'+(k+1),item,memo,t:companyNoon(at.slice(0,10)),changed:+new Date(at)+3*36e5,sum})),...more(got)});
 });
-const MUTABLE=['inbox','service','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked'];
+const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -179,11 +179,13 @@ function fresh(){return BASE.map(b=>{
   if(m&&m.type==='booking-fixed'&&!pre(x)){const t=m.t-3*36e5;x.mails.splice(i,0,{...sent('quote-yes',t),files:['quote']});x.yes=m.t-6e4;}
   else if(m)m.files=['quote'];
  }
+ // The lines start as the service (at the quote's amount when one was attached).
+ x.items=[svcItem(x,x.quote??x.price)];
  if(SURVEYED[x.no]&&vendorSetting('quote')==='on'){const v=SURVEYED[x.no],t=x.got+2*36e5;x.survey={...v,t};x.mails.push({...sent('survey-fixed',t),vals:{'下見の日時':when(v.at)}});}
  const fixedAt=x.mails.find(m=>m.type==='booking-fixed')?.t;
  if(isRec(x))x.unit=seriesOf(x).unit||undefined;
  if(pre(x)&&x.paid){const bill=monthAhead(x)?seriesOf(x).bills[keyOf(x.at)]:null;
-  x.pays.push(bill?{t:bill.paid,how:bill.how,sum:x.quote??x.price,label:'定期（'+monthName(keyOf(x.at))+'分）'}:{t:fixedAt-6e4,how:visitN(x)>1&&seriesOf(x).auto?'自動の引き落とし':'決済リンク',sum:upfrontSum(x),label:payLabel(x)});}
+  x.pays.push(bill?{t:bill.paid,how:bill.how,sum:workSum(x),label:'定期（'+monthName(keyOf(x.at))+'分）'}:{t:fixedAt-6e4,how:visitN(x)>1&&seriesOf(x).auto?'自動の引き落とし':'決済リンク',sum:upfrontSum(x),label:payLabel(x)});}
  // 全額前払い・1か月ごと: each month's receipt went with its payment, on the latest visit made by then.
  if(isRec(x)&&before()&&!deposit())for(const [k,bill] of Object.entries(seriesOf(x).bills))
   if(bill.paid&&x.got<=bill.paid&&!BASE.some(y=>y.series===x.series&&y.n>x.n&&y.got<=bill.paid))x.mails.push({...sent('month-receipt',bill.paid),files:['monthrc@'+k],month:k});
@@ -191,7 +193,8 @@ function fresh(){return BASE.map(b=>{
  if(x.yes)x.events.push({t:x.yes,text:'お客様が「はい」を押しました',kind:'',stage:'date'});
  if(x.survey)x.events.push({t:x.survey.t,text:'下見を決めました：'+when(x.survey.at)+'（'+hoursText(x.survey.len)+'・'+whoLabel(x.survey.staff)+'）',stage:'survey'});
  if(x.status==='done'){
-  const t=+new Date(x.at)+3*36e5;x.final=(x.quote??x.price)+(x.extra||0);x.signed=x.name;
+  const t=+new Date(x.at)+3*36e5;// An amount raised on site (x.extra, a number only in the samples) is a line added at 作業を終了.
+  if(typeof x.extra==='number')x.items.push({name:'現地での追加の作業',desc:'',qty:1,unit:x.extra,cost:0});x.final=itemsTotal(x.items);x.signed=x.name;
   const rest=x.final-taken(x);
   // 1か月ごと: the money moves with the month's bill, not per visit (no paper or mail of its own).
   if(monthly(x)){const k=keyOf(x.at),bill=seriesOf(x).bills[k];
@@ -314,6 +317,7 @@ function makeNextVisit(s){
  const same=Object.fromEntries(['via','id','name','phone','mail','markers','service','address','to','kind','found','billTo','site'].filter(k=>last[k]!=null).map(k=>[k,structuredClone(last[k])]));
  const x={no,series:s.id,n:visitN(list.at(-1))+1,flag:'used',...same,price:planPrice(s),unit:s.unit||undefined,got:t,made:t,media:[],status:'fixed',at:localAt(at),staff:'',car:'',paid:false,
   mails:[],events:[],refunded:0,refunds:[],quote:null,final:null,docs:{},pays:[],signed:'',signImg:'',absent:false,slots:[],extra:[]};
+ x.items=[svcItem(x)];
  if(monthAhead(x)){const k=keyOf(at),bill=s.bills[k];
   if(bill?.paid){x.pays=[{t:bill.paid,how:bill.how,sum:x.price,label:'定期（'+monthName(k)+'分）'}];x.paid=true;}
   else if(bill?.overdue||bill?.failed){x.status='unpaid';x[bill.overdue?'overdue':'failed']=true;}}
@@ -327,9 +331,9 @@ function makeNextVisit(s){
  return x;
 }
 // 全額前払い・1か月ごと: a month paid pays the visits of that month already made (one made later is paid on being made).
-function aheadPaid(s,k,t,how){for(const y of seriesBookings(s.id).filter(y=>visitN(y)>1&&y.at&&keyOf(y.at)===k&&!y.paid&&y.status!=='cancelled')){y.pays=[...(y.pays||[]),{t,how,sum:y.quote??y.price,label:'定期（'+monthName(k)+'分）'}];y.paid=true;if(y.status==='unpaid')y.status='fixed';}}
+function aheadPaid(s,k,t,how){for(const y of seriesBookings(s.id).filter(y=>visitN(y)>1&&y.at&&keyOf(y.at)===k&&!y.paid&&y.status!=='cancelled')){y.pays=[...(y.pays||[]),{t,how,sum:workSum(y),label:'定期（'+monthName(k)+'分）'}];y.paid=true;if(y.status==='unpaid')y.status='fixed';}}
 // 1か月ごと・全額前払い: the first payment takes that month's visits from the first one.
-const firstMonth=(b,at=b.at)=>{const n=at?datesIn(seriesOf(b),keyOf(at),at).length:0;return {count:n,sum:round2(n*(b.quote??b.price))};};
+const firstMonth=(b,at=b.at)=>{const n=at?datesIn(seriesOf(b),keyOf(at),at).length:0;return {count:n,sum:round2(n*workSum(b))};};
 // The day the money for a month is asked: the month before on the pay day (全額前払い), or the bill day (後払い・一部入金).
 const dayOf=(k,day)=>{const [y,m]=k.split('-').map(Number),last=new Date(y,m,0).getDate();return +new Date(y,m-1,day==='end'?last:Math.min(Number(day),last),7);};
 const prevKey=k=>{const [y,m]=k.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+pad(m-1);};
@@ -343,10 +347,25 @@ const billMonth=b=>b.docs?.month?b.docs.month.key:b.at?billKeyAt(seriesOf(b),+ne
 // The amount this booking is about: the confirmed one, else the estimate, else the price list.
 // 日時を追加 with a fee counts once the customer said 「はい」. The confirmed amount (作業を終了) already holds it.
 const extraSum=b=>Math.round((b.extra||[]).filter(x=>x.ok&&x.add>0).reduce((n,x)=>n+x.add,0)*100)/100;
-const amount=b=>b.final??(b.quote??b.price)+extraSum(b);
+// ---- 明細 (Jobber's line items: https://help.getjobber.com/en/articles/quote-basics/ ) ----
+// A booking holds its lines in one place (b.items): name, description, quantity, unit price (GST included, as every price
+// here) and unit cost. It starts with the service from the booking form at the 料金表 price. The quote, the confirmed amount,
+// the invoice, the receipt, the adjustment notes and the profit are all made from these lines; a paper keeps a copy of
+// them when it is made. The fees of added dates (日時を追加) keep their own payment and show as lines after them.
+// The sample's cost of the service line is 35% of its price (a sample value; in production it comes from the 料金表).
+const svcItem=(b,unit=b.price)=>({name:b.service,desc:'',qty:1,unit,cost:round2(b.price*0.35),svc:true});
+const itemsOf=b=>b.items||[svcItem(b,b.quote??b.price)];
+const lineSum=x=>round2((Number(x.qty)||0)*(Number(x.unit)||0));
+const itemsTotal=list=>round2(list.reduce((n,x)=>n+lineSum(x),0));
+const extraLines=b=>(b.extra||[]).filter(x=>x.ok&&x.add>0).map(x=>({name:'追加の作業（'+md(x.at)+'）',desc:'',qty:1,unit:x.add,cost:0,extra:true}));
+const linesOf=b=>[...itemsOf(b),...extraLines(b)];
+const linesCost=b=>round2(linesOf(b).reduce((n,x)=>n+(Number(x.qty)||0)*(Number(x.cost)||0),0));
+// The work's own lines, before the added dates: what is asked before the work (and what a quote is for).
+const workSum=b=>itemsTotal(itemsOf(b));
+const amount=b=>b.final??round2(workSum(b)+extraSum(b));
 // What is asked before the work: the deposit (一部入金), or the whole amount.
 // 1か月ごと・全額前払い asks the first payment for the whole first month.
-const upfrontSum=(b,at=b.at)=>depOf(b)?depositFor(b.quote??b.price):monthAhead(b)&&visitN(b)===1&&!taken(b)?firstMonth(b,at).sum:b.quote??b.price;
+const upfrontSum=(b,at=b.at)=>depOf(b)?depositFor(workSum(b)):monthAhead(b)&&visitN(b)===1&&!taken(b)?firstMonth(b,at).sum:workSum(b);
 const payLabel=b=>depOf(b)?'一部入金':isRec(b)?'定期':'前払い';
 const taken=b=>(b.pays||[]).reduce((n,p)=>n+p.sum,0);
 // Payments for the booking itself, without the fees of added dates (日時を追加).
@@ -372,7 +391,9 @@ const sampleKey=()=>payTiming()+(vendorSetting('quote')==='on'?'':'-noquote'),st
 function load(){
  SERIES=freshSeries();const list=fresh();
  // Visits the server made in this tab (定期の次の予約) are kept whole, as they are not in the samples.
- try{list.push(...JSON.parse(sessionStorage.getItem(madeKey())||'[]'));const kept=JSON.parse(sessionStorage.getItem(storeKey())||'{}');for(const b of list)if(kept[b.no])for(const k of MUTABLE)if(k in kept[b.no])b[k]=kept[b.no][k];
+ try{list.push(...JSON.parse(sessionStorage.getItem(madeKey())||'[]'));const kept=JSON.parse(sessionStorage.getItem(storeKey())||'{}');for(const b of list)if(kept[b.no]){for(const k of MUTABLE)if(k in kept[b.no])b[k]=kept[b.no][k];
+   // Kept before the lines were kept: a confirmed amount the lines do not add up to keeps the difference as its own line.
+   if(!('items' in kept[b.no])){b.items=[svcItem(b,b.quote??b.price)];const d=b.final==null?0:round2(b.final-amount({...b,final:null}));if(Math.abs(d)>0.004)b.items.push({name:'現地での金額の変更',desc:'',qty:1,unit:d,cost:0});}}
   const ks=JSON.parse(sessionStorage.getItem(seriesKey())||'{}');for(const [id,x] of Object.entries(ks))if(SERIES[id])Object.assign(SERIES[id],x);}catch{/* storage is off: the samples start fresh */}
  return list;
 }
@@ -636,11 +657,11 @@ const receiptOwed=b=>{const d=b.docs?.receipt;if(!d||d.undone)return 0;const val
 // How an invoice is paid: by its link, or from the card the customer keeps (自動の引き落とし; a failed charge goes back to the link).
 const PAY_BY_LINK='お支払い：メールの「お支払いへ進む」から、決済会社の画面でお支払いください。',PAY_BY_CARD='お支払い：ご登録のカードから、自動で引き落とします。';
 function docData(b,k,value,o={}){
- const made=o.made===undefined?b.docs?.[k]:o.made,pays=o.pays||made?.pays||upTo(b.pays,made),refunds=o.refunds||made?.refunds||upTo(b.refunds,made),more=k==='quote'?[]:(b.extra||[]).filter(x=>x.ok&&x.add>0);
+ const made=o.made===undefined?b.docs?.[k]:o.made,pays=o.pays||made?.pays||upTo(b.pays,made),refunds=o.refunds||made?.refunds||upTo(b.refunds,made);
  // An invoice and a receipt count what was paid and not given back (receivedOn, as 予約一覧's 残り).
  const paid=['invoice','receipt'].includes(k)?receivedOn(b,value,pays,refunds):round2(pays.reduce((n,p)=>n+p.sum,0));
  const gone=b.status==='cancelled'&&k!=='quote';
- const rows=gone?[[(b.fee?'キャンセル料':'ご予約のキャンセル')+'（'+(b.at?md(b.at)+'のご予約':'受付番号 '+b.no)+'）','1',money(value)]]:[[b.service,'1',money(value-more.reduce((n,x)=>n+x.add,0))],...more.map(x=>['追加の作業（'+md(x.at)+'）','1',money(x.add)])];
+ const rows=gone?[[(b.fee?'キャンセル料':'ご予約のキャンセル')+'（'+(b.at?md(b.at)+'のご予約':'受付番号 '+b.no)+'）','1',money(value)]]:[...(o.items||itemsOf(b)),...(k==='quote'?[]:extraLines(b))].map(docRow);
  if(k==='invoice'&&paid>0.004)rows.push(['お支払い済み（'+[...new Set(pays.map(payName))].join('・')+'）','','−'+money(paid)]);
  // A receipt for a part of the price says what is still to be paid, and receives only what was paid.
  const owed=k==='receipt'&&value-paid>0.004?Math.round((value-paid)*100)/100:0;
@@ -652,6 +673,8 @@ function docData(b,k,value,o={}){
   sign:k==='quote'||gone?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed),img:o.sign!==undefined?o.signImg||'':b.absent?'':b.signImg||''}};
 }
 const docPage=(b,k,value,o={})=>bookingDocument(k,docData(b,k,value,o));
+// One line of the 明細 on a paper: 内容, 数量, 金額, 単価 and 説明 (bookingDocument).
+const docRow=x=>[x.name,String(x.qty),money(lineSum(x)),money(Number(x.unit)||0),x.desc||''];
 // A month of a 定期 as lines. 後払い・一部入金: the visits on its bill, and what was paid before the bill (the 一部入金),
 // which the bill takes off. 全額前払い: the month's dates the payment was for, each at its share.
 function monthLines(b,k){
@@ -662,7 +685,7 @@ function monthLines(b,k){
  const gone=datesIn(s,k).filter(t=>!list.some(x=>keyDay(x.at)===keyDay(t))).slice(0,Math.max(0,(bill?.count||0)-list.length));
  const m=s.bills[k]&&list[0]?.docs?.month,pays=upTo(list.flatMap(x=>(x.pays||[]).filter(p=>p.label!==own)),m),dep=round2(pays.reduce((n,p)=>n+p.sum,0)-list.reduce((n,x)=>n+(x.refunded||0),0));
  const total=round2(list.reduce((n,x)=>n+amount(x),0)+gone.length*planPrice(s));
- const lines=[...gone.map(t=>[t,day(t)+'　'+b.service,'1',money(planPrice(s))]),...list.map(x=>[+new Date(x.at),day(x.at)+'　'+x.service+'（'+x.no+'）','1',money(amount(x))])].sort((x,y)=>x[0]-y[0]).map(x=>x.slice(1));
+ const lines=[...gone.map(t=>[t,day(t)+'　'+b.service,'1',money(planPrice(s))]),...list.flatMap(x=>linesOf(x).map((l,i)=>[+new Date(x.at)+i,day(x.at)+'　'+l.name+'（'+x.no+'）',String(l.qty),money(lineSum(l)),money(Number(l.unit)||0)]))].sort((x,y)=>x[0]-y[0]).map(x=>x.slice(1));
  return {own,list,pays,dep,total,lines};
 }
 // One invoice, or one receipt, for a month of a 定期. The receipt is made when the month is paid (Jobber: a receipt after each
@@ -829,19 +852,62 @@ function docLightbox(page,file,{print=false,tip=''}={}){
  node.addEventListener('close',()=>{watch.disconnect();node.remove();},{once:true});
  document.body.append(node);node.showModal();watch.observe(stage);
 }
+// The 明細 as the vendor changes it (Jobber's line items: a name picked from Products & Services or written freely, a
+// description, the quantity, the unit price and the unit cost; the line's total is quantity × unit price). It is used where
+// the amount was changed before: the quote, 作業を終了 and 請求書を直す. The lines of added dates are shown, not changed here.
+// A name picked from the 料金表 (設定 › サービスと料金) brings its booking-form price.
+let editorNo=0;
+function itemsEditor(b,start,{extras=[],onChange=()=>{}}={}){
+ const prices=servicePrices().filter(s=>s.active&&s.price!=null),listId='rough-li-svc-'+(++editorNo);
+ const rows=[],body=el('div',{class:'rough-li-body'}),total=el('strong',{class:'rough-li-total'});
+ const num=(v,attrs)=>{const x=el('input',{type:'number',...attrs});x.value=v==null||v===''?'':Number.isInteger(Number(v))?String(v):Number(v).toFixed(2);return x;};
+ const read=r=>({name:r.name.value.trim(),desc:r.desc.value.trim(),qty:Number(r.qty.value),unit:round2(Number(r.unit.value)),cost:r.cost.value===''?0:round2(Number(r.cost.value)),...(r.svc?{svc:true}:{})});
+ const changed=(quiet=false)=>{for(const r of rows){r.sum.textContent=money(lineSum(read(r)));r.del.hidden=rows.length<2;}total.textContent=money(itemsTotal([...rows.map(read),...extras]));if(!quiet)onChange();};
+ function add(x,focus=false){
+  const name=el('input',{type:'text',list:listId,maxlength:'80','aria-label':'品目',placeholder:'料金表から選ぶか、書く'});name.value=x.name||'';
+  const r={svc:!!x.svc,name,desc:el('input',{type:'text',maxlength:'200','aria-label':'説明',placeholder:'説明（なくてもよい）'}),
+   qty:num(x.qty??1,{min:'0.01',step:'any','aria-label':'数量'}),unit:num(x.unit,{min:'0',step:'0.01','aria-label':'単価'}),cost:num(x.cost||'',{min:'0',step:'0.01','aria-label':'原価','placeholder':'0.00'}),
+   sum:el('span',{class:'rough-li-sum'}),err:el('p',{class:'rough-field-error rough-li-err',role:'alert',hidden:true})};
+  r.desc.value=x.desc||'';
+  r.del=button(icon('trash'),()=>{rows.splice(rows.indexOf(r),1);r.node.remove();changed();(rows[0]?.name)?.focus();},{class:'rough-icon-button rough-icon-delete','aria-label':'この行を消す',title:'行を消す'});
+  // Picking a 料金表 service brings its price (Jobber: a product or service brings its unit price and cost).
+  name.addEventListener('input',()=>{const p=prices.find(s=>s.name===name.value.trim());r.svc=!!p;if(p&&p.name!==r.picked){r.unit.value=String(p.price);r.picked=p.name;}});
+  r.node=el('div',{class:'rough-li-row'},name,r.qty,r.unit,r.sum,r.del,r.desc,el('span',{class:'rough-li-costname',text:'原価'}),r.cost,r.err);
+  for(const k of ['name','desc','qty','unit','cost'])r[k].addEventListener('input',()=>{r.err.hidden=true;r[k].classList.remove('is-invalid');changed();});
+  rows.push(r);body.append(r.node);if(focus)name.focus();
+ }
+ start.forEach(x=>add(x));
+ const fixed=extras.map(x=>el('div',{class:'rough-li-row is-fixed'},el('span',{class:'rough-li-name',text:x.name}),el('span',{class:'rough-li-num',text:String(x.qty)}),el('span',{class:'rough-li-num',text:money(x.unit)}),el('span',{class:'rough-li-sum',text:money(lineSum(x))}),el('span'),
+  el('span',{class:'rough-li-note',text:'日時を追加で決めた料金（追加の日時から変えます）'})));
+ const node=el('div',{class:'rough-li'},el('datalist',{id:listId},prices.map(s=>el('option',{value:s.name}))),
+  el('div',{class:'rough-li-head'},['品目','数量','単価','合計',''].map(t=>el('span',{text:t}))),body,...fixed,
+  el('div',{class:'rough-li-foot'},button([icon('plus'),' 行を追加'],()=>{add({qty:1,unit:''},true);changed();},{class:'rough-li-add'}),el('span',{class:'rough-li-totalname',text:'合計'+inGst('（GST込み）')}),total));
+ changed(true);
+ return {node,list:()=>rows.map(read),
+  // The first line with a mistake gets its message and the cursor; null when every line can be kept.
+  check(){let first=null;
+   for(const r of rows){const x=read(r),bad=!x.name?[r.name,'品目を入れてください。']:!(x.qty>0)?[r.qty,'数量は0より大きい数にしてください。']:r.unit.value===''||!(x.unit>=0)?[r.unit,'単価を入れてください。']:!(x.cost>=0)?[r.cost,'原価は0以上にしてください。']:null;
+    r.err.hidden=!bad;r.err.textContent=bad?bad[1]:'';for(const k of ['name','qty','unit','cost'])r[k].classList.toggle('is-invalid',!!bad&&bad[0]===r[k]);if(bad&&!first)first=bad[0];}
+   if(first){first.focus();return '明細を確認してください。';}
+   if(!rows.length){node.querySelector('.rough-li-add').focus();return '明細の行を1つ以上入れてください。';}
+   return null;}};
+}
+// Lines told the same way (the customer checks them, a paper is made from them): a change in any line needs a new check.
+const linesKey=list=>JSON.stringify(list.map(x=>[x.name,x.desc,x.qty,x.unit]));
 function quoteDialog(b,redraw,then){
- const input=el('input',{type:'number',min:'0.01',step:'0.01'});input.value=String(b.quote??b.price);
- const f=field('見積もりの金額（$'+inGst('・GST込み')+'）',input,292,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
  const preview=el('div',{class:'rough-preview-slot'});
- const sync=()=>{f.setError('');const v=Number(input.value);preview.replaceChildren(fitPage(docPage(b,'quote',v>0?v:0,{made:null})));};input.addEventListener('input',sync);sync();
+ const ed=itemsEditor(b,itemsOf(b),{onChange:()=>sync()});
+ const f=field('明細（$'+inGst('・GST込み')+'）',ed.node,600,el('p',{class:'root-setting-help',text:'予約フォームの金額：'+money(b.price)+'（'+b.service+'）'}));
+ const sync=()=>{f.setError('');const list=ed.list();preview.replaceChildren(fitPage(docPage(b,'quote',itemsTotal(list),{made:null,items:list})));};sync();
 const first=b.quote==null;
- const dlg=roughDialog(first?'見積書を添付':'見積書の金額を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
+ const dlg=roughDialog(first?'見積書を添付':'見積書を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f),
-  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'見積書を添付':'保存',tip:'写真・動画を見て、作業の内容に合わせて金額を直します。\n（例：通路から運べず、窓から運び出す場合）\n\n日時を確定すると、お客様に「'+mailLabel(quoteMail(b,true))+'」のメールが自動で届きます。\nこの見積書は、そのメールに添付されます。'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')+(isRec(b)?'\n\n定期のご依頼です。\nこの金額が、2回目からの1回の金額になります。':''),onSave(){
-  const v=Number(input.value);
-  if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
-  b.quote=Math.round(v*100)/100;b.docs={...b.docs,quote:issue(later(b))};if(first)justAttached=b.no;note(b,first?'見積書（'+money(b.quote)+'）を添付しました':'見積書の金額を '+money(b.quote)+' に直しました','','date');redraw();
-  if(!first)toast('見積書の金額を保存しました');if(then)setTimeout(then);}});
+  el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'見積書を添付':'保存',tip:'写真・動画を見て、作業の内容に合わせて明細を直します。\n（例：通路から運べず、窓から運び出す場合は「窓からの搬出」の行を足す）\n・品目：料金表のサービスを選ぶと、単価が入ります。料金表にないものは、そのまま書きます。\n・合計：数量 × 単価の合計が、見積書の金額になります。\n・原価：お客様には見えません。利益の計算に使います。\n\n日時を確定すると、お客様に「'+mailLabel(quoteMail(b,true))+'」のメールが自動で届きます。\nこの見積書は、そのメールに添付されます。'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')+(isRec(b)?'\n\n定期のご依頼です。\nこの金額が、2回目からの1回の金額になります。':''),onSave(){
+  const bad=ed.check();if(bad)return bad;
+  const list=ed.list(),v=itemsTotal(list);
+  if(!(v>0)){f.setError('合計が$0です。単価を入れてください。');return '入力を確認してください。';}
+  b.items=list;b.quote=v;b.docs={...b.docs,quote:issue(later(b))};if(first)justAttached=b.no;note(b,first?'見積書（'+money(b.quote)+'）を添付しました':'見積書の明細を直しました（合計 '+money(b.quote)+'）','','date');redraw();
+  if(!first)toast('見積書を保存しました');if(then)setTimeout(then);}});
 }
 // With a quote attached, its own mail (with the PDF) goes just before the date mail.
 // Returns the time for the date mail: a minute after the quote mail, or now.
@@ -870,7 +936,7 @@ const doneMark=()=>{const s=svgEl('svg',{viewBox:'0 0 20 20','aria-hidden':'true
 function attachment(b,again){
  if(!quoteOn())return null;
  const on=b.quote!=null,fresh=on&&justAttached===b.no,hint=!on&&nudgeQuote===b.no;justAttached=null;nudgeQuote=null;
- const say=on?'添付した見積書（押すと金額を直せます）':'見積書を添付する';
+ const say=on?'添付した見積書（押すと明細を直せます）':'見積書を添付する';
  return el('div',{class:'rough-attach-row'},
   button([docArt('quote',40),on?el('span',{class:'rough-bk-pdfbadge is-on is-drawn'},doneMark()):el('span',{class:'rough-bk-pdfbadge',text:'+'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':'')+(hint?' is-nudge':''),'aria-label':say,title:say}),
   el('span',{class:'rough-attach-said'+(on?'':' is-off')+(fresh?' is-new':''),text:on?'見積書を添付しました':'見積書を添付'}));
@@ -1237,7 +1303,8 @@ function signPad(){
 }
 // The screen the staff hands to the customer on site (their phone or tablet).
 // It shows only this booking: no other customers, no admin menus.
-function customerCheck(b,v,rest,done){
+// The customer sees every line of the 明細 (Australian Consumer Law s.101: an itemised bill on request).
+function customerCheck(b,v,rest,done,list=linesOf(b)){
  const pad=signPad(),signError=el('p',{class:'rough-cust-error',hidden:true});
  pad.node.addEventListener('pointerdown',()=>{signError.hidden=true;});
  const c=companySnapshot(),name=el('input',{type:'text',maxlength:'60',autocomplete:'off','aria-label':'お名前'}),ok=el('input',{type:'checkbox'});
@@ -1246,7 +1313,7 @@ function customerCheck(b,v,rest,done){
  const node=roughDialog('作業内容のご確認',el('div',{class:'rough-cust'},
   el('p',{class:'rough-cust-company',text:c.name}),
   el('p',{class:'rough-cust-lead',text:'作業が完了しました。\n内容と金額をご確認のうえ、お名前の入力とサインをお願いします。'}),
-  el('div',{class:'rough-cust-table'},row('受付番号',b.no),row('作業日',workDays(b).map(when).join('、')),row('作業の内容',b.service),row('作業の場所',b.address+(b.to?' → '+b.to:'')),row('金額'+inGst('（GST込み）'),money(v)),
+  el('div',{class:'rough-cust-table'},row('受付番号',b.no),row('作業日',workDays(b).map(when).join('、')),row('作業の場所',b.address+(b.to?' → '+b.to:'')),...list.map(x=>row(x.name+(x.qty!==1?' × '+x.qty:''),money(lineSum(x)))),row('金額'+inGst('（GST込み）'),money(v)),
    heldNow(b)>0.004?row('お支払い済み',money(heldNow(b))):null,rest>0?row('お支払いいただく金額',money(rest),true):rest<0?row('ご返金する金額',money(-rest),true):row('お支払いいただく金額','ありません（お支払い済み）',true)),
   fn,el('div',{class:'rough-cust-signfield'},el('span',{class:'rough-cust-signlabel',text:'サイン'}),pad.node,signError),agree,agreeError,
   el('p',{class:'rough-cust-note',text:monthAfter(b)&&rest>0?'今回の代金は、毎月の請求日に、その月の分とまとめてご請求します。':monthly(b)&&Math.abs(rest)<0.005?'今回の代金は、毎月のお支払いでいただいています。':'このあと、'+(rest>0?'お支払いの方法をスタッフがご案内します。':'領収書をメールでお送りします。')})),{width:560,quietOnTop:true,saveLabel:'確認しました',onSave(){
@@ -1264,8 +1331,8 @@ async function finish(b,redraw){
   if(!await confirmPopup('作業終了の確認',['まだ決まっていない追加の日時があります（'+open.map(x=>when(x.at)).join('、')+'）。','作業を終了すると、この日時は取り消されます。よろしいですか？']))return;
   b.extra=b.extra.filter(settled);note(b,'作業の完了に合わせて、決まっていない追加の日時（'+open.map(x=>when(x.at)).join('、')+'）を取り消しました','warn','date');
  }
- const input=el('input',{type:'number',min:'0.01',step:'0.01'});input.value=String(amount(b));
- const f=field('確定金額（$'+inGst('・GST込み')+'）',input,292,el('p',{class:'root-setting-help',text:(b.quote!=null?'見積書の金額：':'予約フォームの金額：')+money(b.quote??b.price)+(extraSum(b)?' ＋ 追加の料金：'+money(extraSum(b)):'')}),'現地で金額が変わった時は、ここで直します。\n直した金額が、この予約の代金になります。');
+ const more=extraLines(b),ed=itemsEditor(b,itemsOf(b),{extras:more,onChange:()=>sync()}),lines=()=>[...ed.list(),...more];
+ const f=field('明細（$'+inGst('・GST込み')+'）',ed.node,600,el('p',{class:'root-setting-help',text:(b.quote!=null?'見積書の金額：':'予約フォームの金額：')+money(b.quote??b.price)+(extraSum(b)?' ＋ 追加の料金：'+money(extraSum(b)):'')}),'現地で作業や金額が変わった時は、ここで行を足したり直したりします。\n明細の合計が、この予約の確定金額になります。\n請求書・領収書には、この明細がそのまま載ります。');
  // The customer's check: confirmed on the staff's device, or not present (AI案).
  let check=null;
  const checkBox=el('div',{class:'rough-bk-check'}),checkError=el('p',{class:'rough-cust-error',hidden:true});
@@ -1275,16 +1342,16 @@ async function finish(b,redraw){
  const back=el('select',{'aria-label':'差額の返金'},el('option',{value:'now'},'今すぐ差額を返金する'),el('option',{value:'later'},'あとで返金する（「対応が必要」に残ります）'));
  const fw=field(taken(b)>0?'残りの受け取り':'支払いの受け取り',way,600),fh=field('受け取り方法',how,292),fb=field('差額の返金',back,600,null,'決済リンクで受け取った分：すぐに決済会社に頼み、元の支払い方法に返金されます（取り消せません）。\n現金・振込で受け取った分：お客様にお返ししてから、返金済みにします。');
  const sum=el('div',{class:'rough-bk-settle'}),doc=el('div',{class:'rough-preview-slot'}),mail=el('div',{class:'rough-preview-slot'}),docTitle=el('h3');
- const plan=()=>{const v=Number(input.value)>0?Math.round(Number(input.value)*100)/100:0,rest=Math.round((v-taken(b)+(b.refunded||0))*100)/100;return {v,rest,kind:rest>0&&way.value==='later'?'invoice':rest>0&&way.value==='auto'?'auto':rest>0&&way.value==='month'?'month':monthly(b)&&Math.abs(rest)<0.005?'paidmonth':'receipt'};};
+ const plan=()=>{const v=itemsTotal(lines()),rest=Math.round((v-taken(b)+(b.refunded||0))*100)/100;return {v,rest,kind:rest>0&&way.value==='later'?'invoice':rest>0&&way.value==='auto'?'auto':rest>0&&way.value==='month'?'month':monthly(b)&&Math.abs(rest)<0.005?'paidmonth':'receipt'};};
  const drawCheck=()=>{
-  const ask=label=>button([icon('mobile-alt'),' '+label],()=>{const {v,rest}=plan();if(!(v>0)){f.setError('金額を入力してください。');input.focus();return;}customerCheck(b,v,rest,({name,img})=>{check={name,img,v,t:later(b)};drawCheck();sync();});},{class:check?'rough-link-button':'primary'});
+  const ask=label=>button([icon('mobile-alt'),' '+label],()=>{const {v,rest}=plan();if(ed.check())return;if(!(v>0)){f.setError('合計が$0です。単価を入れてください。');return;}const list=lines();customerCheck(b,v,rest,({name,img})=>{check={name,img,v,key:linesKey(list),t:later(b)};drawCheck();sync();},list);},{class:check?'rough-link-button':'primary'});
   checkError.hidden=true;
   checkBox.replaceChildren(...(check?.name?[el('p',{class:'rough-bk-checked'},icon('check-circle'),' '+check.name+' 様が、内容と金額（'+money(check.v)+'）を確認し、サインしました'),check.img?el('img',{class:'rough-bk-signimg',src:check.img,alt:check.name+' 様のサイン'}):null,ask('もう一度確認してもらう')]
    :check?.absent?[el('p',{class:'rough-bk-checked is-absent rough-pre',text:'お客様は立ち会っていません。\n請求書・領収書の確認欄は「立ち会いなし」になります。'}),ask('お客様に確認してもらう')]
    :[el('div',{class:'rough-bk-checkacts'},ask('お客様に確認してもらう'),button('お客様が立ち会っていない',()=>{check={absent:true};drawCheck();sync();},{class:'rough-link-button'}))]),checkError);};
  const sync=()=>{f.setError('');const {v,rest,kind}=plan();
   // A changed amount needs a new check.
-  if(check?.name&&check.v!==v){check=null;drawCheck();checkError.textContent='金額を変えたため、もう一度お客様に確認してもらってください。';checkError.hidden=false;}
+  if(check?.name&&(check.v!==v||check.key!==linesKey(lines()))){check=null;drawCheck();checkError.textContent='明細を変えたため、もう一度お客様に確認してもらってください。';checkError.hidden=false;}
   sum.replaceChildren(...(taken(b)>0?[el('span',{text:'受け取り済み：'+money(taken(b)-(b.refunded||0))+'（'+[...new Set((b.pays||[]).map(payName))].join('・')+'）'}),el('strong',{text:rest>=0?'残り：'+money(rest):'受け取り済みの方が '+money(-rest)+' 多い（差額を返金）'})]:[el('strong',{text:(kind==='month'?'この回の代金：':'受け取る金額：')+money(v)})]));
   fw.hidden=rest<=0||monthAfter(b);fh.hidden=rest<=0||way.value!=='here';fb.hidden=rest>=0;
   const pays=kind==='receipt'&&rest>0?[...(b.pays||[]),{t:later(b),how:how.value,sum:rest,label:'作業終了後'}]:b.pays;
@@ -1292,23 +1359,23 @@ async function finish(b,redraw){
   const sign=check?.name||(check?.absent?'立ち会いなし（お客様の確認なし）':'');
   if(kind==='month'){docTitle.textContent='書類';doc.replaceChildren(el('p',{class:'root-setting-help rough-pre',text:'今は書類を作りません。\n毎月の請求日に、作業が完了し、まだ請求していない予約をまとめた請求書と決済リンクを、メールで送ります。'}));mail.replaceChildren(el('p',{class:'root-setting-help',text:'今はメールを送りません。'}));return;}
   if(kind==='paidmonth'){docTitle.textContent='書類';doc.replaceChildren(el('p',{class:'root-setting-help rough-pre',text:'書類は作りません。\nこの予約の代金は、'+monthName(keyOf(b.at))+'分の'+(monthAhead(b)?'支払い':'請求')+'で受け取り済みです。'}));mail.replaceChildren(el('p',{class:'root-setting-help',text:'メールは送りません。'}));return;}
-  if(kind==='auto'){docTitle.textContent='作られる請求書（PDF）';doc.replaceChildren(fitPage(docPage(b,'invoice',v,{made:null,pays,refunds,sign,signImg:check?.img||'',auto:true})));mail.replaceChildren(el('p',{class:'root-setting-help rough-pre',text:'今はメールを送りません。\nご登録のカードから引き落とした後に、領収書をメールで送ります。\n引き落とせなかった時は、請求書と決済リンクをメールで送ります。'}));return;}
+  if(kind==='auto'){docTitle.textContent='作られる請求書（PDF）';doc.replaceChildren(fitPage(docPage(b,'invoice',v,{made:null,items:ed.list(),pays,refunds,sign,signImg:check?.img||'',auto:true})));mail.replaceChildren(el('p',{class:'root-setting-help rough-pre',text:'今はメールを送りません。\nご登録のカードから引き落とした後に、領収書をメールで送ります。\n引き落とせなかった時は、請求書と決済リンクをメールで送ります。'}));return;}
   docTitle.textContent='作られる'+DOC_NAMES[kind]+'（PDF）';
-  doc.replaceChildren(fitPage(docPage(b,kind,v,{made:null,pays,refunds,sign,signImg:check?.img||''})));
+  doc.replaceChildren(fitPage(docPage(b,kind,v,{made:null,items:ed.list(),pays,refunds,sign,signImg:check?.img||''})));
   mail.replaceChildren(mailWith(b,kind+'-mail',[kind],baseOf(b),{...values(b),'金額':money(v),'請求金額':money(Math.max(0,rest)),...(rest<0&&back.value==='now'?{'返金の金額':money(-rest)}:{})},false,'',[fileName(b,kind,null)]));};
- input.addEventListener('input',sync);for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
+ for(const x of [way,how,back])x.addEventListener('change',sync);drawCheck();sync();
  roughDialog('作業終了',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   f,sum,el('h3',{},'お客様の確認',infoTip('スタッフの端末を、お客様に渡します。\nお客様に内容と金額を確かめてもらい、お名前を入れてもらいます。','お客様の確認の説明')),checkBox,fw,fh,fb,el('h3',{text:'お客様に届く自動メール'}),mail),
   el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,plan().kind==='auto'?'invoice':plan().kind,null)))),{width:DOCSPLIT_WIDTH,saveLabel:'終了',tip:'受付番号 '+b.no+' の作業を終了にします。\n\n'+(monthAfter(b)?'このお客様は1か月ごとの請求です。\nこの回の代金は、毎月の請求日に、その月の分とまとめて請求します。\n今はお客様にメールを送りません。':monthAhead(b)?'このお客様は1か月ごとの前払いです。\nこの回の代金は前の月に受け取り済みなので、書類もメールも作りません。\n金額が増えた時だけ、増えた分を受け取ります（領収書か請求書がメールで届きます）。':'お客様に、下のメールが自動で届きます。\n・残りをその場で受け取った時：領収書\n・その場で受け取らなかった時：請求書と決済リンク'+(autoAfter(b)?'\n・ご登録のカードから引き落とす時：引き落とした後に、領収書（引き落とせなかった時は、請求書と決済リンク）':'')+(taken(b)>0?'\n・先に全額を受け取っている時：領収書':'')),async onSave(){
-  const {v,rest,kind}=plan();
-  if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
+  const {v,rest,kind}=plan(),bad=ed.check();if(bad)return bad;
+  if(!(v>0)){f.setError('合計が$0です。単価を入れてください。');return '入力を確認してください。';}
   if(!check){checkError.textContent='お客様に確認してもらってください。\n立ち会っていない時は、「お客様が立ち会っていない」を選びます。';checkError.hidden=false;checkBox.querySelector('button')?.focus();return '入力を確認してください。';}
   // One more ask before the work is closed: closing starts the invoice or receipt (2026-12-12 本人「本当に作業を終了しましたか？はい、いいえ」).
   const next=kind==='month'?'代金は、毎月の請求でまとめて受け取ります。':kind==='paidmonth'?'お客様にはメールを送りません。':kind==='auto'?'残りは、ご登録のカードから引き落とします。':'お客様に「'+mailLabel(kind+'-mail')+'」のメールが届きます。';
   // 今すぐ差額を返金する from a card payment is asked of the payment company at once: the step can no longer be taken back.
   const from=rest<0&&back.value==='now'?backFrom(b,-rest):null,card=!!from?.card;
   if(!await confirmPopup('作業終了の確認',['本当に作業を終了しますか？','確定金額：'+money(v),...(card?['差額 '+money(-rest)+' を、決済会社で元のカードに返金します。','決済会社への返金は、取り消せません。']:[]),next],{go:!card}))return false;
-  const mark=hold(b);b.final=v;b.signed=check.name||'';b.signImg=check.img||'';b.absent=!!check.absent;b.status='done';
+  const mark=hold(b);b.items=ed.list();b.final=v;b.signed=check.name||'';b.signImg=check.img||'';b.absent=!!check.absent;b.status='done';
   note(b,'作業終了にしました（確定金額 '+money(v)+'）。'+(check.name?'お客様が内容と金額を確認しました（'+check.name+'）':'お客様は立ち会っていません'),'done','done');
   if(kind==='month'){b.paid=false;note(b,'この予約の代金（'+money(rest)+'）は、毎月の請求でまとめて受け取ります','','take');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を終了にしました（代金は毎月の請求でまとめて受け取ります）');return;}
   if(kind==='paidmonth'){b.paid=true;redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を終了にしました');return;}
@@ -1419,29 +1486,30 @@ const abnOk=v=>!v||/^\d{11}$/.test(v.replace(/\s/g,''));
 function billAgain(b,r){
  const old=b.docs?.invoice,bt=b.billTo||{},t=later(b),fee=b.status==='cancelled';
  const input=el('input',{type:'number',min:'0.01',step:'0.01',value:String(fee?b.fee||0:amount(b))}),co=el('input',{type:'text',value:bt.company||''}),abn=el('input',{type:'text',inputmode:'numeric',value:bt.abn||'',placeholder:'12 345 678 901'}),why=el('input',{type:'text',placeholder:'例：作業の内容を書き間違えた'});
- const fv=field((fee?'キャンセル料':'確定金額')+'（$'+inGst('・GST込み')+'）',input,292),fc=field('請求先の会社名',co,292,null,'会社に請求する時だけ入れます。\n入れると、請求書・領収書の宛名が会社名になり、お客様の名前は「ご担当」として載ります。'),fa=field('請求先のABN',abn,292,null,'会社のABN（法人番号）です。\n1,000ドル以上のTax invoiceには、買い手の名前かABNを載せる決まりです（ATO）。'),fw=old?field('直す理由',why,600):null;
+ const more=fee?[]:extraLines(b),ed=fee?null:itemsEditor(b,itemsOf(b),{extras:more,onChange:()=>sync()}),focusAmount=()=>(fee?input:ed.node.querySelector('.rough-li-row input'))?.focus();
+ const fv=fee?field('キャンセル料（$'+inGst('・GST込み')+'）',input,292):field('明細（$'+inGst('・GST込み')+'）',ed.node,600,null,'請求書に載る明細です。\n直すと、新しい請求書に直した明細が載ります。'),fc=field('請求先の会社名',co,292,null,'会社に請求する時だけ入れます。\n入れると、請求書・領収書の宛名が会社名になり、お客様の名前は「ご担当」として載ります。'),fa=field('請求先のABN',abn,292,null,'会社のABN（法人番号）です。\n1,000ドル以上のTax invoiceには、買い手の名前かABNを載せる決まりです（ATO）。'),fw=old?field('直す理由',why,600):null;
  const stats=el('div',{class:'rough-bk-stats'}),preview=el('div',{class:'rough-preview-slot'}),mail=el('div',{class:'rough-preview-slot'});
- const v=()=>Math.round(Number(input.value)*100)/100,rest=()=>Math.round((v()-taken(b)+(b.refunded||0))*100)/100,to=()=>co.value.trim()||abn.value.trim()?{company:co.value.trim(),abn:abn.value.trim()}:null;
+ const v=()=>fee?Math.round(Number(input.value)*100)/100:itemsTotal([...ed.list(),...more]),rest=()=>Math.round((v()-taken(b)+(b.refunded||0))*100)/100,to=()=>co.value.trim()||abn.value.trim()?{company:co.value.trim(),abn:abn.value.trim()}:null;
  const draft=()=>{const n=(b.prev||[]).filter(p=>p.k==='invoice').length+(old?2:1);return {...issue(t),billTo:to(),...(n>1?{rev:n}:{}),pays:upTo(b.pays,{t}),refunds:upTo(b.refunds,{t})};};
  const sync=()=>{fv.setError('');fa.setError('');fw?.setError('');const x=v()>0?v():0;
   stats.replaceChildren(label('受け取り済み',money(taken(b)-(b.refunded||0))),label('請求金額',money(Math.max(0,rest()))));
-  preview.replaceChildren(fitPage(docPage(b,'invoice',x,{made:draft()})));
+  preview.replaceChildren(fitPage(docPage(b,'invoice',x,{made:draft(),...(ed?{items:ed.list()}:{})})));
   mail.replaceChildren(mailWith(b,'invoice-mail',['invoice'],baseOf(b),{...values(b),'金額':money(x),'請求金額':money(Math.max(0,rest()))},false,'',[fileName(b,'invoice',draft())]));};
  for(const x of [input,co,abn])x.addEventListener('input',sync);sync();
  roughDialog(old?'請求書を直す':'請求書を送る',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   old?el('p',{class:'rough-bk-nowdate',text:'今の請求書：'+docNo(b,'invoice')+'（'+money(charge(b))+'）'}):null,fv,stats,el('div',{class:'root-setting-row'},fc,fa),fw,el('h3',{text:'お客様に届く自動メール'}),mail),
   el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'送る請求書（PDF）'}),zoomable(preview,()=>fileName(b,'invoice',draft())))),
-  {width:DOCSPLIT_WIDTH,saveLabel:old?'直して送る':'請求書を送る',tip:old?'送った請求書の金額や宛名を直します。\n送った請求書は書き換えず、新しい番号の請求書を作って送ります。\n\n・前の請求書：「無効」として書類の欄に残ります。決済リンクは使えなくなります。\n・新しい請求書：新しい決済リンクを付けて、お客様に届きます。\n・支払いの期日：新しい請求書を送った日から数えます。':(fee?'キャンセル料の請求書を作って、決済リンクと一緒にお客様に送ります。\n前に無効にした請求書は、書類の欄に残ります。':'請求書を作って、決済リンクと一緒にお客様に送ります。')+'\n受け取り済みの分は、差し引いて請求します。',async onSave(){
-  const x=v();
-  if(!input.value||!(x>0)){fv.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
+  {width:DOCSPLIT_WIDTH,saveLabel:old?'直して送る':'請求書を送る',tip:old?'送った請求書の明細や宛名を直します。\n送った請求書は書き換えず、新しい番号の請求書を作って送ります。\n\n・前の請求書：「無効」として書類の欄に残ります。決済リンクは使えなくなります。\n・新しい請求書：新しい決済リンクを付けて、お客様に届きます。\n・支払いの期日：新しい請求書を送った日から数えます。':(fee?'キャンセル料の請求書を作って、決済リンクと一緒にお客様に送ります。\n前に無効にした請求書は、書類の欄に残ります。':'請求書を作って、決済リンクと一緒にお客様に送ります。')+'\n受け取り済みの分は、差し引いて請求します。',async onSave(){
+  const x=v(),bad=ed?.check();if(bad)return bad;
+  if(fee?!input.value||!(x>0):!(x>0)){fv.setError(fee?'金額を入力してください。':'合計が$0です。単価を入れてください。');focusAmount();return '入力を確認してください。';}
   if(fee&&x>amount(b)+0.004){fv.setError('予約の金額（'+money(amount(b))+'）までにしてください。');input.focus();return '入力を確認してください。';}
-  if(rest()<=0.004){fv.setError('受け取り済みの金額（'+money(taken(b)-(b.refunded||0))+'）より多い金額にしてください。\n請求しない時は、「無効にする」を使います。');input.focus();return '入力を確認してください。';}
+  if(rest()<=0.004){fv.setError('受け取り済みの金額（'+money(taken(b)-(b.refunded||0))+'）より多い金額にしてください。\n請求しない時は、「無効にする」を使います。');focusAmount();return '入力を確認してください。';}
   if(!abnOk(abn.value)){fa.setError('ABNは11けたの数字です。');abn.focus();return '入力を確認してください。';}
-  if(old&&Math.abs(x-(fee?b.fee||0:amount(b)))<0.005&&same(to(),b.billTo||null)){fv.setError('変更がありません。');input.focus();return '入力を確認してください。';}
+  if(old&&Math.abs(x-(fee?b.fee||0:amount(b)))<0.005&&(fee||linesKey(ed.list())===linesKey(itemsOf(b)))&&same(to(),b.billTo||null)){fv.setError('変更がありません。');focusAmount();return '入力を確認してください。';}
   if(old&&!why.value.trim()){fw.setError('直す理由を入れてください。');why.focus();return '入力を確認してください。';}
   if(!await confirmPopup(old?'請求書を直す':'請求書を送る',old?['今の請求書（'+docNo(b,'invoice')+'）を無効にして、新しい請求書（'+money(rest())+'）を送りますか？','前の請求書の決済リンクは、使えなくなります。','お客様に「'+mailLabel('invoice-mail')+'」のメールが届きます。']:['請求書（'+money(rest())+'）を送りますか？','お客様に「'+mailLabel('invoice-mail')+'」のメールが届きます。'],old?{}:{go:true}))return false;
   const mark=hold(b),was=old?docNo(b,'invoice'):'';if(old)keepPrev(b,'invoice','fixed',why.value.trim(),t);
-  if(fee)b.fee=x;else b.final=x;b.billTo=to();b.docs={...b.docs,invoice:newInvoice(b,t)};Object.assign(b,{voided:null,overdue:false,chased:0,paid:false});
+  if(fee)b.fee=x;else{b.items=ed.list();b.final=x;}b.billTo=to();b.docs={...b.docs,invoice:newInvoice(b,t)};Object.assign(b,{voided:null,overdue:false,chased:0,paid:false});
   note(b,old?'請求書を直しました（'+was+' → '+docNo(b,'invoice')+'、'+why.value.trim()+'）':(fee?'キャンセル料の':'')+'請求書（'+docNo(b,'invoice')+'）を作りました','',takeStage(b));
   logWith(b,t,'invoice-mail',['invoice'],{'金額':money(x),'請求金額':money(rest())});
   r();offerUndo(mark,r,'受付番号 '+b.no+'：'+(old?'請求書を直しました':'請求書を送りました'));}});
@@ -1999,7 +2067,7 @@ function parts(b,redraw,{withPlace=true}={}){
   el('div',{class:'rough-bk-line'},brief([['金額',money(b.quote??b.price)+'（'+inGst('GST込み・')+(b.quote!=null?'見積書で直した金額':'予約フォームの金額')+'）'],
     ['見積書',b.quote!=null?docButton(b,'quote'):s==='pick'?el('span',{class:'rough-bk-who'},button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}),infoTip('写真・動画を見て、金額を直す時だけ使います。\n使わない時は、予約フォームの金額のまま進みます。','見積書の添付の説明')):'添付していません'],
     b.quote!=null?['送信',sentWith('quote')?'「'+mailLabel(sentWith('quote').type)+'」に添付して送りました（'+fmt(sentWith('quote').t)+'）':'日時を確定すると、「'+mailLabel(quoteMail(b))+'」のメールに添付して送ります'+(!before()&&changed(b)?'（金額を直したため、お客様の「はい」を待ちます）':'')]:null]),
-   s==='pick'&&b.quote!=null?el('div',{class:'rough-bk-quoteacts'},button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の金額を直す',title:'金額を直す'})):null),
+   s==='pick'&&b.quote!=null?el('div',{class:'rough-bk-quoteacts'},button(icon('edit'),()=>quoteDialog(b,redraw),{class:'rough-icon-button','aria-label':'見積書の明細を直す',title:'明細を直す'})):null),
   b.final!=null?brief([['確定金額',money(b.final)+inGst('（GST込み）')],...['invoice','receipt'].filter(k=>b.docs?.[k]).flatMap(k=>[[DOC_NAMES[k],docButton(b,k)],['送信',sentWith(k)?'「'+mailLabel(sentWith(k).type)+'」に添付して送りました（'+fmt(sentWith(k).t)+'）':'—']])]):null);
  out.sample=sampleSteps(b,redraw);
  return out;
@@ -2114,7 +2182,6 @@ const ME='Alex Morgan',people=()=>STAFF.filter(x=>x.field).map(x=>x.name),pickPe
 const hourlyOn=(who,t)=>{const p=payOn(who,companyDay(t));
  return !p?0:p.how==='hour'?Number(p.rate)||0:p.how==='day'?(Number(p.rate)||0)/7.6:(Number(p.rate)||0)*12/52/38;};
 const round2=n=>Math.round(n*100)/100;
-const unitCost=b=>round2(b.price*0.35);
 const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日';};
 const day=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';};
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
@@ -2217,7 +2284,7 @@ function reception(b,r,pick=false){
 const PROFIT_STORE='sukimakun-preview-bkprofit';
 function profitCard(b,r){
  let open=true;try{open=sessionStorage.getItem(PROFIT_STORE)!=='off';}catch{/* shown */}
- const price=amount(b),cost=unitCost(b),labor=round2(laborOf(b).reduce((n,x)=>n+laborCost(x),0)),spent=round2(expensesOf(b).reduce((n,x)=>n+x.sum,0));
+ const price=amount(b),cost=linesCost(b),labor=round2(laborOf(b).reduce((n,x)=>n+laborCost(x),0)),spent=round2(expensesOf(b).reduce((n,x)=>n+x.sum,0));
  const profit=round2(price-cost-labor-spent),rate=price?Math.round(profit/price*10000)/100:0;
  const flip=()=>{try{sessionStorage.setItem(PROFIT_STORE,open?'off':'on');}catch{/* this view only */}r();};
  const toggle=button([open?'利益を隠す':'利益を見る',' ',icon('chevron-down')],flip,{class:'rough-bk-profittoggle'+(open?' is-open':''),'aria-expanded':String(open)});
@@ -2235,11 +2302,12 @@ function profitCard(b,r){
 // What was asked, as Jobber's line items (cost and price per unit), then the totals, with the photos and videos under it.
 // While choosing the date: the attached quote, its amount to fix and taking it off; or attaching one.
 function itemsCard(b,r,title='料金明細'){
- const q=b.quote!=null,cost=unitCost(b);
- const foot=(k,v,strong=false)=>el('tr',{class:strong?'is-total':''},el('td',{colspan:4,text:k}),numCell(v));
- const table=lines([['サービス'],['数量',1],['原価',1],['単価',1],['合計',1]],[el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:b.service}),el('span',{class:'rough-bk-itemnote',text:'予約フォームの料金表から'})),numCell('1'),numCell(money(cost)),numCell(money(b.price)),numCell(money(b.price))),
-  ...(b.extra||[]).filter(x=>x.ok&&x.add>0).map(x=>el('tr',{},el('td',{},el('strong',{class:'rough-bk-itemname',text:'追加の作業（'+md(x.at)+'）'}),el('span',{class:'rough-bk-itemnote',text:'日時を追加'})),numCell('1'),numCell('—'),numCell(money(x.add)),numCell(money(x.add))))]);
- table.querySelector('table').append(el('tfoot',{},foot('原価の合計',money(cost)),q?foot('見積書で直した金額',money(b.quote)):null,b.final!=null?foot('確定金額',money(b.final)):null,foot('合計'+inGst('（GST込み）'),money(amount(b)),true)));
+ const q=b.quote!=null,cost=linesCost(b);
+ const foot=(k,v,strong=false)=>el('tr',{class:strong?'is-total':''},el('td',{colspan:5,text:k}),numCell(v));
+ const none=()=>el('span',{class:'rough-bk-none',text:'—'});
+ const table=lines([['品目'],['説明'],['数量',1],['原価',1],['単価',1],['合計',1]],linesOf(b).map(x=>el('tr',{},el('td',{},clipText(x.name,'rough-bk-itemname')),el('td',{},x.extra?clipText('日時を追加'):x.desc?clipText(x.desc):none()),
+  numCell(String(x.qty)),numCell(x.cost?money(x.cost):'—'),numCell(money(Number(x.unit)||0)),numCell(money(lineSum(x))))));
+ table.querySelector('table').append(el('tfoot',{},foot('原価の合計',money(cost)),q?foot('見積書の金額',money(b.quote)):null,b.final!=null?foot('確定金額',money(b.final)):null,foot('合計'+inGst('（GST込み）'),money(amount(b)),true)));
  return el('section',{class:'rough-bk-part rough-bk-ask rough-bk-items'},partHead(title),table);
 }
 function laborDialog(b,r){

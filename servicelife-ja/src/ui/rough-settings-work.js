@@ -2,14 +2,14 @@ import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
 import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
-import {work,keepWork,newGroupId} from './rough-work-store.js';
+import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
 // - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
 //   and the teams 予約一覧 assigns like one person.
-// - 経費の種類と承認先: the kinds and approvers in 経費の申請.
+// - 経費の種類と承認先: the kinds (each with the 勘定科目 it starts with), the 勘定科目 and the approvers in 経費の申請.
 // - 社内チャットのグループ: the groups, their 概要 and members.
 // - 広告の媒体: the media and their tagged booking links (集計レポートの広告の媒体).
 // Each list is kept in one place (rough-staff.js, rough-work-store.js, rough-ads.js) and the work
@@ -135,12 +135,48 @@ function wordRows(list,label,draw,placeholder,canDelete=()=>true){
   el('td',{},actions(iconBtn('edit',x+'を編集',()=>wordDialog(label+'を編集',label,list,x,draw,placeholder)),
    canDelete()?iconBtn('trash',x+'を削除',async()=>{if(!await askDelete(x,'登録済みの経費の'+label+'は、そのまま残ります。'))return;list.splice(list.indexOf(x),1);keepWork();draw();toast(label+'を削除しました');},'rough-icon-delete'):null))));
 }
+// A kind and the 勘定科目 its expenses start with. Renaming a kind keeps its code; expenses already entered keep
+// the kind and code they were saved with.
+function kindDialog(item,draw){
+ const box=text(item||'',{maxlength:'30',placeholder:'例：駐車場代'}),code=pick([['','なし'],...work.codes.map(c=>[c.code,codeLabel(c.code)])],item?codeFor(item):'');
+ const f=field('種類',box,440),fCode=field('初めの勘定科目',code,440,null,'この種類の経費を入れる時に、初めから選ばれる勘定科目です。\n経費を入れる人が、その経費だけ変えられます。');
+ roughDialog(item?'種類を編集':'種類を追加',el('div',{class:'rough-form'},f,fCode),{width:560,saveLabel:'種類を保存',onSave(){
+  f.setError('');const v=box.value.trim();
+  if(!v){f.setError('種類を入れてください。');box.focus();return '入力を確認してください。';}
+  if(work.kinds.some(x=>x!==item&&x===v)){f.setError('同じ種類があります。');box.focus();return '入力を確認してください。';}
+  if(item){work.kinds[work.kinds.indexOf(item)]=v;delete work.kindCodes[item];}else work.kinds.push(v);
+  if(code.value)work.kindCodes[v]=code.value;else delete work.kindCodes[v];
+  keepWork();draw();toast(item?'種類を保存しました':'種類を追加しました');}});
+}
+function codeDialog(c,draw){
+ const num=text(c?.code,{maxlength:'12',placeholder:'例：449'}),name=text(c?.name,{maxlength:'60',placeholder:'例：Motor Vehicle Expenses'});
+ const fNum=field('番号',num,140,null,'会計ソフト（Xero・MYOB）の勘定科目の番号を、そのまま入れます。\n経費のCSVに、この番号が出ます。'),fName=field('名前',name,440);
+ roughDialog(c?'勘定科目を編集':'勘定科目を追加',el('div',{class:'rough-form'},fNum,fName),{width:560,saveLabel:'勘定科目を保存',onSave(){
+  [fNum,fName].forEach(f=>f.setError(''));const v=num.value.trim(),n=name.value.trim();
+  if(!v){fNum.setError('番号を入れてください。');num.focus();return '入力を確認してください。';}
+  if(work.codes.some(x=>x!==c&&x.code===v)){fNum.setError('同じ番号があります。');num.focus();return '入力を確認してください。';}
+  if(!n){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
+  if(c&&c.code!==v)for(const k of Object.keys(work.kindCodes))if(work.kindCodes[k]===c.code)work.kindCodes[k]=v;
+  if(c)Object.assign(c,{code:v,name:n});else work.codes.push({code:v,name:n});
+  keepWork();draw();toast(c?'勘定科目を保存しました':'勘定科目を追加しました');}});
+}
 export function expenseKindsPanel(){
  const panel=panelOf('expense-kinds');
- const draw=()=>panel.replaceChildren(...head('経費の種類と承認先','経費を申請する時に選ぶ種類と、申請を確かめる承認先を決めます。',null),
-  subHead('種類',addBtn('種類を追加',()=>wordDialog('種類を追加','種類',work.kinds,null,draw,'例：駐車場代'))),
-  table(['並び','種類',''],wordRows(work.kinds,'種類',draw,'例：駐車場代'),'種類は未登録です。',[80,0,72]),
+ const move=(list,x,d)=>{const i=list.indexOf(x),j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];keepWork();draw();};
+ const kindRows=()=>work.kinds.map(x=>el('tr',{},el('td',{},actions(iconBtn('arrow-up','上へ',()=>move(work.kinds,x,-1)),iconBtn('arrow-down','下へ',()=>move(work.kinds,x,1)))),el('td',{},clipText(x)),el('td',{},clipText(codeLabel(codeFor(x))||'—')),
+  el('td',{},actions(iconBtn('edit',x+'を編集',()=>kindDialog(x,draw)),
+   iconBtn('trash',x+'を削除',async()=>{if(!await askDelete(x,'登録済みの経費の種類は、そのまま残ります。'))return;work.kinds.splice(work.kinds.indexOf(x),1);delete work.kindCodes[x];keepWork();draw();toast('種類を削除しました');},'rough-icon-delete')))));
+ const codeRows=()=>work.codes.map(c=>el('tr',{},el('td',{text:c.code}),el('td',{},clipText(c.name)),
+  el('td',{},actions(iconBtn('edit',c.code+'を編集',()=>codeDialog(c,draw)),
+   iconBtn('trash',c.code+'を削除',async()=>{if(!await askDelete(c.code+' '+c.name,'登録済みの経費の勘定科目は、そのまま残ります。初めの勘定科目にしている種類は「なし」になります。'))return;
+    work.codes.splice(work.codes.indexOf(c),1);for(const k of Object.keys(work.kindCodes))if(work.kindCodes[k]===c.code)delete work.kindCodes[k];keepWork();draw();toast('勘定科目を削除しました');},'rough-icon-delete')))));
+ const draw=()=>panel.replaceChildren(...head('経費の種類と承認先','経費を入れる時に選ぶ種類と勘定科目、申請を確かめる承認先を決めます。',null),
+  subHead('種類',addBtn('種類を追加',()=>kindDialog(null,draw))),
+  table(['並び','種類','初めの勘定科目',''],kindRows(),'種類は未登録です。',[80,0,240,72]),
   note('並びの順に、経費の申請の「種類」に出ます。ここにない種類は、申請する人が「自分で入力」で書けます。「広告」は、集計レポートの広告費に数えます。'),
+  subHead('勘定科目',addBtn('勘定科目を追加',()=>codeDialog(null,draw))),
+  table(['番号','名前',''],codeRows(),'勘定科目は未登録です。',[96,0,72]),
+  note('会計ソフト（Xero・MYOB）で使っている勘定科目を入れます。経費の画面のCSVに番号が出て、会計ソフトへそのまま渡せます。見本の番号は例です。'),
   soloStaff()?note('1人の事業所なので、承認先はありません（入れた経費がそのまま記録になります）。'):subHead('承認先',addBtn('承認先を追加',()=>wordDialog('承認先を追加','承認先',work.routes,null,draw,'例：現場責任者'))),
   soloStaff()?'':table(['並び','承認先',''],wordRows(work.routes,'承認先',draw,'例：現場責任者',()=>work.routes.length>1),'承認先は未登録です。',[80,0,72]),
   soloStaff()?'':note('申請する人が承認先を選びます。確かめるのは管理者権限以上のスタッフです。承認先は最低1つ必要です。'));

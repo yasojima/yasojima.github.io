@@ -7,6 +7,7 @@ import {WORD,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-c
 import {detailView} from './rough-customers-detail.js';
 import {ARCHIVED} from './rough-customers-parts.js';
 import {reviewDialog} from './rough-customers-review.js';
+import {documentLink} from '../core/local-files.js';
 export {customerHref};
 
 // Rough of 顧客名簿 (叩き台, not adopted). The list copies the big field-service tools (調査：運用記録/
@@ -182,7 +183,8 @@ function exportCsv(list){
  const day=t=>t?new Date(t).toISOString().slice(0,10):'';
  const lines=[heads,...list.map(p=>[p.id,p.name,p.phone,p.mail,p.home,(p.archived?ARCHIVED.name:flagName(p.flag))||'',p.marks.join('・'),String(p.count),String(p.total),String(p.owed),day(p.first),day(p.latest),day(p.since),p.found,p.pay])];
  const blob=new Blob(['﻿'+lines.map(r=>r.map(x=>csvCell(String(x??''))).join(',')).join('\r\n')],{type:'text/csv'});
- const a=el('a',{href:URL.createObjectURL(blob),download:'customers-'+new Date().toISOString().slice(0,10)+'.csv'});
+ // A download goes through documentLink, the one gate the guard lets a local file out by.
+ const a=documentLink(el('a',{download:'customers-'+new Date().toISOString().slice(0,10)+'.csv'}),URL.createObjectURL(blob));
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  toast(list.length+'人をCSVに書き出しました');
 }

@@ -43,8 +43,19 @@ const USUAL={
 };
 // A day off asked for after the bookings were assigned, so the screens show what that looks like.
 const DAYS={'Marcus Bell|2026-12-11':{off:true}};
-// Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen).
-const PUNCHES={'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08'},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}};
+// Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen). The two weeks before the
+// sample's today follow the usual week, a few minutes off; the first is approved and paid, the second approved for two.
+const PUNCHES=(()=>{
+ const out={},nudge=(t,n)=>{const m=+t.slice(0,2)*60+ +t.slice(3,5)+n;return pad(Math.floor(m/60))+':'+pad(m%60);};
+ const paid={t:+new Date(2026,11,1,10,0),by:'Alex Morgan'},ok={t:+new Date(2026,11,7,9,0),by:'Alex Morgan'};
+ for(const d=new Date(2026,10,23,12);d<new Date(2026,11,7);d.setDate(d.getDate()+1)){const date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  Object.entries(USUAL).forEach(([n,week],i)=>{const s=week[d.getDay()];if(!s)return;const j=(d.getDate()*7+i*3)%11-5;
+   const p={from:nudge(s.from,j),to:nudge(s.to,(j*3)%13),parts:[{kind:'break',from:'12:00',to:'12:30'}]};
+   if(date<'2026-11-30'){p.ok={t:paid.t-36e5,by:paid.by};p.paid={...paid};p.edits=[{t:p.ok.t,by:p.ok.by,kind:'approve'},{t:paid.t,by:paid.by,kind:'paid'}];}
+   else if(n==='Alex Morgan'||n==='Priya Nair'){p.ok={...ok};p.edits=[{...ok,kind:'approve'}];}
+   out[n+'|'+date]=p;});}
+ return {...out,'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08',parts:[{kind:'drive',from:'07:56',to:'08:30'},{kind:'break',from:'12:00',to:'12:30'}]},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}};
+})();
 const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),punches:structuredClone(PUNCHES)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};
@@ -152,11 +163,38 @@ export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
 // correction keeps what it was, who changed it, when and why (edits), and the records of a removed person stay.
 export const punchOf=(who,date)=>(shiftState.punches||{})[dayKey(who,date)]||null;
 export const KEEP_YEARS=7;
+// Time types inside a day's work (Jobber's time categories: Driving, Office, Supplies, Break): parts:[{kind,from,to}],
+// one after another as Jobber's timers (starting one stops the one running). The rest of the day is 勤務 (General).
+// Break is unpaid, as in Jobber: it is not in the hours worked or the pay.
+export const PART_KINDS=[['drive','移動'],['office','事務'],['supplies','仕入れ'],['break','休憩']];
+export const WORK_KIND='勤務';
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+export const breakMinutes=p=>(p?.parts||[]).filter(x=>x.kind==='break').reduce((n,x)=>n+mins(x.to)-mins(x.from),0);
+export const paidMinutes=p=>p&&p.to?Math.max(0,mins(p.to)-mins(p.from)-breakMinutes(p)):0;
+// The day cut into its pieces in time order, 勤務 filling the gaps: [{kind ('work' or a PART_KINDS key), from, to}].
+export function piecesOf(p){
+ if(!p||!p.to)return [];
+ const out=[];let at=p.from;
+ for(const x of [...(p.parts||[])].sort((a,b)=>a.from.localeCompare(b.from))){if(x.from>at)out.push({kind:'work',from:at,to:x.from});out.push({...x});at=x.to;}
+ if(at<p.to)out.push({kind:'work',from:at,to:p.to});
+ return out;
+}
+// Approved (Jobber's Approve Timesheets): locked until the approval is taken off; taking it off goes in the history.
+// Paid (Jobber's Confirm Payroll, Mark Paid): marks the approved days as paid outside スキマくん; unapproved days are
+// approved first, as Jobber does. p.ok / p.paid = {t, by}.
 export function fixPunch(who,date,next,why,by,t){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
- shiftState.punches[k]={from:next.from,to:next.to,edits:[...(p?.edits||[]),{t,by,prev:p?{from:p.from,to:p.to}:null,next:{from:next.from,to:next.to},why}]};
+ if(p?.ok)return null;
+ const keep=x=>({from:x.from,to:x.to,...(x.parts?.length?{parts:structuredClone(x.parts)}:{})});
+ shiftState.punches[k]={...keep(next),edits:[...(p?.edits||[]),{t,by,prev:p?keep(p):null,next:keep(next),why}]};
  keepShifts();return shiftState.punches[k];
 }
+const mark=(p,t,by,kind,extra={})=>{p.edits=[...(p.edits||[]),{t,by,kind,...extra}];};
+export function approvePunch(who,date,by,t){const p=punchOf(who,date);if(!p||!p.to||p.ok)return false;p.ok={t,by};mark(p,t,by,'approve');return true;}
+export function payPunch(who,date,by,t){const p=punchOf(who,date);if(!p||!p.to||p.paid)return false;if(!p.ok)approvePunch(who,date,by,t);p.paid={t,by};mark(p,t,by,'paid');return true;}
+export function unapprovePunch(who,date,by,t){const p=punchOf(who,date);if(!p?.ok)return false;const paid=!!p.paid;delete p.ok;delete p.paid;mark(p,t,by,'unapprove',paid?{paid}:{});keepShifts();return true;}
+// The next time to write in a record's history: never before its last entry.
+export const nextStamp=(p,now)=>Math.max(now,...(p?.edits||[]).map(e=>e.t+6e4));
 // Taking someone off the staff list keeps, with 勤怠 (kept KEEP_YEARS), the pay they had (all of it, with its days) and
 // when they were taken off, so 集計レポート still counts the 人件費 of the days they worked
 // (shiftState.former[id] = {name, pays, at}).
@@ -168,17 +206,17 @@ export function removeStaff(p,t){
 export const formerStaff=()=>[...new Set(Object.keys(shiftState.punches||{}).map(k=>k.split('|')[0]))].filter(id=>!STAFF.some(s=>s.id===id));
 export function punch(who,date,time){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
- if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to)p.to=time;
+ if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to&&!p.ok)p.to=time;
  keepShifts();return shiftState.punches[k];
 }
 // Days and hours worked between two dates ('YYYY-MM-DD'): the pressed times (実績) where there are
-// any, otherwise the planned shift (予定), up to the sample's today; planned only after it.
+// any (less the unpaid breaks), otherwise the planned shift (予定), up to the sample's today; planned only after it.
 export function workedBetween(who,from,to,today){
  let days=0,minutes=0,actual=0;
  const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
  for(const d=new Date(from+'T12:00');ymd(d)<=to;d.setDate(d.getDate()+1)){
   const date=ymd(d),p=punchOf(who,date),s=shiftOf(who,date);
-  if(p&&p.to&&date<=today){days++;minutes+=m(p.to)-m(p.from);actual++;}
+  if(p&&p.to&&date<=today){days++;minutes+=paidMinutes(p);actual++;}
   else if(s){days++;minutes+=m(s.to)-m(s.from);}
  }
  return {days,hours:Math.round(minutes/6)/10,actual};

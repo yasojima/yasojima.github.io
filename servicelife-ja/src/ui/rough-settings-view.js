@@ -1100,8 +1100,10 @@ export function bookingDocument(key,d){
   el('div',{class:'rough-doc-top'},to,issuer),
   el('div',{class:'rough-doc-sum'},el('span',{},DOC_TOTALS[key]+'（',v(c.currency,'通貨'),gstIncluded(c)?'・GST込み）':'）'),el('strong',{text:d.total})),
   el('p',{class:'rough-doc-intro rough-pre',text:d.intro||t.intro}),
-  el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},['内容','数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
-   el('tbody',{},d.rows.map(r=>row(r[0],r[1],r[1]?r[2]:'',r[2])))),
+  // A row is [内容, 数量, 金額, 単価, 説明] (a booking's 明細); without its own 単価 the 金額 is for one. The 説明 column is
+  // there only when a line has one (Jobber's quote: Product / Service, Description, Qty., Unit price, Total).
+  ...[d.rows.some(r=>r[4])].map(desc=>el('table',{class:'rough-doc-table'+(desc?' has-desc':'')},el('thead',{},el('tr',{},['内容',...(desc?['説明']:[]),'数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
+   el('tbody',{},d.rows.map(r=>row(r[0],...(desc?[r[4]||'']:[]),r[1],r[1]?r[3]??r[2]:'',r[2]))))),
   el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),
    gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null,
    // Money received that is not for the lines above (a fee taken back: what went to the booking).

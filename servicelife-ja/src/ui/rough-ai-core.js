@@ -325,7 +325,7 @@ async function expenseDraft(askModel,c,text,image,trace,fix=''){
  const items=plain(g.items);
  const memo=(shop&&items&&!look(items).includes(look(shop))?shop+' '+items:items||shop).slice(0,200);
  const cars=carsIn(c.cars,text);
- const draft={kind,day,sum,memo,car:cars.length===1?cars[0]:'',pay:payIn(c.pays,text)||c.pays[0],route:c.solo?'':routeIn(c.routes,text)||c.routes[0]||''};
+ const draft={kind,day,sum,memo,vendor:shop,car:cars.length===1?cars[0]:'',pay:payIn(c.pays,text)||c.pays[0],route:c.solo?'':routeIn(c.routes,text)||c.routes[0]||''};
  const missing=[!kind&&'種類',!sum&&'金額'].filter(Boolean);
  return {ok:true,job:'expense',draft,missing,check:[...new Set(notes)],fromPhoto:!!image,retries:trace.retries};
 }

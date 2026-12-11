@@ -405,14 +405,14 @@ const buyKey=x=>x.no?'b:'+x.no+':'+(x.id||x.kind+'|'+x.t):'e:'+x.id;
 // keeps what it would be (held).
 const claimable=x=>x.noInvoice?{...x,gst:0,held:x.gst}:x;
 export function gstBuys(from,to){
- return withLock(expenseGst(...ALL).map(claimable),gstLock()?.buys||[],buyKey,x=>x.changed||0,(x,t,sum,gst,held)=>({id:x.id,no:x.no,kind:'前の期の調整',memo:x.memo,t,sum,gst,...(held>0.004?{noInvoice:true,held}:{noInvoice:false})}),from,to);
+ return withLock(expenseGst(...ALL).map(claimable),gstLock()?.buys||[],buyKey,x=>x.changed||0,(x,t,sum,gst,held)=>({id:x.id,no:x.no,kind:'前の期の調整',memo:x.memo,vendor:x.vendor,t,sum,gst,...(held>0.004?{noInvoice:true,held}:{noInvoice:false})}),from,to);
 }
 // Recorded by the vendor once a BAS is lodged: the last day of that period (null: none). It keeps the lines up to it as
 // they are shown now, for both ways of counting.
 function setGstLock(date){
  if(!date){try{sessionStorage.removeItem(lockKey());}catch{/* kept until reload */}return;}
  const sale=x=>({no:x.b.no,name:x.b.name,service:x.b.service,t:x.t,kind:x.kind,label:x.label,sum:x.sum,gst:x.gst,ref:x.ref||''});
- const lock={date,at:NOW,sales:Object.fromEntries(BASES.map(([k])=>[k,gstLines(k,ALL[0],date).map(sale)])),buys:gstBuys(ALL[0],date).map(({id,no,kind,memo,t,sum,gst,noInvoice,held})=>({id,no,kind,memo,t,sum,gst,noInvoice,held}))};
+ const lock={date,at:NOW,sales:Object.fromEntries(BASES.map(([k])=>[k,gstLines(k,ALL[0],date).map(sale)])),buys:gstBuys(ALL[0],date).map(({id,no,kind,memo,vendor,t,sum,gst,noInvoice,held})=>({id,no,kind,memo,vendor,t,sum,gst,noInvoice,held}))};
  try{sessionStorage.setItem(lockKey(),JSON.stringify(lock));}catch{/* kept until reload */}
 }
 // The last days of the periods already over (the vendor's BAS period), newest first.
@@ -499,7 +499,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const basis=BASES.find(([k])=>k===view.basis)[1];
   const lines=[['日付（Date）','区分（Type）','番号（Reference）','相手（Contact）','内容（Description）','GST込みの金額（Amount）','GST（Tax amount）','税区分（Tax rate）','数え方（Basis）'],
    ...gstLines(view.basis,view.from,view.to).map(x=>[ddmmyyyy(x.t),{sale:'売上',refund:'返金',cancel:'キャンセル',bad:'回収不能',recover:'回収',adjust:'前の期の調整'}[x.kind],x.ref||x.b.no,x.b.name,x.label+'：'+x.b.service,x.sum.toFixed(2),x.gst.toFixed(2),'GST on Income',basis]),
-   ...gstBuys(view.from,view.to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.noInvoice?'BAS Excluded':x.gst?'GST on Expenses':'GST Free Expenses',basis])];
+   ...gstBuys(view.from,view.to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,x.vendor||'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.noInvoice?'BAS Excluded':x.gst?'GST on Expenses':'GST Free Expenses',basis])];
   const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
   return documentLink(el('a',{class:'rough-side rough-rep-csv',download:'GST_'+basis+'_'+view.from+'_'+view.to+'.csv'},icon('download'),' CSVを出力'),URL.createObjectURL(blob));
  }
