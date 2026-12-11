@@ -7,6 +7,7 @@ import {documentLink} from '../core/local-files.js';
 import {routeHash} from '../core/router.js';
 import {postMessage,dmId} from './rough-chat-store.js';
 import {work} from './rough-work-store.js';
+import {roughOn} from './rough-mode.js';
 
 // Rough of 経費. Two kinds of rows:
 // - 予約の経費: entered on a booking (予約一覧 › 作業を終了) and gathered here; changed on the booking.
@@ -39,7 +40,7 @@ const OWN=[
 const fresh=()=>({own:structuredClone(OWN),next:20});
 const state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 // The person who applied is kept by staff ID, as 勤怠 is (rough-staff.js). Records kept by name are moved once.
-if(state.own.some(x=>x.by&&idOf(x.by)!==x.by)){for(const x of state.own)if(x.by)x.by=idOf(x.by);try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}}
+if(roughOn()&&state.own.some(x=>x.by&&idOf(x.by)!==x.by)){for(const x of state.own)if(x.by)x.by=idOf(x.by);try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}}
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-expenses'));};
 // Receipts are kept only while the page is open (an object URL of the chosen file).
 const receipts=new Map();

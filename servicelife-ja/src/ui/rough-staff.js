@@ -4,6 +4,7 @@
 import {vendorSetting} from '../core/vendor-settings.js';
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
+import {roughOn} from './rough-mode.js';
 const STORE='sukimakun-preview-shifts-3';
 const pad=n=>String(n).padStart(2,'0');
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
@@ -82,7 +83,7 @@ export const newStaffId=()=>'U-'+String(++lastId).padStart(4,'0');
  // A tab opened before the pay history kept one pay: it becomes the pay from the start.
  for(const p of [...STAFF,...Object.values(former)])if(!p.pays){p.pays=p.pay?[{from:null,how:p.pay.how,rate:p.pay.rate}]:[];delete p.pay;moved=true;}
  for(const p of [...STAFF,...Object.values(former)])withPay(p);
- if(moved){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}keepStaffQuiet();}
+ if(moved&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}keepStaffQuiet();}
 })();
 // A person's ID from their name or ID. A removed person is found by the name they had (the one removed last), unless
 // someone on the staff list now has it.

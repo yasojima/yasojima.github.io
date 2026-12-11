@@ -1,6 +1,7 @@
 import {NOW,sampleBookings,teamOf} from './rough-bookings-view.js';
 import {STAFF,idOf,nameOf} from './rough-staff.js';
 import {work,keepWork} from './rough-work-store.js';
+import {roughOn} from './rough-mode.js';
 
 // The messages of 社内チャット, kept in one place so other screens can post into a chat
 // (経費の修正依頼 and 「チャットで聞く」 put the thing's card there). Sample rows only, kept
@@ -103,7 +104,7 @@ prune();
 // The sample's messages are kept from the first time they are read, as the server has them: the
 // people in them stay the numbers they were written by, whatever names are changed later in 設定.
 // A tab kept before the numbers is kept again as soon as its names have moved to the numbers.
-const keepMoved=()=>{try{if(sessionStorage.getItem(STORE)!==JSON.stringify(chat))keepChat(true);}catch{/* kept until reload */}};
+const keepMoved=()=>{if(!roughOn())return;try{if(sessionStorage.getItem(STORE)!==JSON.stringify(chat))keepChat(true);}catch{/* kept until reload */}};
 keepMoved();
 // Pinned chats, per person, in the order they were pinned (Chatwork's pins, without its limit of 5:
 // 本人「無制限でいい」「ピン止めした順番から上に並んでいく」).

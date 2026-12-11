@@ -5,6 +5,7 @@ import {vendorSetting} from '../core/vendor-settings.js';
 import {postMessage,T,roomKey} from './rough-chat-store.js';
 import {NOW} from './rough-bookings-view.js';
 import {idOf,nameOf} from './rough-staff.js';
+import {roughOn} from './rough-mode.js';
 const STORE='sukimakun-preview-tasks-6';
 const TASKS=[
  {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'},media:[{kind:'photo',subject:'boxes'}],at:T('12-07 17:05')},
@@ -39,7 +40,7 @@ export const personName=x=>x?nameOf(x):'';
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-tasks'));};
 // The sample's tasks are kept from the first time they are read, as the chat's messages are (rough-chat-store.js), and kept
 // again as soon as a tab kept before the numbers has moved to them.
-const keepMoved=()=>{try{const v=JSON.stringify(state);if(sessionStorage.getItem(STORE)!==v)sessionStorage.setItem(STORE,v);}catch{/* kept until reload */}};
+const keepMoved=()=>{if(!roughOn())return;try{const v=JSON.stringify(state);if(sessionStorage.getItem(STORE)!==v)sessionStorage.setItem(STORE,v);}catch{/* kept until reload */}};
 keepMoved();
 export const solo=()=>vendorSetting('staff')==='solo';
 // The tasks of the current pattern (1人 or 複数).
