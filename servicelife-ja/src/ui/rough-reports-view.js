@@ -1,5 +1,5 @@
 import {el,button,icon} from './elements.js';
-import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue} from './rough-settings-view.js';
+import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue,companySnapshot} from './rough-settings-view.js';
 import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo} from './rough-bookings-view.js';
 import {flagName} from './rough-settings-extra.js';
 import {media,mediumName,tagLink,addMedium,removeMedium,DIRECT} from './rough-ads.js';
@@ -91,9 +91,9 @@ function span(){
  return [ymd(Math.min(...ts)),ymd(Math.max(...ts))];
 }
 export function rangeOf(k){
- const [y,m,d]=partsOf(ymd(NOW)),w=(new Date(Date.UTC(y,m,d)).getUTCDay()+6)%7,q=m-m%3,fy=m>=6?y:y-1; // weeks start on Monday; q: the quarter's first month; fy: the year the Australian financial year (July–June) began
+ const [y,m,d]=partsOf(ymd(NOW)),w=(new Date(Date.UTC(y,m,d)).getUTCDay()+6)%7,q=m-m%3,fy=m>=FY_START?y:y-1; // weeks start on Monday; q: the quarter's first month; fy: the year the financial year began
  const r={today:[at(y,m,d),at(y,m,d)],yesterday:[at(y,m,d-1),at(y,m,d-1)],week:[at(y,m,d-w),at(y,m,d-w+6)],lastweek:[at(y,m,d-w-7),at(y,m,d-w-1)],
-  '30':[at(y,m,d-29),at(y,m,d)],month:[at(y,m,1),at(y,m+1,0)],lastmonth:[at(y,m-1,1),at(y,m,0)],quarter:[at(y,q,1),at(y,q+3,0)],lastquarter:[at(y,q-3,1),at(y,q,0)],year:[at(y,0,1),at(y,11,31)],fy:[at(fy,6,1),at(fy+1,5,30)],lastfy:[at(fy-1,6,1),at(fy,5,30)],'12m':[at(y-1,m,d+1),at(y,m,d)]};
+  '30':[at(y,m,d-29),at(y,m,d)],month:[at(y,m,1),at(y,m+1,0)],lastmonth:[at(y,m-1,1),at(y,m,0)],quarter:[at(y,q,1),at(y,q+3,0)],lastquarter:[at(y,q-3,1),at(y,q,0)],year:[at(y,0,1),at(y,11,31)],fy:[at(fy,FY_START,1),at(fy+1,FY_START,0)],lastfy:[at(fy-1,FY_START,1),at(fy,FY_START,0)],'12m':[at(y-1,m,d+1),at(y,m,d)]};
  return k==='all'?span():r[k];
 }
 export function before(k,from,to){
@@ -102,7 +102,7 @@ export function before(k,from,to){
  if(k==='month'||k==='lastmonth')return [at(y,m-1,1),at(y,m,0)];
  if(k==='quarter'||k==='lastquarter')return [at(y,m-3,1),at(y,m,0)];
  if(k==='year')return [at(y-1,0,1),at(y-1,11,31)];
- if(k==='fy'||k==='lastfy')return [at(y-1,6,1),at(y,5,30)];
+ if(k==='fy'||k==='lastfy')return [at(y-1,FY_START,1),at(y,FY_START,0)];
  const len=Math.round((Date.parse(to)-Date.parse(from))/DAY)+1;
  return [at(y,m,d-len),at(y,m,d-1)];
 }
@@ -417,7 +417,7 @@ function setGstLock(date){
 }
 // The last days of the periods already over (the vendor's BAS period), newest first.
 function periodEnds(){
- const out=[],step={month:1,quarter:3,year:12}[gstAsk('period')],first=gstAsk('period')==='year'?6:0;
+ const out=[],step={month:1,quarter:3,year:12}[gstAsk('period')],first=gstAsk('period')==='year'?FY_START:0;
  let [y,m]=partsOf(ymd(NOW));while((m-first+12)%step)m--; // the first month of the period now
  for(let i=0;i<8;i++){out.push(at(y,m,0));m-=step;if(m<0){m+=12;y--;}}
  return out;
@@ -428,6 +428,11 @@ const TIP={
  sales:'作業終了した予約の確定金額の合計です（作業日で数えます）。\n返金した分は引きます。\nキャンセルした予約は入りません。\nお金を受け取ったかどうかは問いません（受け取ったお金は「入金」）。\n金額は請求書と同じです（GSTを申請している業者はGST込み）。',
  collected:'期間に受け取ったお金の合計です（受け取った日で数えます）。\n返金は、返した日に引きます。',
  avg:'平均単価＝売上÷作業終了した予約の数。',
+ schedule:()=>['決めた区分の期間が終わると、その期間の集計をメールで送ります。',...EVERY().map(([,l,when,what])=>'・'+l+'：'+when+'に、'+what+'の分'),'',
+  '時刻は会社の時間帯（'+(companySnapshot().timezone||'')+'）です。','送り先は、スタッフでなくても入れられます（会計士など）。','',
+  'メールには、今回と前の期間の数字と、集計レポートを開くボタンがあります。','添付は、PDF（集計）とCSV（予約ごとの売上'+(gstIncluded()?'・GSTの明細':'')+'）です。','',
+  'この見本では、メールは送りません。','「見る」で、直近に送った分のメールを見られます。'].join('\n'),
+ reportMail:'直近に送った分の見本です（この見本では送りません）。\n数字は、集計レポートで同じ期間を選んだ時と同じです。\n未収金は、送る時点の金額です（この見本では今日の金額）。\n\nPDFを押すと中身を見られます。\nCSVを押すと保存できます。',
  owed:'作業終了して、まだ受け取っていない金額です（期間によらず、今日の時点）。\n回収不能として閉じたものは入りません。\n\n期日から：請求書（1か月ごとの予約は、その月の請求）の支払いの期日を過ぎてからの日数です。期日の日が終わってから数えます。\n請求前：まだ請求書や月の請求を送っていないものです。',
  bad:'回収不能として閉じた予約の、閉じた残りの金額です（期間によらず、今日の時点）。\n未収金には入りません。\n売上はそのままです。\n取り消すと、未収金に戻ります。',
  gstAccrual:()=>'発生主義：請求書を送った日か、お金を受け取った日の、早い方の期で数えます。'+(payTiming()==='after'||payTiming()==='deposit'&&gstAsk('deposit')==='security'?'':'\n'+(payTiming()==='deposit'?'一部入金':'前払い')+'を受け取った時は、その日に予約の金額を全部数えます。')+'\n作業の後に金額が変わった時は、差の分を請求書（または領収書）の日に数えます。\n差額を返した時は、この差で数えたので、返金では減らしません。\n請求書を直した時は、最初の請求書の日のまま、新しい金額で数えます。\n無効にした請求書は数えず、受け取ったお金だけを、受け取った日の期で数えます。'+(payTiming()==='before'?'\n定期の1か月ごとは、その月の分をまとめた請求の日に数えます。':''),
@@ -469,6 +474,134 @@ async function copy(text,name){
  catch{roughDialog('リンク',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'コピーできなかったため、下のリンクを選んでコピーしてください。'}),el('input',{type:'text',readonly:true,value:text,class:'rough-rep-linkbox'})),{width:560});}
 }
 
+// The CSV files: 売上 (one row per booking of the period) and GST (one row per document, payment, refund and
+// expense, as an accounting program (Xero) takes them in: the date as DD/MM/YYYY, the amount with GST and the GST
+// as plain numbers, and Xero's name of the tax rate). Each: {name, blob}.
+const csvBlob=lines=>new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
+const csvLink=f=>documentLink(el('a',{class:'rough-side rough-rep-csv',download:f.name},icon('download'),' CSVを出力'),URL.createObjectURL(f.blob));
+function salesCsv(from,to){
+ const list=sampleBookings().filter(b=>b.at&&inRange(b.at,from,to));
+ return {name:'売上_'+from+'_'+to+'.csv',blob:csvBlob([['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','フラグ','対応状況'],
+  ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,b.bad?.sum||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status])])};
+}
+function gstCsv(basisKey,from,to){
+ const basis=BASES.find(([k])=>k===basisKey)[1];
+ return {name:'GST_'+basis+'_'+from+'_'+to+'.csv',blob:csvBlob([['日付（Date）','区分（Type）','番号（Reference）','相手（Contact）','内容（Description）','GST込みの金額（Amount）','GST（Tax amount）','税区分（Tax rate）','数え方（Basis）'],
+  ...gstLines(basisKey,from,to).map(x=>[ddmmyyyy(x.t),{sale:'売上',refund:'返金',cancel:'キャンセル',bad:'回収不能',recover:'回収',adjust:'前の期の調整'}[x.kind],x.ref||x.b.no,x.b.name,x.label+'：'+x.b.service,x.sum.toFixed(2),x.gst.toFixed(2),'GST on Income',basis]),
+  ...gstBuys(from,to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,x.vendor||'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.noInvoice?'BAS Excluded':x.gst?'GST on Expenses':'GST Free Expenses',basis])])};
+}
+
+// --- 定期送信: the report sent by mail on a schedule, as Jobber's Report Scheduler app and Housecall Pro's
+// scheduled reports do (仕様書/売上管理.md「定期送信」). A schedule: {id, every, time 'HH:MM' in the company's
+// time zone, to [addresses]}. A send covers the period that has just ended. The demo keeps the schedules for the
+// tab and sends nothing (CLAUDE.md 7項); the mail can be looked at as it would go out.
+const FY_START=6; // the month (0 = January) the vendor's financial year begins: July in Australia
+const monthName=m=>(((m%12)+12)%12+1)+'月';
+const EVERY=()=>[['day','日','毎日','前の日'],['week','週','毎週月曜日','前の週（月〜日）'],['month','月','毎月1日','前の月'],
+ ['first','上半期',monthName(FY_START+6)+'1日',monthName(FY_START)+'〜'+monthName(FY_START+5)],
+ ['second','下半期',monthName(FY_START)+'1日',monthName(FY_START+6)+'〜'+monthName(FY_START+11)],
+ ['year','年',monthName(FY_START)+'1日','前の年度（'+monthName(FY_START)+'〜'+monthName(FY_START+11)+'）']];
+const everyOf=k=>EVERY().find(([v])=>v===k);
+const SCHEDULE_STORE='rough-report-mails';
+let schedules=null;
+const scheduleList=()=>schedules??=(()=>{try{const kept=JSON.parse(sessionStorage.getItem(SCHEDULE_STORE)||'null');if(Array.isArray(kept))return kept;}catch{/* none kept */}
+ return [{id:'RS-1',every:'month',time:'07:00',to:[companySnapshot().email||'']}];})();
+const keepSchedules=()=>{try{sessionStorage.setItem(SCHEDULE_STORE,JSON.stringify(schedules));}catch{/* kept until reload */}};
+// The period a send on that day covers: the day, week (Monday to Sunday), month, half or financial year just ended.
+function coveredBy(every,day){
+ const [y,m,d]=partsOf(day);
+ if(every==='day')return [cal(y,m,d-1),cal(y,m,d-1)];
+ if(every==='week'){const w=(new Date(Date.UTC(y,m,d)).getUTCDay()+6)%7;return [cal(y,m,d-w-7),cal(y,m,d-w-1)];}
+ const len=every==='month'?1:every==='year'?12:6;return [cal(y,m-len,1),cal(y,m,0)];
+}
+const sendsOn=(every,day)=>{const [,m,d]=partsOf(day);
+ return every==='day'||every==='week'&&new Date(day+'T12:00:00Z').getUTCDay()===1||d===1&&(every==='month'||(every==='year'||every==='second')&&m===FY_START||every==='first'&&m===(FY_START+6)%12);};
+const companyClock=t=>new Intl.DateTimeFormat('en-GB',{timeZone:companySnapshot().timezone||undefined,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);
+// The next send from now, and the last one already sent (the mail shown as the example).
+function sendDay(s,next){
+ const today=ymd(NOW),clock=companyClock(NOW);
+ let [y,m,d]=partsOf(today);
+ for(let i=0;i<800;i++){const day=cal(y,m,d+(next?i:-i));
+  if(sendsOn(s.every,day)&&(day!==today||(next?s.time>clock:s.time<=clock)))return day;}
+ return null;
+}
+const dayTime=(day,time)=>slash(day+'T12:00')+' '+time;
+const coverText=(from,to)=>from===to?slash(from+'T12:00'):slash(from+'T12:00')+'〜'+slash(to+'T12:00');
+// The figures of a period: those the screen shows first (概要, 人件費と利益, and GST for a business that has applied).
+function reportFigures(from,to){
+ const F=figures(from,to),P=profitOf(from,to),rows=[['売上',money(F.sales)],['入金',money(F.collected)],['新しい予約',F.booked.length+'件'],['経費',money(P.spent)],['人件費',money(P.staff)],['利益',money(P.profit)]];
+ if(gstIncluded()){const due=round2(sum(gstLines(gstAsk('basis'),from,to),x=>x.gst)-sum(gstBuys(from,to),x=>x.gst));rows.push([due<0?'戻るGST':'納めるGST',money(Math.abs(due))]);}
+ return {rows,F};
+}
+function reportMail(s,day){
+ const e=everyOf(s.every),[from,to]=coveredBy(s.every,day),[pf,pt]=coveredBy(s.every,from);
+ const now=reportFigures(from,to),was=reportFigures(pf,pt),owedNow=sum(sampleBookings(),owed),company=companySnapshot().name||'';
+ const pdfName='集計レポート_'+e[1]+'_'+from+'_'+to+'.pdf';
+ const files=[salesCsv(from,to),...(gstIncluded()?[gstCsv(gstAsk('basis'),from,to)]:[])];
+ const figTable=()=>el('table',{class:'rough-rep-mailtable'},el('thead',{},el('tr',{},el('th',{text:'項目'}),el('th',{class:'is-num',text:'今回'}),el('th',{class:'is-num',text:'前の期間'}))),
+  el('tbody',{},now.rows.map(([k,v],i)=>el('tr',{},el('td',{text:k}),el('td',{class:'is-num',text:v}),el('td',{class:'is-num',text:was.rows[i][1]}))),
+   el('tr',{},el('td',{text:'未収金（送る時点）'}),el('td',{class:'is-num',text:money(owedNow)}),el('td',{class:'is-num',text:'—'}))));
+ // The PDF: the same figures on one page, with the money in by payment method (Housecall Pro sends the report as a PDF).
+ const pdf=()=>{const pays=now.F.pays,methods=[...new Set(pays.map(x=>x.how))].map(how=>{const l=pays.filter(x=>x.how===how);return [how,l.length,sum(l,x=>x.sum)];});
+  return el('div',{class:'rough-doc-page rough-doc-a4 rough-rep-pdf'},
+   el('div',{class:'rough-doc-head'},el('div',{},el('div',{class:'rough-doc-title-big',text:'集計レポート（'+e[1]+'）'}),el('div',{text:coverText(from,to)})),el('div',{class:'rough-doc-issuer',text:company})),
+   el('div',{class:'rough-doc-caption',text:'集計'}),figTable(),
+   el('div',{class:'rough-doc-caption',text:'入金（支払方法別）'}),
+   el('table',{class:'rough-doc-table'},el('thead',{},el('tr',{},el('th',{text:'支払方法'}),el('th',{text:'件数'}),el('th',{text:'金額'}))),
+    el('tbody',{},methods.length?methods.map(([h,n,v])=>el('tr',{},el('td',{text:h}),el('td',{text:n+'件'}),el('td',{text:money(v)}))):el('tr',{},el('td',{text:'この期間の入金はありません。'}),el('td'),el('td')))),
+   el('p',{class:'rough-doc-note',text:'作成：'+dayTime(day,s.time)+'（'+(companySnapshot().timezone||'')+'）'}));};
+ const openPdf=()=>roughDialog(pdfName,el('div',{class:'rough-rep-pdfbox'},pdf()),{width:780});
+ const attach=el('div',{class:'rough-rep-attach'},
+  button([icon('file-pdf'),' '+pdfName],openPdf,{class:'rough-link-button'}),
+  ...files.map(f=>documentLink(el('a',{class:'rough-link-button',download:f.name},icon('file-csv'),' '+f.name),URL.createObjectURL(f.blob))));
+ return el('div',{class:'rough-mail rough-rep-mail'},
+  el('div',{class:'rough-mail-head'},el('div',{text:'宛先：'+s.to.join(', ')}),el('div',{text:'件名：集計レポート（'+e[1]+'）'+coverText(from,to)}),el('div',{text:'送信：'+dayTime(day,s.time)})),
+  el('p',{class:'rough-mail-text',text:company+'の'+coverText(from,to)+'の集計です。'}),
+  figTable(),
+  el('div',{class:'rough-mail-links'},el('a',{class:'rough-mail-button',href:'#/reports/?rough=1',text:'集計レポートを開く'})),
+  el('div',{class:'rough-mail-sep',text:'添付'}),attach,
+  el('p',{class:'rough-mail-foot',text:'このメールは、集計レポートの定期送信で送っています。送り先・時刻の変更や停止は、集計レポートの「定期送信」からできます。'}));
+}
+const scheduleName=s=>{const e=everyOf(s.every);return e[1]+'：'+e[3]+'・'+s.time;};
+function scheduleDialog(){
+ const box=el('div',{class:'rough-rep-sched'});
+ const draw=()=>{const list=scheduleList();
+  box.replaceChildren(el('div',{class:'rough-rep-schedhead'},button([icon('plus'),' 追加'],()=>editSchedule(null,draw),{class:'primary'})),
+   table([['区分'],['次に送る日時'],['送り先'],['メール'],['','rough-rep-act']],list.map(s=>{const e=everyOf(s.every),next=sendDay(s,true);
+    return el('tr',{},el('td',{text:e[1]}),el('td',{text:next?dayTime(next,s.time):'—'}),el('td',{},clipText(s.to.join(', '))),
+     el('td',{},button('見る',()=>{const day=sendDay(s,false);roughDialog('メールの見本',reportMail(s,day),{width:680,tip:TIP.reportMail});},{class:'rough-rep-open'})),
+     el('td',{class:'rough-rep-act'},button(icon('edit'),()=>editSchedule(s,draw),{class:'rough-icon-button',title:'変更','aria-label':'変更'}),
+      button(icon('trash'),async()=>{if(!await askDelete(scheduleName(s)))return;schedules=list.filter(x=>x!==s);keepSchedules();draw();toast('定期送信を削除しました');},{class:'rough-icon-button rough-icon-delete',title:'削除','aria-label':'削除'})));}),
+    'まだありません。「追加」から、送る区分と送り先を決めます。'));};
+ draw();
+ roughDialog('定期送信',box,{width:760,tip:TIP.schedule()});
+}
+const MAIL_RE=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function editSchedule(s,redraw){
+ const every=el('select',{'aria-label':'区分'},EVERY().map(([v,l,,c])=>el('option',{value:v},l+'：'+c)));every.value=s?.every||'month';
+ const time=el('input',{type:'time',step:'900','aria-label':'送る時刻'});time.value=s?.time||'07:00';
+ const rows=el('div',{class:'rough-rep-tolist'});
+ const addTo=v=>{const x=el('input',{type:'email',placeholder:'name@example.com','aria-label':'送り先のメールアドレス'});x.value=v||'';
+  const row=el('div',{class:'rough-rep-torow'},x,button(icon('times'),()=>{if(rows.children.length>1)row.remove();else x.value='';},{class:'rough-icon-button',title:'外す','aria-label':'外す'}));rows.append(row);return x;};
+ (s?.to?.length?s.to:[companySnapshot().email||'']).forEach(addTo);
+ const more=button([icon('plus'),' 送り先を足す'],()=>addTo('').focus(),{class:'rough-link-button rough-rep-more'});
+ const next=el('p',{class:'root-setting-help'});
+ const sync=()=>{const d=sendDay({every:every.value,time:time.value||'00:00'},true);if(!d){next.textContent='';return;}const [f,t]=coveredBy(every.value,d);next.textContent='次に送る日時：'+dayTime(d,time.value||'—')+'（'+coverText(f,t)+'の分）';};
+ every.addEventListener('change',sync);time.addEventListener('input',sync);sync();
+ const fe=field('区分',every,292),ft=field('送る時刻',time,292,null,'会社の時間帯（'+(companySnapshot().timezone||'')+'）の時刻です。'),fto=field('送り先',el('div',{},rows,more),600,null,'メールアドレスは、スタッフでなくても入れられます（会計士など）。\n1つの欄に1つずつ入れます。');
+ const body=el('div',{class:'rough-form rough-rep-schedform'},el('div',{class:'root-setting-row'},fe,ft),next,fto);
+ roughDialog(s?'定期送信を変更':'定期送信を追加',body,{width:680,onSave(){
+  ft.setError('');fto.setError('');
+  if(!time.value){ft.setError('時刻を入れてください。');time.focus();return '入力を確認してください。';}
+  const boxes=[...rows.querySelectorAll('input')],vals=boxes.map(x=>x.value.trim()),bad=boxes.find((x,i)=>vals[i]&&!MAIL_RE.test(vals[i]));
+  if(bad){fto.setError('メールアドレスの形を確かめてください：'+bad.value.trim());bad.focus();return '入力を確認してください。';}
+  const to=[...new Set(vals.filter(Boolean))];
+  if(!to.length){fto.setError('送り先のメールアドレスを入れてください。');boxes[0].focus();return '入力を確認してください。';}
+  const next={every:every.value,time:time.value,to};
+  if(s)Object.assign(s,next);else schedules=[...scheduleList(),{id:'RS-'+Date.now(),...next}];
+  keepSchedules();redraw();toast(s?'定期送信を変更しました':'定期送信を追加しました');}});
+}
+
 export function roughReportsView(me='',role='company_admin',query=new URLSearchParams()){
  const node=el('section',{class:'bookings-content rough-tool rough-reports'});
  const [f0,t0]=rangeOf('month');
@@ -482,26 +615,11 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  from.addEventListener('change',typed);to.addEventListener('change',typed);
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'集計の種類'}),body=el('div',{class:'rough-rep-body'});
  const csvSlot=el('span'),basisSlot=el('div',{class:'rough-rep-basis'});
- const bar=el('div',{class:'filters rough-rep-bar'},el('span',{class:'rough-exp-period'},preset,from,'〜',to),tabs,csvSlot);
+ const bar=el('div',{class:'filters rough-rep-bar'},el('span',{class:'rough-exp-period'},preset,from,'〜',to),tabs,csvSlot,role==='company_admin'?button([icon('envelope'),' 定期送信'],scheduleDialog,{class:'rough-side rough-rep-csv rough-rep-sendbtn'}):null);
  const prev=()=>before(view.preset,view.from,view.to);
  function csv(){
-  if(view.tab==='gst')return gstCsv();
-  const list=sampleBookings().filter(b=>b.at&&inRange(b.at,view.from,view.to));
-  const lines=[['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','フラグ','対応状況'],
-   ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,b.bad?.sum||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),b.status==='cancelled'?'キャンセル':b.status])];
-  const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
-  return documentLink(el('a',{class:'rough-side rough-rep-csv',download:'売上_'+view.from+'_'+view.to+'.csv'},icon('download'),' CSVを出力'),URL.createObjectURL(blob));
- }
-
- // GST: one row per document, payment, refund and expense, as an accounting program (Xero) takes them in:
- // the date as DD/MM/YYYY, the amount with GST and the GST as plain numbers, and Xero's name of the tax rate.
- function gstCsv(){
-  const basis=BASES.find(([k])=>k===view.basis)[1];
-  const lines=[['日付（Date）','区分（Type）','番号（Reference）','相手（Contact）','内容（Description）','GST込みの金額（Amount）','GST（Tax amount）','税区分（Tax rate）','数え方（Basis）'],
-   ...gstLines(view.basis,view.from,view.to).map(x=>[ddmmyyyy(x.t),{sale:'売上',refund:'返金',cancel:'キャンセル',bad:'回収不能',recover:'回収',adjust:'前の期の調整'}[x.kind],x.ref||x.b.no,x.b.name,x.label+'：'+x.b.service,x.sum.toFixed(2),x.gst.toFixed(2),'GST on Income',basis]),
-   ...gstBuys(view.from,view.to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,x.vendor||'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.noInvoice?'BAS Excluded':x.gst?'GST on Expenses':'GST Free Expenses',basis])];
-  const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
-  return documentLink(el('a',{class:'rough-side rough-rep-csv',download:'GST_'+basis+'_'+view.from+'_'+view.to+'.csv'},icon('download'),' CSVを出力'),URL.createObjectURL(blob));
+  if(view.tab==='gst')return csvLink(gstCsv(view.basis,view.from,view.to));
+  return csvLink(salesCsv(view.from,view.to));
  }
 
  // 概要: the figures of money (売上・入金・平均単価・未収金) and of work (お客様・予約・成約・リピート), then

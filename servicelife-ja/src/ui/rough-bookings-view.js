@@ -1,6 +1,6 @@
 import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,termsDue,termsName} from './rough-settings-view.js';
+import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,termsDue,termsName,tipRule} from './rough-settings-view.js';
 import {goneCustomers,readStore,intoOf} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
@@ -82,7 +82,7 @@ const BASE=[
  {no:'R-0000001021',via:'google',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'used',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00',[['14:00','Pyrmont']],['Alex Morgan','Priya Nair']),slot('2026-12-15T09:00',[],['Alex Morgan','Marcus Bell']),slot('2026-12-16T13:00',[['9:00','Chatswood'],['11:00','Manly']],['Priya Nair'])],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
  {no:'R-0000001020',via:'',id:'C-000052',inbox:[{t:T('12-07 16:20'),text:'当日は家の前に車を停められないので、裏の駐車場に入ってください。'}],name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00',[['9:00','Bondi']],['Alex Morgan','Priya Nair']),slot('2026-12-15T10:00',[],['Priya Nair']),slot('2026-12-17T14:00',[['10:00','Paddington']],['Alex Morgan'])],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
  {no:'R-0000001019',via:'google',id:'C-000031',name:'James Martin',phone:'+61 2 5550 0119',mail:'james.martin@example.com',flag:'used',markers:[],service:'引っ越し 2寝室',price:1320,address:'40 Miller Street, Pyrmont, NSW 2009',to:'7 Bridge Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-04 16:30'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'fridge'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-12T09:00',[['11:00','Balmain']],['Marcus Bell','Alex Morgan']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-18T09:00',[],['Alex Morgan','Priya Nair'])],found:'Google検索',status:'fixed',at:'2026-12-12T09:00',paid:true,mails:[...received(T('12-04 16:30')),sent('payment-link',T('12-04 17:00')),sent('booking-fixed',T('12-04 20:41'))]},
- {no:'R-0000001018',via:'gbp',id:'C-000012',name:'Amelia White',phone:'+61 2 5550 0118',mail:'amelia.white@example.com',flag:'used',markers:['要注意'],service:'不用品回収 軽トラ',price:165,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-02 11:00'),media:[{kind:'photo',subject:'sofa'}],found:'Google検索',status:'done',at:'2026-12-06T10:00',staff:'Alex Morgan',car:CARS[0],paid:true,mails:[...received(T('12-02 11:00')),sent('payment-link',T('12-02 11:20')),sent('booking-fixed',T('12-02 13:02'))]},
+ {no:'R-0000001018',via:'gbp',id:'C-000012',name:'Amelia White',phone:'+61 2 5550 0118',mail:'amelia.white@example.com',flag:'used',markers:['要注意'],service:'不用品回収 軽トラ',price:165,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-02 11:00'),media:[{kind:'photo',subject:'sofa'}],found:'Google検索',status:'done',at:'2026-12-06T10:00',staff:'Alex Morgan',car:CARS[0],paid:true,tips:[{t:T('12-06 12:40'),sum:20,how:'現金',who:['Alex Morgan'],by:'Alex Morgan',self:true}],mails:[...received(T('12-02 11:00')),sent('payment-link',T('12-02 11:20')),sent('booking-fixed',T('12-02 13:02'))]},
  // 定期 (shown only to a vendor switched to 定期利用). The first visit came from the form with a quote; the server made
  // each later one when the visit before it had passed, and told its date and amount (next-visit).
  // Mia Clark: 2週間ごと・1回ごと. Harper Lewis: 毎週・1か月ごと（自動の引き落とし）. Evelyn Moore: 2週間ごと・1か月ごと（自動の引き落としなし：
@@ -145,7 +145,7 @@ MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
 {const got=NOW-3*864e5,at='2026-12-07T13:00';
  BASE.push({no:'R-0000001029',id:'C-000319',name:'Hannah Lee',phone:'+61 2 5550 0319',mail:'hannah.lee@example.com',flag:'used',markers:[],service:'不用品回収 軽トラ',price:165,address:'25 Wilson Street, Newtown, NSW 2042',kind:'個人宅',got,media:[{kind:'photo',subject:'boxes'}],found:'Google検索',via:'google',
   status:'fixed',at,staff:'Kevin Doyle',car:CARS[0],paid:true,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)]});}
-const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign'];
+const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -715,7 +715,7 @@ function docData(b,k,value,o={}){
  const terms=k==='invoice'?termsAt(b,made):null,due=k==='invoice'?made?.due??termsDue(made?.t||later(b),terms):null;
  return {issuer:made?.issuer,no:docNo(b,k,made),date:ymd(made?.t||later(b),made?.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:k==='quote'?siteLines(b):addressOn(b,made),phone:b.phone,
   rows,subtotal:money(value),total:money(k==='invoice'?Math.max(0,value-paid):value-owed),
-  notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+(p.moved&&!(made?.t<p.moved)?payName(p):p.label)+'（'+p.how+'）　'+money(p.sum)),...refunds.map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))]:k==='invoice'?[dueLine(due,terms,made?.issuer?.timezone),(o.auto??made?.auto)?PAY_BY_CARD:PAY_BY_LINK]:[],
+  notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+(p.moved&&!(made?.t<p.moved)?payName(p):p.label)+'（'+p.how+'）　'+money(p.sum)),...refunds.map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum)),...tipsOf(b).filter(x=>x.online&&(!made?.t||x.t<=made.t)).map(x=>'チップ：'+ymd(x.t)+'　（'+x.how+'）　'+money(x.sum)+'（GSTの対象外）')]:k==='invoice'?[dueLine(due,terms,made?.issuer?.timezone),(o.auto??made?.auto)?PAY_BY_CARD:PAY_BY_LINK]:[],
   sign:k==='quote'||gone?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed),img:o.sign!==undefined?o.signImg||'':b.absent?'':b.signImg||''}};
 }
 const docPage=(b,k,value,o={})=>bookingDocument(k,docData(b,k,value,o));
@@ -1698,6 +1698,74 @@ function payRows(b,r){
    el('td',{class:'is-num'},handPay(b,p)?el('span',{class:'rough-actions'},button(icon('edit'),()=>editPay(b,p,r),{class:'rough-icon-button','aria-label':'受け取りの記録を編集',title:'編集'}),
     b.refunded?el('span',{class:'rough-icon-slot','aria-hidden':'true'}):button(icon('trash'),()=>deletePay(b,p,r),{class:'rough-icon-button rough-icon-delete','aria-label':'受け取りの記録を削除',title:'削除'})):null)));
 }
+// ---- チップ (Jobber's Tips, https://help.getjobber.com/en/articles/tip-collection-with-jobber-payments/): the customer adds
+// one when paying an invoice online (設定 › 決済と請求: on or off, three %, counted on the amount before GST, or an amount).
+// Jobber has no field for a tip taken by hand; ours lets the staff record their own (任意の申告), or 管理者. A tip is kept
+// apart from the payments: not in 受け取り済み, 残り, the papers' amounts or the sales, and outside GST when freely given
+// and passed to the staff (ATO). Jobber shows who earned it by the visit's people and pays nothing out; ours splits it
+// evenly among the people it names, for 勤怠's CSV (the payroll pays it). x = {t, sum, how, who:[names], by, self, online}.
+const tipsOf=b=>b.tips||[];
+export const tipEarners=b=>b.staff?teamOf(b.staff)||[b.staff]:[];
+// One tip cut into each person's part, cent by cent (the first people take the odd cents).
+export const tipShares=x=>{const n=x.who.length;if(!n)return [];const c=Math.round(x.sum*100),base=Math.floor(c/n);return x.who.map((who,i)=>({who,sum:(base+(i<c-base*n?1:0))/100}));};
+// Every tip of the bookings shown, for 勤怠 and 集計レポート: {b, ...the tip}.
+export const allTips=()=>visible().flatMap(b=>tipsOf(b).map(x=>({b,...x})));
+// A tip can be recorded once the work has started, by the people sent to it.
+export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
+const TIP_HOW=['現金','カード（店頭の端末）','その他'];
+const TIP_TIP='お客様から受け取ったチップを記録します。\n記録するかどうかは任意です（本人の申告）。\n\nチップは、売上とは分けて数えます。\n・予約の金額・残り・書類には入りません。\n・勤怠の「承認と締め」のCSVに、スタッフごとに出ます。\n・何人かで受け取った時は、同じ額ずつに分けます。\n\nお客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません（ATO）。';
+export function tipDialog(b,me,admin,done){
+ const day=el('input',{type:'date'}),today=companyDay(NOW);day.value=bookingDay(b)>today?today:bookingDay(b);day.max=today;
+ const sum=el('input',{type:'text',inputmode:'decimal',maxlength:'8',autocomplete:'off',placeholder:'例：20'}),how=el('select',{'aria-label':'受け取り方法'},TIP_HOW.map(x=>el('option',{value:x},x)));
+ const all=tipEarners(b),names=admin?all:[me];
+ const who=el('select',{'aria-label':'受け取った人'},[...(admin&&all.length>1?[el('option',{value:'*'},'担当の全員で分ける')]:[]),...names.map(n=>el('option',{value:n},n))]);
+ if(!admin)who.disabled=true;
+ const fDay=field('受け取った日',day,292),fSum=field('金額（$）',sum,292),fHow=field('受け取り方法',how,292),fWho=field('受け取った人',who,292);
+ roughDialog('チップを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fHow,fWho)),{width:640,saveLabel:'記録',tip:TIP_TIP,onSave(){
+  fDay.setError('');fSum.setError('');
+  if(!day.value||day.value>today){fDay.setError('今日までの日付を入れてください。');day.focus();return '入力を確認してください。';}
+  const v=sum.value.trim();if(!/^[0-9]+(\.[0-9]{1,2})?$/.test(v)||!(Number(v)>0)){fSum.setError('金額を入れてください（例：20 または 7.50）。');sum.focus();return '入力を確認してください。';}
+  const x={t:companyNoon(day.value),sum:Number(v),how:how.value,who:who.value==='*'?all:[who.value],by:me,self:true};
+  b.tips=[...tipsOf(b),x];note(b,me+'が、チップ（'+x.how+'・'+money(x.sum)+'・'+x.who.join('・')+'）を記録しました','','take');
+  done();toast('受付番号 '+b.no+'：チップを記録しました');}});
+}
+async function deleteTip(b,x,r){
+ if(!await confirmPopup('削除の確認',['「チップ（'+x.how+'・'+money(x.sum)+'）」の記録を、本当に削除しますか？','削除すると復元できません。']))return;
+ b.tips=tipsOf(b).filter(y=>y!==x);note(b,'チップの記録（'+x.how+'・'+money(x.sum)+'）を削除しました','warn','take');r();toast('受付番号 '+b.no+'：チップの記録を削除しました');
+}
+// The tips go under the payments in 受け取り, always last. A tip recorded by hand can be deleted by 管理者 or the one who recorded it.
+const tipRows=(b,r,me=ME,admin=true)=>tipsOf(b).map(x=>el('tr',{class:'rough-bk-tiprow'},el('td',{text:fmt(x.t)}),el('td',{},clipText('チップ（'+x.who.join('・')+'）')),el('td',{},clipText(x.how)),
+ el('td',{text:x.self?'申告':'—'}),numCell(money(x.sum)),el('td',{class:'is-num'},x.self&&(admin||x.by===me)?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null)));
+// The staff's own card on their booking page: their tips on this booking, and 記録.
+function staffTipCard(b,r,me){
+ if(!tipOpen(b))return null;
+ const mine=tipsOf(b).filter(x=>x.who.includes(me));
+ return el('section',{class:'rough-bk-part'},partHead('チップ',button('記録',()=>tipDialog(b,me,false,r),{'aria-label':'チップを記録'})),
+  lines([['受け取った日時'],['受け取り方法'],['状態'],['金額',1],['',1]],mine.length?mine.map(x=>el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText(x.how)),el('td',{text:x.self?'申告':'—'}),numCell(money(x.sum)),
+   el('td',{class:'is-num'},x.self&&x.by===me?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null))):[emptyRow(5,'チップを受け取った時は、「記録」から残せます（任意）。')]));
+}
+// The customer's pay screen in the sample (Jobber's client hub): the invoice's amount, then a tip of none, one of the three %
+// (of the amount before GST) or an amount typed. ok(tip) pays.
+function tipPay(b,sum,ok){
+ const base=gstIncluded()?round2(sum/1.1):sum,rates=tipRule().rates,group='tip-'+b.no;
+ const opt=(v,label)=>{const r=el('input',{type:'radio',name:group,value:v});return {r,node:el('label',{class:'rough-cust-tipopt'},r,el('span',{text:label}))};};
+ const opts=[opt('0','なし'),...rates.map(p=>opt(String(p),p+'%（'+money(round2(base*p/100))+'）')),opt('own','金額を入れる')];opts[0].r.checked=true;
+ const own=el('input',{type:'text',inputmode:'decimal',maxlength:'8',autocomplete:'off','aria-label':'チップの金額'}),fOwn=field('チップの金額（$）',own,292);fOwn.hidden=true;
+ const tipV=el('strong'),totalV=el('strong');
+ const tipOf=()=>{const v=opts.find(o=>o.r.checked).r.value;if(v==='own'){const x=own.value.trim();return /^[0-9]+(\.[0-9]{1,2})?$/.test(x)?Number(x):NaN;}return round2(base*Number(v)/100);};
+ const sync=()=>{fOwn.hidden=!opts.at(-1).r.checked;const t=tipOf();tipV.textContent=Number.isNaN(t)?'—':money(t);totalV.textContent=Number.isNaN(t)?'—':money(round2(sum+t));};
+ opts.forEach(o=>o.r.addEventListener('change',()=>{sync();if(o.r.value==='own')own.focus();}));own.addEventListener('input',sync);sync();
+ const row=(k,v,strong)=>el('div',{class:'rough-cust-row'+(strong?' is-total':'')},el('span',{text:k}),typeof v==='string'?el('strong',{text:v}):v);
+ const node=roughDialog('お支払い',el('div',{class:'rough-cust'},el('p',{class:'rough-cust-company',text:companySnapshot().name}),
+  el('div',{class:'rough-cust-table'},row('受付番号',b.no),row('請求書の金額'+inGst('（GST込み）'),money(sum))),
+  el('div',{class:'rough-cust-tips',role:'radiogroup','aria-label':'チップ'},el('span',{class:'rough-cust-tiphead',text:'チップを添える（任意）'}),...opts.map(o=>o.node)),fOwn,
+  el('div',{class:'rough-cust-table'},row('チップ',tipV),row('お支払いの合計',totalV,true)),el('p',{class:'rough-cust-note',text:'チップは、担当のスタッフに渡されます。'})),
+  {width:560,saveLabel:'支払う',ask:false,onSave(){
+  fOwn.setError('');const t=tipOf();
+  if(Number.isNaN(t)||t<0){fOwn.setError('金額を入れてください（例：20 または 7.50）。');own.focus();return '入力を確認してください。';}
+  ok(round2(t));}});
+ node.classList.add('rough-cust-dialog');
+}
 // ---- 返金 (Jobber: a refund is made on one payment. A card payment goes back through the payment company; cash and cheques
 // are given back outside and recorded) ----
 const ONLINE=['決済リンク','自動の引き落とし'];
@@ -2065,10 +2133,12 @@ function sampleSteps(b,redraw){
  if(invoiceOwed(b)){const due=invDue(b),days=invoiceRule().chase,n=b.chased||0,remind=i=>{b.chased=i+1;logWith(b,due+days[i]*864e5,'invoice-remind',[],{'請求書の金額':money(Math.max(0,left(b))),'請求書の期日':md(due)});};
   if(!b.overdue)step(md(due)+'の期日を過ぎる（請求書の支払いがない）',()=>{b.overdue=true;note(b,'請求書の支払いの期日（'+md(due)+'）を過ぎました','warn',takeStage(b));if(days.length&&!b.noChase)remind(0);});
   else if(n<days.length&&!b.noChase)step(md(due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'invoice-remind')+'）',()=>{note(b,(n+1)+'回目の催促のメール'+(mailOff(b,'invoice-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'),'',takeStage(b));remind(n);});}
- if(s==='done'&&!b.paid&&!b.bad&&!b.charging&&b.docs?.invoice){const pay=auto=>{const sum=left(b);note(b,'お客様の決済（'+money(sum)+'）が完了しました'+(auto?'。今後は自動で支払います':''),'paid','take');if(auto)agree(seriesOf(b),b,later(b));settle(b,'決済リンク',sum,'作業終了後');sendReceipt(b);};
+ if(s==='done'&&!b.paid&&!b.bad&&!b.charging&&b.docs?.invoice){const pay=(auto,tip=0)=>{const sum=left(b);note(b,'お客様の決済（'+money(sum)+'）が完了しました'+(auto?'。今後は自動で支払います':''),'paid','take');if(auto)agree(seriesOf(b),b,later(b));settle(b,'決済リンク',sum,'作業終了後');
+   if(tip>0.004){const who=tipEarners(b);b.tips=[...tipsOf(b),{t:later(b),sum:tip,how:'決済リンク',who,by:'お客様',online:true}];note(b,'お客様が、チップ '+money(tip)+' を添えました（'+who.join('・')+'）','paid','take');}sendReceipt(b);};
   // A 定期 customer not paying automatically yet can keep the card for the next times when paying (Jobber: keep on file).
   if(isRec(b)&&autoOffer()&&!seriesOf(b).auto&&!before())step('お客様が請求書から決済する（今後は自動で支払う）',()=>pay(true));
-  step('お客様が請求書から決済する',()=>pay(false));}
+  step('お客様が請求書から決済する',()=>pay(false));
+  if(tipRule().on)own('お客様が請求書から決済する（チップを添える）',()=>tipPay(b,left(b),tip=>{pay(false,tip);redraw();toast('見本：お客様が決済しました'+(tip>0.004?'（チップ '+money(tip)+'）':''));}));}
  if(s==='unpaid'&&!payLate(b)&&!b.failed)step('決済の期日を過ぎる',()=>{note(b,'決済の期日を過ぎました','warn','pay');b.overdue=true;if(!b.noChase)log(b,+(bookingDates(baseOf(b)).chase||later(b)),'payment-remind');});
  if(s==='unpaid'&&payLate(b)&&unpaidRule()==='cancel'&&!b.noChase)step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');Object.assign(b,{status:'cancelled',staff:'',car:''});log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
  if(b.status==='cancelled'&&b.docs?.invoice&&left(b)>0.004&&!b.bad)step('お客様がキャンセル料を決済する',()=>{const sum=left(b);note(b,'お客様のキャンセル料の決済（'+money(sum)+'）が完了しました','paid','cancel');settle(b,'決済リンク',sum,'キャンセル料');sendReceipt(b);});
@@ -2655,7 +2725,7 @@ export function staffBookingPage(no,me){
  const node=el('div',{class:'rough-bk-page rough-bk-widepage rough-bk-staffpage'});
  const paint=()=>{freeze(b);node.replaceChildren(el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},
   el('div',{class:'rough-bk-jobmain'},el('section',{class:'rough-bk-jobhead'},el('div',{class:'rough-bk-jobtop is-title'},el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
-    el('span',{class:'rough-bk-status is-'+stateOf(b)[1],text:stateOf(b)[0]}))),staffReception(b),checkCard(b,r),photoCard(b,r)),
+    el('span',{class:'rough-bk-status is-'+stateOf(b)[1],text:stateOf(b)[0]}))),staffReception(b),checkCard(b,r),photoCard(b,r),staffTipCard(b,r,me)),
   el('aside',{class:'rough-bk-jobside'},notesCard(b,r,me)))));};
  const r=()=>{keep();paint();};
  paint();return node;
@@ -2757,7 +2827,9 @@ function billCard(b,r,title='支払い・書類',wait=null){
  if(b.status!=='cancelled'&&s!=='done')for(const x of (b.extra||[]).filter(payFirst))docRows.push(el('tr',{},el('td',{},clipText('追加の料金（'+md(x.at)+'・日時の前に決済）')),el('td',{text:'—'}),el('td',{},x.paid?el('span',{class:'rough-bk-status is-done',text:'支払い済み'}):el('span',{class:'rough-bk-status is-finished',text:!x.ok?'返事待ち':'これから'})),numCell(money(x.add)),numCell(money(x.paid?0:x.add)),el('td',{})));
  const reminds=(b.mails||[]).filter(m=>['payment-remind','invoice-remind'].includes(m.type));
  const pays=tab==='pays'?payRows(b,r):[];
- const body=tab==='pays'?lines([['受け取った日時'],['内容'],['受け取り方法'],['状態'],['金額',1],['',1]],pays.length?pays:[emptyRow(6,'まだ受け取っていません。')])
+ const tipsHere=tab==='pays'?tipRows(b,r):[];
+ const body=tab==='pays'?el('div',{},lines([['受け取った日時'],['内容'],['受け取り方法'],['状態'],['金額',1],['',1]],[...(pays.length?pays:[emptyRow(6,'まだ受け取っていません。')]),...tipsHere]),
+   tipOpen(b)?el('div',{class:'rough-bk-tipbar'},button('チップを記録',()=>tipDialog(b,ME,true,r),{class:'rough-side'})):null)
   :tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1],['',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(6,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
   :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)+mailState(m)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':s==='done'&&mailOff(b,'invoice-remind')?'このお客様は、連絡の設定で支払いの催促を止めています。期日を過ぎても、催促のメールは送りません。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},

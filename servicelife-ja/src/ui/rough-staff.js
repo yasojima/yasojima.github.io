@@ -179,20 +179,23 @@ export function piecesOf(p){
  if(at<p.to)out.push({kind:'work',from:at,to:p.to});
  return out;
 }
-// Approved (Jobber's Approve Timesheets): locked until the approval is taken off; taking it off goes in the history.
-// Paid (Jobber's Confirm Payroll, Mark Paid): marks the approved days as paid outside スキマくん; unapproved days are
-// approved first, as Jobber does. p.ok / p.paid = {t, by}.
+// Approved (Jobber's Approve Timesheets, https://help.getjobber.com/hc/en-us/articles/115009614247-Approving-Time-Sheets):
+// locked for the staff; 管理者 still corrects it and it stays approved (the screen only lets 管理者 in), the change in the
+// history. Paid (Jobber's Confirm Payroll, Mark Paid, https://help.getjobber.com/en/articles/confirm-payroll/): marks the
+// approved days as paid outside スキマくん, unapproved days approved first, and it cannot be undone. Jobber corrects a paid
+// entry by deleting it and entering it again (a new entry, not approved or paid); a record is never deleted here
+// (Fair Work), so the correction does the same in place: the day is no longer approved or paid, the old one in the
+// history (reopen). p.ok / p.paid = {t, by}.
 export function fixPunch(who,date,next,why,by,t){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
- if(p?.ok)return null;
  const keep=x=>({from:x.from,to:x.to,...(x.parts?.length?{parts:structuredClone(x.parts)}:{})});
- shiftState.punches[k]={...keep(next),edits:[...(p?.edits||[]),{t,by,prev:p?keep(p):null,next:keep(next),why}]};
+ const reopen=!!p?.paid,still=p?.ok&&!reopen?{ok:p.ok}:{};
+ shiftState.punches[k]={...keep(next),...still,edits:[...(p?.edits||[]),{t,by,prev:p?keep(p):null,next:keep(next),why,...(reopen?{reopen:'paid'}:p?.ok?{approved:true}:{})}]};
  keepShifts();return shiftState.punches[k];
 }
 const mark=(p,t,by,kind,extra={})=>{p.edits=[...(p.edits||[]),{t,by,kind,...extra}];};
 export function approvePunch(who,date,by,t){const p=punchOf(who,date);if(!p||!p.to||p.ok)return false;p.ok={t,by};mark(p,t,by,'approve');return true;}
 export function payPunch(who,date,by,t){const p=punchOf(who,date);if(!p||!p.to||p.paid)return false;if(!p.ok)approvePunch(who,date,by,t);p.paid={t,by};mark(p,t,by,'paid');return true;}
-export function unapprovePunch(who,date,by,t){const p=punchOf(who,date);if(!p?.ok)return false;const paid=!!p.paid;delete p.ok;delete p.paid;mark(p,t,by,'unapprove',paid?{paid}:{});keepShifts();return true;}
 // The next time to write in a record's history: never before its last entry.
 export const nextStamp=(p,now)=>Math.max(now,...(p?.edits||[]).map(e=>e.t+6e4));
 // Taking someone off the staff list keeps, with 勤怠 (kept KEEP_YEARS), the pay they had (all of it, with its days) and
