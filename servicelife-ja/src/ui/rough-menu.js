@@ -46,8 +46,9 @@ const MENU = [
 // Screens every role opens in the new screens, even where the original menu had them only for
 // some roles: each screen limits by role what is shown and what can be changed.
 const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/help/'];
-// Screens added in the new screens only (no original screen), with the roles that open them.
-const ADDED = { '/company-documents/': ['company_admin'] };
+// Screens added in the new screens only (no original screen), or opened by more roles than in the original menu, with
+// the roles added. 本日の予定: an admin who also goes out sees their own visits of today (the original had it for 担当スタッフ only).
+const ADDED = { '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'] };
 export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);
 // Only the screens this role could open in the original menu (and the shared ones) are shown.
 export function roughMenu(catalog, role) {

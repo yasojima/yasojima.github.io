@@ -1,7 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {documentLink} from '../core/local-files.js';
 import {toast,roughDialog,field,clipText,confirmPopup,infoTip,money} from './rough-settings-view.js';
-import {sampleBookings,teamOf,NOW,heldTimes,allTips,tipShares,tipDialog,tipOpen,staffOpens,bookingHref,keepPapers} from './rough-bookings-view.js';
+import {sampleBookings,teamOf,NOW,heldTimes,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,bookingHref,keepPapers} from './rough-bookings-view.js';
 import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,formerStaff,KEEP_YEARS,nameOf,idOf,dayKey,usualWeek,
  PART_KINDS,WORK_KIND,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,payOn,PAY_HOW} from './rough-staff.js';
 
@@ -10,7 +10,8 @@ import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,form
 // the booked time (rough-staff.js). 管理者権限以上 edits everyone; other staff see only their own row.
 // 承認と締め follows Jobber's Timesheets: approve a period's records (locked for the staff; 管理者 still corrects them),
 // mark them paid (Confirm Payroll), and write the hours and the tips out as CSV for the payroll or accounting software.
-// チップ: the week's bookings each person went to, with their part of the tips (rough-bookings-view.js keeps the tips).
+// チップ: the week's bookings each person went to, with their part of the tips (rough-bookings-view.js keeps the tips): what the
+// company hands them (渡す額, split as Housecall Pro's Job splits) apart from what they took themself (本人の申告).
 const WEEK='日月火水木金土';
 const dayText=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';};
 const head=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）';};
@@ -119,32 +120,36 @@ function periodOf(kind,base){
  if(kind==='fortnight'&&Math.round((a-new Date(FORTNIGHT_FROM+'T12:00'))/(7*864e5))%2)a.setDate(a.getDate()-7);
  const b=new Date(a);b.setDate(b.getDate()+(kind==='fortnight'?13:6));return [a,b];
 }
-// One person's part of each tip on the dates ('YYYY-MM-DD'), up to today (tips are kept by name).
-const tipsFor=(who,dates,today)=>{const name=nameOf(who),set=new Set(dates);return allTips().flatMap(x=>{const d=ymd(new Date(x.t)),s=set.has(d)&&d<=today&&tipShares(x).find(y=>y.who===name);return s?[{...x,day:d,part:s.sum}]:[];}).sort((a,b)=>a.t-b.t);};
+// One person's part of each tip on the dates ('YYYY-MM-DD'), up to today (tips are kept by name): kind 'company' (渡す額) or
+// 'own' (本人の申告), as tipPayouts gives them.
+const tipsFor=(who,dates,today)=>{const name=nameOf(who),to=dates.at(-1)<today?dates.at(-1):today;return dates[0]>to?[]:tipPayouts(dates[0],to).filter(x=>x.who===name);};
+const tipSum=(list,kind)=>list.reduce((n,x)=>n+(x.kind===kind?x.sum:0),0);
 const datesOf=([a,b])=>{const out=[];for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1))out.push(ymd(d));return out;};
 const money2=n=>(Math.round(n*100)/100).toFixed(2);
 // A day's pay: 時給 × the hours (breaks not paid), 日当 for a day worked; 月給 is not counted by the day (null).
 const dayPay=(pay,m)=>!pay?0:pay.how==='hour'?m/60*pay.rate:pay.how==='day'?pay.rate:null;
 // One person's period: the finished records up to today, their hours and pay, and where they are.
 function sheetOf(who,dates,today){
- const r={who,days:0,mins:0,brk:0,amount:0,monthly:false,wait:0,ok:0,paid:0,open:0,tips:tipsFor(who,dates,today).reduce((n,x)=>n+x.part,0)};
+ const tips=tipsFor(who,dates,today);
+ const r={who,days:0,mins:0,brk:0,amount:0,monthly:false,wait:0,ok:0,paid:0,open:0,tipPay:tipSum(tips,'company'),tipOwn:tipSum(tips,'own'),tipDue:tips.filter(x=>x.kind==='company'&&!x.paid).length};
  for(const d of dates){if(d>today)break;const p=punchOf(who,d);if(!p)continue;if(!p.to){r.open++;continue;}
   const m=paidMinutes(p),x=dayPay(payOn(who,d),m);r.days++;r.mins+=m;r.brk+=breakMinutes(p);if(x==null)r.monthly=true;else r.amount+=x;
   if(p.paid)r.paid++;else if(p.ok)r.ok++;else r.wait++;}
  return r;
 }
-const STATE_OF=r=>r.wait?['未承認','orange']:r.ok?['承認済み','green']:r.paid?['支払い済み','grey']:r.open?['勤務中','grey']:['記録なし','grey'];
+const STATE_OF=r=>r.wait?['未承認','orange']:r.ok?['承認済み','green']:r.paid?['支払い済み','grey']:r.open?['勤務中','grey']:r.tipDue?['チップのみ','grey']:['記録なし','grey'];
 const csvCell=v=>{const s=String(v??''),t=/^[=+@\-\t\r]/.test(s)?"'"+s:s;return /[",\n\r]/.test(t)?'"'+t.replaceAll('"','""')+'"':t;};
 // CSV for the payroll or accounting software (Jobber's Timesheets report): one line per piece of a day, each with its time type.
 function exportCsv(list,dates,today,range){
- const heads=['スタッフ番号','スタッフ','日付','種類','開始','終了','時間','払い方','単価','金額','状態'],lines=[heads];
+ const heads=['スタッフ番号','スタッフ','日付','種類','開始','終了','時間','払い方','単価','金額','状態','受付番号','受け取り方法'],lines=[heads];
  for(const who of list)for(const d of dates){if(d>today)break;const p=punchOf(who,d);if(!p?.to)continue;
   const pay=payOn(who,d),st=p.paid?'支払い済み':p.ok?'承認済み':'未承認';let dayDone=false;
   for(const x of piecesOf(p)){const m=(+x.to.slice(0,2)*60+ +x.to.slice(3))-(+x.from.slice(0,2)*60+ +x.from.slice(3)),unpaid=x.kind==='break';
    const amount=!pay||unpaid?(unpaid?'0.00':''):pay.how==='hour'?money2(m/60*pay.rate):pay.how==='day'&&!dayDone?(dayDone=true,money2(pay.rate)):'';
-   lines.push([idOf(who),nameOf(who),d,KIND_NAME[x.kind]+(unpaid?'（払わない）':''),x.from,x.to,(m/60).toFixed(2),pay?PAY_HOW[pay.how]:'',pay?money2(pay.rate):'',amount,st]);}}
- // The tips, one line for each person's part, after the hours (売上ではなく、給料と一緒に払う分).
- for(const who of list)for(const x of tipsFor(who,dates,today))lines.push([idOf(who),nameOf(who),x.day,'チップ（'+x.b.no+'・'+x.how+'）','','','','','',money2(x.part),x.self?'申告':'—']);
+   lines.push([idOf(who),nameOf(who),d,KIND_NAME[x.kind]+(unpaid?'（払わない）':''),x.from,x.to,(m/60).toFixed(2),pay?PAY_HOW[pay.how]:'',pay?money2(pay.rate):'',amount,st,'','']);}}
+ // The tips after the hours, one line for each person's part: 渡す額 (the company's, paid with the wages) apart from
+ // 本人の受け取り・申告 (taken by the person themself; not paid by the company, for the payroll's papers).
+ for(const who of list)for(const x of tipsFor(who,dates,today))lines.push([idOf(who),nameOf(who),x.day,x.kind==='own'?'チップ（本人の受け取り・申告）':'チップ（渡す額）','','','','','',money2(x.sum),x.kind==='own'?'申告':x.paid?'支払い済み':'未払い',x.no,x.how]);
  if(lines.length<2){toast('この期間に、書き出す勤務の記録はありません');return;}
  const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
  const a=documentLink(el('a',{download:'勤怠_'+range[0]+'_'+range[1]+'.csv'}),URL.createObjectURL(blob));
@@ -193,28 +198,28 @@ export function roughShiftView(name='',role='company_admin'){
      ...days.map(d=>cell(who,d)),el('td',{class:'is-num',text:hoursText(mode==='done'?hoursDone(who):days.reduce((n,d)=>n+hoursOf(shiftOf(who,d)),0))})))),
    rows().length<2?'':el('tfoot',{},el('tr',{},el('th',{scope:'row',text:'出勤の人数'}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:rows().filter(w=>mode==='done'?punchOf(w,d):shiftOf(w,d)).length+'人'})),el('td',{})))));
  }
- // チップ: the week's bookings whose work has started (staff: those they went to), with the tips on each (staff: their part),
- // and 記録 on each row: a tip taken in cash is recorded by the person themself (任意の申告), as on their booking page.
+ // チップ: the week's bookings whose work has started (staff: those they went to), with the tips on each (staff: their part):
+ // 渡す額 (the company's, split among the people) apart from 申告 (taken by the person themself), and 記録 on each row.
  function paintTips(days,today){
   label.textContent=dayText(days[0])+' 〜 '+dayText(days[6]);
   const list=sampleBookings().filter(b=>tipOpen(b)&&days.includes(b.at.slice(0,10))&&(admin||staffOpens(b,name))).sort((x,y)=>+new Date(x.at)-+new Date(y.at));
-  const tips=allTips(),partOf=b=>tips.filter(x=>x.b===b).reduce((n,x)=>n+(admin?x.sum:tipShares(x).find(y=>y.who===name)?.sum||0),0);
+  const parts=tipPayouts().filter(x=>admin||x.who===name),partOf=(b,kind)=>parts.reduce((n,x)=>n+(x.b===b&&x.kind===kind?x.sum:0),0);
   const done=()=>{keepPapers();paint();};
-  tools.replaceChildren(el('span',{class:'rough-shift-picked',text:'現金などで受け取ったチップは、その予約の＋から記録します（任意）。'}),infoTip('お客様から受け取ったチップです。\n売上とは分けて数え、予約の担当のスタッフで同じ額ずつに分けます。\n\n・決済リンク：お客様が請求書を払う時に添えたチップ（自動で記録されます）。\n・現金など：受け取った人が、その予約の「＋」から記録します（任意の申告）。\n\n'+(admin?'金額は、その予約のチップの合計です。\n':'金額は、あなたの分です。\n')+'給料と一緒に払う時は、「承認と締め」のCSVに、スタッフごとに出ます。','チップの説明'));
-  const total=list.reduce((n,b)=>n+partOf(b),0);
+  tools.replaceChildren(el('span',{class:'rough-shift-picked',text:'受け取ったチップは、その予約の＋から記録します。'}),infoTip('お客様から受け取ったチップです。売上とは分けて数えます。\n\n・渡すチップ：業者が受け取ったチップ（決済リンク・店頭のカード・業者が預かった現金）を、担当のスタッフに分けた額です。給料と一緒に渡します。\n・申告チップ：スタッフが直接受け取ったチップです。本人のもので、記録は任意です。\n\n'+(admin?'金額は、その予約のチップの合計です。\n分け方は、予約の「受け取り」のチップの鉛筆から直せます。\n':'金額は、あなたの分です。\n')+'「承認と締め」の表とCSVに、スタッフごとに分けて出ます。','チップの説明'));
+  const sumOf=kind=>list.reduce((n,b)=>n+partOf(b,kind),0),cash=v=>v>0.004?money(v):'—';
   grid.replaceChildren(el('table',{class:'booking-table rough-shift-close rough-shift-tips'},
-   el('thead',{},el('tr',{},el('th',{scope:'col',text:'予約日時'}),el('th',{scope:'col',text:'受付番号'}),el('th',{scope:'col',class:'is-num',text:admin?'チップ':'自分の分'}),el('th',{scope:'col',class:'is-pick'}),el('th',{scope:'col',text:'担当'}),el('th',{scope:'col',text:'お客様'}))),
-   el('tbody',{},list.length?list.map(b=>{const v=partOf(b);return el('tr',{},el('td',{text:head(b.at.slice(0,10))+' '+time(b.at.slice(11,16))}),el('td',{},admin?el('a',{href:bookingHref(b.no),text:b.no}):el('span',{text:b.no})),
-    el('td',{class:'is-num',text:v>0.004?money(v):'—'}),el('td',{class:'is-pick'},button(icon('plus'),()=>tipDialog(b,name,admin,done),{class:'rough-icon-button','aria-label':'受付番号 '+b.no+'のチップを記録',title:'チップを記録'})),
-    el('td',{},clipText(b.staff)),el('td',{},clipText(b.name+' 様')));}):[el('tr',{},el('td',{colspan:'6',class:'rough-bk-linesempty',text:'この週に、チップを記録できる予約はありません。'}))]),
-   list.length?el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:'2',text:'週の合計'}),el('td',{class:'is-num',text:total>0.004?money(total):'—'}),el('td',{colspan:'3'}))):''));
+   el('thead',{},el('tr',{},el('th',{scope:'col',text:'予約日時'}),el('th',{scope:'col',text:'受付番号'}),el('th',{scope:'col',class:'is-num',text:'渡すチップ'}),el('th',{scope:'col',class:'is-num',text:'申告チップ'}),el('th',{scope:'col',class:'is-pick'}),el('th',{scope:'col',text:'担当'}),el('th',{scope:'col',text:'お客様'}))),
+   el('tbody',{},list.length?list.map(b=>el('tr',{},el('td',{text:head(b.at.slice(0,10))+' '+time(b.at.slice(11,16))}),el('td',{},admin?el('a',{href:bookingHref(b.no),text:b.no}):el('span',{text:b.no})),
+    el('td',{class:'is-num',text:cash(partOf(b,'company'))}),el('td',{class:'is-num',text:cash(partOf(b,'own'))}),el('td',{class:'is-pick'},button(icon('plus'),()=>tipDialog(b,name,admin,done),{class:'rough-icon-button','aria-label':'受付番号 '+b.no+'のチップを記録',title:'チップを記録'})),
+    el('td',{},clipText(b.staff)),el('td',{},clipText(b.name+' 様')))):[el('tr',{},el('td',{colspan:'7',class:'rough-bk-linesempty',text:'この週に、チップを記録できる予約はありません。'}))]),
+   list.length?el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:'2',text:'週の合計'}),el('td',{class:'is-num',text:cash(sumOf('company'))}),el('td',{class:'is-num',text:cash(sumOf('own'))}),el('td',{colspan:'3'}))):''));
  }
  // Jobber's Approve Timesheets and Confirm Payroll on one table: tick the staff, then 承認 or 支払い済みにする.
  function paintClose(today){
   const range=periodOf(period,base),dates=datesOf(range),ends=[dates[0],dates.at(-1)];
   label.textContent=dayText(ends[0])+' 〜 '+dayText(ends[1]);
   const list=[...people(name),...formerStaff().filter(id=>dates.some(d=>punchOf(id,d)))];
-  const sheets=list.map(w=>sheetOf(w,dates,today)),can=r=>r.days>0;
+  const sheets=list.map(w=>sheetOf(w,dates,today)),can=r=>r.days>0||r.tipDue>0;
   for(const w of [...picked])if(!sheets.some(r=>r.who===w&&can(r)))picked.delete(w);
   const chosen=()=>sheets.filter(r=>picked.has(r.who));
   const all=el('input',{type:'checkbox','aria-label':'すべて選ぶ'});all.checked=sheets.some(can)&&sheets.filter(can).every(r=>picked.has(r.who));all.disabled=!sheets.some(can);
@@ -225,23 +230,24 @@ export function roughShiftView(name='',role='company_admin'){
     {go:true,tip:'記録が正しいことを確かめてから承認します。\n承認した記録は、スタッフは直せません。\n管理者は、実績のその日を押して直せます（承認済みのまま、直したことが履歴に残ります）。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)approvePunch(r.who,d,name,nextStamp(p,NOW));}
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分の勤務の記録を承認しました');},{class:'primary'});
-  const pay=button('支払い済みにする',async()=>{const rs=chosen().filter(r=>r.wait||r.ok),n=rs.reduce((a,r)=>a+r.wait+r.ok,0),wait=rs.reduce((a,r)=>a+r.wait,0);
-   if(!await confirmPopup('支払い済みの確認',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務（'+n+'日分）を支払い済みにします。',...(wait?['未承認の'+wait+'日分も、承認してから支払い済みにします。']:[]),'まとめて元に戻すことはできません。'],
+  const pay=button('支払い済みにする',async()=>{const rs=chosen().filter(r=>r.wait||r.ok||r.tipDue),n=rs.reduce((a,r)=>a+r.wait+r.ok,0),wait=rs.reduce((a,r)=>a+r.wait,0),tip=rs.reduce((a,r)=>a+(r.tipDue?r.tipPay:0),0);
+   if(!await confirmPopup('支払い済みの確認',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の'+(n?'勤務（'+n+'日分）':'')+(n&&tip?'と':'')+(tip?'チップ（渡す額 '+money(tip)+'）':'')+'を支払い済みにします。',...(wait?['未承認の'+wait+'日分も、承認してから支払い済みにします。']:[]),...(tip?['チップの分け方は、この後は変えられません。']:[]),'まとめて元に戻すことはできません。'],
     {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n1. 実績のその日を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n2. もう一度承認して、支払い済みにします。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)payPunch(r.who,d,name,nextStamp(p,NOW));}
-   picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分を支払い済みにしました');},{class:'primary'});
-  approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok);
+   payTips(rs.map(r=>nameOf(r.who)),ends[0],ends[1]<today?ends[1]:today,name,NOW);
+   picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+(n?n+'日分':'チップ')+'を支払い済みにしました');},{class:'primary'});
+  approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok||r.tipDue);
   const csv=button('CSVを出力',()=>exportCsv(list,dates,today,ends),{class:'rough-side'});
   tools.replaceChildren(el('span',{class:'rough-shift-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,csv,
-   infoTip('Jobberと同じ流れです。\n1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSVを出力」を押します。\n\n働いた時間に、休憩（払わない時間）は入りません。\n金額は、時給は時間×時給、日当は勤務した日の数です。月給は、日ごとには数えません（—）。\n期間の途中で給与を変えた時は、その日からの給与で数えます。\n\nCSVは、1日を時間の種類ごとの行に分けて出します（期間の全員）。','承認と締めの説明'));
+   infoTip('Jobberと同じ流れです。\n1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSVを出力」を押します。\n\n働いた時間に、休憩（払わない時間）は入りません。\n金額は、時給は時間×時給、日当は勤務した日の数です。月給は、日ごとには数えません（—）。\n期間の途中で給与を変えた時は、その日からの給与で数えます。\n\nCSVは、1日を時間の種類ごとの行に分けて出します（期間の全員）。\n\nチップは2つに分けます。\n・渡すチップ：業者が受け取ったチップを分けた額です。支払い済みにすると、分け方が固まります。\n・申告チップ：スタッフが直接受け取ったチップです。業者は払いません。給与の書類で使う時のために出します。','承認と締めの説明'));
   const pick=r=>{const box=el('input',{type:'checkbox','aria-label':nameOf(r.who)+'を選ぶ'});box.checked=picked.has(r.who);box.disabled=!can(r);box.addEventListener('change',()=>{box.checked?picked.add(r.who):picked.delete(r.who);paint();});return box;};
   const gone=w=>!people(name).includes(w);
   grid.replaceChildren(el('table',{class:'booking-table rough-shift-close'},
-   el('thead',{},el('tr',{},el('th',{scope:'col',class:'is-pick'},all),el('th',{scope:'col',text:'スタッフ'}),el('th',{scope:'col',text:'状態'}),el('th',{scope:'col',class:'is-num',text:'勤務日数'}),el('th',{scope:'col',class:'is-num',text:'働いた時間'}),el('th',{scope:'col',class:'is-num',text:'休憩'}),el('th',{scope:'col',text:'払い方'}),el('th',{scope:'col',class:'is-num',text:'単価'}),el('th',{scope:'col',class:'is-num',text:'金額'}),el('th',{scope:'col',class:'is-num',text:'チップ'}))),
+   el('thead',{},el('tr',{},el('th',{scope:'col',class:'is-pick'},all),el('th',{scope:'col',text:'スタッフ'}),el('th',{scope:'col',text:'状態'}),el('th',{scope:'col',class:'is-num',text:'勤務日数'}),el('th',{scope:'col',class:'is-num',text:'働いた時間'}),el('th',{scope:'col',class:'is-num',text:'休憩'}),el('th',{scope:'col',text:'払い方'}),el('th',{scope:'col',class:'is-num',text:'単価'}),el('th',{scope:'col',class:'is-num',text:'金額'}),el('th',{scope:'col',class:'is-num',text:'渡すチップ'}),el('th',{scope:'col',class:'is-num',text:'申告チップ'}))),
    el('tbody',{},sheets.map(r=>{const [t,c]=STATE_OF(r),p=payOn(r.who,ends[1]<today?ends[1]:today);
     return el('tr',{},el('td',{class:'is-pick'},pick(r)),el('th',{scope:'row'},el('div',{class:'rough-shift-name'},clipText(nameOf(r.who)),gone(r.who)?el('span',{class:'rough-shift-tag',text:'削除済み'}):null)),
      el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{class:'is-num',text:r.days?r.days+'日':'—'}),el('td',{class:'is-num',text:r.days?hoursText(r.mins/60):'—'}),el('td',{class:'is-num',text:r.brk?hoursText(r.brk/60):'—'}),
-     el('td',{text:p?PAY_HOW[p.how]:'—'}),el('td',{class:'is-num',text:p?money(p.rate):'—'}),el('td',{class:'is-num',text:!r.days||r.monthly&&!r.amount?'—':money(r.amount)}),el('td',{class:'is-num',text:r.tips>0.004?money(r.tips):'—'}));}))));
+     el('td',{text:p?PAY_HOW[p.how]:'—'}),el('td',{class:'is-num',text:p?money(p.rate):'—'}),el('td',{class:'is-num',text:!r.days||r.monthly&&!r.amount?'—':money(r.amount)}),el('td',{class:'is-num',text:r.tipPay>0.004?money(r.tipPay):'—'}),el('td',{class:'is-num',text:r.tipOwn>0.004?money(r.tipOwn):'—'}));}))));
  }
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：勤怠'}),admin?null:el('span',{text:'自分の勤務だけが出ます。変える時は管理者に伝えます。'})),bar,tools,grid);
  paint();

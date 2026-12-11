@@ -5,8 +5,8 @@ import {opensBookings} from './rough-chores.js';
 import {shiftOf,punchOf,ymd} from './rough-staff.js';
 import {staffNotices,markRead} from './rough-staff-notices.js';
 
-// Rough of 本日の予定 (担当スタッフ): today's visits and 下見 this person goes to, in time order, each with its
-// address (Googleマップ), the site contact (現場の連絡先) and the booking. Work starts and ends on the dashboard.
+// Rough of 本日の予定 (担当スタッフ, and 会社管理者 who also go out): today's visits and 下見 this person goes to, in time
+// order, each with its address (Googleマップ), the site contact (現場の連絡先) and the booking. Work starts and ends on the dashboard.
 const STATE_TEXT={offered:'お客様の返事待ち',unpaid:'お客様の支払い待ち',fixed:'予約確定',done:'作業終了'};
 // 今日の予定が変わりました: the unread changes to this person's times today (Jobber: Today's schedule changed), above the list.
 function todayChanges(me){

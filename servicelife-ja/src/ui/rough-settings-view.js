@@ -569,7 +569,11 @@ export function remindTimes(type,at){
 export const quoteSignOn=()=>state.payments.rules.quoteSign==='on';
 // Jobber's 「Allow clients to leave a tip」 (Settings › Jobber Payments): one setting for every customer, offered when an
 // invoice is paid online; the presets are % of the amount before GST, and the customer can type an amount instead.
-export const tipRule=()=>{const r=state.payments.rules;return {on:r.tips!=='off',rates:String(r.tipRates||'10-15-20').split('-').map(Number)};};
+// The split of a tip the company took (Housecall Pro's Job splits, https://help.housecallpro.com/en/articles/15350882-job-splits :
+// Even Split, the default, or All to First Assignee; a job's own split is changed on the job). A tip a staff member took
+// themself is theirs and is not split.
+export const tipRule=()=>{const r=state.payments.rules;return {on:r.tips!=='off',rates:String(r.tipRates||'10-15-20').split('-').map(Number),split:r.tipSplit==='first'?'first':'even'};};
+export const TIP_SPLITS=[['even','同じ額ずつ'],['first','最初の担当に全部']];
 const TIP_RATES=[['10-15-20','10%・15%・20%'],['5-10-15','5%・10%・15%'],['15-18-20','15%・18%・20%']];
 // Only the numbers the vendor may change. What each pattern does is fixed.
 // Every date the mails and the rules screen show comes from this one calculation.
@@ -640,8 +644,9 @@ function payRulesPanel(templatesHref){
  sign.setAttribute('aria-label','承認の時のサイン');if(quoteOnly)f.sign=field('承認の時のサイン',sign,292);
  // Jobber's tips: on or off for every customer, and the three % offered when an invoice is paid online.
  const tips=choice([['on','受け取る'],['off','受け取らない']],r.tips||'on'),tipRates=choice(TIP_RATES,r.tipRates||'10-15-20');
- tips.setAttribute('aria-label','お客様のチップ');tipRates.setAttribute('aria-label','チップの候補');
- Object.assign(f,{tips:field('お客様のチップ',tips,292),tipRates:field('チップの候補',tipRates,292)});
+ const tipSplit=choice(TIP_SPLITS,r.tipSplit||'even');
+ tips.setAttribute('aria-label','お客様のチップ');tipRates.setAttribute('aria-label','チップの候補');tipSplit.setAttribute('aria-label','チップの分け方');
+ Object.assign(f,{tips:field('お客様のチップ',tips,292),tipRates:field('チップの候補',tipRates,292),tipSplit:field('チップの分け方',tipSplit,292,null,'業者が受け取ったチップ（決済リンク・店頭のカード・預かった現金）を、予約の担当のスタッフに分ける初めの決まりです。\n・同じ額ずつ：担当の人数で同じ額に分けます（1セント単位。端数は先の人）。\n・最初の担当に全部：チームの最初の人に全部を渡します。\n\n1件ごとに、予約の「受け取り」のチップの鉛筆から、割合で直せます。\n変えても、もう記録したチップの分け方は変わりません。\n\nスタッフが自分で受け取ったチップは、本人のものです。分けずに、本人の申告として残します。')});
  const syncTips=()=>{f.tipRates.hidden=tips.value==='off';};tips.addEventListener('change',syncTips);syncTips();
  Object.assign(f,{invDue:field('請求書の支払いの期日',invDue,292,null,'お客様に送る請求書の、支払いの期日の初めの値です。\n請求書を送った日から数えます。\n\nお客様ごとに変える時は、顧客名簿のお客様の「請求」で決めます。\nお客様の期日がある時は、そちらを使います。\n\n変えても、もう送った請求書の期日は変わりません。'),chase:field('期日を過ぎた時の催促メール',chase,292)});
  if(recurring)Object.assign(f,{cycle:field('定期の請求',cycle,292,help('お客様ごとに、予約一覧の予約の「定期」で変えられます。ここで選んだものが、新しい定期のお客様の最初の値になります。'))},ahead?{lead:field('予約日時の何日前',lead,292),payDay:field('毎月の支払い日',payDay,292),auto:field('自動の引き落とし',auto,292,autoHelp)}:{billDay:field('まとめて請求する日',billDay,292),auto:field('自動の引き落とし',auto,292,autoHelp)});
@@ -692,9 +697,9 @@ function payRulesPanel(templatesHref){
   if(before)Object.assign(r,{remind:remind.value.trim(),unpaid:unpaid.value,...(unpaid.value==='cancel'?{cancelAfter:cancelAfter.value.trim()}:{})});
   if(before)Object.assign(r,due.value==='hours'?{due:'hours',dueHours:hours.value.trim()}:{due:'days',dueDays:days.value.trim()});
   if(recurring)Object.assign(r,{cycle:cycle.value,auto:auto.value},ahead?(cycle.value==='visit'?{lead:lead.value.trim()}:{payDay:payDay.value}):cycle.value==='month'?{billDay:billDay.value}:{});
-  Object.assign(r,{invoiceDue:invDue.value,chase:chase.value,tips:tips.value,tipRates:tipRates.value});delete r.monthDue;if(quoteOnly)r.quoteSign=sign.value;
+  Object.assign(r,{invoiceDue:invDue.value,chase:chase.value,tips:tips.value,tipRates:tipRates.value,tipSplit:tipSplit.value});delete r.monthDue;if(quoteOnly)r.quoteSign=sign.value;
   r.reply=reply.value.trim();reset();saved=formState(rules);status.textContent='✓ 保存しました';},{class:'primary'});
- const reset=()=>{depositKind.value=r.deposit;percent.value=r.depositPercent;fixedSum.value=r.depositFixed;due.value=r.due;hours.value=r.dueHours;days.value=r.dueDays;reply.value=r.reply;remind.value=r.remind;unpaid.value=r.unpaid;cancelAfter.value=r.cancelAfter;cycle.value=r.cycle;lead.value=r.lead;payDay.value=r.payDay;auto.value=r.auto;billDay.value=r.billDay;invDue.value=r.invoiceDue??r.monthDue??'0';chase.value=r.chase;sign.value=r.quoteSign||'off';tips.value=r.tips||'on';tipRates.value=r.tipRates||'10-15-20';syncTips();for(const box of Object.values(f))box.setError('');draw();};
+ const reset=()=>{depositKind.value=r.deposit;percent.value=r.depositPercent;fixedSum.value=r.depositFixed;due.value=r.due;hours.value=r.dueHours;days.value=r.dueDays;reply.value=r.reply;remind.value=r.remind;unpaid.value=r.unpaid;cancelAfter.value=r.cancelAfter;cycle.value=r.cycle;lead.value=r.lead;payDay.value=r.payDay;auto.value=r.auto;billDay.value=r.billDay;invDue.value=r.invoiceDue??r.monthDue??'0';chase.value=r.chase;sign.value=r.quoteSign||'off';tips.value=r.tips||'on';tipRates.value=r.tipRates||'10-15-20';tipSplit.value=r.tipSplit||'even';syncTips();for(const box of Object.values(f))box.setError('');draw();};
  const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  const ex=node=>el('div',{class:'rough-pay-example'},node);
  rules.append(el('div',{class:'rough-link-note'},icon('envelope-open-text'),el('p',{text:'例文には「メールテンプレート」の文章が自動で反映されます。\n文章の編集は「メールテンプレート」で行います。'}),el('a',{href:templatesHref,class:'rough-link-button'},' メールテンプレートを開く')),el('ol',{class:'rough-pay-steps rough-pay-flow'},
@@ -710,7 +715,7 @@ function payRulesPanel(templatesHref){
    payStep(1,'催促メールの自動送信',false,help('お客様は、メールに表示されている決済ボタンを選択するか、予約のキャンセルを選択できます。'),f.remind,mails['payment-remind'].node),
    payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),ahead?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),el('div',{class:'root-setting-row'},f.auto)]:[el('div',{class:'root-setting-row'},f.cycle,f.billDay),el('div',{class:'root-setting-row'},f.auto)],el('div',{class:'rough-pay-example'},recurringExample),mails['month-remind']?.node,mails['month-fail']?.node,ahead?null:mails['auto-fail']?.node)]:[]),
   ...(quoteOnly?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'見積書の承認'}),help('見積書を添付して「はい」を待つメールでは、お客様は「はい」か「変更を頼む」を選べます。\n「変更を頼む」で届いた依頼は、予約一覧の受付の「お客様からの返信」とダッシュボードに出ます。見積書を直して送り直すと、お客様にもう一度確認のメールが届きます。\n「求める」にすると、お客様は「はい」の後にお名前とサインを入れます。サインは見積書（PDF）の下に残ります。'),f.sign)]:[]),
-  el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'チップ'}),help('「受け取る」にすると、お客様が請求書を決済リンクで払う時に、チップを足せます（全部のお客様に同じです）。\n候補の%は、GST（消費税）を除いた金額で数えます。お客様は、金額を入れることもできます。\n現金などで受け取ったチップは、スタッフが予約か勤怠で記録します（任意の申告）。\nチップは売上とは分けて数え、予約の担当のスタッフで分けます。勤怠の「承認と締め」のCSVに、スタッフごとに出ます。'),el('div',{class:'root-setting-row'},f.tips,f.tipRates)),
+  el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'チップ'}),help('「受け取る」にすると、お客様が請求書を決済リンクで払う時に、チップを足せます（全部のお客様に同じです）。\n候補の%は、GST（消費税）を除いた金額で数えます。お客様は、金額を入れることもできます。\n現金などで受け取ったチップは、スタッフが予約か勤怠で記録します。\n業者が受け取ったチップは、下の分け方で担当のスタッフに分け、勤怠の「承認と締め」に「渡す額」として出します。\nスタッフが自分で受け取ったチップは、本人の申告として別に出します。'),el('div',{class:'root-setting-row'},f.tips,f.tipRates),el('div',{class:'root-setting-row'},f.tipSplit)),
   ...(before||vendorSetting('quote')!=='on'?[]:[el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'見積書で金額を直した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('写真・動画を見て、予約フォームの金額から見積書で金額を直した場合だけ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'お客様へ、見積書と、日時・金額の確認が自動送信',false,help('見積書（PDF）を添付したメールの直後に、「こちらの内容でよろしいですか？」のメールが届きます。お客様の返事の期日は、下の「他の日時を提案した場合」と同じです。'),mails['quote-yes'].node),
    payStep(2,'お客様の「はい」の後、予約が自動で確定',false,help('上の手順2と同じメールが届きます。'))))]),

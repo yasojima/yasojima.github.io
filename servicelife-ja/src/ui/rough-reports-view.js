@@ -625,8 +625,9 @@ function toDate(every,day){
  return {from,to:day,pf,pt:plast};
 }
 const TO_DATE=[['sales','売上','money'],['booked','新しい予約','count'],['collected','入金','money'],['tipSum','チップ','money']];
-// The ways to ask スキマくんAI, one a day, so the first week shows each kind of question once.
-const AI_ASKS=['今週の売上は、先週と比べてどう？','明日の予定は？','今月の経費の内訳は？','昨日BPで給油、72.80ドル、カードで立替（経費の下書き）','先月の利益は？','明日までに見積書を送るタスクを作って','予約一覧の使い方を教えて'];
+// The ways to ask スキマくんAI about a report's numbers, one a day: only questions it answers from the same
+// parts as the report (its money: 売上・経費・人件費・利益 by period, compared, 経費 by kind).
+const AI_ASKS=['今日の売上は、昨日と比べてどう？','今週の売上は、先週と比べてどう？','今月の経費の内訳は？','今月の売上は、先月と比べてどう？','先月の利益は？','今週の利益は、先週と比べてどう？','今月の人件費は？'];
 const aiAskOf=day=>AI_ASKS[Math.round(Date.parse(day+'T12:00:00Z')/DAY)%AI_ASKS.length];
 const csvOf=(name,lines)=>({name,blob:csvBlob(lines)});
 function reportMail(every,day,to=sendSet().to){

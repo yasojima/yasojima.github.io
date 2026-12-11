@@ -1,4 +1,5 @@
-import {sampleBookings,monthBills,owedBack,amount,taken,marksOf,NOW} from './rough-bookings-view.js';
+import {sampleBookings,monthBills,owedBack,amount,taken,left,marksOf,allTips,tipOwn,keepPapers,NOW} from './rough-bookings-view.js';
+import {companyDay} from './rough-settings-view.js';
 import {quoteMarker} from './rough-settings-extra.js';
 import {mediumName} from './rough-ads.js';
 
@@ -94,7 +95,7 @@ function person(id,list,o,imp){
   pay:mainPay(list),pays:[...new Set(list.flatMap(b=>(b.pays||[]).map(p=>p.how).filter(Boolean)))],
   quoteSent:list.some(b=>(b.mails||[]).some(m=>m.files?.includes('quote'))),
   money:[...paid,...back].sort((x,y)=>y.t-x.t),kpi:kpiOf(list,uses),
-  notes:o.notes||[],msgs:o.msgs||[]};
+  notes:o.notes||[],msgs:o.msgs||[],statements:o.statements||[]};
 }
 // Everyone on the list: the bookings by 顧客ID (merged IDs follow the one kept) and the CSV rows.
 export function people(){
@@ -104,7 +105,7 @@ export function people(){
  return [...by].filter(([id])=>!saved.people[id]?.removed).map(([id,list])=>{
   // The kept customer also carries what was kept for the merged ones (notes, tags, edits, MSG).
   const ids=[id,...saved.merges.filter(m=>into(m.from)===id).map(m=>m.from)],os=ids.map(x=>saved.people[x]||{});
-  const o={...os[0],edits:os.flatMap(x=>x.edits||[]),notes:os.flatMap(x=>x.notes||[]),msgs:os.flatMap(x=>x.msgs||[]),
+  const o={...os[0],edits:os.flatMap(x=>x.edits||[]),notes:os.flatMap(x=>x.notes||[]),msgs:os.flatMap(x=>x.msgs||[]),statements:os.flatMap(x=>x.statements||[]),
    markers:os.some(x=>x.markers)?[...new Set(os.flatMap(x=>x.markers||[]))]:undefined};
   const imp=saved.imports.find(r=>ids.includes(r.id));
   return person(id,list.sort((x,y)=>x.got-y.got),o,imp);
@@ -217,3 +218,59 @@ export const SAMPLE_CSV='名前,電話番号,メール,住所\n'+
  'Sarah Nguyen,+61 2 5550 0451,sarah.nguyen@example.com,"9 Church Street, Parramatta, NSW 2150"\n'+
  'Daniel Lee,+61 2 5550 0452,,"55 Victoria Road, Rozelle, NSW 2039"\n'+
  ',+61 2 5550 0453,no.name@example.com,\n';
+
+// ---- 取引明細書（Jobber の Client statements, https://help.getjobber.com/en/articles/client-billing-history/） ----
+// The customer's money in one list, oldest first: Date, Description, 請求 (Jobber's Amount), 受け取り (Payment), チップ (Tip,
+// never in the balance) and 残り (Balance: the account after the row). Jobber's three periods: the client's lifetime, since the
+// last zero balance, or from a day picked (what came before is one 繰越 row).
+// A booking is on it once money is asked for it: a paper (invoice, receipt, month bill), money received or given back, the work
+// done, or a cancellation fee. Its amount is 予約一覧's (amount, or the fee once cancelled), and the booking ends at 予約一覧's
+// 残り (left): what the rows do not explain (a refund that lowered the price after the work: the 調整書) is one row of its own.
+// A write-off (回収不能) and an invoice taken away (請求書なし) close what was left, as Jobber's bad debt leaves the balance.
+export const STATEMENT_PERIODS=[['all','これまでのすべて'],['zero','残りが0になってから'],['from','始める日を選ぶ']];
+const BILLED=['invoice','receipt','month'];
+const onStatement=b=>b.status==='done'||(b.status==='cancelled'&&(b.fee||0)>0.004)||(b.pays||[]).length>0||(b.refunds||[]).length>0||BILLED.some(k=>b.docs?.[k]);
+const dayOf=t=>companyDay(t).replaceAll('-','/');
+const noOf=d=>d?.page?.no||'';
+// The paper the booking was asked with, as the customer got it.
+function billText(b,bills){
+ if(b.status==='cancelled')return 'キャンセル料';
+ if(b.docs?.invoice)return '請求書 '+noOf(b.docs.invoice);
+ if(b.docs?.month)return '請求書（1か月分） '+noOf(b.docs.month);
+ if(b.docs?.receipt)return '領収書 '+noOf(b.docs.receipt);
+ const rc=bills.find(x=>x.visits.includes(b.no))?.rc;if(rc)return '領収書（1か月分） '+noOf(rc);
+ return b.status==='done'?'作業の代金（まだ請求していません）':'ご予約の代金（作業の前）';
+}
+const ORDER={bill:0,pay:1,tip:2,refund:3,adjust:4,bad:5};
+export function statementOf(p,{mode='all',from=''}={}){
+ keepPapers();
+ const list=p.list.filter(onStatement),series=new Set(p.list.map(b=>b.series).filter(Boolean)),bills=monthBills().filter(x=>series.has(x.series)),rows=[];
+ for(const b of list){
+  const pays=b.pays||[],refunds=b.refunds||[],charge=b.status==='cancelled'?b.fee||0:amount(b);
+  // Dated as Jobber dates an invoice: the day the bill was made (the first one, when it was made again). A receipt is made
+  // when the money comes (it is the tax invoice of a payment), so it is dated with that payment. Else the work or the cancel.
+  const at=xs=>{const v=xs.filter(Boolean);return v.length?Math.min(...v):null;};
+  const start=at([b.docs?.invoice?.t,b.docs?.month?.t,...(b.prev||[]).filter(x=>x.k==='invoice').map(x=>x.t)])??at([b.docs?.receipt?.t,...(b.prev||[]).map(x=>x.t),...pays.map(x=>x.t)])
+   ??at([b.status==='done'&&b.at?+new Date(b.at):null,b.status==='cancelled'?b.cancelAt:null])??b.got;
+  if(charge>0.004)rows.push({t:start,b,kind:'bill',text:billText(b,bills),bill:charge});
+  for(const x of pays)rows.push({t:x.t,b,kind:'pay',text:'受け取り：'+(x.how||x.label||'—'),pay:x.sum});
+  for(const r of refunds)rows.push({t:r.t,b,kind:'refund',text:r.label&&r.label!=='返金'?'返金：'+r.label:'返金',pay:-r.sum});
+  const closed=[...(b.bad?[{t:b.bad.t,text:'回収不能として閉じた分',sum:b.bad.sum}]:[]),...(b.voided?[{t:b.voided.t,text:'請求書を取り消した分',sum:b.voided.sum}]:[])];
+  for(const c of closed)rows.push({t:c.t,b,kind:'bad',text:c.text,bill:-c.sum});
+  const own=round2(charge-pays.reduce((n,x)=>n+x.sum,0)+refunds.reduce((n,x)=>n+x.sum,0)-closed.reduce((n,x)=>n+x.sum,0));
+  const diff=round2(left(b)-closed.reduce((n,x)=>n+x.sum,0)-own);
+  if(Math.abs(diff)>0.004){const a=(b.adjusts||[]).filter(x=>x.kind!=='undo').at(-1);
+   rows.push({t:a?.t??refunds.at(-1)?.t??start,b,kind:'adjust',text:a?'調整書 '+(a.page?.no||'')+'（減額）':'金額の調整',bill:diff});}
+ }
+ for(const x of allTips())if(list.includes(x.b)&&!tipOwn(x))rows.push({t:x.t,b:x.b,kind:'tip',text:'チップ：'+(x.how||'—'),tip:x.sum});
+ // The 定期's refunds kept on its month bills (money paid ahead for dates that were not visited).
+ for(const x of bills)for(const r of x.refunds||[])rows.push({t:r.t,b:p.list.filter(y=>y.series===x.series).at(-1),kind:'refund',text:'返金：定期',pay:-r.sum});
+ rows.sort((x,y)=>x.t-y.t||ORDER[x.kind]-ORDER[y.kind]);
+ let run=0;for(const r of rows){run=round2(run+(r.bill||0)-(r.pay||0));r.balance=run;}
+ let first=0;
+ if(mode==='zero'){for(let i=rows.length-2;i>=0;i--)if(Math.abs(rows[i].balance)<0.005){first=i+1;break;}}
+ else if(mode==='from'&&from){first=rows.findIndex(r=>companyDay(r.t)>=from);if(first<0)first=rows.length;}
+ const shown=rows.slice(first),opening=first?rows[first-1].balance:0,sum=k=>round2(shown.reduce((n,r)=>n+(r[k]||0),0));
+ const fromDay=mode==='from'&&from?from.replaceAll('-','/'):shown[0]?dayOf(shown[0].t):'';
+ return {mode,from,rows:shown,opening,fromDay,toDay:dayOf(Math.max(NOW,Date.now())),billed:sum('bill'),paid:sum('pay'),tips:sum('tip'),balance:round2(opening+sum('bill')-sum('pay'))};
+}

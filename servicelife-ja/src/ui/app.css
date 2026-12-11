@@ -995,7 +995,8 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 /* 勤怠の承認と締め（Jobber の Approve Timesheets・Confirm Payroll）：承認・支払い済みの印、時間の種類、締めの表 */
 .rough-shift-bar .rough-dash-tabs:first-child{margin-left:0;margin-right:6px}.rough-shift-cell.is-approved,.rough-shift-cell.is-paid{position:relative}.rough-shift-cell.is-approved::after,.rough-shift-cell.is-paid::after{content:'✓';position:absolute;top:1px;right:4px;font-size:10px;line-height:12px;color:#2e7d32}.rough-shift-cell.is-paid::after{color:#6b7280}
 .rough-shift-tools{display:flex;align-items:center;gap:8px;margin:-4px 0 12px}.rough-shift-tools:empty{display:none}.rough-shift-tools>button{height:34px;padding:0 14px}.rough-shift-picked{margin-right:auto;font-size:13px;color:var(--subtle)}
-.booking-table.rough-shift-close{table-layout:fixed;min-width:900px}.rough-shift-close .is-pick{width:44px;text-align:center}.rough-shift-close th:nth-child(3){width:120px}.rough-shift-close th:nth-child(n+4):nth-child(-n+6){width:96px}.rough-shift-close th:nth-child(7){width:80px}.rough-shift-close th:nth-child(n+8){width:110px}
+.booking-table.rough-shift-close{table-layout:fixed;min-width:900px}.rough-shift-close .is-pick{width:44px;text-align:center}.rough-shift-close th:nth-child(3){width:104px}.rough-shift-close th:nth-child(n+4):nth-child(-n+6){width:84px}.rough-shift-close th:nth-child(7){width:64px}.rough-shift-close th:nth-child(8){width:96px}.rough-shift-close th:nth-child(9){width:100px}.rough-shift-close th:nth-child(n+10){width:96px}
+.booking-table.rough-shift-tips th:nth-child(1){width:140px}.booking-table.rough-shift-tips th:nth-child(2){width:150px}.booking-table.rough-shift-tips th:nth-child(3),.booking-table.rough-shift-tips th:nth-child(4){width:112px}.booking-table.rough-shift-tips th.is-pick{width:44px}.booking-table.rough-shift-tips th:nth-child(n+6){width:auto}
 .rough-shift-close tbody th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);background:#fff}.rough-shift-close td{padding:8px;font-size:13px}.rough-shift-close thead th{text-align:left;padding-left:8px}.rough-shift-close thead th.is-num{text-align:right;padding-right:14px}.rough-shift-close thead th.is-pick{text-align:center;padding:0}.rough-shift-close tbody tr:last-child th{border-bottom:0}.rough-shift-close .is-num{text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}.rough-shift-close tbody tr{cursor:default}.rough-shift-close tbody tr:hover{background:none}.rough-shift-close input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#2e7d32}
 .rough-shift-lock{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:#1b5e20}.rough-shift-lock.is-paid{color:#6b7280}.rough-shift-partsview{margin:0;font-size:13px}
 .rough-shift-part{display:flex;align-items:center;gap:8px;margin-bottom:6px}.rough-shift-part select{width:110px}.rough-shift-part input[type=time]{width:120px}.rough-shift-addpart{height:30px;padding:0 12px;font-size:12px}
@@ -1264,6 +1265,39 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-cal-full{min-width:30px;padding:0 5px}
 .rough-cal-fulls{flex-wrap:nowrap;gap:3px}.rough-cal-fulls small{display:none}
 .rough-cal-full{min-width:0;height:22px;padding:0 5px}
+/* 予約スケジュール：日時を決める予約の一覧を畳むボタン（一覧の見出しを兼ねる）、凡例の行、担当の色（予約の左の帯だけ）、月の表示。 */
+.rough-cal-sidebtn{flex:none;display:inline-flex;align-items:center;gap:6px;width:168px;height:32px;padding:0 8px 0 10px;border:1px solid #d5d9de;border-radius:6px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:inherit}
+.rough-cal-sidebtn:hover{background:#f5f6f7}
+.rough-cal-sidename{white-space:nowrap}
+.rough-cal-arrow{margin-left:auto;font-size:16px;line-height:1;color:var(--subtle)}
+.rough-cal>.rough-cal-legend{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-size:12px;flex-wrap:wrap}
+.rough-cal-keys{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;padding-left:12px;border-left:1px solid var(--border)}
+.rough-cal-keyhead{color:var(--subtle)}
+.rough-cal-key.is-who i{width:4px;height:12px;border-radius:2px;background:var(--who)}
+.rough-cal .rough-cal-event[style*="--who"]{border-left:4px solid var(--who)}
+.rough-cal-who[style*="--who"]{box-shadow:inset 0 3px 0 var(--who)}
+.rough-cal-grid.is-month{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;min-width:0}
+.rough-cal-mweek{position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid var(--border);border-left:1px solid var(--border);padding:6px 8px;font-size:12px;color:var(--subtle)}
+.rough-cal-mday{min-height:104px;min-width:0;border-left:1px solid var(--border);border-bottom:1px solid var(--border);padding:4px 6px 6px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.rough-cal-grid.is-month>:nth-child(7n+1){border-left:0}
+.rough-cal-mday.is-other{background:#fafafa}.rough-cal-mday.is-other .rough-cal-date strong{color:#9e9e9e}
+.rough-cal-mday.is-closed{background:#f5f5f5}
+.rough-cal-mday.is-over{outline:2px dashed #2e7d32;outline-offset:-3px;background:rgba(46,125,50,.06)}
+.rough-cal-mhead{display:flex;align-items:center;gap:6px;min-width:0;min-height:22px}
+.rough-cal-mhead .rough-cal-meta,.rough-cal-mhead .rough-cal-closed{font-size:11px;white-space:nowrap}
+.rough-cal-mhead .rough-cal-fulltag{font-size:11px;margin-left:auto}
+.rough-cal-mday.is-today .rough-cal-date strong{color:#fff;background:#2e7d32;border-radius:10px;padding:0 6px}
+.rough-cal-mlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rough-cal-mitem{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid #9e9e9e;border-radius:4px;padding:0 4px;line-height:18px;font-size:11px;background:#f1f1f1;white-space:nowrap;overflow:hidden}
+.rough-cal-mitem.is-waiting{background:#fff4d6;border-color:#f9a825}.rough-cal-mitem.is-done{background:#e8f5e9;border-color:#43a047}.rough-cal-mitem.is-finished{background:#f1f1f1;border-color:#9e9e9e}.rough-cal-mitem.is-survey{border-style:dashed;background:#fff}
+.rough-cal .rough-cal-mitem[style*="--who"]{border-left:4px solid var(--who)}
+.rough-cal-mitem a{color:#1a56b0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rough-cal-mtime{flex:none;font-variant-numeric:tabular-nums}
+.rough-cal-mitem.is-drag{cursor:grab}.rough-cal-mitem.is-drag:active{cursor:grabbing}
+.rough-cal-mneed{flex:none;width:14px;height:14px;border-radius:50%;background:#c62828;color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center}
+.rough-cal-more{align-self:flex-start;height:22px;border:0;background:none;padding:0 2px;font:inherit;font-size:11px;color:#1a56b0;cursor:pointer}
+.rough-cal-more:hover{text-decoration:underline}
+.rough-cal-grid.is-week .rough-cal-full{flex:1 1 0;width:auto;min-width:0;padding:0 2px}
 /* 作業の記録（チェックリスト・作業の写真・作業の報告）と、設定のチェックリスト。 */
 .rough-cl-progress{font-size:12px;font-weight:600;color:var(--subtle)}.rough-cl-progress.is-miss{color:#c62828}
 .rough-cl-block+.rough-cl-block{margin-top:14px}.rough-cl-name{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:2px}

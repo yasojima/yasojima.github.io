@@ -82,7 +82,7 @@ const BASE=[
  {no:'R-0000001021',via:'google',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'used',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00',[['14:00','Pyrmont']],['Alex Morgan','Priya Nair']),slot('2026-12-15T09:00',[],['Alex Morgan','Marcus Bell']),slot('2026-12-16T13:00',[['9:00','Chatswood'],['11:00','Manly']],['Priya Nair'])],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
  {no:'R-0000001020',via:'',id:'C-000052',inbox:[{t:T('12-07 16:20'),text:'当日は家の前に車を停められないので、裏の駐車場に入ってください。'}],name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00',[['9:00','Bondi']],['Alex Morgan','Priya Nair']),slot('2026-12-15T10:00',[],['Priya Nair']),slot('2026-12-17T14:00',[['10:00','Paddington']],['Alex Morgan'])],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
  {no:'R-0000001019',via:'google',id:'C-000031',name:'James Martin',phone:'+61 2 5550 0119',mail:'james.martin@example.com',flag:'used',markers:[],service:'引っ越し 2寝室',price:1320,address:'40 Miller Street, Pyrmont, NSW 2009',to:'7 Bridge Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-04 16:30'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'fridge'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-12T09:00',[['11:00','Balmain']],['Marcus Bell','Alex Morgan']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-18T09:00',[],['Alex Morgan','Priya Nair'])],found:'Google検索',status:'fixed',at:'2026-12-12T09:00',paid:true,mails:[...received(T('12-04 16:30')),sent('payment-link',T('12-04 17:00')),sent('booking-fixed',T('12-04 20:41'))]},
- {no:'R-0000001018',via:'gbp',id:'C-000012',name:'Amelia White',phone:'+61 2 5550 0118',mail:'amelia.white@example.com',flag:'used',markers:['要注意'],service:'不用品回収 軽トラ',price:165,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-02 11:00'),media:[{kind:'photo',subject:'sofa'}],found:'Google検索',status:'done',at:'2026-12-06T10:00',staff:'Alex Morgan',car:CARS[0],paid:true,tips:[{t:T('12-06 12:40'),sum:20,how:'現金',who:['Alex Morgan'],by:'Alex Morgan',self:true}],mails:[...received(T('12-02 11:00')),sent('payment-link',T('12-02 11:20')),sent('booking-fixed',T('12-02 13:02'))]},
+ {no:'R-0000001018',via:'gbp',id:'C-000012',name:'Amelia White',phone:'+61 2 5550 0118',mail:'amelia.white@example.com',flag:'used',markers:['要注意'],service:'不用品回収 軽トラ',price:165,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-02 11:00'),media:[{kind:'photo',subject:'sofa'}],found:'Google検索',status:'done',at:'2026-12-06T10:00',staff:'Alex Morgan',car:CARS[0],paid:true,tips:[{t:T('12-06 12:40'),sum:20,how:'現金',kind:'own',who:['Alex Morgan'],by:'Alex Morgan',self:true},{t:T('12-06 12:45'),sum:15,how:'カード（店頭の端末）',kind:'company',who:['Alex Morgan'],by:'Alex Morgan',self:true,split:{mode:'even'}}],mails:[...received(T('12-02 11:00')),sent('payment-link',T('12-02 11:20')),sent('booking-fixed',T('12-02 13:02'))]},
  // 定期 (shown only to a vendor switched to 定期利用). The first visit came from the form with a quote; the server made
  // each later one when the visit before it had passed, and told its date and amount (next-visit).
  // Mia Clark: 2週間ごと・1回ごと. Harper Lewis: 毎週・1か月ごと（自動の引き落とし）. Evelyn Moore: 2週間ごと・1か月ごと（自動の引き落としなし：
@@ -1700,49 +1700,117 @@ function payRows(b,r){
 }
 // ---- チップ (Jobber's Tips, https://help.getjobber.com/en/articles/tip-collection-with-jobber-payments/): the customer adds
 // one when paying an invoice online (設定 › 決済と請求: on or off, three %, counted on the amount before GST, or an amount).
-// Jobber has no field for a tip taken by hand; ours lets the staff record their own (任意の申告), or 管理者. A tip is kept
-// apart from the payments: not in 受け取り済み, 残り, the papers' amounts or the sales, and outside GST when freely given
-// and passed to the staff (ATO). Jobber shows who earned it by the visit's people and pays nothing out; ours splits it
-// evenly among the people it names, for 勤怠's CSV (the payroll pays it). x = {t, sum, how, who:[names], by, self, online}.
+// A tip is kept apart from the payments: not in 受け取り済み, 残り, the papers' amounts or the sales, and outside GST when
+// freely given and passed to the staff (ATO). Two kinds (2026-12-12 本人):
+// - kind 'company': the company took it (the customer's card through the payment link or the terminal, or cash handed to the
+//   company). Split among the booking's people as Housecall Pro splits a job's tips with its revenue (Job splits,
+//   https://help.housecallpro.com/en/articles/15350882-job-splits : the company's Even Split or All to First Assignee, kept
+//   on the tip when recorded; Custom % on one tip by 管理者), and handed over with the wages (勤怠's 承認と締め and CSV).
+// - kind 'own': a staff member took it themself. Theirs: kept as their 申告 only, not split and not handed over.
+// x = {t, sum, how, kind, who:[names], by, self (by hand), online, split:{mode, pct}, edits:[{t, by, from, to}],
+//      fixed:[{who, sum}] (the split once any part is paid), paidTo:{name:{t, by}}}.
 const tipsOf=b=>b.tips||[];
 export const tipEarners=b=>b.staff?teamOf(b.staff)||[b.staff]:[];
-// One tip cut into each person's part, cent by cent (the first people take the odd cents).
-export const tipShares=x=>{const n=x.who.length;if(!n)return [];const c=Math.round(x.sum*100),base=Math.floor(c/n);return x.who.map((who,i)=>({who,sum:(base+(i<c-base*n?1:0))/100}));};
+// A tip kept before the two kinds: by the payment link or a card, the company's; else the person's own.
+const tipKind=x=>x.kind||(x.online||!x.self||String(x.how).startsWith('カード')?'company':'own');
+export const tipOwn=x=>tipKind(x)==='own';
+const SPLIT_NAME={even:'同じ額ずつ',first:'最初の担当に全部',custom:'割合で分ける'};
+const tipMode=x=>x.split?.mode||'even';
+// Cents by weight; the cents left over go to the first people (the larger remainder first).
+const byWeights=(sum,who,w)=>{const c=Math.round(sum*100),all=w.reduce((a,v)=>a+v,0);if(!all)return who.map(n=>({who:n,sum:0}));
+ const raw=w.map(v=>c*v/all),cut=raw.map(Math.floor);let rest=c-cut.reduce((a,v)=>a+v,0);
+ for(const [,i] of raw.map((v,i)=>[v-cut[i],i]).sort((a,z)=>z[0]-a[0]||a[1]-z[1])){if(rest<=0)break;cut[i]++;rest--;}
+ return who.map((n,i)=>({who:n,sum:cut[i]/100}));};
+const splitWeights=(x,mode=tipMode(x))=>x.who.map((n,i)=>mode==='first'?(i?0:1):mode==='custom'?Number(x.split?.pct?.[n])||0:1);
+// One tip cut into each person's part (a part may be 0). A tip taken by the person themself is all theirs.
+export const tipShares=x=>{if(x.fixed)return x.fixed;const who=x.who||[];if(!who.length)return [];if(tipOwn(x))return [{who:who[0],sum:x.sum}];return byWeights(x.sum,who,splitWeights(x));};
 // Every tip of the bookings shown, for 勤怠 and 集計レポート: {b, ...the tip}.
 export const allTips=()=>visible().flatMap(b=>tipsOf(b).map(x=>({b,...x})));
+// Each person's part of each tip, for 勤怠 and 集計レポート. from/to: 'YYYY-MM-DD' (the company's day, both included; '' for
+// no end). → [{no, b, t, day, how, kind:'company'|'own', who, sum, paid:{t, by}|null}], oldest first, parts of 0 left out.
+// kind 'company' is what the company hands the person (渡す額); 'own' is what they took themself (本人の申告).
+export const tipPayouts=(from='',to='')=>allTips().flatMap(x=>{const day=companyDay(x.t);if(from&&day<from||to&&day>to)return [];
+ return tipShares(x).filter(s=>s.sum>0.004).map(s=>({no:x.b.no,b:x.b,t:x.t,day,how:x.how,kind:tipKind(x),who:s.who,sum:s.sum,paid:tipOwn(x)?null:x.paidTo?.[s.who]||null}));}).sort((a,z)=>a.t-z.t);
+// 勤怠's 支払い済みにする: the company's tips of these people from..to are marked handed to them, and each tip's split is fixed
+// as it stands (as the paid work records are). Returns how many tips were marked.
+export function payTips(names,from,to,by,t){
+ const set=new Set(names);let n=0;
+ for(const b of visible())for(const x of tipsOf(b)){const day=companyDay(x.t);if(tipOwn(x)||day<from||day>to)continue;
+  const parts=tipShares(x),mine=parts.filter(s=>s.sum>0.004&&set.has(s.who)&&!x.paidTo?.[s.who]);if(!mine.length)continue;
+  x.fixed=parts;x.paidTo={...x.paidTo,...Object.fromEntries(mine.map(s=>[s.who,{t,by}]))};n++;}
+ if(n)keep();return n;
+}
 // A tip can be recorded once the work has started, by the people sent to it.
 export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
 const TIP_HOW=['現金','カード（店頭の端末）','その他'];
-const TIP_TIP='お客様から受け取ったチップを記録します。\n記録するかどうかは任意です（本人の申告）。\n\nチップは、売上とは分けて数えます。\n・予約の金額・残り・書類には入りません。\n・勤怠の「承認と締め」のCSVに、スタッフごとに出ます。\n・何人かで受け取った時は、同じ額ずつに分けます。\n\nお客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません（ATO）。';
+const TIP_TAKEN=[['company','業者が受け取った'],['own','本人が受け取った']];
+const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠の「承認と締め」に「渡す額」として出します。分け方は、設定の「チップの分け方」です。\n・本人が受け取った：スタッフが直接受け取った現金などです。本人のものなので、分けません。勤怠には、本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。予約の金額・残り・書類には入りません。\n\nお客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません（ATO）。';
+const tipWhoText=x=>tipOwn(x)?x.who[0]+'（本人）':x.who.join('・');
 export function tipDialog(b,me,admin,done){
  const day=el('input',{type:'date'}),today=companyDay(NOW);day.value=bookingDay(b)>today?today:bookingDay(b);day.max=today;
  const sum=el('input',{type:'text',inputmode:'decimal',maxlength:'8',autocomplete:'off',placeholder:'例：20'}),how=el('select',{'aria-label':'受け取り方法'},TIP_HOW.map(x=>el('option',{value:x},x)));
- const all=tipEarners(b),names=admin?all:[me];
- const who=el('select',{'aria-label':'受け取った人'},[...(admin&&all.length>1?[el('option',{value:'*'},'担当の全員で分ける')]:[]),...names.map(n=>el('option',{value:n},n))]);
- if(!admin)who.disabled=true;
- const fDay=field('受け取った日',day,292),fSum=field('金額（$）',sum,292),fHow=field('受け取り方法',how,292),fWho=field('受け取った人',who,292);
- roughDialog('チップを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fHow,fWho)),{width:640,saveLabel:'記録',tip:TIP_TIP,onSave(){
+ const taken=el('select',{'aria-label':'受け取った先'},TIP_TAKEN.map(([v,l])=>el('option',{value:v},l)));taken.value=admin?'company':'own';
+ const all=tipEarners(b),names=admin?all:[me],who=el('select',{'aria-label':'受け取った人'});
+ // A card tip always reaches the company. The company's is split among the booking's people; the person's own is one name.
+ const sync=()=>{const card=how.value.startsWith('カード');if(card)taken.value='company';taken.disabled=card;const own=taken.value==="own",was=who.value;
+  who.replaceChildren(...(own?names.map(n=>el('option',{value:n},n)):[el('option',{value:'*'},all.length>1?'担当で分ける（'+SPLIT_NAME[tipRule().split]+'）':all[0])]));
+  if(own&&names.includes(was))who.value=was;who.disabled=!own||names.length<2;};
+ how.addEventListener('change',sync);taken.addEventListener('change',sync);sync();
+ const fDay=field('受け取った日',day,292),fSum=field('金額（$）',sum,292),fHow=field('受け取り方法',how,292),fTaken=field('受け取った先',taken,292),fWho=field('受け取った人',who,292);
+ roughDialog('チップを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fHow,fTaken),el('div',{class:'root-setting-row'},fWho)),{width:640,saveLabel:'記録',tip:TIP_TIP,onSave(){
   fDay.setError('');fSum.setError('');
   if(!day.value||day.value>today){fDay.setError('今日までの日付を入れてください。');day.focus();return '入力を確認してください。';}
   const v=sum.value.trim();if(!/^[0-9]+(\.[0-9]{1,2})?$/.test(v)||!(Number(v)>0)){fSum.setError('金額を入れてください（例：20 または 7.50）。');sum.focus();return '入力を確認してください。';}
-  const x={t:companyNoon(day.value),sum:Number(v),how:how.value,who:who.value==='*'?all:[who.value],by:me,self:true};
-  b.tips=[...tipsOf(b),x];note(b,me+'が、チップ（'+x.how+'・'+money(x.sum)+'・'+x.who.join('・')+'）を記録しました','','take');
+  const own=taken.value==='own',x={t:companyNoon(day.value),sum:Number(v),how:how.value,kind:taken.value,who:own?[who.value]:all,by:me,self:true,...(own?{}:{split:{mode:tipRule().split}})};
+  b.tips=[...tipsOf(b),x];note(b,me+'が、チップ（'+x.how+'・'+money(x.sum)+'・'+(own?x.who[0]+'が受け取り（申告）':'業者が受け取り、'+x.who.join('・')+'で分ける：'+SPLIT_NAME[x.split.mode])+'）を記録しました','','take');
   done();toast('受付番号 '+b.no+'：チップを記録しました');}});
+}
+// 管理者 changes one tip's split (Housecall Pro's Job Splits card: Even Split, All to First Assignee or Custom %, the % adding
+// up to 100). Each change goes to the tip's edits and the booking's history. A split already handed over is fixed.
+const pctText=n=>String(Math.round(n*100)/100);
+function tipSplitDialog(b,x,me,done){
+ const who=x.who,mode=el('select',{'aria-label':'分け方'},Object.entries(SPLIT_NAME).map(([v,l])=>el('option',{value:v},l)));mode.value=tipMode(x);
+ const start=x.split?.mode==='custom'?who.map(n=>Number(x.split.pct?.[n])||0):byWeights(1,who,splitWeights(x)).map(s=>s.sum*100);
+ const rows=who.map((n,i)=>{const pct=el('input',{type:'text',inputmode:'decimal',maxlength:'6',autocomplete:'off','aria-label':n+'の割合（%）',style:'width:96px'});pct.value=pctText(start[i]);const part=el('td',{class:'is-num'});return {n,pct,part,tr:el('tr',{},el('td',{},clipText(n)),el('td',{},pct),part)};});
+ const read=()=>rows.map(r=>{const v=r.pct.value.trim();return /^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(v)?Number(v):NaN;});
+ const weights=()=>mode.value==='custom'?read():splitWeights(x,mode.value);
+ const sync=()=>{const custom=mode.value==='custom';if(!custom)byWeights(1,who,weights()).forEach((s,i)=>{rows[i].pct.value=pctText(s.sum*100);});
+  rows.forEach(r=>{r.pct.disabled=!custom;});const w=weights(),ok=w.every(v=>!Number.isNaN(v));const parts=ok?byWeights(x.sum,who,w):[];rows.forEach((r,i)=>{r.part.textContent=ok?money(parts[i].sum):'—';});};
+ mode.addEventListener('change',sync);rows.forEach(r=>r.pct.addEventListener('input',sync));sync();
+ const fMode=field('分け方',mode,292),table=el('div',{},lines([['スタッフ'],['割合（%）'],['渡す額',1]],rows.map(r=>r.tr))),fPct=field('スタッフごとの額',table,600);
+ const before=tipShares(x);
+ roughDialog('チップの分け方',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+fmt(x.t)+'　'+x.how+'　'+money(x.sum)}),el('div',{class:'root-setting-row'},fMode),fPct),{width:640,saveLabel:'保存',quietOnTop:true,
+  tip:'業者が受け取ったチップを、担当のスタッフに分ける決まりを、このチップだけ変えます。\n・同じ額ずつ：担当の人数で同じ額に分けます（1セント単位。端数は先の人）。\n・最初の担当に全部：最初の人に全部を渡します。\n・割合で分ける：人ごとに%を入れます。合計を100%にします（実際は1人だけが作業した時は、その人を100%にします）。\n\n直したこと（前と後・直した人・日時）は、予約の履歴に残ります。\n勤怠で「支払い済み」にした後は、分け方は変えられません。',onSave(){
+  fPct.setError('');const w=weights();
+  if(mode.value==='custom'){const bad=rows.find((r,i)=>Number.isNaN(w[i])||w[i]>100);if(bad){fPct.setError('0〜100の数を入れてください。');bad.pct.focus();return '入力を確認してください。';}
+   if(Math.abs(w.reduce((a,v)=>a+v,0)-100)>0.001){fPct.setError('合計を100%にしてください（今は'+pctText(w.reduce((a,v)=>a+v,0))+'%）。');rows[0].pct.focus();return '入力を確認してください。';}}
+  const split=mode.value==='custom'?{mode:'custom',pct:Object.fromEntries(who.map((n,i)=>[n,w[i]]))}:{mode:mode.value},after=byWeights(x.sum,who,w);
+  const text=parts=>parts.map(s=>s.who+' '+money(s.sum)).join('・');
+  if(text(after)===text(before)&&split.mode===tipMode(x))return;
+  x.split=split;x.edits=[...(x.edits||[]),{t:NOW,by:me,from:before,to:after}];
+  note(b,me+'が、チップ（'+x.how+'・'+money(x.sum)+'）の分け方を直しました（'+text(before)+' → '+text(after)+'）','','take');
+  done();toast('受付番号 '+b.no+'：チップの分け方を直しました');}});
 }
 async function deleteTip(b,x,r){
  if(!await confirmPopup('削除の確認',['「チップ（'+x.how+'・'+money(x.sum)+'）」の記録を、本当に削除しますか？','削除すると復元できません。']))return;
  b.tips=tipsOf(b).filter(y=>y!==x);note(b,'チップの記録（'+x.how+'・'+money(x.sum)+'）を削除しました','warn','take');r();toast('受付番号 '+b.no+'：チップの記録を削除しました');
 }
-// The tips go under the payments in 受け取り, always last. A tip recorded by hand can be deleted by 管理者 or the one who recorded it.
-const tipRows=(b,r,me=ME,admin=true)=>tipsOf(b).map(x=>el('tr',{class:'rough-bk-tiprow'},el('td',{text:fmt(x.t)}),el('td',{},clipText('チップ（'+x.who.join('・')+'）')),el('td',{},clipText(x.how)),
- el('td',{text:x.self?'申告':'—'}),numCell(money(x.sum)),el('td',{class:'is-num'},x.self&&(admin||x.by===me)?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null)));
-// The staff's own card on their booking page: their tips on this booking, and 記録.
+// 状態: the person's own is 申告; the company's is 分配 until every part is handed over (渡し済み).
+const tipState=x=>tipOwn(x)?'申告':tipShares(x).every(s=>s.sum<=0.004||x.paidTo?.[s.who])?'渡し済み':'分配';
+const tipTools=(b,x,r,me,admin)=>el('td',{class:'is-num'},
+ admin&&!tipOwn(x)&&!x.fixed&&x.who.length>1?button(icon('edit'),()=>tipSplitDialog(b,x,me,r),{class:'rough-icon-button','aria-label':'チップの分け方を直す',title:'分け方を直す'}):null,
+ x.self&&!x.fixed&&(admin||x.by===me)?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null);
+// The tips go under the payments in 受け取り, always last. 管理者 changes a company tip's split (鉛筆) and deletes one recorded by
+// hand; the one who recorded it may delete it too. Neither once it is handed over.
+const tipRows=(b,r,me=ME,admin=true)=>tipsOf(b).map(x=>el('tr',{class:'rough-bk-tiprow'},el('td',{text:fmt(x.t)}),el('td',{},clipText('チップ（'+tipWhoText(x)+'）')),el('td',{},clipText(x.how)),
+ el('td',{text:tipState(x)}),numCell(money(x.sum)),tipTools(b,x,r,me,admin)));
+// The staff's own card on their booking page: their part of each tip on this booking, and 記録.
 function staffTipCard(b,r,me){
  if(!tipOpen(b))return null;
- const mine=tipsOf(b).filter(x=>x.who.includes(me));
+ const mine=tipsOf(b).map(x=>({x,part:tipShares(x).find(s=>s.who===me)?.sum||0})).filter(y=>y.x.who.includes(me));
  return el('section',{class:'rough-bk-part'},partHead('チップ',button('記録',()=>tipDialog(b,me,false,r),{'aria-label':'チップを記録'})),
-  lines([['受け取った日時'],['受け取り方法'],['状態'],['金額',1],['',1]],mine.length?mine.map(x=>el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText(x.how)),el('td',{text:x.self?'申告':'—'}),numCell(money(x.sum)),
-   el('td',{class:'is-num'},x.self&&x.by===me?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null))):[emptyRow(5,'チップを受け取った時は、「記録」から残せます（任意）。')]));
+  lines([['受け取った日時'],['受け取り方法'],['状態'],['自分の分',1],['',1]],mine.length?mine.map(({x,part})=>el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText(x.how)),el('td',{text:tipState(x)}),numCell(money(part)),
+   tipTools(b,x,r,me,false))):[emptyRow(5,'チップを受け取った時は、「記録」から残せます。')]));
 }
 // The customer's pay screen in the sample (Jobber's client hub): the invoice's amount, then a tip of none, one of the three %
 // (of the amount before GST) or an amount typed. ok(tip) pays.
@@ -2134,7 +2202,7 @@ function sampleSteps(b,redraw){
   if(!b.overdue)step(md(due)+'の期日を過ぎる（請求書の支払いがない）',()=>{b.overdue=true;note(b,'請求書の支払いの期日（'+md(due)+'）を過ぎました','warn',takeStage(b));if(days.length&&!b.noChase)remind(0);});
   else if(n<days.length&&!b.noChase)step(md(due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'invoice-remind')+'）',()=>{note(b,(n+1)+'回目の催促のメール'+(mailOff(b,'invoice-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'),'',takeStage(b));remind(n);});}
  if(s==='done'&&!b.paid&&!b.bad&&!b.charging&&b.docs?.invoice){const pay=(auto,tip=0)=>{const sum=left(b);note(b,'お客様の決済（'+money(sum)+'）が完了しました'+(auto?'。今後は自動で支払います':''),'paid','take');if(auto)agree(seriesOf(b),b,later(b));settle(b,'決済リンク',sum,'作業終了後');
-   if(tip>0.004){const who=tipEarners(b);b.tips=[...tipsOf(b),{t:later(b),sum:tip,how:'決済リンク',who,by:'お客様',online:true}];note(b,'お客様が、チップ '+money(tip)+' を添えました（'+who.join('・')+'）','paid','take');}sendReceipt(b);};
+   if(tip>0.004){const who=tipEarners(b);b.tips=[...tipsOf(b),{t:later(b),sum:tip,how:'決済リンク',kind:'company',who,by:'お客様',online:true,split:{mode:tipRule().split}}];note(b,'お客様が、チップ '+money(tip)+' を添えました（'+who.join('・')+'）','paid','take');}sendReceipt(b);};
   // A 定期 customer not paying automatically yet can keep the card for the next times when paying (Jobber: keep on file).
   if(isRec(b)&&autoOffer()&&!seriesOf(b).auto&&!before())step('お客様が請求書から決済する（今後は自動で支払う）',()=>pay(true));
   step('お客様が請求書から決済する',()=>pay(false));
