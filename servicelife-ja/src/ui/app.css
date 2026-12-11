@@ -1192,3 +1192,32 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-bk-inboxmsg{padding:12px 14px;background:#f6f7f8;border-radius:8px}
 .rough-bk-inboxmsg small{color:#666}
 .rough-bk-inboxmsg p{margin:6px 0 0;white-space:pre-wrap}
+
+/* 予約スケジュール：週・日（担当別）の切り替え、日時を決める予約の横の一覧、ドラッグの影。 */
+.rough-cal-views{display:inline-flex;border:1px solid #d5d9de;border-radius:6px;overflow:hidden}
+.rough-cal-view{height:32px;padding:0 12px;border:0;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.rough-cal-view+.rough-cal-view{border-left:1px solid #d5d9de}
+.rough-cal-view[aria-pressed="true"]{background:#e8f5e9;color:#1b5e20;font-weight:600}
+.rough-cal-body{display:flex;gap:10px;align-items:flex-start}
+.rough-cal-body>.rough-cal-scroll{flex:1;min-width:0}
+.rough-cal-side{flex:none;width:196px;border:1px solid var(--border);border-radius:8px;background:#fff;padding:10px;max-height:calc(100vh - 220px);overflow:auto}
+.rough-cal-side h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px}
+.rough-cal-count{min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:#fff4d6;color:#8a5a00;font-size:11px;line-height:18px;text-align:center}
+.rough-cal-wait{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rough-cal-waititem{border:1px dashed #f9a825;background:#fffbf0;border-radius:6px;padding:5px 7px;font-size:11px;line-height:15px;display:grid;gap:1px;cursor:grab}
+.rough-cal-none{margin:0;color:var(--subtle);font-size:12px}
+.rough-cal-event.is-drag{cursor:grab}
+.rough-cal-event.is-drag:active,.rough-cal-waititem:active{cursor:grabbing}
+.rough-cal-ghost{position:absolute;left:2px;right:2px;z-index:4;border:2px dashed #2e7d32;border-radius:6px;background:rgba(46,125,50,.08);font-size:11px;font-weight:600;color:#1b5e20;padding:2px 6px;pointer-events:none}
+.rough-cal-grid{grid-template-columns:52px repeat(7,minmax(104px,1fr));min-width:0}
+.rough-cal-date{display:flex;align-items:baseline;gap:2px;border:0;background:none;padding:0;font:inherit;cursor:pointer;text-align:left}
+.rough-cal-date:hover strong{text-decoration:underline}
+.rough-cal-whoname{display:flex;align-items:center;gap:6px;min-width:0}.rough-cal-whoname strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rough-cal-cell.is-closed{background:#f5f5f5}
+/* 13インチで、横の一覧と7日分の列が並んでも、満了のボタンが切れないように折り返す。 */
+.rough-cal-side{width:168px}
+.rough-cal-fulls{flex-wrap:wrap;row-gap:3px}
+.rough-cal-fulls small{width:100%}
+.rough-cal-full{min-width:30px;padding:0 5px}
+.rough-cal-fulls{flex-wrap:nowrap;gap:3px}.rough-cal-fulls small{display:none}
+.rough-cal-full{min-width:0;height:22px;padding:0 5px}

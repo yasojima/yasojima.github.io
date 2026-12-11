@@ -78,7 +78,7 @@ const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','�
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
-const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['survey-fixed','下見の日時のお知らせ'],['date-confirm','日時の確認'],['date-ask','日時の確認（お客様のご依頼）'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['booking-cancel','予約のキャンセル'],['quote-yes','日時と金額の確認'],['yes-remind','お返事のお願い'],['date-change','予約日時の変更'],['date-moved','予約日時の変更（お客様のご依頼）'],['date-add','予約日時の追加'],['date-unset','予約日時の決め直し'],['visit-remind','予約日時のお知らせ'],['invoice-mail','請求書の送付'],['auto-fail','自動の引き落としの失敗'],['receipt-mail','領収書の送付'],['refund-mail','返金のお知らせ'],['fee-undo','キャンセル料の取りやめのお知らせ'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['invoice-remind','請求書の支払いの催促'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
+const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['survey-fixed','下見の日時のお知らせ'],['date-confirm','日時の確認'],['date-ask','日時の確認（お客様のご依頼）'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['booking-cancel','予約のキャンセル'],['quote-yes','日時と金額の確認'],['yes-remind','お返事のお願い'],['date-change','予約日時の変更'],['date-moved','予約日時の変更（お客様のご依頼）'],['date-add','予約日時の追加'],['date-unset','予約日時の決め直し'],['visit-remind','予約日時のお知らせ'],['invoice-mail','請求書の送付'],['auto-fail','自動の引き落としの失敗'],['receipt-mail','領収書の送付'],['refund-mail','返金のお知らせ'],['refund-done','返金完了のお知らせ'],['fee-undo','キャンセル料の取りやめのお知らせ'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['invoice-remind','請求書の支払いの催促'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
 // Which timing an automatic mail belongs to is owned by AUTO_MAILS below.
 // When the money is taken: 後払い (after), 一部入金 (deposit) or 全額前払い (before).
 // One switch we set per vendor; deposit and before both take money before the work.
@@ -148,6 +148,10 @@ const AUTO_MAILS=[
  {type:'refund-mail',when:()=>'予約一覧で、返金を記録した場合（請求書か領収書の金額を減らす返金は、元の書類がGSTを申請していた時のものなら調整書、そうでなければ返金を載せた領収書を添付して届きます。作業の前の返金、キャンセル料を差し引いた残りの返金、受け取りすぎた分の返金は、減らす書類がないので、書類なしで届きます）',subject:'ご返金のお知らせ（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\n次のとおり、ご返金いたしました。\n\nご返金の金額：{返金の金額}\n理由：{返金の理由}',links:[],tokens:[...MAIL_BASE,'返金の金額','返金の理由'],need:()=>['返金の金額','返金の理由'],// The paper it carries follows the paper the refund reduces (a tax invoice: the adjustment note), not today's GST setting.
   cases:[['調整書を添付',{'添付の書類':'調整書'}],['領収書を添付',{'添付の書類':'領収書'}],['書類なし',{'添付の書類':'なし'}]],
   note:c=>({調整書:['adjust','お支払いいただいた金額を減らす調整書（PDF）を添付しました。\nお支払いいただいた方法で、ご返金いたします。'],領収書:['receipt','ご返金を載せた領収書（PDF）を添付しました。\nお支払いいただいた方法で、ご返金いたします。'],なし:['none','ご不明な点は、このメールにご返信ください。']})[c.values?.['添付の書類']||(gstIncluded()?'調整書':'領収書')]},
+ // A card refund the payment company reports done (本番: its webhook to the server; 2026-12-12 本人). Card refunds only: cash and
+ // transfers are given back by hand. Jobber: a refund reaches the card in 5 to 10 business days.
+ {type:'refund-done',when:()=>'決済リンク・自動の引き落としで受け取ったお金の返金が、決済会社で完了した場合（決済会社からの完了の知らせを受けて、すぐ届きます。現金・振込などの返金では届きません）',subject:'ご返金の手続きが完了しました（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\n決済会社での {返金の金額} のご返金の手続きが完了しました。\nお手元のカードの明細に反映されるまで、5〜10営業日ほどかかる場合があります。\n\nまたの機会がございましたら、ぜひご利用くださいませ。',links:[],tokens:[...MAIL_BASE,'返金の金額'],need:()=>['返金の金額'],
+  note:()=>['all','ご不明な点は、このメールにご返信ください。']},
  // 予約を戻す after a paid cancellation fee (PMと決定 2026-12-11): the fee is taken back and the money goes to the booking. As a
  // refund after a tax invoice, the paper goes at once (GST Act s.29-75(2): within 28 days, asked or not): an adjustment note
  // when the fee's paper was made by a business registered for GST, else the receipt made again with the fee taken off.
@@ -565,7 +569,7 @@ function mailText(type,c,first=false){
 }
 // Sample amounts for the template screens, so a mail's numbers agree with each other: a month is 4 visits, and under
 // 全額前払い an invoice is only for an amount raised on site. A booking's own values are used as they are.
-const TYPE_SAMPLE=type=>({'refund-mail':{'返金の金額':'$30.00'},'fee-undo':{'キャンセル料':'$100.00','回した金額':'$100.00'},'month-bill':{'請求金額':money(SAMPLE_TOTAL*4)},'month-pay':{'決済の金額':money(SAMPLE_TOTAL*4)},'month-fail':{'決済の金額':money(SAMPLE_TOTAL*4)},'month-receipt':{'金額':money(SAMPLE_TOTAL*4)},
+const TYPE_SAMPLE=type=>({'refund-mail':{'返金の金額':'$30.00'},'refund-done':{'返金の金額':'$30.00'},'fee-undo':{'キャンセル料':'$100.00','回した金額':'$100.00'},'month-bill':{'請求金額':money(SAMPLE_TOTAL*4)},'month-pay':{'決済の金額':money(SAMPLE_TOTAL*4)},'month-fail':{'決済の金額':money(SAMPLE_TOTAL*4)},'month-receipt':{'金額':money(SAMPLE_TOTAL*4)},
  'invoice-mail':payTiming()==='before'?{'請求金額':money(110)}:{}})[type]||{};
 const mailTokens=(type,c)=>{const t=autoMail(type).tokens;return typeof t==='function'?t(c):t;};
 const unknownTokens=(text,allowed)=>[...text.matchAll(/\{([^}]*)\}/g)].map(m=>m[1]).filter(t=>!allowed.includes(t));
