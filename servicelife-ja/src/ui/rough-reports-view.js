@@ -53,6 +53,12 @@ const earned=b=>round2(amount(b)-(b.refunded||0));
 // owed and is listed on its own.
 // 未収金＝金額－受け取り済み＋返金 (予約一覧の残り); a booking settled (paid) shows none, even after a refund.
 const owed=b=>isDone(b)&&!b.paid&&!b.bad?Math.max(0,round2(amount(b)-taken(b)+(b.refunded||0))):0;
+// 未払い（未収金）today, for 概要, the reports by mail and スキマくんAI: {n, sum, list:[{no, name, sum, due ('YYYY-MM-DD'|null), b}]},
+// the largest first.
+export function owedNow(){
+ const list=sampleBookings().filter(b=>owed(b)>0).sort((x,y)=>owed(y)-owed(x)).map(b=>{const d=dueOf(b);return {no:b.no,name:b.name,sum:owed(b),due:d?ymd(d):null,b};});
+ return {n:list.length,sum:sum(list,x=>x.sum),list};
+}
 // Aging from the bill's due date (ServiceTitan, Simpro): days past it, counted once its day has ended
 // (as 予約一覧 does); 0 or less is before the due date; null is not billed yet (no due date).
 const dayNo=t=>+new Date(ymd(t)+'T12:00');
@@ -581,15 +587,19 @@ function tipPeople(parts){
  for(const x of parts){const r=by.get(x.who)||{who:x.who,company:0,paid:0,own:0,n:0};r[x.kind==='own'?'own':'company']=round2(r[x.kind==='own'?'own':'company']+x.sum);if(x.kind!=='own'&&x.paid)r.paid=round2(r.paid+x.sum);r.n++;by.set(x.who,r);}
  return [...by.values()].map(r=>({...r,sum:round2(r.company+r.own)})).sort((a,z)=>z.sum-a.sum);
 }
+// → {sales, collected, booked, done, avg, leads, askRate, backRate, cancelN, cancelSum, cancels:[{no, name, sum, t, by, b}],
+// refundN, refundSum, tipN, tipSum, tipBy:[{who, company, paid, own, sum, n}], tips:[{no, name, sum, t, how, who:[names], b}],
+// adAsked, adJobs, adRevenue, adCost, adRoi, media, spent, staff, profit, gst (null without GST), F (figures)}.
+// cancels and tips are the very rows cancelN・cancelSum and tipN・tipSum count.
 export function periodNumbers(from,to){
  const F=figures(from,to),P=profitOf(from,to);
- const refunds=F.pays.filter(x=>x.how==='返金'),cancels=sampleBookings().filter(b=>b.status==='cancelled'&&inRange(b.cancelAt,from,to));
+ const refunds=F.pays.filter(x=>x.how==='返金'),cancels=sampleBookings().filter(b=>b.status==='cancelled'&&inRange(b.cancelAt,from,to)).sort((x,y)=>x.cancelAt-y.cancelAt);
  const tips=allTips().filter(x=>inRange(x.t,from,to)),tipBy=tipPeople(tipParts(from,to));
  const media=mediaRows(from,to,true),tagged=media.filter(r=>r.k),ad=mediaTotal(media);
  const gst=gstIncluded()?round2(sum(gstLines(gstAsk('basis'),from,to),x=>x.gst)-sum(gstBuys(from,to),x=>x.gst)):null;
  return {sales:P.sales,collected:F.collected,booked:F.booked.length,done:F.done.length,avg:F.avg,leads:F.leads.length,askRate:F.askRate,backRate:F.backRate,
-  cancelN:cancels.length,cancelSum:sum(cancels,amount),refundN:refunds.length,refundSum:round2(-sum(refunds,x=>x.sum)),
-  tipN:tips.length,tipSum:sum(tips,x=>x.sum),tipBy,
+  cancelN:cancels.length,cancelSum:sum(cancels,amount),cancels:cancels.map(b=>({no:b.no,name:b.name,sum:amount(b),t:b.cancelAt,by:b.cancelBy||'',b})),refundN:refunds.length,refundSum:round2(-sum(refunds,x=>x.sum)),
+  tipN:tips.length,tipSum:sum(tips,x=>x.sum),tipBy,tips:[...tips].sort((x,y)=>x.t-y.t).map(x=>({no:x.b.no,name:x.b.name,sum:x.sum,t:x.t,how:x.how||'',who:x.who||[],b:x.b})),
   adAsked:tagged.reduce((n,r)=>n+r.list.length,0),adJobs:tagged.reduce((n,r)=>n+r.jobs.length,0),adRevenue:sum(tagged,r=>r.revenue),adCost:ad.cost,adRoi:ad.roi,media,
   spent:P.spent,staff:P.staff,profit:P.profit,gst,F};
 }
@@ -615,12 +625,14 @@ function diffOf(now,was,kind){
 const diffText=(now,was,kind)=>{const x=diffOf(now,was,kind);return x?x.text+(x.pct?'（'+x.pct+'）':''):'';};
 const VS={day:'前日比',week:'前週比',month:'前月比',first:'前の半期比',second:'前の半期比',year:'前年比'};
 // The next day of a 日報: what the screens show for it (予約一覧・勤怠・ダッシュボードのお金の期日), from their own parts.
-function nextDayOf(day){
+// → {next ('YYYY-MM-DD'), list (its bookings, not cancelled, by time), working (people on shift), names (theirs),
+// open (bookings with no date yet), late, soon (moneyDues: past due, due within a day)}. Exported for スキマくんAI.
+export function nextDayOf(day){
  const [y,m,d]=partsOf(day),next=cal(y,m,d+1);
  const list=sampleBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===next).sort((a,b)=>a.at<b.at?-1:1);
- const working=people().filter(x=>shiftOf(x,next)?.from).length,open=sampleBookings().filter(b=>b.status!=='cancelled'&&!b.at).length;
+const names=people().filter(x=>shiftOf(x,next)?.from),working=names.length,open=sampleBookings().filter(b=>b.status!=='cancelled'&&!b.at).length;
  const dues=moneyDues(),late=dues.filter(x=>x.late),soon=dues.filter(x=>x.soon);
- return {next,list,working,open,late,soon};
+ return {next,list,working,names,open,late,soon};
 }
 // 週間・月間の途中経過 of a 日報: from the week's (month's) first day to that day, against the same number of days
 // of the week (month) before, as a part of a period against the whole of the one before always looks smaller.
@@ -637,7 +649,7 @@ const aiAskOf=day=>AI_ASKS[Math.round(Date.parse(day+'T12:00:00Z')/DAY)%AI_ASKS.
 const csvOf=(name,lines)=>({name,blob:csvBlob(lines)});
 function reportMail(every,day,to=sendSet().to){
  const e=everyOf(every),[from,toDay]=coveredBy(every,day),[pf,pt]=priorOf(every,from),[,,,,cur]=e,vs=VS[every];
- const now=periodNumbers(from,toDay),was=periodNumbers(pf,pt),owedList=sampleBookings().filter(b=>owed(b)>0),owedSum=sum(owedList,owed);
+ const now=periodNumbers(from,toDay),was=periodNumbers(pf,pt),due=owedNow(),owedList=due.list,owedSum=due.sum;
  const company=companySnapshot().name||'',time=sendTime(),long=!['day','week'].includes(every),list=NUMBERS();
  const none=!sampleBookings().some(b=>b.got&&ymd(b.got)<=toDay);
  const quiet=!now.sales&&!now.collected&&!now.booked&&!now.done&&!now.cancelN&&!now.refundN&&!now.tipN;

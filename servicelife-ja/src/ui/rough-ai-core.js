@@ -809,9 +809,9 @@ function timeNow(c){
 }
 // One day of the app: its bookings, who works, and the person's own tasks due that day.
 function dayPlan(c,day,me){
- // Cancelled bookings are not in the day's plan (as 日報の「明日の予定」).
- const list=c.bookings.filter(b=>!b.cancelled&&(b.at||'').slice(0,10)===day).sort((a,b)=>a.at<b.at?-1:1);
- return {ok:true,job:'schedule',day,nos:list.map(b=>b.no),
+ // The day's bookings as 日報の「明日の予定」 counts them (c.dayBookings: 集計レポートの nextDayOf); the bench has only the list.
+ const nos=c.dayBookings?c.dayBookings(day):c.bookings.filter(b=>(b.at||'').slice(0,10)===day).sort((a,b)=>a.at<b.at?-1:1).map(b=>b.no);
+ return {ok:true,job:'schedule',day,nos,
   shifts:(c.shiftsOn?.(day,me)||[]).map(s=>({who:s.who,from:s.from,to:s.to})),
   tasks:(c.tasks||[]).filter(t=>!t.done&&t.due===day&&(c.solo||!t.who||t.who===me||t.by===me)).map(t=>({text:t.text,who:t.who||'',time:t.time||''}))};
 }

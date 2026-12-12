@@ -113,9 +113,31 @@ export const staffInfo=name=>STAFF.find(s=>s.name===name);
 // The round icon (アバター) of a person, for 社内チャット and any screen that shows who. The photo chosen in
 // 設定 › スタッフとチーム, or the initials on a colour of the name when there is none. Kept in this one place so
 // every screen shows the same face. size: the width in px. photo: only to show a photo not saved yet.
-const AVATAR_COLORS=['#2e7d32','#1565c0','#6a1b9a','#c25700','#00838f'];
+// Each person's colour (Jobber's Calendar colors: a colour assigned to a team member, Settings › Schedule; help.getjobber.com/
+// en/articles/calendar-colors/). Chosen in 設定 › スタッフとチーム; until chosen, the colour of the person's place on the list
+// (予約スケジュール's former order). Green and red are left out: they say a state (done) and a warning on every screen.
+export const STAFF_COLORS=[['#1565c0','青'],['#7b1fa2','紫'],['#00838f','青緑'],['#e65100','オレンジ'],['#ad1457','赤紫'],['#5d4037','茶'],['#283593','紺'],['#827717','オリーブ']];
+const colorAt=i=>STAFF_COLORS[((i%STAFF_COLORS.length)+STAFF_COLORS.length)%STAFF_COLORS.length][0];
+// The colour of a person (by name or ID), or of a team (its member last on the list, as 予約スケジュール showed it). '' for nobody.
+export function staffColor(who){
+ if(!who)return '';const members=TEAMS[who];
+ if(members){const idx=members.map(n=>STAFF.findIndex(p=>p.name===n)).filter(i=>i>=0);return idx.length?staffColor(STAFF[Math.max(...idx)].name):'';}
+ const i=STAFF.findIndex(p=>p.name===who||p.id===who);if(i<0)return '';const c=STAFF[i].color;return STAFF_COLORS.some(([v])=>v===c)?c:colorAt(i);
+}
+export const colorName=c=>STAFF_COLORS.find(([v])=>v===c)?.[1]||'';
+// The control that picks a colour (設定 › スタッフとチーム): {node, read() → '#rrggbb'}. A colour already used by another
+// person is marked, not refused (two people may share one, as in Jobber).
+export function colorPicker(current,usedBy=()=>[]){
+ let value=STAFF_COLORS.some(([v])=>v===current)?current:STAFF_COLORS[0][0];
+ // The hidden box carries the choice, so a dialog's 「入力した内容は、まだ保存されていません」 sees it changed.
+ const node=el('div',{class:'rough-color-pick',role:'radiogroup','aria-label':'色'}),box=el('input',{type:'hidden',value});
+ const draw=()=>node.replaceChildren(box,...STAFF_COLORS.map(([v,label])=>{const who=usedBy(v);
+  return el('button',{type:'button',role:'radio','aria-checked':String(v===value),class:'rough-color-chip'+(v===value?' is-on':''),style:'--chip:'+v,title:label+(who.length?'（'+who.join('・')+'）':''),'aria-label':label+(who.length?'（'+who.join('・')+'が使用中）':''),onclick:()=>{value=v;box.value=v;draw();}});}));
+ draw();return {node,read:()=>value};
+}
 export const initialsOf=n=>String(n||'').split(/\s+/).filter(Boolean).map(x=>[...x][0]).join('').slice(0,2).toUpperCase();
-export const avatarColor=n=>AVATAR_COLORS[[...String(n||'')].reduce((a,c)=>a+c.charCodeAt(0),0)%AVATAR_COLORS.length];
+// A person's face: their colour. A name not on the list (a removed person) a colour of its letters, from the same colours.
+export const avatarColor=n=>staffColor(n)||colorAt([...String(n||'')].reduce((a,c)=>a+c.charCodeAt(0),0));
 export function staffAvatar(name,size=32,photo=staffInfo(name)?.photo){
  const box=el('span',{class:'rough-avatar'+(photo?' has-photo':''),'aria-hidden':'true',style:'--avatar:'+size+'px'+(photo?'':';background:'+avatarColor(name))});
  if(photo)box.append(el('img',{src:photo,alt:''}));else box.textContent=initialsOf(name);

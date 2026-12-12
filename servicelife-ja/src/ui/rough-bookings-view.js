@@ -1,6 +1,6 @@
 import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,termsDue,termsName,tipRule,customFields,fieldText,fieldControl} from './rough-settings-view.js';
+import {servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
 import {goneCustomers,readStore,intoOf} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
@@ -152,7 +152,18 @@ MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
 // A request nobody answered for more than 90 days: put away on its own (Jobber's request auto-archive), so 予約一覧 shows it
 // only under しまった依頼.
 BASE.push({no:'R-0000000901',via:'facebook',id:'C-000321',name:'Ivy Morgan',phone:'+61 2 5550 0321',mail:'ivy.morgan@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'30 Abercrombie Street, Redfern, NSW 2016',kind:'個人宅',got:T('08-20 15:10'),media:[{kind:'photo',subject:'boxes'}],found:'広告媒体',status:'pick',slots:[slot('2026-08-25T10:00',[],['Alex Morgan']),slot('2026-08-26T13:00',[],['Priya Nair'])]});
-const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields'];
+// 保存したカード (Jobber: Collect Payment › the saved card › Charge): a customer who saved a card from their booking's page
+// (Jobber's client hub keeps a card on file). A cancellation the vendor checked with a fee still owed, charged from that card;
+// and finished work whose invoice is unpaid, on a card the card company declines (Jobber: the invoice stays unpaid, the
+// failure is shown, and the business collects another way). Numbered after the others so theirs stay as they were.
+{const got=NOW-5*864e5;
+ BASE.push({no:'R-0000001031',id:'C-000322',name:'Mia Edwards',phone:'+61 2 5550 0322',mail:'mia.edwards@example.com',flag:'used',markers:[],service:'不用品回収 1トン車',price:330,address:'4 Cleveland Street, Chippendale, NSW 2008',kind:'個人宅',got,media:[{kind:'photo',subject:'boxes'}],found:'Google検索',via:'google',
+  status:'cancelled',cancelBy:'customer',cancelAt:NOW-28*36e5,cancelWhy:'お客様の都合',fee:50,checked:NOW-26*36e5,seen:true,at:'2026-12-08T09:00',staff:'',car:'',paid:false,
+  mails:[...received(got),sent('payment-link',got+12e5)],cardAt:got+36e5,cardSample:{brand:'Visa',last4:'4242'}});}
+{const got=NOW-6*864e5,at='2026-12-04T10:00';
+ BASE.push({no:'R-0000001032',id:'C-000323',name:'Noah Bennett',phone:'+61 2 5550 0323',mail:'noah.bennett@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Ross Street, Forest Lodge, NSW 2037',kind:'個人宅',got,media:[],found:'Google検索',via:'google',
+  status:'done',at,staff:'Priya Nair',car:CARS[0],paid:true,extra:45,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],cardAt:got+36e5,cardSample:{brand:'Mastercard',last4:'5100',fail:'カード会社が断りました'}});}
+const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -239,7 +250,8 @@ function fresh(){return BASE.map(b=>{
  if(x.status==='done'&&!x.paid&&x.docs.invoice&&!monthly(x)){const due=invDue(x);
   if(dayEnd(due)<NOW){x.overdue=true;x.events.push({t:dayEnd(due),text:'請求書の支払いの期日（'+(new Date(due).getMonth()+1)+'月'+new Date(due).getDate()+'日）を過ぎました',kind:'warn',stage:'take'});
    invoiceRule().chase.forEach((n,i)=>{const at=due+n*864e5;if(at<=NOW){x.chased=i+1;x.mails.push(sent('invoice-remind',at));}});}}
- delete x.yes;delete x.extra;delete x.giveBack;return x;});}
+ if(x.cardSample)sampleCard(x);
+ delete x.yes;delete x.extra;delete x.giveBack;delete x.cardAt;delete x.cardSample;return x;});}
 // A document keeps the company details of the moment it was made.
 const issue=(t,key)=>({t,issuer:companySnapshot(),...(key?{key}:{})});
 // When the money is taken (one switch per vendor, set by us): 後払い, 一部入金 or 全額前払い.
@@ -411,20 +423,57 @@ const dueNow=(b,at)=>b.status==='done'?Math.max(0,left(b)):pre(b)?owedFirst(b,at
 // A vendor without quotes has no quote papers or quote mails in its samples.
 export const sampleKey=()=>payTiming()+(vendorSetting('quote')==='on'?'':'-noquote');
 const storeKey=()=>STORE+'-'+sampleKey(),seriesKey=()=>STORE+'-series-'+sampleKey(),madeKey=()=>STORE+'-made-'+sampleKey();
+// What this tab keeps of the samples (sessionStorage, about 5 million characters for the whole page): only what changed.
+// - A field equal to the sample as it starts is not kept; a list that only grew (mails, history, payments) keeps the new
+//   part only ({[TAIL]: [...]}), as the start is made again from the samples on reload.
+// - A picture (a photo, a signature) is kept once under its own key and named in the bookings by that key (PHOTO_REF), so
+//   the same photo on the booking, its work report and its papers takes room once.
+// - When the tab cannot keep it (the room is full), the screen says so once, instead of losing the step quietly.
+const TAIL='__added',PHOTO_REF='kept-picture:',BIG=2000;
+const photoKey=h=>STORE+'-pic|'+sampleKey()+'|'+h;
+const hashOf=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+t.length.toString(36);};
+let baseline=new Map(),keptPics=new Set();
+// The samples as they start (after their mails and papers are made): each field's JSON, and a list's items' JSON.
+const snapBase=list=>{baseline=new Map(list.map(b=>[b.no,Object.fromEntries(MUTABLE.map(k=>{const v=b[k];return [k,{all:JSON.stringify(v??null),items:Array.isArray(v)?v.map(x=>JSON.stringify(x)):null}];}))]));};
+// A picture out of the JSON into its own key (written once), the JSON keeping its key.
+const outPics=(used)=>(k,v)=>{if(typeof v!=='string'||v.length<BIG||!v.startsWith('data:image/'))return v;const h=hashOf(v);used.add(h);
+ if(!keptPics.has(h)){sessionStorage.setItem(photoKey(h),v);keptPics.add(h);}return PHOTO_REF+h;};
+const inPics=(k,v)=>typeof v==='string'&&v.startsWith(PHOTO_REF)?sessionStorage.getItem(photoKey(v.slice(PHOTO_REF.length)))||'':v;
+function packOne(b){
+ const base=baseline.get(b.no),o={};
+ for(const k of MUTABLE){const v=b[k];if(v===undefined)continue;const was=base?.[k],j=JSON.stringify(v);if(was&&was.all===j)continue;
+  if(was?.items&&Array.isArray(v)&&v.length>was.items.length&&was.items.every((x,i)=>JSON.stringify(v[i])===x)){o[k]={[TAIL]:v.slice(was.items.length)};continue;}
+  o[k]=v;}
+ return o;
+}
+const unpackOne=(b,k,v)=>v&&typeof v==='object'&&!Array.isArray(v)&&TAIL in v?[...(Array.isArray(b[k])?b[k]:[]),...v[TAIL]]:v;
 function load(){
  SERIES=freshSeries();const list=fresh();
+ // The samples' own mails and papers are made first, so what is kept is only what changed after them.
+ BOOKINGS=list;for(const b of list)fillRecords(b);freezeAll();snapBase(list);keptPics=new Set();
  // Visits the server made in this tab (定期の次の予約) are kept whole, as they are not in the samples.
- try{list.push(...JSON.parse(sessionStorage.getItem(madeKey())||'[]'));const kept=JSON.parse(sessionStorage.getItem(storeKey())||'{}');for(const b of list)if(kept[b.no]){for(const k of MUTABLE)if(k in kept[b.no])b[k]=kept[b.no][k];
+ try{list.push(...JSON.parse(sessionStorage.getItem(madeKey())||'[]',inPics));const kept=JSON.parse(sessionStorage.getItem(storeKey())||'{}',inPics);for(const b of list)if(kept[b.no]){for(const k of MUTABLE)if(k in kept[b.no])b[k]=unpackOne(b,k,kept[b.no][k]);
    // Kept before the lines were kept: a confirmed amount the lines do not add up to keeps the difference as its own line.
    if(!('items' in kept[b.no])){b.items=[svcItem(b,b.quote??b.price)];const d=b.final==null?0:round2(b.final-amount({...b,final:null}));if(Math.abs(d)>0.004)b.items.push({name:'現地での金額の変更',desc:'',qty:1,unit:d,cost:0});}}
-  const ks=JSON.parse(sessionStorage.getItem(seriesKey())||'{}');for(const [id,x] of Object.entries(ks))if(SERIES[id])Object.assign(SERIES[id],x);}catch{/* storage is off: the samples start fresh */}
+  const ks=JSON.parse(sessionStorage.getItem(seriesKey())||'{}');for(const [id,x] of Object.entries(ks))if(SERIES[id])Object.assign(SERIES[id],x);
+  for(const k of Object.keys(sessionStorage))if(k.startsWith(photoKey('')))keptPics.add(k.slice(photoKey('').length));}catch{/* storage is off: the samples start fresh */}
  return list;
 }
 // Made at the end of this file (loadAll), once everything a sample's mails and papers are made with is defined.
 let BOOKINGS=[];
 // Each payment timing keeps its own samples, so switching shows that timing's flow.
 addEventListener('vendor-settings',e=>{if(['timing','quote'].includes(e.detail))loadAll();});
-const keep=()=>{freezeAll();try{sessionStorage.setItem(storeKey(),JSON.stringify(Object.fromEntries(BOOKINGS.map(b=>[b.no,Object.fromEntries(MUTABLE.map(k=>[k,b[k]]))]))));sessionStorage.setItem(seriesKey(),JSON.stringify(SERIES));sessionStorage.setItem(madeKey(),JSON.stringify(BOOKINGS.filter(b=>b.made)));}catch{/* kept until reload */}};
+let toldFull=false;
+function keep(){
+ freezeAll();const used=new Set();
+ try{const pics=outPics(used);
+  sessionStorage.setItem(storeKey(),JSON.stringify(Object.fromEntries(BOOKINGS.filter(b=>!b.made).map(b=>[b.no,packOne(b)]).filter(([,o])=>Object.keys(o).length)),pics));
+  sessionStorage.setItem(seriesKey(),JSON.stringify(SERIES,pics));sessionStorage.setItem(madeKey(),JSON.stringify(BOOKINGS.filter(b=>b.made),pics));
+  // A picture no longer on any booking (deleted, or its step taken back) gives its room back.
+  for(const h of [...keptPics])if(!used.has(h)){sessionStorage.removeItem(photoKey(h));keptPics.delete(h);}
+ }catch(e){if(toldFull)return;toldFull=true;
+  confirmPopup('この操作は、再読み込みで消えます',['この見本のタブに残せる量を超えたため、最後の操作をブラウザに残せませんでした。','画面はこのまま使えますが、再読み込みすると、残せた所まで戻ります。'],{ok:'閉じる',tip:'見本の予約は、このタブの中（ブラウザ）にだけ残しています。\n写真をたくさん付けると、残せる量を超えることがあります。\n\n・写真を減らす：作業の写真のゴミ箱から消します。\n・最初からやり直す：左のメニューの「予約一覧の見本（確認用）」の「見本を最初に戻す」を押します。\n\n本番では、サーバーに残すため、この制限はありません。'});}
+}
 // Recurring bookings exist only for vendors that have 定期利用.
 // A customer deleted on 顧客名簿 takes their bookings away (Jobber: all associated work); b.id is the 顧客ID.
 const visible=()=>{const gone=goneCustomers();return BOOKINGS.filter(b=>(!isRec(b)||vendorSetting('recurring')==='on')&&!gone.has(b.id));};
@@ -577,17 +626,27 @@ function inboxDialog(b,r){
 const slotGone=x=>+new Date(x.at)<=NOW;
 const wishGone=b=>statusOf(b)==='pick'&&!surveyOpen(b)&&!!b.slots?.length&&b.slots.every(slotGone);
 // しまった依頼 (Jobber's request automation「Automatically archive requests」: a request not made into a quote or a job within
-// a number of days after it came in, 90 at first, is archived; archived requests are listed under their own filter and can be
-// unarchived). Ours: a request still choosing its date, with no quote attached and no 下見 to come. One put back (戻す) stays.
-export const ARCHIVE_DAYS=90;
-const archiveAt=b=>b.status!=='cancelled'&&statusOf(b)==='pick'&&!surveyOpen(b)&&b.quote==null&&visitN(b)<=1&&!b.unarchived?b.got+ARCHIVE_DAYS*864e5:null;
+// a number of days after it came in, 90 at first and set in 設定 › 依頼の整理, is archived; a request can also be archived by
+// hand (its Archive action); archived requests are listed under their own filter and can be unarchived). Ours: a request still
+// choosing its date. On its own only one with no quote attached and no 下見 to come; one put back (戻す) stays.
+const isRequest=b=>b.status!=='cancelled'&&statusOf(b)==='pick';
+const autoArchiveAt=b=>{const a=requestArchive();return a.on&&!surveyOpen(b)&&b.quote==null&&visitN(b)<=1&&!b.unarchived?b.got+a.days*864e5:null;};
+const archiveAt=b=>isRequest(b)?b.archived?.t??autoArchiveAt(b):null;
 // For 予約スケジュール and the dashboard: an archived request is not one to choose a date for.
-export const isArchived=b=>{const t=archiveAt(b);return t!=null&&t<=NOW;};
+export const isArchived=b=>{if(!isRequest(b))return false;if(b.archived)return true;const t=autoArchiveAt(b);return t!=null&&t<=NOW;};
+// しまう by hand: a request whose date is not decided and with no 下見 to come (the 下見 is ended or taken off first).
+const canArchive=b=>isRequest(b)&&!isArchived(b)&&!surveyOpen(b);
+async function archiveRequest(b,r){
+ if(!await confirmPopup('依頼をしまう',['この依頼をしまいますか？','受付番号 '+b.no+'　'+b.name+' 様','予約一覧の対応状況「しまった依頼」に移ります。お客様には知らせません。'],{go:true,tip:'日時を決めない依頼（お客様と連絡が取れない・頼まれなくなった時など）を、一覧からしまいます。\nお客様にはメールを送りません。\n\nしまった依頼は、対応状況「しまった依頼」で見られ、「戻す」で依頼の一覧に戻せます。\n取り消し料のある予約や、お客様に知らせて終える時は、「予約を取り消す」を使います。'}))return;
+ const mark=hold(b);b.archived={t:later(b),by:ME};note(b,ME+'が、依頼をしまいました','','got');
+ r();offerUndo(mark,r,'受付番号 '+b.no+'：依頼をしまいました');
+}
 async function unarchive(b,r){
- const mark=hold(b);b.unarchived=later(b);note(b,'しまった依頼を、依頼の一覧に戻しました','','got');
+ const mark=hold(b);b.archived=null;b.unarchived=later(b);note(b,'しまった依頼を、依頼の一覧に戻しました','','got');
  r();offerUndo(mark,r,'受付番号 '+b.no+'：依頼を戻しました');
 }
-const archivedLine=b=>el('p',{class:'rough-bk-later',text:'受付から'+ARCHIVE_DAYS+'日たっても日時が決まらなかったため、'+md(archiveAt(b))+'に自動でしまいました。'});
+const archivedText=b=>b.archived?(b.archived.by?b.archived.by+'が':'')+md(b.archived.t)+'にしまいました。':'受付から'+requestArchive().days+'日たっても日時が決まらなかったため、'+md(archiveAt(b))+'に自動でしまいました。';
+const archivedLine=b=>el('p',{class:'rough-bk-later',text:archivedText(b)});
 const surveyLate=b=>{const d=new Date(b.survey.at);d.setDate(d.getDate()+1);d.setHours(MAIL_FROM,0,0,0);return +d<=NOW;};
 // What the vendor must act on. Each item disappears once it is dealt with.
 export function needsAction(){
@@ -656,8 +715,10 @@ export const dueSpan=d=>d.late?'超過 '+span(NOW-d.due):'あと '+span(d.due-NO
 // 予約スケジュールのドラッグ（Jobber・Housecall Pro・ServiceTitan と同じ）：置いた先の日時と担当で、予約一覧と同じ小窓を
 // 開く（日時を決める・他の日時を提案・日時を変更・割り当て）。日時と担当の両方が変わった時は、日時が保存された後に割り当てを開く。
 // 小窓の中身は入れてあるだけで、確定は業者が押す。
-export function scheduleDrop(no,at,staff,redraw){
+export function scheduleDrop(no,at,staff,paint){
  const b=BOOKINGS.find(x=>x.no===no);if(!b||b.status==='cancelled'||statusOf(b)==='done')return false;
+ // 予約スケジュール only repaints itself: the step is kept here, as 予約一覧's own redraw does (and again when it is undone).
+ const redraw=()=>{keep();paint();};
  const moveStaff=staff!==undefined&&staff!==(b.staff||'');
  if(!at||at===b.at){if(moveStaff&&b.at)assign(b,redraw,staff);return moveStaff;}
  let chained=false;
@@ -758,19 +819,23 @@ const docRow=x=>[x.name+(gstFree(x)&&gstIncluded()?'（GSTなし）':''),String(
 function monthLines(b,k){
  const s=seriesOf(b),bill=s.bills[k],own='定期（'+monthName(k)+'分）',list=seriesBookings(b.series).filter(x=>x.docs?.month?.key===k);
  if(monthAhead(b)){const dates=datesIn(s,k).slice(-bill.count),per=round2(bill.sum/bill.count);
-  return {own,list,pays:[],dep:0,total:bill.sum,lines:dates.map((t,i)=>[day(t)+'　'+b.service,'1',money(i<dates.length-1?per:round2(bill.sum-per*(dates.length-1)))])};}
+  return {own,list,pays:[],dep:0,total:bill.sum,taxable:bill.sum,lines:dates.map((t,i)=>[day(t)+'　'+b.service,'1',money(i<dates.length-1?per:round2(bill.sum-per*(dates.length-1)))])};}
  // The sample starts in the middle of a 定期: a month's earlier visits that are not in it are shown at 1回の金額.
  const gone=datesIn(s,k).filter(t=>!list.some(x=>keyDay(x.at)===keyDay(t))).slice(0,Math.max(0,(bill?.count||0)-list.length));
  const m=s.bills[k]&&list[0]?.docs?.month,pays=upTo(list.flatMap(x=>(x.pays||[]).filter(p=>p.label!==own)),m),dep=round2(pays.reduce((n,p)=>n+p.sum,0)-list.reduce((n,x)=>n+(x.refunded||0),0));
  const total=round2(list.reduce((n,x)=>n+amount(x),0)+gone.length*planPrice(s));
- const lines=[...gone.map(t=>[t,day(t)+'　'+b.service,'1',money(planPrice(s))]),...list.flatMap(x=>linesOf(x).map((l,i)=>[+new Date(x.at)+i,day(x.at)+'　'+l.name+'（'+x.no+'）',String(l.qty),money(lineSum(l)),money(Number(l.unit)||0)]))].sort((x,y)=>x[0]-y[0]).map(x=>x.slice(1));
- return {own,list,pays,dep,total,lines};
+ const lines=[...gone.map(t=>[t,day(t)+'　'+b.service,'1',money(planPrice(s))]),...list.flatMap(x=>linesOf(x).map((l,i)=>[+new Date(x.at)+i,day(x.at)+'　'+l.name+(gstFree(l)&&gstIncluded()?'（GSTなし）':'')+'（'+x.no+'）',String(l.qty),money(lineSum(l)),money(Number(l.unit)||0)]))].sort((x,y)=>x[0]-y[0]).map(x=>x.slice(1));
+ // Its GST is that of the taxable lines only (a visit's GST-free lines, Jobber's Exempt from tax); a date not in the sample is
+ // the plan's service, which is taxable (as the month paid ahead, whose lines are the plan's dates).
+ const taxable=round2(list.reduce((n,x)=>n+amount(x)*gstShare(x),0)+gone.length*planPrice(s));
+ return {own,list,pays,dep,total,taxable,lines};
 }
 // One invoice, or one receipt, for a month of a 定期. The receipt is made when the month is paid (Jobber: a receipt after each
 // payment, an automatic one too) and lists every payment, as the receipt of one visit does.
 // Its refunds are those of the month's visits (a visit given back from its own 返金) and of the 定期 (行わない予約の分).
 function monthData(b,kind='invoice',k=monthKeyOf(b)){
- const bill=seriesOf(b).bills[k],{own,list,pays,dep,total,lines}=monthLines(b,k),head={booking:'明細のとおり',name:b.name,address:addressOn({...b,to:null},kind==='receipt'?bill.rc:b.docs.month),phone:b.phone,subtotal:money(total)};
+ const bill=seriesOf(b).bills[k],{own,list,pays,dep,total,taxable,lines}=monthLines(b,k);
+ const head={booking:'明細のとおり',name:b.name,address:addressOn({...b,to:null},kind==='receipt'?bill.rc:b.docs.month),phone:b.phone,subtotal:money(total),...(total>0.004&&taxable<total-0.004?{gst:money(gstFromSum(taxable))}:{})};
  if(kind==='receipt')return {...head,issuer:bill.rc?.issuer,no:docNo(b,'monthrc@'+k),date:ymd(bill.rc?.t??bill.paid,bill.rc?.issuer?.timezone),rows:lines,total:money(total),
   notes:[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+p.label+'（'+p.how+'）　'+money(p.sum)),'お支払い：'+ymd(bill.paid)+'　'+own+'（'+bill.how+'）　'+money(bill.sum),
    ...upTo([...seriesBookings(b.series).filter(x=>monthKeyOf(x)===k).flatMap(x=>x.refunds||[]),...(bill.refunds||[])],bill.rc??{t:bill.paid}).map(r=>'ご返金：'+ymd(r.t)+'　'+(r.label?r.label+'　':'')+'−'+money(r.sum))]};
@@ -899,7 +964,8 @@ function zoomable(slot,file){
 const VIEWER_ICONS={close:'<path d="M6 6l12 12M18 6L6 18"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'};
 const viewerIcon=k=>{const s=el('span',{class:'rough-viewer-icon','aria-hidden':'true'});s.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+VIEWER_ICONS[k]+'</svg>';return s;};
 const ZOOMS=[.5,.75,1,1.25,1.5,2];
-function docLightbox(page,file,{print=false,tip=''}={}){
+// The PDF viewer (Gmail・Googleドライブ's): page is an A4 page (bookingDocument), file its file name. Also for 顧客名簿's 取引明細書.
+export function docLightbox(page,file,{print=false,tip=''}={}){
  const copy=page.cloneNode(true);copy.style.zoom='';
  const stage=el('div',{class:'rough-viewer-stage'},el('div',{class:'rough-viewer-sheet'},copy)),pct=el('span',{class:'rough-viewer-pct'});
  const tool=(k,label,fn)=>button(viewerIcon(k),fn,{class:'rough-viewer-tool','aria-label':label,title:label});
@@ -1542,6 +1608,14 @@ export const cardName=c=>c.brand+'（末尾 '+c.last4+'）';
 export const cardOnFile=id=>BOOKINGS.filter(b=>b.id===id&&b.card&&!b.card.off).map(b=>({...b.card,no:b.no})).sort((x,y)=>y.t-x.t)[0]||null;
 // 顧客名簿 (Jobber: delete from the client's Payment methods): takes the customer's card off. by: who did it.
 export function forgetCard(id,by){for(const b of BOOKINGS)if(b.id===id&&b.card&&!b.card.off){b.card={...b.card,off:{t:NOW,by}};note(b,by+'が、保存したカード（'+cardName(b.card)+'）を外しました','',b.status==='done'?'take':'pay');}keep();}
+// The samples' saved cards (above): the consent kept from the booking's page, and a fee the vendor asked for when checking.
+function sampleCard(x){
+ x.card={...x.cardSample,t:x.cardAt,text:CARD_CONSENT};
+ x.events.push({t:x.cardAt,text:'お客様が、ご予約の内容のページからカード（'+cardName(x.card)+'）を保存しました（次から、事業所が押した時だけ使います）',kind:'',stage:x.status==='done'?'take':'pay'});
+ if(x.status==='cancelled'&&x.checked&&x.fee){const t=x.checked;x.docs.invoice=newInvoice(x,t);
+  x.events.push({t,text:'お客様のキャンセルを確かめました（理由：'+x.cancelWhy+'）。キャンセル料は '+money(x.fee)+' です',kind:'warn',stage:'cancel'});
+  x.mails.push({...sent('booking-cancel',t),vals:{'予約日時':when(x.at),'キャンセル料':money(x.fee),'キャンセル料の扱い':'invoice'}},{...sent('invoice-mail',t),files:['invoice'],vals:{'請求金額':money(x.fee)}});}
+}
 const keepCard=(b,t=later(b))=>{b.card={...SAMPLE_CARD,t,text:CARD_CONSENT};note(b,'お客様が、カード（'+cardName(b.card)+'）の保存に同意しました（次から、事業所が押した時だけ使います）','',b.status==='done'?'take':'pay');};
 // What the saved card can pay now: the payment before the work, the rest after it, or a cancellation fee. Not a booking a
 // 定期 charges on its own, nor a month's bill.
@@ -1553,9 +1627,19 @@ function cardDue(b){
  return s==='done'&&left(b)>0.004?{sum:round2(left(b)),label:'作業終了後',stage:'take'}:null;
 }
 const CHARGE_TIP='お客様が保存に同意したカードから、決済会社を通して引き落とします。\n引き落とすのは、このボタンを押した時だけです（自動では引き落としません）。\n\n引き落としは、すぐに決済会社に頼むため、取り消せません。\n間違えた時は、受け取りの「返金」から元のカードに返します。\n\n引き落とした後に、領収書のメールがお客様に自動で届きます（10分待って送ります）。';
+const CHARGE_FAIL_TIP='カード会社が支払いを断ったため、引き落とせませんでした（残高不足・利用限度額・カードの期限切れなど）。\nお金は動いていません。カードは保存したままです。\n\n次のどれかで受け取ります。\n1. お客様に連絡して、別のカードで払ってもらう（請求書のメールの「お支払いへ進む」）。\n2. 現金・振込などで受け取って、「受け取りを記録」で記録する。\n3. お客様がカードを直した後に、もう一度「保存したカードで請求」を押す。\n\nお客様には、自動ではお知らせしません。';
+// The last try on the saved card that failed, while nothing came in after it and money is still owed (Jobber: the invoice's
+// banner that the payment was unsuccessful).
+const cardFailOf=b=>{const x=(b.cardFails||[]).at(-1);return x&&left(b)>0.004&&!(b.pays||[]).some(p=>p.t>=x.t)?x:null;};
+const cardFailLine=b=>{const x=cardFailOf(b);return x?el('p',{class:'rough-bk-cardfail',text:'！ '+fmt(x.t)+'、保存したカードで '+money(x.sum)+' を請求できませんでした（'+x.why+'）'}):null;};
 async function chargeCard(b,r){
  const c=cardOnFile(b.id),due=cardDue(b);if(!c||!due)return;
  if(!await confirmPopup('保存したカードで請求',['金額：'+money(due.sum)+'（'+due.label+'）','カード：'+cardName(c),'決済会社に、すぐに請求します。取り消せません。'],{tip:CHARGE_TIP}))return;
+ // A card the card company declines (Jobber: the payment is not made, the invoice stays as it was and the business collects
+ // another way). Nothing is received; the try is kept on the booking and its history, and the card stays saved.
+ if(c.fail){const t=later(b);b.cardFails=[...(b.cardFails||[]),{t,sum:due.sum,label:due.label,card:cardName(c),why:c.fail}];
+  note(b,'保存したカード（'+cardName(c)+'）で '+money(due.sum)+' を請求しましたが、できませんでした（'+c.fail+'）','warn',due.stage);r();
+  await confirmPopup('請求できませんでした',['保存したカード（'+cardName(c)+'）で、'+money(due.sum)+' を請求できませんでした。','理由：'+c.fail,'お金は動いていません。'],{ok:'閉じる',tip:CHARGE_FAIL_TIP});return;}
  const mark=hold(b),pre=b.status==='unpaid';
  if(pre)payUpfront(b,'保存したカード');else settle(b,'保存したカード',due.sum,due.label);
  note(b,'保存したカード（'+cardName(c)+'）で '+money(due.sum)+' を引き落としました','paid',due.stage);
@@ -2464,7 +2548,7 @@ function stageBody(b,k,redraw){
 function timeline(b){
  const keys=flow(b).map(x=>x.k),fit=k=>keys.includes(k)?k:k==='pay'?'take':k==='take'?'pay':'got';
  return [{t:b.got,text:visitN(b)>1?'定期の予約として、サーバーが作りました（'+b.n+'回目）':'予約フォームから受付',kind:'',stage:'got'},...(b.events||[]).map(e=>({...e,stage:fit(e.stage||'got')})),
-  ...(isArchived(b)?[{t:archiveAt(b),text:'受付から'+ARCHIVE_DAYS+'日たっても日時が決まらなかったため、自動でしまいました',kind:'',stage:'got'}]:[]),
+  ...(isArchived(b)&&!b.archived?[{t:archiveAt(b),text:'受付から'+requestArchive().days+'日たっても日時が決まらなかったため、自動でしまいました',kind:'',stage:'got'}]:[]),
   ...(b.mails||[]).map(m=>({t:m.sentAt??m.t,mail:m,stage:fit((m.type==='refund-mail'&&m.from)||MAIL_STAGE[m.type]||'got')}))].sort((x,y)=>x.t-y.t);
 }
 const toWhom=m=>m.type==='booking-notice'?'御社':m.to==='site'?'現場の連絡先':m.to==='bill'?'請求先':'お客様';
@@ -2636,12 +2720,12 @@ function reception(b,r,pick=false){
 const fieldOf=(b,f)=>b.fields&&f.id in b.fields?b.fields[f.id]:f.value;
 // One line under 受付, in the order of 設定 (the same place on every booking of the vendor), and one pencil at its end.
 function fieldsRow(b,r){
- const list=customFields('booking');if(!list.length)return null;
+ const list=fieldsFor('booking',b.got);if(!list.length)return null;
  return el('div',{class:'rough-bk-stats rough-bk-fields'},...list.map(f=>label(f.name,clipText(fieldText(f,fieldOf(b,f))||'—'))),
   r&&b.status!=='cancelled'?button(icon('edit'),()=>fieldsDialog(b,r,list[0]),{class:'rough-icon-button rough-bk-fieldsedit','aria-label':'自由な欄を直す',title:'自由な欄を直す'}):null);
 }
 function fieldsDialog(b,r,first){
- const list=customFields('booking'),ctls=list.map(f=>({f,c:fieldControl(f,fieldOf(b,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,600));
+ const list=fieldsFor('booking',b.got),ctls=list.map(f=>({f,c:fieldControl(f,fieldOf(b,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,600));
  roughDialog('自由な欄',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),...fs),{tip:'設定の「自由な欄」で決めた、この業者だけの欄です。\n社内の人だけが見ます（お客様には届きません）。\n欄を足す・名前を変える時は、設定の「自由な欄」から行います。',onSave(){
   let bad=null;ctls.forEach(({c},i)=>{const e=c.check();fs[i].setError(e);if(e&&!bad)bad=fs[i];});
   if(bad){bad.querySelector('input,select')?.focus();return '入力を確認してください。';}
@@ -2823,13 +2907,15 @@ function checkCard(b,r){
   :[el('p',{class:'rough-bk-later',text:['done','cancelled'].includes(b.status)?'この予約には、チェックリストはありません。':'この予約に付くチェックリストはありません。設定の「チェックリスト」で作ります。'})];
  return el('section',{class:'rough-bk-part rough-cl-card'},partHead('チェックリスト',...tools),...body);
 }
-// A photo read from the device, made smaller (so the tab can keep it) and kept as a picture in this page only.
+// A photo read from the device, made smaller (so the tab can keep it) and kept as a picture in this page only: 720px on its
+// longer side, as a JPEG (a photo of a room is about 50KB; the tab keeps about 5 million characters in all, see keep()).
+const PHOTO_SIDE=720;
 const shrinkPhoto=file=>new Promise((ok,fail)=>{
  if(!/^image\/(jpeg|png)$/.test(file.type))return fail(new Error('type'));
  const reader=new FileReader();reader.onerror=()=>fail(new Error('read'));
  reader.onload=()=>{const img=new Image();img.onerror=()=>fail(new Error('read'));
-  img.onload=()=>{const s=Math.min(1,800/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
-   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72));};
+  img.onload=()=>{const s=Math.min(1,PHOTO_SIDE/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
+   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.7));};
   img.src=reader.result;};
  reader.readAsDataURL(file);});
 const SHOW_TIP='・見せる：作業の報告に載せ、作業の後のメールでお客様に届きます。\n・見せない：社内の記録として、予約の中だけに残ります。';
@@ -2920,7 +3006,7 @@ function flowCards(b,r){
  const moneyCards=(t,k)=>[billCard(b,r,t,mailLine(k)),itemsCard(b,r),profitCard(b,r)];
  // The cards of each step; the first card's title is the step's name.
  const cards={
-  got:t=>[card(t,[isArchived(b)?button('戻す',()=>unarchive(b,r),{'aria-label':'しまった依頼を戻す'}):null],isArchived(b)?archivedLine(b):null,reception(b,r,s==='pick'),fieldsRow(b,r))],
+  got:t=>[card(t,[isArchived(b)?button('戻す',()=>unarchive(b,r),{'aria-label':'しまった依頼を戻す'}):canArchive(b)?button('しまう',()=>archiveRequest(b,r),{class:'rough-side','aria-label':'依頼をしまう'}):null],isArchived(b)?archivedLine(b):null,reception(b,r,s==='pick'),fieldsRow(b,r))],
   survey:t=>{const v=b.survey,open=!v.done&&s==='pick'&&b.status!=='cancelled';
    return [card(t,open?[button('変更',()=>surveyDialog(b,r),{'aria-label':'下見を変更'}),button('下見を取り消す',()=>dropSurvey(b,r)),button('終了',()=>endSurvey(b,r),{'aria-label':'下見を終了',class:'primary'})]:[],mailLine('survey'),
     el('div',{class:'rough-bk-stats'},label('下見の日時',when(v.at)),label('下見の長さ',hoursText(v.len)),label('担当',whoNode(v.staff)),v.done?label('終了した日時',fmt(v.done.t)):null,v.done?.memo?label('下見のメモ',clipText(v.done.memo)):null))];},
@@ -2997,7 +3083,7 @@ function billCard(b,r,title='支払い・書類',wait=null){
   :tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1],['',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(6,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
   :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)+mailState(m)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':s==='done'&&mailOff(b,'invoice-remind')?'このお客様は、連絡の設定で支払いの催促を止めています。期日を過ぎても、催促のメールは送りません。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
-  partHead(title,...acts),wait,
+  partHead(title,...acts),wait,cardFailLine(b),
   s==='unpaid'&&!dep&&!monthly(b)&&!b.charging?payStats(b,label('金額',money(dueNow(b)))):el('div',{class:'rough-bk-stats'},label('支払いの時期',howPay(b)),dep?label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))):null,label('受け取り済み',money(taken(b))),b.refunded?label('返金済み',money(b.refunded)):null,
    b.voided?label('無効にした請求',money(b.voided.sum)):null,cardOnFile(b.id)?label('保存したカード',tipText(cardName(cardOnFile(b.id)),'お客様が保存に同意した日時：'+fmt(cardOnFile(b.id).t)+'\n\n同意の文：\n'+cardOnFile(b.id).text)):null,b.charging?label('支払い','自動の引き落とし（結果を待っています）'):b.docs?.invoice&&!b.paid&&!b.bad&&!monthly(b)?label('支払いの期日',b.overdue?el('span',{class:'rough-bk-warn',text:md(invDue(b))+'（過ぎています）'}):md(invDue(b))):null,b.bad?label('回収不能',money(b.bad.sum)):null),
   el('div',{class:'rough-bk-tabs',role:'tablist'},[['docs','書類'],['pays','受け取り'],['remind','催促']].map(([k,t])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===k),class:tab===k?'is-on':'',onclick:()=>go(k)},t))),
@@ -3400,7 +3486,7 @@ function quickActs(b,redraw){
  const s=statusOf(b),out=[],add=(text,fn,cls='')=>out.push({text,fn,cls});
  if(b.status==='cancelled'){if(asked(b)){add('キャンセルを確かめる',()=>cancelBooking(b,redraw));if(canRestore(b))add('予約を戻す',()=>restoreBooking(b,redraw));return out;}
   if(left(b)>0.004&&!b.bad)add('受け取りを記録',()=>record(b,redraw));if(cardDue(b))add('保存したカードで請求',()=>chargeCard(b,redraw));if(canRefund(b))add('返金',()=>refund(b,redraw),'is-refund');if(canRestore(b))add('予約を戻す',()=>restoreBooking(b,redraw));return out;}
- if(isArchived(b))add('戻す',()=>unarchive(b,redraw));
+ if(isArchived(b))add('戻す',()=>unarchive(b,redraw));else if(canArchive(b))add('依頼をしまう',()=>archiveRequest(b,redraw));
  if(canSurvey(b))add('下見を決める',()=>surveyDialog(b,redraw));
  if(s==='pick'&&surveyOpen(b))add('下見を終了',()=>endSurvey(b,redraw));
  else if(s==='pick')add('他の日時を提案',()=>propose(b,redraw));
@@ -3594,7 +3680,7 @@ const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
  }
  ui.render=render;
  // The customers deleted on 顧客名簿 come back too, as their bookings are part of the samples (imported when pressed: 顧客名簿 reads 予約一覧).
- const reset=button('見本を最初に戻す',async()=>{try{sessionStorage.removeItem(storeKey());sessionStorage.removeItem(seriesKey());sessionStorage.removeItem(madeKey());}catch{/* nothing kept */}loadAll();
+ const reset=button('見本を最初に戻す',async()=>{try{for(const k of [storeKey(),seriesKey(),madeKey(),...Object.keys(sessionStorage).filter(k=>k.startsWith(photoKey('')))])sessionStorage.removeItem(k);}catch{/* nothing kept */}loadAll();
   (await import('./rough-customers-data.js')).resetStore();render();toast('見本を最初の状態に戻しました');});
  const planSelect=select('見比べる案',PLANS.map(([value,label])=>({value,label})),ui.plan,v=>{ui.plan=v;ui.sel=only;try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}render();});
  const mailRow=mailTestAvailable?el('div',{class:'sidebar-vendor-row'},el('span',{text:'メールの試験送信'}),select('メールの試験送信',[{value:'off',label:'なし'},{value:'on',label:'あり（試験用の受信アドレスへ）'}],mailTestOn()?'on':'off',v=>{setMailTest(v==='on');toast(v==='on'?'見本の操作で出たメールを、試験用の受信アドレスに送ります':'メールの試験送信を止めました');})):null;

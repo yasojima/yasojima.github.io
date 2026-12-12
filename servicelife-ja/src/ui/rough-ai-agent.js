@@ -7,11 +7,11 @@ import {askModel,logCheck,logMissed} from '../core/test-ai.js';
 import {helpTopics,inMenu} from './rough-help-data.js';
 import {STAFF,shiftOf,people} from './rough-staff.js';
 import * as expenses from './rough-expenses-view.js';
-import {sampleBookings,NOW,CARS,amount,taken,dueOf,allTips} from './rough-bookings-view.js';
+import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
 import {work} from './rough-work-store.js';
 import {companySnapshot,servicePrices,companyDay} from './rough-settings-view.js';
-import {profitOf,rangeOf,before,periodNumbers} from './rough-reports-view.js';
+import {profitOf,rangeOf,before,periodNumbers,owedNow,nextDayOf} from './rough-reports-view.js';
 import {mediumName} from './rough-ads.js';
 import {dmId,canSeeRoom} from './rough-chat-store.js';
 import {involves,opensBookings,isAdmin} from './rough-chores.js';
@@ -25,19 +25,14 @@ const {solo,tasks}=taskStore;
 // --- The numbers of 集計レポート and its 定期送信 (日報・週報・月報・年報), for the AI's answers ---
 // 2026-12-12 本人「レポートの数字とAIの答えが食い違う懸念は、完全に潰す」: every number is periodNumbers'
 // (the same function as the reports and their mails); nothing is counted again here. The lists are the
-// bookings behind a number, and the checker answers only when they add up to it.
+// bookings behind a number (periodNumbers' own rows), and the checker answers only when they add up to it.
 const ymd=t=>typeof t==='string'&&/^\d{4}-\d{2}-\d{2}/.test(t)?t.slice(0,10):companyDay(+new Date(t));
-const inRange=(t,from,to)=>{if(t==null)return false;const d=ymd(t);return d>=from&&d<=to;};
-const r2=n=>Math.round(n*100)/100;
 const cal=(y,m,d)=>new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);
 const bk=b=>({no:b.no,name:b.name});
 function reportOf(from,to,role){
  const n=periodNumbers(from,to),F=n.F;
  const pays=F.pays.map(x=>({...bk(x.b),day:ymd(x.t),how:x.how,sum:x.sum}));
- // キャンセル and チップ are counted inside periodNumbers without their lists: the same choice of bookings
- // (the day of 取り消し, the day of the tip), checked against its count and sum below.
- const cancels=sampleBookings().filter(b=>b.status==='cancelled'&&inRange(b.cancelAt,from,to)).map(b=>({...bk(b),day:ymd(b.cancelAt),sum:amount(b)}));
- const tips=allTips().filter(x=>inRange(x.t,from,to)).map(x=>({...bk(x.b),day:ymd(x.t),how:x.how||'',sum:x.sum}));
+ const cancels=n.cancels.map(x=>({no:x.no,name:x.name,day:ymd(x.t),sum:x.sum})),tips=n.tips.map(x=>({no:x.no,name:x.name,day:ymd(x.t),how:x.how,sum:x.sum}));
  return {from,to,sales:n.sales,collected:n.collected,booked:n.booked,done:n.done,avg:n.avg,cancelN:n.cancelN,cancelSum:n.cancelSum,refundN:n.refundN,refundSum:n.refundSum,
   tipN:n.tipN,tipSum:n.tipSum,adAsked:n.adAsked,adJobs:n.adJobs,adRevenue:n.adRevenue,adCost:n.adCost,spent:n.spent,staff:n.staff,profit:n.profit,
   lists:{collected:pays,refund:pays.filter(x=>x.how==='返金').map(x=>({...x,sum:-x.sum})),booked:F.booked.map(b=>({...bk(b),day:ymd(b.at||b.got)})),done:F.done.map(b=>({...bk(b),day:ymd(b.at)})),cancel:cancels,tip:tips,
@@ -45,10 +40,10 @@ function reportOf(from,to,role){
   // チップの人ごと: only for 管理者権限以上, as the チップ tab of 集計レポート.
   tipBy:isAdmin(role)?n.tipBy.map(x=>({who:x.who,company:x.company,own:x.own,sum:x.sum})):null};
 }
-// 未払い of the mails (送る時点): finished, not yet paid, not written off (集計レポートの owed; until that
-// file exports it, the same rule here). due: the bill's due date, or none before it is billed.
-const owedOf=b=>b.status==='done'&&!!b.at&&!b.paid&&!b.bad?Math.max(0,r2(amount(b)-taken(b)+(b.refunded||0))):0;
-const unpaid=()=>sampleBookings().map(b=>({...bk(b),sum:owedOf(b),due:dueOf(b)!=null?ymd(dueOf(b)):''})).filter(x=>x.sum>0).sort((x,y)=>y.sum-x.sum);
+// 未払い of the mails (送る時点): 集計レポートの owedNow. due: the bill's due date, or none before it is billed.
+const unpaid=()=>owedNow().list.map(x=>({no:x.no,name:x.name,sum:x.sum,due:x.due||''}));
+// The bookings of a day, as 日報の「明日の予定」 counts them (nextDayOf of the day before: no cancelled ones, by time).
+const dayBookings=day=>{const [y,m,d]=day.split('-').map(Number);return nextDayOf(cal(y,m-1,d-1)).list.map(b=>b.no);};
 // 上半期・下半期: the halves of the financial year of rough-country.js (as the 定期送信's), the latest one of
 // that name that has begun; the half before is the six months before it.
 function rangeWith(k){
@@ -64,13 +59,13 @@ export const roomFor=(me,who)=>solo()?'me':!who||who===me?'genba':dmId(me,who);
 // now: the sample's today (the screens' 今日). clock: the real time, shown in the company's time zone.
 // rules: the screens' save rules, when they lend them (経費の申請・タスクの追加); not written again here.
 const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().timezone,solo:solo(),staff:STAFF.map(s=>s.name),kinds:expenses.KINDS,pays:expenses.PAYS,cars:CARS,routes:work.routes,
- bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||'',...(b.status==='cancelled'?{cancelled:true}:{})})),
+ bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||''})),
  tasks:tasks().map(t=>({id:t.id,text:t.text,who:taskStore.personName(t.who),by:taskStore.personName(t.by),due:t.due||'',time:t.time||'',done:!!t.done})),
  shiftsOn:(day,who)=>people(who).map(x=>({who:x,...(shiftOf(x,day)||{})})).filter(s=>s.from),expenseTotal:expenses.expenseTotal,roomFor,
  // The prices of 設定「サービスと料金」 and the money of 集計レポート, from their own parts (the same numbers as the screens).
  prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,profit:p.profit};},
  byKind:expenses.expenseByKind,range:rangeWith,before:beforeWith,
- report:(from,to)=>reportOf(from,to,role),unpaid,
+ report:(from,to)=>reportOf(from,to,role),unpaid,dayBookings,
  // ヘルプ (the same list as the help page), and the how-to questions it did not answer, kept for its upkeep.
  help:helpTopics(inMenu,isAdmin(role)),missed:logMissed,
  // 資格・許可証 (the acts read and check them: rough-ai-acts.js).

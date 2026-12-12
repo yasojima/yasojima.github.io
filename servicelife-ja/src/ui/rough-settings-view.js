@@ -3,6 +3,7 @@ import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
 import {staffPanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
 import {checklistsPanel} from './rough-checklists.js';
 import {STAFF} from './rough-staff.js';
+import {TODAY} from './rough-assets.js';
 import {routeHash} from '../core/router.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 
@@ -16,7 +17,7 @@ const MENU=[
  ['署名・書類',[['signatures','署名・発行者情報','signature']]],
  ['サービス・請求',[['services','サービスと料金','tags'],['checklists','チェックリスト','clipboard-check'],['payments','決済と請求','credit-card']]],
  ['スタッフ',[['staff','スタッフとチーム','people-group'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
- ['顧客',[['status','ステータス管理','flag'],['fields','自由な欄','clipboard-list'],['ads','広告の媒体','bullhorn']]],
+ ['顧客',[['requests','依頼の整理','box-archive'],['status','ステータス管理','flag'],['fields','自由な欄','clipboard-list'],['ads','広告の媒体','bullhorn']]],
  ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
  ['経費',[['expense-kinds','経費の種類と承認先','receipt']]],
  ['その他',[['feedback','お客様からのご意見','star'],['commissions','歩合給','percent']]]];
@@ -65,7 +66,9 @@ export const departmentNames=()=>state.departments.map(d=>d.name);
 export const replyTemplates=()=>state.replies;
 // The booking form's price of each service (after its rise or fall), for the parts that count with it.
 export const servicePrices=()=>state.services.map(s=>({name:s.name,price:formPrice(s),active:s.active}));
-const accessOf=(role,key)=>role.id==='company_admin'?'full':FIXED[key]?FIXED[key].level:(state.roleAccess[role.id]?.[key]??role.defaults[key]);
+// What a role may do in a section ('none' | 'view' | 'edit' | 'full'), as 利用者と権限 sets it. role: the role or its id
+// ('company_admin', 'csr', 'technician'). Other screens ask it for their own steps (顧客名簿's 取引明細書: billing).
+export const accessOf=(role,key)=>{const r=typeof role==='string'?ROLES.find(x=>x.id===role):role;if(!r)return 'none';return r.id==='company_admin'?'full':FIXED[key]?FIXED[key].level:(state.roleAccess[r.id]?.[key]??r.defaults[key]);};
 // One per state and territory (IANA names); the browser works out daylight saving from the name.
 const DST='夏時間（10月の第1日曜〜4月の第1日曜）は、自動で反映します。',NO_DST='夏時間はありません。';
 const TIMEZONES=[['Australia/Sydney','オーストラリア／シドニー','Australia/Sydney（ニューサウスウェールズ州）。'+DST],['Australia/Melbourne','オーストラリア／メルボルン','Australia/Melbourne（ビクトリア州）。'+DST],
@@ -81,7 +84,7 @@ const COMPANY_FIELDS=[['name','会社名'],['phone','電話番号'],['email','�
 const STAFF_TOKEN='スタッフの表示名',LOGIN_STAFF='Alex Morgan';
 // Mail types come from the features that send mail. People never add rows, so
 // a new type can't be left without a signature: it starts on the standard one.
-const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['survey-fixed','下見の日時のお知らせ'],['survey-remind','下見の前のお知らせ'],['date-confirm','日時の確認'],['date-ask','日時の確認（お客様のご依頼）'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['booking-cancel','予約のキャンセル'],['quote-yes','日時と金額の確認'],['yes-remind','お返事のお願い'],['date-change','予約日時の変更'],['date-moved','予約日時の変更（お客様のご依頼）'],['date-add','予約日時の追加'],['date-unset','予約日時の決め直し'],['visit-remind','予約日時のお知らせ'],['invoice-mail','請求書の送付'],['auto-fail','自動の引き落としの失敗'],['receipt-mail','領収書の送付'],['refund-mail','返金のお知らせ'],['refund-done','返金完了のお知らせ'],['fee-undo','キャンセル料の取りやめのお知らせ'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['invoice-remind','請求書の支払いの催促'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
+const MAIL_TYPES=[['booking-reply','受付の返信'],['booking-notice','予約の受付（会社あて）'],['survey-fixed','下見の日時のお知らせ'],['survey-remind','下見の前のお知らせ'],['date-confirm','日時の確認'],['date-ask','日時の確認（お客様のご依頼）'],['payment-link','決済の案内'],['booking-fixed','予約確定のお知らせ'],['payment-remind','決済の催促'],['auto-cancel','自動キャンセルのお知らせ'],['booking-cancel','予約のキャンセル'],['quote-yes','日時と金額の確認'],['yes-remind','お返事のお願い'],['date-change','予約日時の変更'],['date-moved','予約日時の変更（お客様のご依頼）'],['date-add','予約日時の追加'],['date-unset','予約日時の決め直し'],['visit-remind','予約日時のお知らせ'],['invoice-mail','請求書の送付'],['auto-fail','自動の引き落としの失敗'],['receipt-mail','領収書の送付'],['refund-mail','返金のお知らせ'],['refund-done','返金完了のお知らせ'],['fee-undo','キャンセル料の取りやめのお知らせ'],['next-visit','次回の予約のお知らせ（定期）'],['plan-change','定期の内容の確認'],['plan-schedule','定期の予定の変更のお知らせ'],['plan-reopen','定期の再開のお知らせ'],['visit-skip','定期のお休みのお知らせ'],['invoice-remind','請求書の支払いの催促'],['month-remind','1か月分の支払いの催促'],['month-fail','1か月分の引き落としの失敗'],['plan-end','定期の終了のお知らせ'],['month-pay','1か月分の決済の案内（定期）'],['month-bill','1か月分の請求書の送付（定期）'],['month-receipt','1か月分の領収書の送付（定期）'],['statement-mail','取引明細書の送付'],['day-of','当日の連絡'],['message','個別の連絡（MSG）']];
 // Which timing an automatic mail belongs to is owned by AUTO_MAILS below.
 // When the money is taken: 後払い (after), 一部入金 (deposit) or 全額前払い (before).
 // One switch we set per vendor; deposit and before both take money before the work.
@@ -186,7 +189,10 @@ const AUTO_MAILS=[
  // Jobber tries an automatic payment once; when it fails, the client is asked to pay another way.
  {type:'month-fail',rec:true,when:()=>'自動の引き落としを選んだ1か月ごとのお客様の、毎月の引き落としに失敗した時',subject:'{請求の月}分の自動の引き落としができませんでした',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n{請求の月}分の定期のご利用料金を、ご登録のカードから引き落とせませんでした。\n\nご予約の回数：{予約の回数}\nお支払いの金額：{決済の金額}',links:['決済に進む'],tokens:[...MAIL_BASE,'請求の月','予約の回数','決済の金額'],need:()=>['請求の月','決済の金額'],note:()=>payTiming()==='before'?['all','上のボタンから、お支払いとカードの変更をお願いいたします。\nお支払いが確認できない場合、{請求の月}のご予約は、お支払いの確認まで確定いたしません。']:['after','1か月分の請求書（PDF）を添付しました。\n上のボタンから、お支払いとカードの変更をお願いいたします。']},
  // Jobber mails a receipt after each payment, an automatic one too; ours, like the receipt of one visit, goes once the month is paid.
- {type:'month-receipt',rec:true,when:()=>'1か月ごとのお客様の、その月の分のお支払いが済んだ時（決済リンク・自動の引き落とし・受け取りの記録）',subject:'{請求の月}分の領収書をお送りします',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n{請求の月}分のお支払いを確認いたしました。\n領収書（PDF）を添付しましたので、ご確認ください。\n\nご予約の回数：{予約の回数}\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'請求の月','予約の回数','金額'],need:()=>['請求の月','金額'],note:()=>['all','引き続き、よろしくお願いいたします。']}];
+ {type:'month-receipt',rec:true,when:()=>'1か月ごとのお客様の、その月の分のお支払いが済んだ時（決済リンク・自動の引き落とし・受け取りの記録）',subject:'{請求の月}分の領収書をお送りします',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n{請求の月}分のお支払いを確認いたしました。\n領収書（PDF）を添付しましたので、ご確認ください。\n\nご予約の回数：{予約の回数}\nお支払いの合計：{金額}',links:[],tokens:[...MAIL_BASE,'請求の月','予約の回数','金額'],need:()=>['請求の月','金額'],note:()=>['all','引き続き、よろしくお願いいたします。']},
+ // Jobber's Statements notification (Settings › Emails and Text Messages › General): the words sent with a statement made on
+ // 顧客名簿. Sent by hand only, by mail only; no link to pay (the customer pays each invoice).
+ {type:'statement-mail',when:()=>'顧客名簿で、取引明細書を送った場合（取引明細書を添付して届きます。自動では送りません）',subject:'取引明細書（{期間}）｜{会社名}',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n{期間}の取引明細書（PDF）を、添付でお送りします。\n\n残りの金額：{残りの金額}',links:[],tokens:['お客様の名前','会社名','電話番号','期間','残りの金額'],need:()=>['期間'],note:()=>['all','この明細書からはお支払いできません。\nお支払いは、それぞれの請求書のメールの「お支払いへ進む」からお願いします。\n\nご不明な点は、このメールにご返信ください。']}];
 const autoMails=()=>AUTO_MAILS.filter(m=>offered(m.type));
 const REPLY_TOKENS=['お客様の名前','受付番号','予約日時','到着予定時刻','会社名','電話番号',STAFF_TOKEN];
 // The deposit (一部入金) of one booking: a share of the amount or a set amount, never more than the amount.
@@ -195,9 +201,10 @@ const SAMPLE_TOTAL=330;
 export const money=n=>{const v=Math.round(n*100)/100;return (v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});};
 const depositOf=(total,r=state.payments.rules)=>Math.min(total,r.deposit==='fixed'?Number(r.depositFixed)||0:Math.round(total*(Number(r.depositPercent)||0))/100);
 export const depositFor=total=>depositOf(total);
-const MAIL_SAMPLE={'下見の日時':'12月10日 10:00','お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','変更前の日時':'12月13日 9:00','追加の予約日時':'12月16日 9:00','追加の料金':'$110.00','追加の料金のお支払い':'作業の後に、まとめてお支払いください','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30','お支払い':'作業の後に、その場でお支払いください。','変更前の金額':'$180.00','変更後の金額':'$200.00','変更後のお支払い':'1回ごとに、作業の後にお支払い','変更の時期':'お返事の後の、次のご予約から','請求の月':'12月','予約の回数':'4回','再開後の予定':'毎週（月曜 10:00）','再開後の最初の予約日時':'1月5日 10:00','最後の予約日時':'12月14日 10:00','取り消した予約':'ありません','キャンセル料':'なし','回した金額':'$100.00','変更前の予定':'2週間ごと（月曜 10:00）','変更後の予定':'毎週（水曜 10:00）','変更後の最初の予約日時':'12月16日 10:00','日時を変更した予約':'12月21日 10:00 → 12月16日 10:00（受付番号 R-0000001024）','次回の予約日時':'12月28日 10:00','お客様のメールアドレス':'emma.wilson@example.com','訪問先':'25 Bourke Street, Surry Hills, NSW 2010','定期の終わり':'なし（続けます）','返金の金額':'','返金の理由':'作業の一部を行わなかったため'};
+const MAIL_SAMPLE={'期間':'2026年12月1日〜2026年12月31日','残りの金額':'$330.00','下見の日時':'12月10日 10:00','お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日 9:30','希望日時':'第1希望：12月14日 10:00\n第2希望：12月15日 13:00\n第3希望：12月16日 9:00','予約日時':'12月14日 10:00','変更前の日時':'12月13日 9:00','追加の予約日時':'12月16日 9:00','追加の料金':'$110.00','追加の料金のお支払い':'作業の後に、まとめてお支払いください','提案した日時':'12月17日 10:00','金額':'$330.00','到着予定時刻':'10:30','お支払い':'作業の後に、その場でお支払いください。','変更前の金額':'$180.00','変更後の金額':'$200.00','変更後のお支払い':'1回ごとに、作業の後にお支払い','変更の時期':'お返事の後の、次のご予約から','請求の月':'12月','予約の回数':'4回','再開後の予定':'毎週（月曜 10:00）','再開後の最初の予約日時':'1月5日 10:00','最後の予約日時':'12月14日 10:00','取り消した予約':'ありません','キャンセル料':'なし','回した金額':'$100.00','変更前の予定':'2週間ごと（月曜 10:00）','変更後の予定':'毎週（水曜 10:00）','変更後の最初の予約日時':'12月16日 10:00','日時を変更した予約':'12月21日 10:00 → 12月16日 10:00（受付番号 R-0000001024）','次回の予約日時':'12月28日 10:00','お客様のメールアドレス':'emma.wilson@example.com','訪問先':'25 Bourke Street, Surry Hills, NSW 2010','定期の終わり':'なし（続けます）','返金の金額':'','返金の理由':'作業の一部を行わなかったため'};
 const ISSUER_FIELDS=[['name','名前（会社名・屋号）'],['abn','ABN'],['address','住所'],['phone','電話番号'],['email','メールアドレス'],['url','ウェブサイトURL']];
-const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001'],['adjust','調整書','AN-0001']];
+// 取引明細書 (Jobber's Client statements): a customer's bills and payments over a period, made on 顧客名簿. Not a tax invoice.
+const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001'],['adjust','調整書','AN-0001'],['statement','取引明細書','C-0001']];
 // 調整書 is only for a business that has applied for GST (ATO: an adjustment note after a tax invoice is reduced).
 const usedDocuments=()=>DOCUMENTS.filter(([k])=>k!=='adjust'||gstIncluded());
 const REFLECTIONS=[
@@ -309,7 +316,7 @@ export function roughSettingsView(role,query,me=''){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
@@ -896,6 +903,27 @@ function departmentDialog(dept,redraw){
 }
 async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属しているスタッフは「部署なし」になります。'))return;state.departments=state.departments.filter(x=>x!==d);redraw();toast('部署を削除しました');}
 
+// 依頼の整理 (Jobber's Request automations: Automatically archive requests, Settings › Automations; help.getjobber.com/en/articles/
+// automations/ and productupdates.getjobber.com 2026-03-17: 90 days at first, the days can be changed). A request whose date is
+// not decided, with no quote and no 下見 to come, is put away that many days after it came in. Turned off, nothing is put away.
+state.requests={auto:'on',days:'90'};
+export const requestArchive=()=>({on:state.requests.auto==='on',days:Number(state.requests.days)||90});
+const REQUEST_TIP='日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。\nしまうのは、見積書を付けておらず、下見の予定もない依頼だけです。\n\nしまった依頼は、予約一覧の対応状況「しまった依頼」で見られます。\n「戻す」を押すと、依頼の一覧に戻ります（戻した依頼は、もう自動ではしまいません）。\n\n予約のページの「しまう」で、日数を待たずに手でしまうこともできます。';
+function requestsPanel(){
+ const r=state.requests,auto=choice([['on','しまう'],['off','しまわない']],r.auto),days=input(r.days,{inputmode:'numeric',maxlength:'3'});
+ const fAuto=field('古い依頼を自動でしまう',auto,292,null,REQUEST_TIP),fDays=field('受付からの日数',days,292,help('1〜365日。初めは90日です。'));
+ const sync=()=>{fDays.hidden=auto.value!=='on';};auto.addEventListener('change',sync);sync();
+ const status=el('span',{role:'status',class:'rough-saved'}),form=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fAuto,fDays));
+ const save=button([icon('save'),' 依頼の整理を保存'],()=>{status.textContent='';fDays.setError('');const v=days.value.trim();
+  if(auto.value==='on'&&!(/^[0-9]+$/.test(v)&&Number(v)>=1&&Number(v)<=365)){fDays.setError('1〜365の数字を入力してください。');days.focus();return;}
+  Object.assign(r,{auto:auto.value,...(auto.value==='on'?{days:String(Number(v))}:{})});reset();saved=formState(form);status.textContent='✓ 保存しました';},{class:'primary'});
+ const reset=()=>{auto.value=r.auto;days.value=r.days;fDays.setError('');sync();};
+ const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
+ let saved=formState(form);const dirty=()=>form.isConnected&&formState(form)!==saved;unsaved.add(dirty);
+ return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'requests'},el('h2',{text:'依頼の整理'}),
+  el('p',{class:'root-setting-description',text:'日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。'}),form,el('div',{class:'root-setting-actions'},save,cancel,status));
+}
+
 // 自由な欄 (Jobber's Custom fields, help.getjobber.com/en/articles/custom-fields/): the vendor's own fields, each with a name, a
 // value type (True/False, Numeric, Area, Drop Down, Text) that cannot be changed once made, what it applies to and an optional
 // default value for new items. Internal: only the company's own people see them. Deleting one takes its values away too
@@ -907,8 +935,11 @@ state.fields=[
  {id:'cf2',name:'エレベーター',type:'bool',to:'booking',value:''},
  {id:'cf3',name:'作業する広さ',type:'area',to:'booking',value:''},
  {id:'cf4',name:'鍵の預かり',type:'bool',to:'customer',value:'no'}];
-// The fields of 予約 or 顧客, in the order set here (to: 'booking' | 'customer').
-export const customFields=to=>state.fields.filter(f=>f.to===to);
+// The fields of 予約 or 顧客 in use, in the order set here (to: 'booking' | 'customer'): those a new item gets and a form asks.
+export const customFields=to=>state.fields.filter(f=>f.to===to&&!f.archived);
+// The fields one item shows (Jobber: an archived field stops appearing on new items but stays on the items made before it was
+// archived). since: when the item was made (a booking's 受付, a customer's first booking).
+export const fieldsFor=(to,since)=>state.fields.filter(f=>f.to===to&&(!f.archived||since!=null&&since<f.archived.t));
 const typeName=t=>FIELD_TYPES.find(([k])=>k===t)[1];
 const blank=v=>v==null||v===''||typeof v==='object'&&!(v.l>0&&v.w>0);
 // A value as text ('' when none). Area: length × width in metres, and the square metres.
@@ -928,14 +959,20 @@ export function fieldControl(f,v){
 function fieldsPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'fields'});
  const draw=()=>{
-  const rows=to=>customFields(to).map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{text:typeName(f.type)}),el('td',{},clipText(fieldText(f,f.value)||'—')),el('td',{},rowActions(editButton(f.name+'を編集',()=>fieldDialog(f,to,draw)),deleteButton(f.name+'を削除',()=>deleteField(f,draw))))));
+  const archiveButton=f=>button(icon('box-archive'),()=>archiveField(f,draw),{class:'rough-icon-button',title:f.name+'をしまう','aria-label':f.name+'をしまう'});
+  const rows=to=>customFields(to).map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{text:typeName(f.type)}),el('td',{},clipText(fieldText(f,f.value)||'—')),el('td',{},el('div',{class:'rough-actions rough-cf-actions'},editButton(f.name+'を編集',()=>fieldDialog(f,to,draw)),archiveButton(f),deleteButton(f.name+'を削除',()=>deleteField(f,draw))))));
+  // しまった欄 (Jobber: a collapsed Archived section under each heading, where a field is put back or deleted).
+  const gone=to=>{const list=state.fields.filter(f=>f.to===to&&f.archived);if(!list.length)return null;
+   return el('details',{class:'rough-cf-archived'},el('summary',{text:'しまった欄（'+list.length+'）'}),
+    listTable(['名前','形','しまった日',''],list.map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{text:typeName(f.type)}),el('td',{text:slash(companyDay(f.archived.t))}),
+     el('td',{},el('div',{class:'rough-actions rough-cf-actions'},button(icon('box-open'),()=>unarchiveField(f,draw),{class:'rough-icon-button',title:f.name+'を戻す','aria-label':f.name+'を戻す'}),deleteButton(f.name+'を削除',()=>deleteField(f,draw)))))),''));};
   panel.replaceChildren(el('h2',{text:'自由な欄'}),el('p',{class:'root-setting-description',text:'予約や顧客に、業者が自分で決めた欄を足します。社内の人だけが見ます（お客様には見えません）。'}),
    sub('予約の欄',addButton('予約の欄を追加',()=>fieldDialog(null,'booking',draw))),
    help('予約のページの「受付」に、この順で出ます。値は、予約のページの鉛筆から入れます。'),
-   listTable(['名前','形','初めの値',''],rows('booking'),'予約の欄はありません。'),
+   listTable(['名前','形','初めの値',''],rows('booking'),'予約の欄はありません。'),gone('booking'),
    sub('顧客の欄',addButton('顧客の欄を追加',()=>fieldDialog(null,'customer',draw))),
    help('お客様ごとに持つ欄です。'),
-   listTable(['名前','形','初めの値',''],rows('customer'),'顧客の欄はありません。'));
+   listTable(['名前','形','初めの値',''],rows('customer'),'顧客の欄はありません。'),gone('customer'));
  };
  draw();
  return panel;
@@ -959,6 +996,14 @@ function fieldDialog(f,to,redraw){
   if(f)Object.assign(f,kept);else state.fields.push({id:'cf'+state.nextId++,type:x.type,to,...kept});
   redraw();toast(f?'「'+v+'」を変更しました':'「'+v+'」を追加しました');}});
 }
+// The sample's clock (予約一覧's NOW: the sample's today at 18:00), so a field put away is later than the samples' bookings.
+const SAMPLE_NOW=()=>+new Date(TODAY+'T18:00');
+// しまう (Jobber's Archive): the field leaves new items and the forms; the items made before keep it and its value.
+const ARCHIVE_FIELD_TIP='しまった欄は、これから作る予約（お客様）には出ません。\nしまう前からある予約（お客様）には、入れた値と一緒に残ります。\n\n「しまった欄」から、いつでも戻せます。\n値ごと消したい時は、ゴミ箱で削除します（元に戻せません）。';
+async function archiveField(f,redraw){
+ if(!await confirmPopup('欄をしまう',['「'+f.name+'」をしまいますか？','これから作る'+(f.to==='booking'?'予約':'お客様')+'には出なくなります。'],{go:true,tip:ARCHIVE_FIELD_TIP}))return;
+ f.archived={t:SAMPLE_NOW()};redraw();toast('「'+f.name+'」をしまいました');}
+function unarchiveField(f,redraw){delete f.archived;redraw();toast('「'+f.name+'」を戻しました');}
 async function deleteField(f,redraw){if(!await askDelete(f.name,'この欄に入れた値も消えます。'))return;state.fields=state.fields.filter(x=>x!==f);redraw();toast('「'+f.name+'」を削除しました');}
 
 // When a dialog opened by mouse closes, the browser returns focus to the
@@ -1200,9 +1245,14 @@ function templatesPanel(initialTab,rulesHref){
 }
 function documentDialog(key){
  const [,label,no]=DOCUMENTS.find(([k])=>k===key),c=state.company;
- const doc=bookingDocument(key,{linked:true,no,date:slash(todayIn(c.timezone)),booking:'（受付番号）',name:'（お客様の名前）',address:'（訪問先の住所）',phone:'（お客様の電話番号）',rows:key==='adjust'?[['（元の書類の番号）の返金','','（金額）']]:[['（サービス内容）','1','（金額）']],total:'（金額）',sign:['invoice','receipt'].includes(key)?{}:null,notes:key==='adjust'?['元の書類：（元の書類の番号・発行日）','理由：（返金の理由）']:[]});
+ const doc=key==='statement'?bookingDocument(key,statementSample(no,slash(todayIn(c.timezone)))):bookingDocument(key,{linked:true,no,date:slash(todayIn(c.timezone)),booking:'（受付番号）',name:'（お客様の名前）',address:'（訪問先の住所）',phone:'（お客様の電話番号）',rows:key==='adjust'?[['（元の書類の番号）の返金','','（金額）']]:[['（サービス内容）','1','（金額）']],total:'（金額）',sign:['invoice','receipt'].includes(key)?{}:null,notes:key==='adjust'?['元の書類：（元の書類の番号・発行日）','理由：（返金の理由）']:[]});
  roughDialog(label+'（PDF）のひな形',el('div',{},fitPage(doc),help('緑の下線の部分が、会社情報から自動で入る発行者情報です。（ ）の部分は、予約ごとに入ります。会社情報を変更して保存すると、次に作るPDFから反映されます。すでに作ったPDFは変わりません。')),{width:820});
 }
+// The 取引明細書's template: the same columns as the one made on 顧客名簿, with （ ） for what each customer fills in.
+const STATEMENT_COLUMNS=[['日付'],['受付番号'],['内容'],['請求','is-num'],['受け取り','is-num'],['チップ','is-num'],['残り','is-num']];
+const statementSample=(no,date)=>({linked:true,no,date,idLabel:'顧客ID',period:'（期間）',name:'（お客様の名前）',address:'（請求先の住所）',phone:'（お客様の電話番号）',
+ columns:STATEMENT_COLUMNS,cells:[['（日付）','（受付番号）','（請求書・お支払い）','（金額）','','',''],['（日付）','（受付番号）','（お支払い）','','（金額）','','（金額）']],total:'（金額）',
+ totals:[['請求の合計','（金額）'],['受け取りの合計（返金を引いた額）','（金額）']]});
 // The company details as they are now. A quote or invoice keeps this copy, so
 // later changes to 会社情報 do not change documents already made.
 export const companySnapshot=()=>({...state.company});
@@ -1223,11 +1273,18 @@ const DOC_TEXT={
  quote:{intro:'この度はお見積もりのご依頼をいただき、誠にありがとうございます。\n\n以下の通り、お見積もり申し上げます。',notes:['金額はご提示いただいた参考資料を確認したうえでの概算です。\n\n当日の訪問にて現場状況を改めて確認させていただき、\n\n請求金額をご相談させていただく場合がございます。\n\nあらかじめご理解ご了承のほど、よろしくお願い申し上げます。']},
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',notes:[]},
- adjust:{intro:'次のとおり、お支払いいただいた金額を調整（減額）いたします。',notes:['この書類は、下の元の書類の金額を減らすものです。金額はGST込みです。']}};
+ adjust:{intro:'次のとおり、お支払いいただいた金額を調整（減額）いたします。',notes:['この書類は、下の元の書類の金額を減らすものです。金額はGST込みです。']},
+ statement:{intro:'いつもご利用いただき、誠にありがとうございます。\n期間中のご請求とお支払いは、次のとおりです。',notes:['この明細書は、お取引の記録のご案内です。この明細書からはお支払いできません。','お支払いは、それぞれの請求書の「お支払いへ進む」からお願いします。']}};
 // Laid out as the standard Japanese quote: the title in the middle, the numbers at the top right,
 // the customer and the total on the left, the issuer in a box on the right, the table, then the quote's closing lines (no heading).
-const DOC_TOTALS={quote:'お見積もり金額',invoice:'ご請求金額',receipt:'領収金額',adjust:'減額の金額'};
-const DOC_SUBTITLES={invoice:'Tax invoice',receipt:'Tax invoice',adjust:'Adjustment note'};
+const DOC_TOTALS={quote:'お見積もり金額',invoice:'ご請求金額',receipt:'領収金額',adjust:'減額の金額',statement:'残りの金額'};
+// The words under the title: a tax invoice's only for a business registered for GST; a statement's always (it is not one).
+const DOC_SUBTITLES={invoice:'Tax invoice',receipt:'Tax invoice',adjust:'Adjustment note',statement:'Statement'};
+const subtitleOn=(key,c)=>key==='statement'||gstIncluded(c);
+// d: what a paper shows. Every paper: no, date, name (and company, abn), address, phone, rows or cells, total, notes.
+// A paper with its own table (取引明細書) gives columns ([name, class]) and cells (one array per row, '' for an empty cell),
+// empty (the line when there is none), totals ([label, money] above the last line, in place of 小計 and GST), period (the
+// line under the numbers), idLabel (the number's name in place of 受付番号) and owed (the total in red).
 export function bookingDocument(key,d){
  const [,label]=DOCUMENTS.find(([k])=>k===key),t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
  const v=(text,name)=>d.linked?linked(text,'会社情報の「'+name+'」'):text;
@@ -1237,20 +1294,23 @@ export function bookingDocument(key,d){
  const to=el('div',{class:'rough-doc-to'},el('strong',{class:'rough-doc-toname',text:d.company?d.company+' 御中':d.name+' 様'}),...lines(d.abn&&el('div',{text:'ABN '+d.abn}),d.company&&el('div',{text:'ご担当：'+d.name+' 様'}),d.address&&el('div',{text:d.address}),d.phone&&el('div',{text:d.phone})));
  const notes=[...t.notes,...(d.notes||[])];
  return el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},
-  el('div',{class:'rough-doc-title-big'},label,DOC_SUBTITLES[key]&&gstIncluded(c)?el('small',{class:'rough-doc-title-sub',text:DOC_SUBTITLES[key]}):null),
-  el('table',{class:'rough-doc-nos'},el('tbody',{},el('tr',{},el('th',{text:'番号'}),el('td',{text:d.no}),el('th',{text:'発行日'}),el('td',{text:d.date})),el('tr',{},el('th',{text:'受付番号'}),el('td',{text:d.booking})))),
+  el('div',{class:'rough-doc-title-big'},label,DOC_SUBTITLES[key]&&subtitleOn(key,c)?el('small',{class:'rough-doc-title-sub',text:DOC_SUBTITLES[key]}):null),
+  el('table',{class:'rough-doc-nos'},el('tbody',{},el('tr',{},el('th',{text:d.idLabel||'番号'}),el('td',{text:d.no}),el('th',{text:'発行日'}),el('td',{text:d.date})),
+   d.idLabel?el('tr',{},el('th',{text:'期間'}),el('td',{colspan:3,text:d.period||''})):el('tr',{},el('th',{text:'受付番号'}),el('td',{text:d.booking})))),
   el('div',{class:'rough-doc-top'},to,issuer),
-  el('div',{class:'rough-doc-sum'},el('span',{},DOC_TOTALS[key]+'（',v(c.currency,'通貨'),gstIncluded(c)?'・GST込み）':'）'),el('strong',{text:d.total})),
+  el('div',{class:'rough-doc-sum'+(d.owed?' is-owed':'')},el('span',{},DOC_TOTALS[key]+'（',v(c.currency,'通貨'),gstIncluded(c)?'・GST込み）':'）'),el('strong',{text:d.total})),
   el('p',{class:'rough-doc-intro rough-pre',text:d.intro||t.intro}),
   // A row is [内容, 数量, 金額, 単価, 説明] (a booking's 明細); without its own 単価 the 金額 is for one. The 説明 column is
   // there only when a line has one (Jobber's quote: Product / Service, Description, Qty., Unit price, Total).
-  ...[d.rows.some(r=>r[4])].map(desc=>el('table',{class:'rough-doc-table'+(desc?' has-desc':'')},el('thead',{},el('tr',{},['内容',...(desc?['説明']:[]),'数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
+  d.columns?el('table',{class:'rough-doc-table rough-doc-own'},el('thead',{},el('tr',{},d.columns.map(([x,cls])=>el('th',{scope:'col',class:cls||'',text:x})))),
+   el('tbody',{},d.cells.length?d.cells.map(r=>el('tr',{class:r.cls||''},r.map((x,i)=>el('td',{class:d.columns[i]?.[1]||'',text:x})))):el('tr',{},el('td',{colspan:d.columns.length,class:'is-none',text:d.empty||'この期間の取引はありません。'})))):null,
+  ...(d.columns?[]:[d.rows.some(r=>r[4])]).map(desc=>el('table',{class:'rough-doc-table'+(desc?' has-desc':'')},el('thead',{},el('tr',{},['内容',...(desc?['説明']:[]),'数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
    el('tbody',{},d.rows.map(r=>row(r[0],...(desc?[r[4]||'']:[]),r[1],r[1]?r[3]??r[2]:'',r[2]))))),
-  el('div',{class:'rough-doc-totals'},el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),
-   gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:d.gst??gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null,
+  el('div',{class:'rough-doc-totals'},...(d.totals?d.totals.map(([k,x])=>el('div',{},el('span',{text:k}),el('span',{text:x}))):[el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),
+   gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:d.gst??gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null]),
    // Money received that is not for the lines above (a fee taken back: what went to the booking).
    ...(d.more||[]).map(([k,x])=>el('div',{},el('span',{text:k}),el('span',{text:x}))),
-   el('div',{class:'rough-doc-grand'},el('span',{text:DOC_TOTALS[key]+(gstIncluded(c)?'（GST込み）':'')}),el('span',{text:d.total}))),
+   el('div',{class:'rough-doc-grand'+(d.owed?' is-owed':'')},el('span',{text:DOC_TOTALS[key]+(gstIncluded(c)?'（GST込み）':'')}),el('span',{text:d.total}))),
   notes.length?el('div',{class:'rough-doc-notes'},notes.map(x=>el('p',{class:'rough-pre',text:x}))):null,
   // A quote signed when approved says so (Jobber: the signature is kept at the bottom of the quote).
   d.sign?el('div',{class:'rough-doc-sign'},el('div',{class:'rough-doc-caption',text:d.sign.caption||'お客様の確認'}),el('p',{text:d.sign.text||'作業の内容と金額を確認しました。'}),d.sign.img?el('img',{class:'rough-doc-signimg',src:d.sign.img,alt:'お客様のサイン'}):null,el('div',{class:'rough-doc-signline'},el('span',{text:'お名前'}),el('strong',{text:d.sign.name||''}),d.sign.name?null:el('small',{text:'（お客様が完了確認の画面で入力すると、ここに入ります）'}))):null,

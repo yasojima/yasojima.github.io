@@ -518,6 +518,14 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-doc-a4 .rough-doc-table th{background:none;color:#666;font-size:11px;font-weight:400;border-bottom:1px solid #1a1a1a;padding:6px 0}
 .rough-doc-a4 .rough-doc-table td{padding:8px 0;border-bottom:1px solid #e5e5e5}
 .rough-doc-a4 .rough-doc-table th:nth-child(n+2),.rough-doc-a4 .rough-doc-table td:nth-child(n+2){text-align:right;white-space:nowrap;width:90px}
+/* A paper with its own columns (取引明細書): the text columns on the left, the money columns at a fixed width on the right. */
+.rough-doc-a4 .rough-doc-table.rough-doc-own{font-size:11px;table-layout:fixed}
+.rough-doc-a4 .rough-doc-table.rough-doc-own th,.rough-doc-a4 .rough-doc-table.rough-doc-own td{text-align:left;white-space:normal;width:auto;padding-left:6px;overflow-wrap:anywhere}
+.rough-doc-a4 .rough-doc-table.rough-doc-own th:nth-child(1),.rough-doc-a4 .rough-doc-table.rough-doc-own td:nth-child(1){width:70px;padding-left:0;white-space:nowrap}
+.rough-doc-a4 .rough-doc-table.rough-doc-own th:nth-child(2),.rough-doc-a4 .rough-doc-table.rough-doc-own td:nth-child(2){width:96px}
+.rough-doc-a4 .rough-doc-table.rough-doc-own .is-num{text-align:right;white-space:nowrap;width:74px}
+.rough-doc-a4 .rough-doc-table.rough-doc-own td.is-none{text-align:center;color:#666}
+.rough-doc-a4 .rough-doc-sum.is-owed strong,.rough-doc-a4 .rough-doc-grand.is-owed span:last-child{color:#c62828}
 .rough-doc-a4 .rough-doc-table.has-desc th:nth-child(2),.rough-doc-a4 .rough-doc-table.has-desc td:nth-child(2){text-align:left;white-space:normal;width:auto;padding-left:12px}.rough-doc-a4 .rough-doc-table.has-desc td:nth-child(2){color:#444;font-size:12px}.rough-doc-a4 .rough-doc-table.has-desc th:nth-child(3),.rough-doc-a4 .rough-doc-table.has-desc td:nth-child(3){width:56px}
 /* 明細の編集（予約一覧の見積書・作業終了・請求書を直す）: 1行目＝品目・数量・単価・合計・消す、2行目＝説明・原価 */
 .rough-li-head,.rough-li-row{display:grid;grid-template-columns:minmax(0,1fr) 52px 84px 80px 28px;gap:6px 8px;align-items:center}.rough-li-row input[type=number]{-moz-appearance:textfield}.rough-li-row input[type=number]::-webkit-inner-spin-button,.rough-li-row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -873,6 +881,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bookings .rough-bk-pdfmark{position:relative;margin:-12px 0 -12px auto;flex:none;width:46px;height:46px;padding:0;border:none;background:none;display:grid;place-items:center;border-radius:6px}.rough-bookings .rough-bk-pdfmark:hover{background:none}.rough-bk-docart{display:block;border-radius:7px}.rough-bookings .rough-bk-docmark{display:inline-flex;vertical-align:middle;align-items:center;gap:8px;height:36px;margin:-4px 0 -4px -6px;padding:0 8px 0 6px;border:none;background:none;font-weight:600;color:inherit}.rough-bookings .rough-bk-docmark:hover{background:none}
 .rough-bk-pdfbadge{position:absolute;right:1px;bottom:1px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:var(--subtle);color:#fff;font-size:12px;font-weight:700;line-height:1;box-shadow:0 0 0 2px #fff}.rough-bk-pdfbadge.is-on{font-size:10px}
 .rough-bk-sendfail{color:#c62828;font-weight:600}
+.rough-bk-cardfail{margin:0 0 10px;color:#c62828;font-weight:600;font-size:13px}
 .tile-icon{display:block}.bell{display:grid;place-items:center;border:0;background:none;box-shadow:none}.rough-bk-histbtn .tile-icon{border-radius:7.5px;box-shadow:0 0 0 1px #d3d9de}.bell:hover,.bell[aria-expanded=true]{background:none;filter:brightness(.96)}.rough-bookings .rough-icon-button.rough-bk-histbtn{width:36px;height:36px}.rough-bookings .rough-icon-button.rough-bk-histbtn:hover{filter:brightness(.96)}
 .rough-bk-flowbody .rough-bk-jobgrid{align-items:stretch}.rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-client{align-content:space-between}
 .rough-bk-flowbody .rough-bk-jobgrid>.rough-bk-brief>div{align-items:center}
@@ -921,6 +930,11 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-chat-room small{color:#fff;background:#43a047;border-radius:10px;min-width:20px;text-align:center;padding:1px 6px;font-size:11px;font-weight:700}
 .rough-chat-tomeitem{align-items:flex-start;padding:10px 12px}.rough-chat-tome{display:grid;gap:2px;min-width:0;flex:1}.rough-chat-tome small{font-size:11px;color:var(--subtle)}.rough-chat-tome span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:19px}
 .rough-avatar{--avatar:32px;flex:none;width:var(--avatar);height:var(--avatar);border-radius:50%;overflow:hidden;color:#fff;font-size:calc(var(--avatar)*.36);font-weight:700;line-height:1;display:inline-grid;place-items:center;vertical-align:middle}.rough-avatar.has-photo{background:#eceff1}.rough-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+/* A person's colour (rough-staff.js colorPicker): round chips, the chosen one ringed. */
+.rough-color-pick{display:flex;flex-wrap:wrap;gap:8px}
+.rough-color-chip{width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:var(--chip);box-shadow:0 0 0 1px #c8ccd0;cursor:pointer;padding:0}
+.rough-color-chip.is-on{box-shadow:0 0 0 2px var(--chip)}
+.rough-color-chip:hover{filter:brightness(.9)}
 .rough-avatar-pick{display:flex;align-items:center;gap:12px}.rough-avatar-name{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;vertical-align:middle}
 .rough-chat-avatar{flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}.rough-chat-avatar.is-small{width:22px;height:22px;font-size:9px}.rough-chat-avatar.is-group{background:#cfd8dc;color:#fff}.rough-chat-avatar.is-group i{font-size:14px}
 .rough-chat-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}.rough-chat-head{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);min-height:56px}.rough-chat-head h2{margin:0;font-size:16px;flex:1;min-width:0}
@@ -1334,4 +1348,6 @@ body.has-undo main{padding-bottom:var(--undo-room,84px)}
 .rough-bk-stats.rough-bk-fields{align-items:center;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border)}.rough-bk-fields .rough-bk-stat{min-width:0;max-width:240px}.rough-bk-fields .rough-bk-fieldsedit{width:32px;height:32px}
 .rough-bk-status.is-archived{background:#eceff1;color:#546e7a}
 .rough-cf-bool{display:inline-flex;align-items:center;gap:8px}
+.rough-cf-archived{margin:8px 0 0}
+.rough-cf-archived>summary{cursor:pointer;font-size:13px;color:var(--subtle);padding:4px 0}
 .rough-cust-keep{display:flex;align-items:center;margin-top:12px}
