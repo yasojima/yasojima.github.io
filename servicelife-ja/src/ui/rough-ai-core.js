@@ -828,6 +828,8 @@ function shortAnswer(c,t,me){
  const topic=topicIn(t);
  // 「経費の使い方」 is a how-to question (ヘルプ), not the word 経費 alone.
  if(topic&&topic.key!=='help'&&HOWTO_Q.test(t)&&(c.help||[]).length)return null;
+ // 「未払いは？」 is 日報の「未払い」 (its number now), not a question of which screen.
+ if(topic?.key==='billing'&&figureIn(c,t))return null;
  if(topic&&nothingBut(t,...TOPICS.map(x=>x.words)))return clarify(topic);
  return null;
 }

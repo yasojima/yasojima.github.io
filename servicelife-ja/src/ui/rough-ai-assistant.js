@@ -202,7 +202,7 @@ export function roughAssistant(){
  // The other numbers of 集計レポート (キャンセル・未払い・入金・新しい予約・チップ・広告・返金): the number, the one
  // before when asked, and the bookings behind it (at most 10 here; the rest in the report).
  const FIG={cancel:['キャンセル','取り消した日',x=>x.day,'キャンセルは、取り消した日で数えます。金額は予約の金額です。'],
-  unpaid:['未払い','期日',x=>x.due?short(x.due):'請求前','作業を終えて、まだ受け取っていない金額です（今の時点。回収不能にしたものは入りません）。'],
+  unpaid:['未払い','期日',x=>x.due?short(x.due):'','請求したお金のうち、まだ受け取っていない金額です（今の時点。まだ請求していないお金と、回収不能にしたものは入りません）。'],
   collected:['入金','入金日',x=>x.day,'入金は受け取った日で数え、返金は引きます。'],refund:['返金','返金日',x=>x.day,'返金は、返した日で数えます。'],
   booked:['新しい予約','予約日',x=>x.day,'新しい予約は、日時が確定した日で数えます（定期の2回目からは入りません）。'],
   tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'広告の媒体は、印の付いたリンクから来た受付だけを数えます。']};
