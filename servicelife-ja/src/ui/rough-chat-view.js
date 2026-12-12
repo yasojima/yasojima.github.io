@@ -461,6 +461,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  if(askRef&&CARDS[askRef[1]]?.find(askRef[2])){attach={type:askRef[1],id:askRef[2]};const x=CARDS[askRef[1]].find(askRef[2]);
   const t=askRef[1]==='expense'?x.by:askRef[1]==='licence'?x.who:'';
   if(!one&&!box.value){if(askRef[1]==='booking'&&x.staff&&!assignedTo(x).every(n=>n===I))box.value='@担当 ';else if(t&&idOf(t)!==I&&roomMembers(room).includes(idOf(t))){box.value='@'+nameOf(t)+' ';calls.add(idOf(t));}}}
+ const say=query.get('say');if(say&&!box.value.trim())box.value=say;
  paintScope();paintAttach();paintDates();paint();
  const onChange=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses','rough-work','rough-staff','rough-assets'];EVENTS.forEach(e=>addEventListener(e,onChange));
  // From the dashboard's 期日を過ぎたタスク: タスク管理 opens over the chat.

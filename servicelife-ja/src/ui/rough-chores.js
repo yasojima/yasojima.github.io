@@ -42,5 +42,6 @@ export function askRoom(ref,me,role){
 }
 // 「チャットで相談」: 社内チャット in that room, with the thing's card ready to send.
 export const askChatHref=(ref,me,role)=>routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:askRoom(ref,me,role),ref:ref.type+':'+ref.id}));
-// 勤怠's 休みの申請: the 1:1 chat with the other person (管理者 with the person who asked; they with whoever answered), its card ready.
-export const leaveChatHref=(a,me,role)=>routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:dmId(me,askOther(a,me)),ref:'leave:'+a.id}));
+// 勤怠's 休みの申請: the 1:1 chat with the other person (管理者 with the person who asked; they with whoever answered), its card ready,
+// and what was written in the 取り消し window put in the box to send (2026-12-13 本人).
+export const leaveChatHref=(a,me,role,say='')=>routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:dmId(me,askOther(a,me)),ref:'leave:'+a.id,...(say?{say}:{})}));
