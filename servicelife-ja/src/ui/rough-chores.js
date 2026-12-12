@@ -1,4 +1,4 @@
-import {needsAction,bookingHref,teamOf} from './rough-bookings-view.js';
+import {needsAction,bookingHref,teamOf,AWAY_KIND} from './rough-bookings-view.js';
 import {expenseAlerts,expenseHref,expenseById} from './rough-expenses-view.js';
 import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,assets} from './rough-assets.js';
 import {soloStaff,idOf} from './rough-staff.js';
@@ -16,11 +16,13 @@ export const involves=(b,me)=>!!b.staff&&(b.staff===me||(teamOf(b.staff)||[]).in
 // 予約一覧 opens for these roles. 担当スタッフ opens a booking they go to on the dashboard instead (?no=, rough-dashboard-view.js:
 // only the work, as Jobber's worker). workHref: where this role opens a booking, for every link to one made for a person.
 export const opensBookings=role=>role!=='technician';
-export const workHref=(role,no)=>opensBookings(role)?bookingHref(no):routeHash(role,'/dashboard/',new URLSearchParams({rough:'1',no}));
+export const workHref=(role,no,step='')=>opensBookings(role)?bookingHref(no,step):routeHash(role,'/dashboard/',new URLSearchParams({rough:'1',no}));
 export function chores(me,role){
  const admin=isAdmin(role);
  return [
-  ...needsAction().filter(({b})=>admin||involves(b,me)).map(({b,kind,text})=>({ref:{type:'booking',id:b.no},kind,text,b,href:workHref(role,b.no),label:opensBookings(role)?'予約一覧で開く':'開く'})),
+  // 担当の替えが必要 (a person off or late on an assigned booking): 管理者権限以上 only, who change the assignment; it opens on 割り当て.
+  // The dashboard's 対応が必要 and the bell read this one list, so a line goes from both at once when it is put right.
+  ...needsAction().filter(({b,kind})=>kind===AWAY_KIND?admin:admin||involves(b,me)).map(({b,kind,text,step,away})=>({ref:{type:'booking',id:b.no},kind,text,b,away,href:workHref(role,b.no,step),label:opensBookings(role)?'予約一覧で開く':'開く'})),
   ...expenseAlerts(me,role).map(x=>({ref:{type:'expense',id:x.id},kind:x.kind,text:x.text,by:x.by,href:expenseHref(x.id),label:'経費で開く'})),
   ...(admin?vehicleAlerts().map(a=>({ref:{type:'vehicle',id:a.v.id},kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両の整備で開く'})):[]),
   ...licenceAlerts(admin?null:me).map(a=>({ref:{type:'licence',id:a.l.id},kind:'資格の期限',text:a.text,by:a.l.who,href:'#/licenses/?rough=1',label:'資格・許可証で開く'})),

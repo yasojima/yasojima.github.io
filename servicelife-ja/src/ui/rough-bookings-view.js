@@ -4,7 +4,7 @@ import {withArrival,messageSheet,replyTemplates,servicePrices,gstPaidSelect,GST_
 import {goneCustomers,readStore,intoOf,customerNotesFor,placeNoteFor} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
-import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,hourlyCostOn,jobTimes,runOf,staffAvatar} from './rough-staff.js';
+import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,hourlyCostOn,jobTimes,runOf,staffAvatar,awayAt,AWAY_WORD,people as staffPeople} from './rough-staff.js';
 import {startFor,stopFor,timerNow,todayOf,elapsed} from './rough-timers.js';
 import {mediumName} from './rough-ads.js';
 import {parseRoute,routeHash} from '../core/router.js';
@@ -70,8 +70,53 @@ function freeFor(b,at=b.at,hours=lengthOf(b)){
  for(const y of visible())if(y!==b)for(const h of heldTimes(y))if(h.who&&h.from<to&&from<h.to)for(const p of teamOf(h.who)||[h.who])busy.add(p);
  return workingFor(at,hours).filter(p=>!busy.has(p));
 }
-// Why an assignment cannot stay at a new time: a team not all there, the person on another booking, or not working that day.
-const dropWhy=(b,at)=>teamOf(b.staff)?'その時間に全員がそろわない':workingFor(at,lengthOf(b)).includes(b.staff)?'その時間に他の予約がある':'その日に出勤しない';
+// 担当の替えが必要 (2026-12-13 本人「裏側で勤怠とその割り当てが整合性が合っているかどうか…合っていなかった場合は、鈴のアラートで
+// 通知」): a booking whose person, or someone of its team, is off on its day as 勤怠 has it now (当日欠勤・無断欠勤・休暇・休み) or
+// comes late after its start. One check (awayFor), read by 対応が必要 (needsAction: the dashboard and the bell alike), the
+// warning on the booking's 割り当て and the reason an assignment is taken off (dropWhy). It goes once the assignment or 勤怠 is
+// changed; opening it does not take it off (it has to be put right). A one-person business: the one person, on every booking.
+// The big ones tell the manager the same way: When I Work's Absence asks for the shift to be covered (Find Replacement), and
+// Connecteam reassigns the shifts of the late or absent (https://help.wheniwork.com/articles/how-tracking-absences-works ,
+// https://help.connecteam.com/en/articles/10378790-monitoring-late-clock-ins ).
+const hmOf=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
+const dayOfT=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+// The people away for one time of a booking: [{name, kind, min, at}].
+const awayFor=(who,t)=>(soloStaff()?staffPeople().slice(0,1):teamOf(who)||[who]).map(name=>({name,...awayAt(name,dayOfT(t),hmOf(t))})).filter(x=>x.kind);
+const awayWord=x=>x.kind==='late'?'遅刻（'+x.min+'分）':AWAY_WORD[x.kind];
+// What is said of it: the 本人's words, the reason as 勤怠 has it.
+function awayText(b,x){
+ const what=x.part==='survey'?'この予約の下見は':x.part==='extra'?'この予約の追加の日時（'+when(x.t)+'）は':'この予約は',late=x.away.length===1&&x.away[0].kind==='late';
+ const ask=soloStaff()?'日時を変える時は、予約一覧で予約日時を変更してください。':'ほかのスタッフに替える時は、予約一覧で割り当てを変更してください。';
+ const why=late?'勤怠では'+awayWord(x.away[0])+'になっていて、予約の始まり（'+hmOf(x.t).replace(/^0/,'')+'）に間に合いません。':'勤怠では'+x.away.map(awayWord).join('・')+'になっています。';
+ if(soloStaff())return what.replace(/は$/,'の日は、')+why+ask;
+ if(!teamOf(x.who))return what+x.who+'さんに割り当てていますが、'+why+ask;
+ return what+x.who+'に割り当てていますが、メンバーの'+x.away.map(y=>y.name+'さん'+(x.away.length>1?'（'+awayWord(y)+'）':'')).join('・')+'が、'+(x.away.length>1?'勤怠で出られなくなっています。':why)+ask;
+}
+// Every time of a booking still to come (from today, not finished nor cancelled) whose people are away: {b, part (main・extra・
+// survey), who, t, away, text, step (the card of the booking it opens on)}.
+export function awayBookings(){
+ const today=todayOf(),out=[];
+ for(const b of visible()){if(b.status==='cancelled'||statusOf(b)==='done')continue;
+  for(const h of heldTimes(b)){if(!h.who||dayOfT(h.from)<today)continue;
+   const part=surveyOpen(b)&&+new Date(b.survey.at)===h.from&&h.who===b.survey.staff?'survey':b.at&&+new Date(b.at)===h.from&&h.who===b.staff?'main':'extra';
+   const away=awayFor(h.who,h.from);if(!away.length)continue;
+   // id: for the bell's and the dashboard's read mark; a new reason (欠勤 after 遅刻, another member) is a new line.
+   const x={b,part,who:h.who,t:h.from,away,step:part==='survey'?'survey':part==='extra'?'date':'fixed',id:['away',b.no,h.from,part,h.who,...away.map(y=>y.name+':'+y.kind+(y.min||''))].join('|')};x.text=awayText(b,x);out.push(x);}}
+ return out;
+}
+// The bookings a person goes to on a day ('YYYY-MM-DD') still to come (勤怠's 「この日に割り当ての予約が…」): a one-person business,
+// every booking that day.
+export const assignedOn=(who,date)=>[...new Set(visible().filter(b=>b.status!=='cancelled'&&statusOf(b)!=='done').filter(b=>heldTimes(b).some(h=>h.who&&dayOfT(h.from)===date&&(soloStaff()||(teamOf(h.who)||[h.who]).includes(nameOf(who))))))];
+// The warning sign beside a person on the booking (the same sign as an out-of-date licence): the words of 担当の替えが必要.
+const awayMark=(b,part,t)=>{const x=awayBookings().find(y=>y.b===b&&y.part===part&&(t==null||y.t===t));if(!x)return null;
+ const mark=el('button',{type:'button',class:'rough-warn rough-warn-inline','aria-label':'注意：担当の替えが必要'});mark.innerHTML=WARN_SVG;return withTip(mark,x.text.replace(/。(?=.)/g,'。\n'));};
+// A name with the sign after it, on the same line (the row keeps its height).
+const withAway=(name,mark)=>mark?el('span',{class:'rough-bk-awayname'},name,mark):name;
+// Why an assignment cannot stay at a new time: someone off or late as 勤怠 has it (the words of 担当の替えが必要), a team not all
+// there, the person on another booking, or not working at that time.
+const dropWhy=(b,at)=>{const away=at?awayFor(b.staff,+new Date(at)):[];
+ if(away.length)return (teamOf(b.staff)?'メンバーの'+away.map(x=>x.name).join('・')+'が':'')+'勤怠で'+away.map(awayWord).join('・')+'になっている';
+ return teamOf(b.staff)?'その時間に全員がそろわない':workingFor(at,lengthOf(b)).includes(b.staff)?'その時間に他の予約がある':'その時間に出勤していない';};
 const canWork=(name,working=[])=>teamOf(name)?teamOf(name).every(p=>working.includes(p)):working.includes(name);
 const whoNode=(name,cls='')=>teamOf(name)?tipText(whoLabel(name),'メンバー：'+membersText(name),cls):clipText(name,cls);
 const sent=(type,t)=>({type,t});
@@ -680,8 +725,9 @@ const archivedText=b=>b.archived?(b.archived.by?b.archived.by+'が':'')+md(b.arc
 const archivedLine=b=>el('p',{class:'rough-bk-later',text:archivedText(b)});
 const surveyLate=b=>{const d=new Date(b.survey.at);d.setDate(d.getDate()+1);d.setHours(MAIL_FROM,0,0,0);return +d<=NOW;};
 // What the vendor must act on. Each item disappears once it is dealt with.
+export const AWAY_KIND='担当の替えが必要';
 export function needsAction(){
- const out=[],add=(b,kind,text)=>out.push({b,kind,text});
+ const out=[],add=(b,kind,text)=>out.push({b,kind,text}),away=awayBookings();
  for(const b of visible()){
   const s=statusOf(b);
   // The customer's cancel stays until the vendor checks it (one item, the money with it); an automatic one until opened.
@@ -704,6 +750,7 @@ export function needsAction(){
   // A one-person business does every job itself, so there is nothing to assign.
   if(!soloStaff()&&['unpaid','fixed'].includes(s)&&!b.staff)add(b,'割り当てがまだ','割り当て（個人またはチーム）が決まっていません。');
   if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。');
+  for(const x of away.filter(y=>y.b===b))out.push({b,kind:AWAY_KIND,text:x.text,step:x.step,away:x});
   if(s==='fixed'&&b.fieldDone)add(b,'作業終了の確認',b.fieldDone.by+' が、現場で作業を終了しました（'+fmt(b.fieldDone.t)+'）。金額を確かめて、作業終了のカードの「終了」を押してください。');
   else if(s==='fixed'&&workLate(b))add(b,'作業終了がまだ','予約日時（'+md(lastWork(b))+'）を過ぎましたが、作業終了になっていません。作業が済んでいたら、作業終了のカードの「終了」を押してください。');
   if(s==='done'&&!b.paid&&!b.bad&&b.failed&&!b.overdue&&!monthly(b))add(b,'引き落としの失敗','ご登録のカードから引き落とせませんでした。お客様に請求書と決済リンクを送りました。');
@@ -759,7 +806,8 @@ export function scheduleDrop(no,at,staff,paint){
  else changeDate(b,after,at);
  return true;
 }
-export const bookingHref=no=>listLink({no});
+// step: the card of the booking to open on (fixed: 割り当て; 担当の替えが必要).
+export const bookingHref=(no,step='')=>listLink({no,...(step?{step}:{})});
 // The same sample bookings for the other new screens (シフト・経費・ダッシュボード).
 export const sampleBookings=()=>visible();
 // The 定期's month bills, for the reports: each with its refunds and write-offs, and the visits it is for. unused: the
@@ -3264,7 +3312,7 @@ function flowCards(b,r){
   got:t=>[card(t,[isArchived(b)?button('戻す',()=>unarchive(b,r),{'aria-label':'しまった依頼を戻す'}):canArchive(b)?button('しまう',()=>archiveRequest(b,r),{class:'rough-side','aria-label':'依頼をしまう'}):null],isArchived(b)?archivedLine(b):null,reception(b,r,s==='pick'),fieldsRow(b,r))],
   survey:t=>{const v=b.survey,open=!v.done&&s==='pick'&&b.status!=='cancelled';
    return [card(t,open?[button('変更',()=>surveyDialog(b,r),{'aria-label':'下見を変更'}),button('下見を取り消す',()=>dropSurvey(b,r)),button('終了',()=>endSurvey(b,r),{'aria-label':'下見を終了',class:'primary'})]:[],mailLine('survey'),
-    el('div',{class:'rough-bk-stats'},label('下見の日時',when(v.at)),label('下見の長さ',hoursText(v.len)),label('担当',whoNode(v.staff)),v.done?label('終了した日時',fmt(v.done.t)):null,v.done?.memo?label('下見のメモ',clipText(v.done.memo)):null))];},
+    el('div',{class:'rough-bk-stats'},label('下見の日時',when(v.at)),label('下見の長さ',hoursText(v.len)),label('担当',withAway(whoNode(v.staff),open?awayMark(b,'survey'):null)),v.done?label('終了した日時',fmt(v.done.t)):null,v.done?.memo?label('下見のメモ',clipText(v.done.memo)):null))];},
   date:t=>s==='pick'&&surveyOpen(b)?[card(t,[],mailLine('date'),later('下見が終わった後に、見積書を付けて予約日時を決めます。'))]:[card(s==='pick'?[t,infoTip('移動の時間は、車での移動の目安です。\nその日の最初の予約へは、会社情報に登録した事業所の住所から計算します。\n本番ではGoogleマップで計算します（見本の数字は仮のものです）。','移動の時間の説明')]:t,s==='pick'?[canSurvey(b)?button('下見を決める',()=>surveyDialog(b,r)):null,button('他の日時を提案',()=>propose(b,r))]:[s==='offered'&&!asking(b)?infoTip(APPROVE_TIP,'承認の説明'):null,s==='offered'&&!asking(b)?button('承認',()=>recordAnswer(b,r)):null,s==='offered'&&asking(b)?button('見積書を直す',()=>quoteDialog(b,r,null,{resend:true}),{class:'primary'}):null,s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null,canUnset(b)?button('日時を取り消す',()=>unsetDate(b,r)):null,canSkip(b)?button('この回を休む',()=>skipVisit(b,r)):null],
    mailLine('date'),
    s==='pick'&&b.declined?later('お客様の返事（'+fmt(b.declined.t)+'）：提案した日時は都合が悪い'+(b.declined.words?'「'+b.declined.words+'」':'')):null,
@@ -3277,7 +3325,7 @@ function flowCards(b,r){
   fixed:t=>{const picking=['unpaid','fixed'].includes(s)&&!b.staff,open=b.at&&!['pick','offered'].includes(s);
    return [card(t,[omwButton(b,r,ME),canSite(b)?button('現場の連絡先',()=>siteDialog(b,r)):null,picking?button('確定',()=>confirmAssign(b,r),{class:'primary','aria-label':'割り当てを確定'}):b.staff&&s!=='done'?button('変更',()=>assign(b,r),{'aria-label':'割り当てを変更'}):null],
     mailLine('fixed'),!open?later('予約日時が決まると、スタッフと車両を選べます。')
-     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b.at))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',whoNode(b.staff)),label('車両',b.car||'なし'),s==='fixed'?label('お客様の日時の確認',visitOkText(b)):null])))];},
+     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b.at))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',withAway(whoNode(b.staff),awayMark(b,'main'))),label('車両',b.car||'なし'),s==='fixed'?label('お客様の日時の確認',visitOkText(b)):null])))];},
   done:t=>[card(t,[s==='fixed'&&b.staff?button('終了',()=>finish(b,r),{class:'primary','aria-label':'作業を終了'}):null],mailLine('done'),
     s==='done'?el('div',{class:'rough-bk-stats'},label('確定金額',money(b.final??amount(b))),label('お客様の確認',b.signed||(b.absent?'立ち会いなし':'—')),fieldDoneLabel(b)):s==='fixed'&&b.fieldDone?el('div',{class:'rough-bk-stats'},fieldDoneLabel(b)):s==='fixed'&&b.staff?null:later('割り当てが決まった後に、作業を終了にします。')),
    checkCard(b,r),photoCard(b,r),laborCard(b,r),expenseCard(b,r),paperCard(b,r)],
@@ -3289,7 +3337,7 @@ function flowCards(b,r){
   const title=[x.name,toggle].filter(Boolean);
   // A hidden card still shows a mail waiting or failed, so 取り消す and もう一度送る are never out of sight.
   const body=hide?[el('section',{class:'rough-bk-part is-folded'},partHead(title),mailLine(x.k))]:cards[x.k](title).filter(Boolean);
-  return el('li',{class:'rough-bk-flowitem '+(done?'is-done':x.state==='is-now'?'is-now':'is-later'),'aria-current':x.state==='is-now'?'step':null},
+  return el('li',{class:'rough-bk-flowitem '+(done?'is-done':x.state==='is-now'?'is-now':'is-later'),'aria-current':x.state==='is-now'?'step':null,'data-step':x.k},
    el('span',{class:'rough-bk-flowno','aria-hidden':'true',text:done?'✓':String(i+1)}),el('div',{class:'rough-bk-flowbody'},...body));
  }));
 }
@@ -3299,7 +3347,7 @@ function extras(b,r){
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  return lines([['追加の日時'],['状態'],['割り当て'],['',1]],list.map(x=>el('tr',{},el('td',{},el('strong',{text:when(x.at)})),
   el('td',{},el('span',{class:'rough-bk-status is-'+(x.ok&&!(payFirst(x)&&!x.paid)?'done':'waiting'),text:!x.ok?'お客様の返事待ち':payFirst(x)&&!x.paid?'お客様の支払い待ち':'予約確定'})),
-  el('td',{},el('span',{class:'rough-bk-who'},x.staff?whoNode(x.staff):el('span',{class:'rough-bk-warn',text:'未割り当て'}),s==='done'?null:edit('割り当てを編集',()=>assignExtra(b,x,r)))),
+  el('td',{},el('span',{class:'rough-bk-who'},x.staff?withAway(whoNode(x.staff),awayMark(b,'extra',+new Date(x.at))):el('span',{class:'rough-bk-warn',text:'未割り当て'}),s==='done'?null:edit('割り当てを編集',()=>assignExtra(b,x,r)))),
   el('td',{class:'is-num'},s==='done'?null:button(icon('trash'),()=>dropExtra(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'追加の日時を削除',title:'削除'})))));
 }
 // Money and papers, as Jobber's billing card: how it is paid, then the documents and the reminders in two tabs.
@@ -3893,6 +3941,8 @@ const savePageSize=n=>{try{localStorage.setItem(SIZE_STORE,String(n));}catch{/* 
 
 export function roughBookingsView(query=new URLSearchParams()){
  const only=query.get('no');
+ // step (担当の替えが必要 on the dashboard and the bell): the booking opens on that card (割り当て), once.
+ let openStep=only&&['fixed','survey','date'].includes(query.get('step'))?query.get('step'):'';
  const node=el('section',{class:'bookings-content rough-bookings'}),state={search:'',status:'',staff:'',pay:'',page:1,size:pageSize()};
  // An opened booking is its own step in the browser's history, so "back" returns to the list (or to what was shown before).
  const HIST='sukimakunBooking',ui={sel:window.history.state?.[HIST]||only,tab:'booking',plan:planOf()};
@@ -3931,7 +3981,8 @@ export function roughBookingsView(query=new URLSearchParams()){
  const place=(y=null)=>{clearTimeout(saving);saving=0;if(!node.isConnected)return;
   if(y!=null){scroller().scrollTop=y;return;}
   const b=ui.plan==='a'&&ui.sel?visible().find(x=>x.no===ui.sel):null,k=b?flow(b).find(x=>x.state==='is-now')?.k:null;
-  const card=k&&!EARLY.includes(k)?node.querySelector('.rough-bk-flowitem[aria-current="step"] .rough-bk-part'):null,head=node.querySelector('.rough-bk-jobhead.is-pinned');
+  const asked=b&&openStep&&b.no===only?node.querySelector('.rough-bk-flowitem[data-step="'+openStep+'"] .rough-bk-part'):null;openStep='';
+  const card=asked||(k&&!EARLY.includes(k)?node.querySelector('.rough-bk-flowitem[aria-current="step"] .rough-bk-part'):null),head=node.querySelector('.rough-bk-jobhead.is-pinned');
   if(!card||!head){node.scrollIntoView({block:'start',behavior:'instant'});return;}
   card.style.scrollMarginTop=(parseFloat(getComputedStyle(head).top)||0)+head.offsetHeight+12+'px';card.scrollIntoView({block:'start',behavior:'instant'});card.style.scrollMarginTop='';};
 ui.open=no=>{const page=ui.plan.startsWith('a');if(page&&no&&!ui.sel){keepScroll();const {[SCROLL]:_,...was}=window.history.state||{};ui.state={...was,[HIST]:no};window.history.pushState(ui.state,'');}else if(page&&!no&&window.history.state?.[HIST]){clearTimeout(saving);saving=0;window.history.back();return;}

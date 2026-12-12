@@ -13,7 +13,16 @@ import('./rough-reports-view.js').then(m=>{reports=m;}).catch(()=>{/* the bell g
 const READ='sukimakun-preview-report-notice-1';
 const readList=()=>{try{return JSON.parse(sessionStorage.getItem(READ))||[];}catch{return [];}};
 const markReport=id=>{try{sessionStorage.setItem(READ,JSON.stringify([...readList(),id].slice(-20)));}catch{/* this load only */}};
-addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(READ);}catch{/* nothing kept */}});
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(READ);sessionStorage.removeItem(AWAY_READ);}catch{/* nothing kept */}});
+// 担当の替えが必要 (2026-12-13 本人「大事なものは、ダッシュボードと鈴のアラートのダブルで」): the bell and the dashboard's 対応が必要
+// show it from the one list (chores → needsAction), so it goes from both at once when it is put right (the assignment or 勤怠
+// changed). Opening it on either marks it read here: the bell no longer counts it and shows it in grey; 対応が必要 keeps it until
+// it is put right. Kept by each line's id (a new reason is a new line, unread again).
+const AWAY_READ='sukimakun-preview-away-read-1';
+const awayRead=()=>{try{return JSON.parse(sessionStorage.getItem(AWAY_READ))||[];}catch{return [];}};
+export const isAwayRead=id=>awayRead().includes(id);
+export function markAwayRead(id){if(!id||isAwayRead(id))return;try{sessionStorage.setItem(AWAY_READ,JSON.stringify([...awayRead(),id].slice(-200)));}catch{/* this load only */}}
+const whenOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）'+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
 const WEEK='日月火水木金土',md=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate();};
 const longDay=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';};
 // Sent: one line until read (as あなたの予定の変更). Not sent: a red line until a later send goes out.
@@ -54,19 +63,23 @@ function declinedDialog(a,me,role){
 // and, for 管理者権限以上, money whose deadline is within a day. Each line opens the thing; the full lists are on the dashboard.
 function bellItems(me,role){
  // Red as in the list: late or gone wrong (期日切れ・終了がまだ・過ぎた・失敗・キャンセル・期限切れ); orange: the next thing to do.
- const RED=/期日切れ|終了がまだ|過ぎた|失敗|キャンセル/;
- const list=chores(me,role).map(x=>({kind:x.kind,text:x.b?x.b.name+'　'+x.b.no:x.text,href:x.href,late:RED.test(x.kind)||/切れ/.test(x.text)}));
+ // 担当の替えが必要 (a person off or late on an assigned booking) is red too, and says the whole of it: the words, then the
+ // booking (受付番号・日時・お客様).
+ const RED=/期日切れ|終了がまだ|過ぎた|失敗|キャンセル|替えが必要/;
+ const list=chores(me,role).map(x=>({kind:x.kind,text:x.away?x.text:x.b?x.b.name+'　'+x.b.no:x.text,href:x.href,late:RED.test(x.kind)||/切れ/.test(x.text),
+  ...(x.away?{sub:x.b.no+'　'+whenOf(x.away.t)+'　'+x.b.name+' 様',awayId:x.away.id,read:isAwayRead(x.away.id)}:{})}));
  const seen=new Set(chores(me,role).filter(x=>x.b).map(x=>x.b.no+'|'+x.kind));
  if(isAdmin(role))for(const d of moneyDues())if(d.soon&&!seen.has(d.b.no+'|'+d.kind))list.push({kind:d.kind+'の期日が近い',text:d.b.name+'　'+money(d.sum)+'　'+dueSpan(d),href:bookingHref(d.b.no),late:false});
- return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];
+ // The ones opened (担当の替えが必要, read) go last.
+ return [...list.filter(x=>!x.read&&x.late),...list.filter(x=>!x.read&&!x.late),...list.filter(x=>x.read)];
 }
 // The count: what needs the person, and the changes to their own times they have not read (あなたの予定の変更).
 // お知らせ: シフトの提出 and 定時レポート, a short list of their own above あなたの予定の変更, so the many lines of 対応が必要 never
 // push them out of the bell (it shows 8 of those).
 const newsItems=(me,role)=>{const list=[...shiftBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
-export const roughBellCount=(me,role)=>bellItems(me,role).length+newsItems(me,role).length+staffNotices(me).filter(n=>!n.read).length;
-const bellLine=(x,close)=>el('li',{},el(x.open?'button':'a',{...(x.open?{type:'button',onclick:()=>{close();x.open();}}:{href:x.href,onclick:()=>close()}),title:x.kind+'：'+x.text},
- el('span',{class:'rough-bk-dot is-'+(x.color||(x.late?'red':'orange'))},x.kind),el('span',{class:'rough-bell-text',text:x.text})));
+export const roughBellCount=(me,role)=>bellItems(me,role).filter(x=>!x.read).length+newsItems(me,role).length+staffNotices(me).filter(n=>!n.read).length;
+const bellLine=(x,close)=>el('li',{class:[x.sub?'is-long':'',x.read?'is-read':''].filter(Boolean).join(' ')||null},el(x.open?'button':'a',{...(x.open?{type:'button',onclick:()=>{close();x.open();}}:{href:x.href,onclick:()=>{markAwayRead(x.awayId);close();}}),title:x.kind+'：'+x.text+(x.sub?'\n'+x.sub:'')},
+ el('span',{class:'rough-bk-dot is-'+(x.color||(x.late?'red':'orange'))},x.kind),x.sub?el('span',{class:'rough-bell-text'},el('span',{text:x.text}),el('small',{text:x.sub})):el('span',{class:'rough-bell-text',text:x.text})));
 function newsList(me,role,close){
  const list=newsItems(me,role);if(!list.length)return null;
  return el('div',{class:'rough-bell-notices rough-bell-news'},el('div',{class:'rough-bell-subhead'},el('strong',{text:'お知らせ'})),el('ul',{class:'rough-bell-list'},list.map(x=>bellLine(x,close))));

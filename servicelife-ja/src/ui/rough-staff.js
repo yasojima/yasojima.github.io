@@ -77,7 +77,21 @@ export function planOn(p,week,date){
  return week?.[d.getDay()]||null;
 }
 // A day off asked for after the bookings were assigned, so the screens show what that looks like.
-const DAYS={'Marcus Bell|2026-12-11':{off:true}};
+const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'}};
+// 遅刻・当日欠勤・無断欠勤 (2026-12-13 本人): what happened on a day, put on it by 管理者権限以上, the day's shift kept as it was.
+// Copied from When I Work's attendance notices (Clocked in late, No show, Absence; a manager reports an absence on a shift,
+// also for a past one: https://help.wheniwork.com/articles/attendance-notices-computer ,
+// https://help.wheniwork.com/articles/how-tracking-absences-works ), Sling's Mark as no show・Mark as sick callout on the shift
+// (https://support.getsling.com/schedules/how-can-i-mark-a-shift-as-no-show ) and Tanda's (Workforce.com) No Shows: a no-show
+// counts as 0 hours, is not paid, and cannot be put on a day with a clocked time; the Attendance report counts them
+// (https://help.workforce.com/en/articles/16051364-no-shows-feature ). marks[day key] = {kind: late・absent・noshow or null (taken
+// off), min (遅刻の分), edits: [{t, by, prev, next ({kind, min} or null), why}]}: the history is kept as the other corrections.
+// The samples: Priya off sick tomorrow (a booking of hers and of Cチーム that day), Jordan not come today, Alex 30 minutes late
+// tomorrow (still there at the start of Cチーム's booking).
+const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,20),'体調不良のため、明日は休むと本人から電話がありました。'],
+ ['Jordan Rivera','2026-12-07','noshow',0,+new Date(2026,11,7,10,30),'連絡がなく、電話にも出ませんでした。'],
+ ['Alex Morgan','2026-12-08','late',30,+new Date(2026,11,7,16,40),'車の点検のため、30分遅れると本人から連絡がありました。']];
+const MARKS=Object.fromEntries(MARK_SAMPLE.map(([n,d,kind,min,t,why])=>{const next={kind,...(min?{min}:{})};return [n+'|'+d,{...next,edits:[{t,by:'Alex Morgan',prev:null,next,why}]}];}));
 // Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen). The two weeks before the
 // sample's today follow the usual week, a few minutes off; the first is approved and paid, the second approved for two.
 const PUNCHES=(()=>{
@@ -103,7 +117,7 @@ const SUBS=(()=>{const week=n=>Object.fromEntries([...Array(7)].map((_,i)=>{cons
  return {'2026-12-14':{[SAMPLE_ID['Alex Morgan']]:{t:+new Date(2026,11,5,10,12),by:SAMPLE_ID['Alex Morgan'],late:false,days:week('Alex Morgan'),note:''},
   [SAMPLE_ID['Priya Nair']]:{t:+new Date(2026,11,6,21,40),by:SAMPLE_ID['Priya Nair'],late:false,days:priya,note:'19日は家族の用事のため休みたいです'},
   [SAMPLE_ID['Jordan Rivera']]:{t:+new Date(2026,11,7,8,30),by:SAMPLE_ID['Jordan Rivera'],late:false,days:week('Jordan Rivera'),note:''}}};})();
-const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),punches:structuredClone(PUNCHES),pattern:structuredClone(PATTERN),submit:structuredClone(SUBMIT),decided:structuredClone(DECIDED),subs:structuredClone(SUBS)});
+const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),marks:structuredClone(MARKS),punches:structuredClone(PUNCHES),pattern:structuredClone(PATTERN),submit:structuredClone(SUBMIT),decided:structuredClone(DECIDED),subs:structuredClone(SUBS)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};
 // Records kept by name (the samples, and a tab opened before the IDs) move to the person's ID once. A removed person
@@ -141,6 +155,7 @@ function toIds(){
  const idFor=(n,date)=>{const g=gone.get(n);if(g&&(!ids.has(n)||date==null||g.until==null||date<=g.until))return g.id;if(!ids.has(n)){const id=newStaffId();ids.set(n,id);former[id]={name:n,pays:[],at:null};}return ids.get(n);};
  const rekey=(list,byDay)=>Object.fromEntries(Object.entries(list||{}).map(([k,v])=>{const cut=k.indexOf('|'),who=byDay?k.slice(0,cut):k;if(isId(who))return [k,v];moved=true;return [idFor(who,byDay?k.slice(cut+1):null)+(byDay?k.slice(cut):''),v];}));
  Object.assign(shiftState,{usual:rekey(shiftState.usual),days:rekey(shiftState.days,true),punches:rekey(shiftState.punches,true),pattern:rekey(shiftState.pattern)});
+ if(shiftState.marks)shiftState.marks=rekey(shiftState.marks,true);
  shiftState.former=former;
  // A tab opened before the pay history kept one pay: it becomes the pay from the start.
  for(const p of [...STAFF,...Object.values(former)])if(!p.pays){p.pays=p.pay?[{from:null,how:p.pay.how,rate:p.pay.rate}]:[];delete p.pay;moved=true;}
@@ -151,6 +166,7 @@ function toIds(){
 function addMissing(){
  let added=false;const byId=o=>Object.fromEntries(Object.entries(o).map(([n,v])=>[idOf(n),v]));
  if(!shiftState.pattern){shiftState.pattern=byId(structuredClone(PATTERN));added=true;}
+ if(!shiftState.marks){shiftState.marks=Object.fromEntries(Object.entries(structuredClone(MARKS)).map(([k,v])=>[idOf(k.split('|')[0])+'|'+k.split('|')[1],v]));added=true;}
  for(const k of ['submit','decided','subs'])if(!shiftState[k]){shiftState[k]=structuredClone({submit:SUBMIT,decided:DECIDED,subs:SUBS}[k]);added=true;}
  return added;
 }
@@ -258,11 +274,40 @@ export function fillDecided(){
 if((addMissing()|fillDecided())&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}}
 // The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the decided period's, else the 初期設定.
 export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return baseShift(who,date);};
+// 遅刻・当日欠勤・無断欠勤 of a day: {kind, min} or null. MARK_NAME: the words of each (the dialog); markText: the word on the week.
+export const MARK_NAME={late:'遅刻',absent:'当日欠勤',noshow:'無断欠勤'};
+export const markOf=(who,date)=>{const m=shiftState.marks?.[dayKey(who,date)];return m?.kind?{kind:m.kind,...(m.kind==='late'?{min:m.min||0}:{})}:null;};
+export const markText=m=>!m?'':m.kind==='late'?'遅刻'+m.min+'分':m.kind==='absent'?'欠勤':MARK_NAME[m.kind];
+export const markEdits=(who,date)=>shiftState.marks?.[dayKey(who,date)]?.edits||[];
+// Puts a mark on a day, or takes it off (next null), with the reason; the earlier one stays in the history.
+export function setMark(who,date,next,why,by,t){
+ const k=dayKey(who,date),was=shiftState.marks?.[k],prev=markOf(who,date);
+ (shiftState.marks||={})[k]={...(next||{kind:null}),edits:[...(was?.edits||[]),{t,by,prev,next,why}]};keepShifts();
+}
+const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return pad(Math.floor(m/60))+':'+pad(m%60);};
+// The time a person is there on a day: the shift, from the time they come when late; none when absent (欠勤・無断欠勤).
+// 予約一覧 offers people by it, and the hours planned count by it.
+export function workShift(who,date){
+ const s=shiftOf(who,date),m=markOf(who,date);
+ if(!s||!m)return s;if(m.kind!=='late')return null;
+ const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;
+}
+// Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・noshow・
+// leave (休みの申請を承認した休暇)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
+// Late only when they come after the start. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
+export function awayAt(who,date,time){
+ const s=shiftOf(who,date),m=markOf(who,date);
+ if(!s)return {kind:shiftState.days[dayKey(who,date)]?.leave?'leave':'off'};
+ if(m&&m.kind!=='late')return {kind:m.kind};
+ if(m){const at=addMin(s.from,m.min);if(time&&at>time)return {kind:'late',min:m.min,at};}
+ return null;
+}
+export const AWAY_WORD={absent:'当日欠勤',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];
  const date=at.slice(0,10),time=at.slice(11,16);
- return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=shiftOf(n,date);return s&&s.from<=time&&time<s.to;});
+ return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=time&&time<s.to;});
 }
 // Field staff working the whole of a job: from its start ('YYYY-MM-DDTHH:MM') for its length in hours (Jobber and Housecall
 // Pro offer the people free for the visit's whole length). A job running past midnight has no one.
@@ -271,7 +316,7 @@ export function workingFor(at,hours=0){
  const date=at.slice(0,10),from=at.slice(11,16),m=Number(from.slice(0,2))*60+Number(from.slice(3,5))+Math.round(hours*60);
  if(m>24*60)return [];
  const to=pad(Math.floor(m/60))+':'+pad(m%60);
- return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=shiftOf(n,date);return s&&s.from<=from&&(hours?to<=s.to:from<s.to);});
+ return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=from&&(hours?to<=s.to:from<s.to);});
 }
 export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // The actual start and end of work that day ({from,to}; to is '' while working). Fair Work: time records are kept for
@@ -380,11 +425,12 @@ const clockStart=()=>{if(clockFrom)return clockFrom;try{clockFrom=Number(session
 export const clockHM=base=>{const d=new Date(base),m=Math.min(23*60+59,d.getHours()*60+d.getMinutes()+Math.max(0,Math.floor((Date.now()-clockStart())/6e4)));return pad(Math.floor(m/60))+':'+pad(m%60);};
 // Days and hours worked between two dates ('YYYY-MM-DD'): the pressed times (実績) where there are
 // any (less the unpaid breaks), otherwise the planned shift (予定), up to the sample's today; planned only after it.
+// A day of 欠勤・無断欠勤 with no record is not worked; a 遅刻 day without one counts from the time they came (workShift).
 export function workedBetween(who,from,to,today){
  let days=0,minutes=0,actual=0;
  const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
  for(const d=new Date(from+'T12:00');ymd(d)<=to;d.setDate(d.getDate()+1)){
-  const date=ymd(d),p=punchOf(who,date),s=shiftOf(who,date);
+  const date=ymd(d),p=punchOf(who,date),s=workShift(who,date);
   if(p&&p.to&&date<=today){days++;minutes+=paidMinutes(p);actual++;}
   else if(s){days++;minutes+=m(s.to)-m(s.from);}
  }

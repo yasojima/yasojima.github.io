@@ -53,7 +53,9 @@
 .rough-shift-cell.is-ask:hover{background:#fff0e0}
 .rough-shift-cell.is-leave{background:#eceff1;border:1px solid #cfd8dc;color:#455a64;font-weight:600}
 .rough-shift-cell.is-leave:hover{background:#e2e7ea}
-.rough-shift-cell.is-alert{background:#fff;border:1px solid #e53935;color:#c62828}
+.rough-shift-cell.is-absent{background:#fff;border:1px solid #e53935;color:#c62828}
+.rough-shift-cell.is-late{background:#fff;border:1px solid #ef6c00;color:#c25700}
+.rough-shift-cell.is-absent:hover,.rough-shift-cell.is-late:hover{background:#fafafa}
 .rough-shift-cell.is-missing{color:#c62828;border-color:#ef9a9a}
 .rough-shift-cell.is-changed{box-shadow:inset 3px 0 0 #1565c0}
 .rough-shift-cell.is-approved,.rough-shift-cell.is-paid{position:relative}
@@ -91,7 +93,8 @@
 .rough-shift.is-plan-b .rough-shift-cell.is-missing{color:#c62828;border:1px solid #ef9a9a;background:#fff}
 .rough-shift.is-plan-b .rough-shift-cell.is-ask{border:1px dashed #ef6c00;border-left:4px solid #ef6c00;background:#fff8f0}
 .rough-shift.is-plan-b .rough-shift-cell.is-leave{border:1px solid #cfd8dc;border-left:4px solid #90a4ae;background:#eceff1}
-.rough-shift.is-plan-b .rough-shift-cell.is-alert{border:1px solid #e53935;border-left:4px solid #e53935}
+.rough-shift.is-plan-b .rough-shift-cell.is-absent{border:1px solid #e53935;border-left:4px solid #e53935;color:#c62828}
+.rough-shift.is-plan-b .rough-shift-cell.is-late{border:1px solid #ef6c00;border-left:4px solid #ef6c00;color:#c25700}
 .rough-shift.is-plan-b .rough-shift-table td.rough-shift-total{text-align:right;padding-right:14px;font-weight:600;color:var(--ink)}
 .rough-shift.is-plan-b .rough-shift-table thead th:nth-child(3){text-align:right;padding-right:14px}
 
@@ -103,13 +106,13 @@
 .rough-shift.is-plan-d .rough-shift-cell.rough-shift-axis:not(.is-view):hover{background:#f7f9f9}
 .rough-shift.is-plan-d .rough-shift-axis.is-off{border-style:dashed;color:var(--subtle)}
 .rough-shift.is-plan-d .rough-shift-axis.is-leave{background:#eceff1;color:#455a64}
-.rough-shift.is-plan-d .rough-shift-axis.is-alert{border-color:#e53935;color:#c62828}
+.rough-shift.is-plan-d .rough-shift-axis.is-absent{border-color:#e53935;color:#c62828}
+.rough-shift.is-plan-d .rough-shift-axis.is-late{border-color:#ef6c00;color:#c25700}
 .rough-shift.is-plan-d .rough-shift-axis.is-ask{border:1px dashed #ef6c00;color:#c25700}
 .rough-shift.is-plan-d .rough-shift-axis.is-missing{border-color:#ef9a9a;color:#c62828}
 .rough-shift.is-plan-d .rough-shift-axis .rough-shift-word{position:absolute;left:4px;right:4px;top:5px;line-height:18px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rough-shift.is-plan-d .rough-shift-band{position:absolute;bottom:7px;height:8px;border-radius:4px;background:#43a047;display:block}
 .rough-shift.is-plan-d .rough-shift-axis.is-ask .rough-shift-band{background:repeating-linear-gradient(135deg,#ef6c00 0 4px,#ffcc80 4px 8px)}
-.rough-shift.is-plan-d .rough-shift-band.is-book{background:#e53935}
 .rough-shift.is-plan-d .rough-shift-plan{position:absolute;bottom:5px;height:12px;border:1px dashed #9e9e9e;border-radius:5px}
 .rough-shift.is-plan-d .rough-shift-axis.is-approved::after,.rough-shift.is-plan-d .rough-shift-axis.is-paid::after{top:2px}
 .rough-shift.is-plan-d .rough-shift-ticks{position:relative;display:block;height:12px;margin:2px 3px 0;font-size:9px;font-weight:400;opacity:.85}
@@ -139,6 +142,7 @@
 .rough-shift .rough-shift-card .rough-shift-cardname{font-weight:400;color:var(--subtle)}
 .rough-shift .rough-shift-card.is-ask{border-left-color:#ef6c00}
 .rough-shift .rough-shift-card.is-missing{border-left-color:#e53935}
+.rough-shift .rough-shift-card.is-late{border-left-color:#ef6c00}
 .rough-shift .rough-shift-chip{height:26px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 6px;font-size:11px}
 .rough-shift .rough-shift-chip.is-view{justify-content:space-between}
 .rough-shift .rough-shift-chipnote{flex:none;font-weight:700}
@@ -207,8 +211,8 @@
 /* 作業時間's タイマー: as tall as the ＋ beside it, so the card keeps its height. */
 .rough-bk-parttools>button.rough-timer-btn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}
 /* シフトの提出 (rough-shift-submit.js): a day of a period not decided yet has a dashed line (a draft); what was handed in shows. */
-.rough-shift-cell.is-draft:not(.is-alert){border-style:dashed}
-.rough-shift-cell.is-draft:not(.is-off):not(.is-alert):not(.is-ask){border-color:#81c784;background:#f7fbf7}
+.rough-shift-cell.is-draft:not(.is-absent):not(.is-late){border-style:dashed}
+.rough-shift-cell.is-draft:not(.is-off):not(.is-absent):not(.is-late):not(.is-ask){border-color:#81c784;background:#f7fbf7}
 .rough-shift .rough-shift-subperiod{font-size:13px;font-weight:600;color:var(--ink)}
 .rough-shift .rough-shift-subdue{font-size:13px;font-weight:400;color:var(--subtle)}
 .rough-shift .rough-shift-subdue.is-late{color:#c62828;font-weight:600}
@@ -290,3 +294,18 @@
 .rough-shift .rough-shift-people .rough-shift-none{width:100%;padding:8px}
 .rough-shift .rough-shift-table td.is-marked{background:#fff8e1}
 .rough-shift .rough-shift-card.is-marked{box-shadow:0 0 0 2px #f9a825}
+
+/* 遅刻・当日欠勤・無断欠勤 (勤怠の記録): the minutes with − and ＋ (15 each) and the number typed between them. */
+.rough-shift-min{display:flex;align-items:center;gap:6px}
+.rough-shift-min input{width:72px;text-align:center}
+.rough-dialog .rough-shift-min .rough-shift-minstep{width:40px;height:40px;min-height:40px;padding:0;flex:none;font-size:18px;line-height:1}
+.rough-shift-markbox{display:contents}
+.rough-shift-markbox[hidden]{display:none}
+/* 担当の替えが必要 on the bell: the words wrap, the booking under them. */
+.rough-bell-list li.is-long a{align-items:flex-start}
+.rough-bell-list li.is-long .rough-bell-text{display:flex;flex-direction:column;gap:2px;white-space:normal;overflow:visible;line-height:18px}
+.rough-bell-list li.is-long .rough-bell-text small{font-size:12px;color:var(--subtle)}
+/* The warning sign after a name on the booking (担当の替えが必要): on the name's line, the row as tall as before. */
+.rough-bk-awayname{display:inline-flex;align-items:center;gap:2px;max-width:100%;min-width:0;vertical-align:top}
+.rough-warn.rough-warn-inline{display:inline-grid;width:24px;height:20px;margin:-2px 0;flex:none}
+.rough-warn.rough-warn-inline svg{width:18px;height:18px}
