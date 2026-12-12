@@ -9,6 +9,8 @@ import {own,keep,findPerson,mergesInto,unmerge,round2,reviewPairs,openBookings,k
 import {reviewDialog,mergeDialog} from './rough-customers-review.js';
 import {media,mediumName,DIRECT} from './rough-ads.js';
 import {documentLink} from '../core/local-files.js';
+import {STAFF,nameOf,staffAvatar,shimeiOn,SW} from './rough-staff.js';
+import {usualStaffOf} from './rough-customers-gone.js';
 import {WORD,ARCHIVED,listHref,customerHref,none,dayCell,whenCell,dayText,stamp,stateCell,card,rows,openRow,plainDialog} from './rough-customers-parts.js';
 
 // One customer's page (叩き台). Tabs as in Jobber's client page (Client information・Communication) and the
@@ -388,6 +390,21 @@ function filesTab(p,redraw,admin){
    el('td',{class:'is-icon'},admin?button(icon('trash'),()=>dropFile(p,x,redraw),{class:'rough-icon-button rough-icon-delete','aria-label':x.name+'を削除',title:'削除'}):null))),'ファイルはありません。','rough-cs-files'));
 }
 
+// ---- いつもの担当（ServiceTitan の Preferred technician。管理者権限以上が決める。指名がある業者だけ） ----
+const usualTip=()=>'このお客様を、いつも担当するスタッフです。\nこのお客様の予約で、'+SW+'と割り当ての候補として、最初から入ります。\n\n・お客様が予約フォームで選んだ'+SW+'や、電話などで頼まれた'+SW+'があれば、そちらが先です。\n・いつもの担当の出勤がない日でも、予約は受けられます。';
+function usualCard(p,redraw,admin){
+ const id=usualStaffOf(p.id),n=id&&STAFF.some(x=>x.id===id)?nameOf(id):'';
+ return card(['いつもの担当',infoTip(usualTip(),'いつもの担当の説明')],null,
+  el('div',{class:'rough-cs-usual'},...(n?[staffAvatar(n,24),clipText(n)]:[el('span',{class:'rough-cs-default',text:'なし'})])),
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>usualDialog(p,redraw),{class:'rough-side','aria-label':'いつもの担当を編集'})):null);
+}
+function usualDialog(p,redraw){
+ const now=usualStaffOf(p.id)||'',sel=el('select',{'aria-label':'いつもの担当'},el('option',{value:''},'なし'),STAFF.filter(x=>x.field).map(x=>el('option',{value:x.id},x.name)));
+ sel.value=STAFF.some(x=>x.id===now&&x.field)?now:'';
+ roughDialog('いつもの担当',el('div',{class:'rough-form'},field('いつもの担当',sel,292)),{width:480,saveLabel:'保存',tip:usualTip(),onSave(){
+  if(sel.value===(STAFF.some(x=>x.id===now&&x.field)?now:''))return;own(p.id).usual=sel.value||null;keep();redraw();toast('いつもの担当を保存しました');}});
+}
+
 // ---- 概要 ----
 const dur=ms=>{if(ms==null)return '—';const m=Math.round(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?d+'日'+(h?h+'時間':''):h?h+'時間'+(mm?mm+'分':''):mm+'分';};
 const signed=n=>n>0?'+'+money(n):n<0?'−'+money(-n):money(0);
@@ -449,7 +466,7 @@ function infoTab(p,admin,redraw,show,role){
  // 保存したカード sits under the billing history (Jobber: Payment methods, under the client's billing history); 自由な欄 under
  // 連絡先 (Jobber: the client's custom fields in its details). Both always in the same place.
  const cardsCard=billing==='none'&&!admin?null:savedCardCard(p,redraw,admin||billing==='full');
- return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,othersCard(p,redraw,admin),customFieldsCard(p,redraw,admin),placeCard,nextCard,billCard,payCard,cardsCard),el('aside',{class:'rough-cs-side'},overview,lastCard,commsCard,noteCard(p,redraw))));
+ return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,othersCard(p,redraw,admin),customFieldsCard(p,redraw,admin),placeCard,nextCard,billCard,payCard,cardsCard),el('aside',{class:'rough-cs-side'},overview,lastCard,commsCard,shimeiOn()?usualCard(p,redraw,admin):null,noteCard(p,redraw))));
 }
 
 // ---- MSG：お客様とのやり取りをチャットの形で（Jobber の Communication・Housecall Pro の Activity feed） ----

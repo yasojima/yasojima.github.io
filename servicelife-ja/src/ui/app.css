@@ -1528,3 +1528,21 @@ body.has-undo main{padding-bottom:var(--undo-room,84px)}
 .rough-cf-archived{margin:8px 0 0}
 .rough-cf-archived>summary{cursor:pointer;font-size:13px;color:var(--subtle);padding:4px 0}
 .rough-cust-keep{display:flex;align-items:center;margin-top:12px}
+/* 指名（Requested）：小さな星（どの画面も同じ印）。色を付けず、文字と同じ灰色。仮（出勤が未定）は中を抜く。 */
+.rough-req{display:inline-flex;align-items:center;gap:2px;flex:none;color:#5f6368;line-height:1}
+.rough-req svg{width:12px;height:12px;fill:currentColor;flex:none}
+.rough-req.is-pending svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+.rough-req-tag{font-size:11px;font-weight:700}
+/* A block, as the cell's own text is, so a row with the heart keeps the height of the others. */
+.rough-bk-reqcell{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.rough-bk-reqcell>:last-child{min-width:0}
+.rough-bk-reqwait{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 0 8px;font-size:13px;color:var(--subtle)}
+.rough-bk-reqwait .rough-req{color:var(--ink)}
+a.rough-bk-reqask{display:inline-flex;align-items:center;height:30px;padding:0 10px;border:1px solid #dfe2e6;border-radius:7px;font-size:13px;color:var(--ink);text-decoration:none}
+.rough-cal-event .rough-req{color:inherit;margin-right:3px}
+.rough-cal-mitem .rough-req,.rough-cal-waititem .rough-req{margin-right:3px}
+/* 設定 › サービスと料金の指名料（指名制度「あり」の業者だけ）。 */
+.rough-svc-fee{margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
+.rough-svc-fee .rough-svc-title{margin-bottom:8px}
+.rough-svc-fee .rough-svc-title h2{margin:0}
+.rough-svc-feetable{width:600px;max-width:100%}

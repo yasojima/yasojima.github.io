@@ -1,10 +1,10 @@
 import {el,button,select,icon,tileIcon} from './elements.js';
-import {vendorSetting} from '../core/vendor-settings.js';
-import {withArrival,messageSheet,replyTemplates,servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,waitedSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
-import {goneCustomers,readStore,intoOf,customerNotesFor,placeNoteFor} from './rough-customers-gone.js';
+import {vendorSetting,SHIMEI} from '../core/vendor-settings.js';
+import {requestFee,withArrival,messageSheet,replyTemplates,servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,waitedSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
+import {goneCustomers,readStore,intoOf,customerNotesFor,placeNoteFor,usualStaffOf} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
-import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,costOn} from './rough-staff.js';
+import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,costOn,shimeiOn,SW} from './rough-staff.js';
 import {mediumName} from './rough-ads.js';
 import {parseRoute,routeHash} from '../core/router.js';
 import {CARS,lacksFor,vehicleLapsed} from './rough-assets.js';
@@ -62,6 +62,45 @@ export const whoOn=b=>[b.staff,...(b.extra||[]).map(x=>x.staff),...(surveyOpen(b
 // The times a booking holds its people: its date and its added dates, each for its length, and a 下見 not done yet.
 export const heldTimes=y=>y.status==='cancelled'?[]:[...(y.at?[{from:+new Date(y.at),who:y.staff,len:lengthOf(y)},...(y.extra||[]).filter(x=>x.ok).map(x=>({from:+new Date(x.at),who:x.staff||y.staff,len:lengthOf(y)}))]:[]),
  ...(surveyOpen(y)?[{from:+new Date(y.survey.at),who:y.survey.staff,len:y.survey.len}]:[])].map(x=>({...x,to:x.from+x.len*36e5}));
+// ---- 指名 (Requested) ----
+// b.req = {id (the staff ID), by, t}: the person the customer asked for. by: 'form' (chosen on the 予約フォーム, as Square's
+// customers choose a staff member, https://squareup.com/help/us/en/article/5351 ) or 'vendor' (asked on the phone and so on,
+// put on by the office, as Fresha's and Timely's requested appointments,
+// https://www.fresha.com/help-center/knowledge-base/calendar/260-create-appointments-1 ,
+// https://help.gettimely.com/hc/en-gb/articles/27819439516567-How-to-manage-appointments-with-a-specific-staff-member-requested ).
+// null: taken off. Shown only while shimeiOn(). The person is offered first when assigning; a day they are not working does not
+// stop the booking or the assignment, as ServiceTitan does not stop a job for the technician's availability: it is told.
+export const REQ_BY={form:'予約フォーム',vendor:'電話など'};
+export const reqOf=b=>shimeiOn()&&b?.req?.id?b.req:null;
+export const reqName=b=>{const r=reqOf(b);return r?nameOf(r.id):'';};
+// いつもの担当 of the booking's customer (顧客名簿), when on the staff list and going out to the sites.
+const usualName=b=>{const id=shimeiOn()?usualStaffOf(b?.id):null;return id&&STAFF.some(p=>p.id===id&&p.field)?nameOf(id):'';};
+const covers=(who,name)=>!!who&&(who===name||(teamOf(who)||[]).includes(name));
+// 指名の事前予約（仮）: a dated booking for the person asked for, who is not working for the whole of it (勤怠 has no shift
+// then, or the day is off). Not once someone else is assigned.
+export const reqPending=b=>{const n=reqName(b);if(!n||!b.at||b.status==='cancelled'||!['offered','unpaid','fixed'].includes(statusOf(b)))return false;
+ if(b.staff&&!covers(b.staff,n))return false;return !workingFor(b.at,lengthOf(b)).includes(n);};
+// The bookings a person was asked for (not cancelled), for 勤怠.
+export const requestedOf=who=>{const n=nameOf(idOf(who));return shimeiOn()?visible().filter(b=>b.status!=='cancelled'&&reqName(b)===n):[];};
+const reqWords=(b,pending)=>SW+'：'+reqName(b)+'（'+REQ_BY[reqOf(b).by]+'）'+(pending?'\n'+SW+'の事前予約（仮）：この日時の出勤は、まだ決まっていません。':'');
+// The mark of 指名 on every screen (Fresha and Timely mark a requested appointment with a small sign): a small star,
+// hollow while 仮. Its one shape is here; tip:false inside a box that has its own note.
+const STAR='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 9.82 6.09 15.23 6.25 10.95 9.56 12.47 14.75 8 11.7 3.53 14.75 5.05 9.56.77 6.25 6.18 6.09Z"/></svg>';
+export function reqMark(b,{pending=reqPending(b),tag=false,tip=true}={}){
+ if(!reqName(b))return null;
+ const m=el('span',{class:'rough-req'+(pending?' is-pending':''),role:'img','aria-label':reqWords(b,pending).split('\n')[0]+(pending?'（仮）':'')});
+ m.insertAdjacentHTML('afterbegin',STAR);if(pending&&tag)m.append(el('span',{class:'rough-req-tag',text:'仮'}));
+ return tip?withTip(m,reqWords(b,pending)):m;
+}
+export const reqTipLine=b=>reqName(b)?[SW+'：'+reqName(b)+(reqPending(b)?'（仮：出勤が未定）':'')]:[];
+// Why the person asked for is marked when assigning: not working then, or on another booking.
+const reqNote=(who,b,at=b.at,hours=lengthOf(b))=>{const n=reqName(b);if(!n||!at||!covers(who,n))return '';
+ if(!workingFor(at,hours).includes(n))return SW+'の '+n+' さんは、この日時の出勤が決まっていません（勤怠のシフトがない・休み）。\n割り当てはできます。出られるかを本人に確かめて、勤怠でシフトを入れてください。';
+ return freeFor(b,at,hours).includes(n)?'':SW+'の '+n+' さんは、この時間にほかの予約が入っています。';};
+// Who is chosen first when nobody is assigned yet: the person asked for, else the customer's いつもの担当.
+const firstPick=b=>reqName(b)||usualName(b);
+// 「チャットで聞く」: 社内チャット between the one asking and the person asked for, with this booking's card (rough-chat-view.js).
+const reqChatHref=b=>reqName(b)===ME?null:routeHash(roleNow(),'/chat/',new URLSearchParams({rough:'1',room:'dm:'+ME+'|'+reqName(b),ref:'booking:'+b.no}));
 // Who can take a job: working the whole of it, and not on another booking at any time of it (a team only when all its people are).
 function freeFor(b,at=b.at,hours=lengthOf(b)){
  if(!at)return [];
@@ -163,7 +202,7 @@ BASE.push({no:'R-0000000901',via:'facebook',id:'C-000321',name:'Ivy Morgan',phon
 {const got=NOW-6*864e5,at='2026-12-04T10:00';
  BASE.push({no:'R-0000001032',id:'C-000323',name:'Noah Bennett',phone:'+61 2 5550 0323',mail:'noah.bennett@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Ross Street, Forest Lodge, NSW 2037',kind:'個人宅',got,media:[],found:'Google検索',via:'google',
   status:'done',at,staff:'Priya Nair',car:CARS[0],paid:true,extra:45,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],cardAt:got+36e5,cardSample:{brand:'Mastercard',last4:'5100',fail:'カード会社が断りました'}});}
-const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails','visitOk','fieldDone'];
+const MUTABLE=['req','inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails','visitOk','fieldDone'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -184,10 +223,16 @@ const DATE_MAILS=['date-confirm','date-ask','quote-yes','payment-link','booking-
 // Samples where the vendor changed the amount after looking at the photos and attached a quote.
 // Samples with a 下見 already set: the day, its length and who goes.
 const SURVEYED={'R-0000001027':{at:'2026-12-09T10:00',len:1,staff:'Marcus Bell'}};
+// Samples with a 指名: chosen on the form, or put on by the office (電話など). R-0000001019 is on a Saturday Kevin Doyle does not
+// work: 指名の事前予約（仮）. R-0000001015 (receipt) and R-0000001011 (invoice) are done, with the 指名料 on their papers.
+const REQUESTED={'R-0000001024':{id:'U-0002',by:'form'},'R-0000001020':{id:'U-0002',by:'form'},'R-0000001019':{id:'U-0004',by:'vendor'},
+ 'R-0000001006':{id:'U-0003',by:'form'},'R-0000001005':{id:'U-0001',by:'form'},'R-0000001001':{id:'U-0001',by:'vendor'},
+ 'R-0000001015':{id:'U-0003',by:'form'},'R-0000001011':{id:'U-0002',by:'vendor'}};
 const QUOTED={'R-0000001022':220,'R-0000001019':1450,'R-0000000962':180,'R-0000000951':150};
 // The samples follow the vendor's payment timing (切り替えると最初の状態に戻る).
 function fresh(){return BASE.map(b=>{
  const x={mails:received(b.got),refunded:0,refunds:[],quote:null,final:null,docs:{},pays:[],signed:'',signImg:'',absent:false,slots:[],...structuredClone(b)};
+ if(REQUESTED[x.no])x.req={...REQUESTED[x.no],t:x.got};
  if(!pre(x)){
   // 後払い: no payment before the work. A booking waiting for payment is simply fixed.
   const link=x.mails.find(m=>m.type==='payment-link');
@@ -206,6 +251,8 @@ function fresh(){return BASE.map(b=>{
  }
  // The lines start as the service (at the quote's amount when one was attached).
  x.items=[svcItem(x,x.quote??x.price)];
+ // A 指名 brings its 指名料 as a line (the quote's amount with it): the samples' 指名 were there from the start.
+ if(x.req&&requestFee()>0){x.items.push(feeLine(x));if(x.quote!=null)x.quote=workSum(x);}
  if(SURVEYED[x.no]&&vendorSetting('quote')==='on'){const v=SURVEYED[x.no],t=x.got+2*36e5;x.survey={...v,t};x.mails.push({...sent('survey-fixed',t),vals:{'下見の日時':when(v.at)}});}
  const fixedAt=x.mails.find(m=>m.type==='booking-fixed')?.t;
  if(isRec(x))x.unit=seriesOf(x).unit||undefined;
@@ -342,7 +389,7 @@ function nextVisit(s){
 function makeNextVisit(s){
  const list=seriesBookings(s.id),last=list.filter(x=>x.cancelBy!=='business').at(-1),at=nextVisit(s);if(!last?.at||!at)return null;
  const t=Math.max(+new Date(last.at),later(last)),no='R-'+String(Math.max(...BOOKINGS.map(x=>Number(x.no.slice(2))))+1).padStart(10,'0');
- const same=Object.fromEntries(['via','id','name','phone','mail','markers','service','address','to','kind','found','billTo','site'].filter(k=>last[k]!=null).map(k=>[k,structuredClone(last[k])]));
+ const same=Object.fromEntries(['via','id','name','phone','mail','markers','service','address','to','kind','found','billTo','site','req'].filter(k=>last[k]!=null).map(k=>[k,structuredClone(last[k])]));
  const x={no,series:s.id,n:visitN(list.at(-1))+1,flag:'used',...same,price:planPrice(s),unit:s.unit||undefined,got:t,made:t,media:[],status:'fixed',at:localAt(at),staff:'',car:'',paid:false,
   mails:[],events:[],refunded:0,refunds:[],quote:null,final:null,docs:{},pays:[],signed:'',signImg:'',absent:false,slots:[],extra:[]};
  x.items=[svcItem(x)];
@@ -442,7 +489,7 @@ function left(b){
 // What the payment link in a mail asks for: before the work the upfront sum, after it the rest.
 const dueNow=(b,at)=>b.status==='done'?Math.max(0,left(b)):pre(b)?owedFirst(b,at):upfrontSum(b,at);
 // A vendor without quotes has no quote papers or quote mails in its samples.
-export const sampleKey=()=>payTiming()+(vendorSetting('quote')==='on'?'':'-noquote');
+export const sampleKey=()=>payTiming()+(vendorSetting('quote')==='on'?'':'-noquote')+(shimeiOn()?'':'-noshimei');
 const storeKey=()=>STORE+'-'+sampleKey(),seriesKey=()=>STORE+'-series-'+sampleKey(),madeKey=()=>STORE+'-made-'+sampleKey();
 // What this tab keeps of the samples (sessionStorage, about 5 million characters for the whole page): only what changed.
 // - A field equal to the sample as it starts is not kept; a list that only grew (mails, history, payments) keeps the new
@@ -483,7 +530,7 @@ function load(){
 // Made at the end of this file (loadAll), once everything a sample's mails and papers are made with is defined.
 let BOOKINGS=[];
 // Each payment timing keeps its own samples, so switching shows that timing's flow.
-addEventListener('vendor-settings',e=>{if(['timing','quote'].includes(e.detail))loadAll();});
+addEventListener('vendor-settings',e=>{if(['timing','quote','shimei','staff'].includes(e.detail))loadAll();});
 let toldFull=false;
 function keep(){
  for(const b of BOOKINGS)feesOn(b);freezeAll();const used=new Set();
@@ -1044,7 +1091,7 @@ function itemsEditor(b,start,{extras=[],onChange=()=>{},optional=false}={}){
  const prices=servicePrices().filter(s=>s.active&&s.price!=null),listId='rough-li-svc-'+(++editorNo);
  const rows=[],body=el('div',{class:'rough-li-body'}),total=el('strong',{class:'rough-li-total'}),gstNote=el('span',{class:'rough-li-gstsum',hidden:!gstIncluded()});
  const num=(v,attrs)=>{const x=el('input',{type:'number',...attrs});x.value=v==null||v===''?'':Number.isInteger(Number(v))?String(v):Number(v).toFixed(2);return x;};
- const read=r=>({name:r.name.value.trim(),desc:r.desc.value.trim(),qty:Number(r.qty.value),unit:round2(Number(r.unit.value)),cost:r.cost.value===''?0:round2(Number(r.cost.value)),...(r.svc?{svc:true}:{}),...(r.free?.checked?{gst:false}:{}),...(r.opt?.checked?{opt:true,pick:!!r.pick.checked}:{})});
+ const read=r=>({name:r.name.value.trim(),desc:r.desc.value.trim(),qty:Number(r.qty.value),unit:round2(Number(r.unit.value)),cost:r.cost.value===''?0:round2(Number(r.cost.value)),...(r.svc?{svc:true}:{}),...(r.reqFee?{reqFee:true}:{}),...(r.free?.checked?{gst:false}:{}),...(r.opt?.checked?{opt:true,pick:!!r.pick.checked}:{})});
  // 値引き: $ or %, on the subtotal of the lines (the added dates' too), as Jobber's Add a Discount.
  const d0=start.find(isDiscount)?.discount;
  const discKind=el('select',{'aria-label':'値引きの単位'},[['$','$'],['%','%']].map(([v,t])=>el('option',{value:v},t)));discKind.value=d0?.kind||'$';
@@ -1057,7 +1104,7 @@ function itemsEditor(b,start,{extras=[],onChange=()=>{},optional=false}={}){
  for(const x of [discKind,discValue])x.addEventListener(x===discKind?'change':'input',()=>{discErr.hidden=true;discValue.classList.remove('is-invalid');changed();});
  function add(x,focus=false){
   const name=el('input',{type:'text',list:listId,maxlength:'80','aria-label':'品目',placeholder:'料金表から選ぶか、書く'});name.value=x.name||'';
-  const r={svc:!!x.svc,name,desc:el('input',{type:'text',maxlength:'200','aria-label':'説明',placeholder:'説明（なくてもよい）'}),
+  const r={svc:!!x.svc,reqFee:!!x.reqFee,name,desc:el('input',{type:'text',maxlength:'200','aria-label':'説明',placeholder:'説明（なくてもよい）'}),
    qty:num(x.qty??1,{min:'0.01',step:'any','aria-label':'数量'}),unit:num(x.unit,{min:'0',step:'0.01','aria-label':'単価'}),cost:num(x.cost||'',{min:'0',step:'0.01','aria-label':'原価','placeholder':'0.00'}),
    sum:el('span',{class:'rough-li-sum'}),err:el('p',{class:'rough-field-error rough-li-err',role:'alert',hidden:true})};
   r.desc.value=x.desc||'';
@@ -1431,10 +1478,14 @@ function assignExtra(b,x,redraw){
 }
 // Staff, then the vehicle, in one window and in that order, so following the screen top to bottom leaves nothing out.
 // Both must be chosen (the vehicle may be なし) before it saves; either can be changed later from the visit card.
-const staffSelect=(b,at=b.at,hours=lengthOf(b))=>{const working=freeFor(b,at,hours),teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=working.filter(p=>!teamOf(p));
+// The person asked for (指名) is offered even when not free then, marked ⚠ with why (reqNote).
+const staffSelect=(b,at=b.at,hours=lengthOf(b))=>{const working=freeFor(b,at,hours),teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),req=reqName(b);
+ const people=[...working.filter(p=>!teamOf(p)),...(req&&!working.includes(req)&&STAFF.some(x=>x.name===req&&x.field)?[req]:[])];
  return el('select',{'aria-label':'スタッフ'},el('option',{value:''},'選んでください'),
   teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)+(lackNote(t,b,at)?' ⚠':'')))):null,
-  people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p+(lackNote(p,b,at)?' ⚠':'')))):null);};
+  people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p+(p===req?'（'+SW+'）':'')+(lackNote(p,b,at)||reqNote(p,b,at,hours)?' ⚠':'')))):null);};
+// The warning beside the chosen person: the 指名 first, then the licences.
+const whoNote=(b,at,hours)=>p=>[reqNote(p,b,at,hours()),lackNote(p,b,at)].filter(Boolean).join('\n\n');
 // 資格による割り当て (設定 › 資格・許可証): a person without a valid licence the service needs is marked,
 // not hidden (whether to forbid it is still to be decided).
 // The list keeps only a ⚠ after the name (short on a phone and in English); the reason opens from the moving warning sign
@@ -1449,16 +1500,16 @@ const carNote=(car,at)=>{const day=(at||'').slice(0,10),lines=vehicleLapsed(car,
 const carSelect=(at)=>el('select',{'aria-label':'車両'},el('option',{value:''},'選んでください'),CARS.map(c=>el('option',{value:c},c+(at&&carNote(c,at)?' ⚠':''))),el('option',{value:'none'},'なし'));
 // A warning sign that keeps pulsing beside a chosen person or vehicle that is out of date; its note opens on hover or tap.
 const WARN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 22.6 21H1.4Z" fill="#ffc107" stroke="#b26a00" stroke-width="1.4" stroke-linejoin="round"/><rect x="10.9" y="8.4" width="2.2" height="7" rx="1.1" fill="#d32f2f"/><circle cx="12" cy="18" r="1.3" fill="#d32f2f"/></svg>';
-function warnSlot(select,noteOf){
+function warnSlot(select,noteOf,name='注意：期限切れ'){
  const slot=el('span',{class:'rough-warn-slot'});
  const paint=()=>{const note=select.value&&select.value!=='none'?noteOf(select.value):'';select.classList.toggle('is-warn',!!note);
-  if(!note)return slot.replaceChildren();const mark=el('button',{type:'button',class:'rough-warn','aria-label':'注意：期限切れ'});mark.innerHTML=WARN_SVG;slot.replaceChildren(withTip(mark,note));};
+  if(!note)return slot.replaceChildren();const mark=el('button',{type:'button',class:'rough-warn','aria-label':name});mark.innerHTML=WARN_SVG;slot.replaceChildren(withTip(mark,note));};
  select.addEventListener('change',paint);paint();return {slot,paint};
 }
 function assign(b,redraw,preset){
  const first=!b.staff,len=lenSelect(lengthOf(b)),hours=()=>Number(len.value),none=el('p',{class:'root-setting-help'});
- const who=staffSelect(b);
- who.value=canWork(b.staff,freeFor(b))?b.staff:'';
+ const who=staffSelect(b),has=v=>!!v&&[...who.options].some(o=>o.value===v);
+ who.value=has(b.staff)&&(canWork(b.staff,freeFor(b))||b.staff===reqName(b))?b.staff:first&&has(firstPick(b))?firstPick(b):'';
  if(preset!==undefined){if([...who.options].some(o=>o.value===preset))who.value=preset;else if(preset)toast(preset+' は、この予約には選べません（勤務の時間・資格・ほかの予約を確かめてください）');}
  // A longer job leaves fewer people free: the choices follow the length.
  const refill=()=>{const was=who.value;who.replaceChildren(...staffSelect(b,b.at,hours()).childNodes);who.value=[...who.options].some(o=>o.value===was)?was:'';none.textContent=who.options.length>1?'':'この予約日時に、この長さで働ける人がいません。';none.hidden=who.options.length>1;show();};
@@ -1467,16 +1518,53 @@ function assign(b,redraw,preset){
  const members=el('p',{class:'root-setting-help rough-bk-members'});
  const show=()=>{members.textContent=teamOf(who.value)?'メンバー：'+membersText(who.value):'';members.hidden=!teamOf(who.value);};
  who.addEventListener('change',show);show();
- const whoWarn=warnSlot(who,p=>lackNote(p,b,b.at)),carWarn=warnSlot(car,c=>carNote(c,b.at));
- const fWho=field('スタッフ',el('div',{class:'rough-warn-row'},who,whoWarn.slot),292),fCar=field('車両',el('div',{class:'rough-warn-row'},car,carWarn.slot),292);len.addEventListener('change',refill);refill();
+ const whoWarn=warnSlot(who,whoNote(b,b.at,hours),'注意'),carWarn=warnSlot(car,c=>carNote(c,b.at));
+ const fWho=field('スタッフ',el('div',{class:'rough-warn-row'},who,whoWarn.slot),292),fCar=field('車両',el('div',{class:'rough-warn-row'},car,carWarn.slot),292);len.addEventListener('change',()=>{refill();whoWarn.paint();});refill();whoWarn.paint();
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
   field('所要時間の目安',len,292),fWho,members,none,fCar),
-  {saveLabel:first?'確定':'保存',tip:'スタッフは、所要時間の目安の間ずっと働けて、ほかの予約に入っていない人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠」で決めます。\n所要時間の目安は、最初はサービスの長さです。\n車両を使わない時は「なし」を選んでください。',onSave(){
+  {saveLabel:first?'確定':'保存',tip:'スタッフは、所要時間の目安の間ずっと働けて、ほかの予約に入っていない人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠」で決めます。\n所要時間の目安は、最初はサービスの長さです。\n車両を使わない時は「なし」を選んでください。'+(reqName(b)?'\n\n'+SW+'（'+reqName(b)+'）の人は、最初から選ばれています。\nその時間に出勤していない時も選べます。⚠ の説明を見て、本人に確かめてください。':usualName(b)?'\n\nお客様のいつもの担当（'+usualName(b)+'）が、最初から選ばれています。':''),onSave(){
   fWho.setError(who.value?'':'スタッフを選んでください。');fCar.setError(car.value?'':'車両を選んでください。');
   if(!who.value){who.focus();return '入力を確認してください。';}
   if(!car.value){car.focus();return '入力を確認してください。';}
   const mark=hold(b);b.staff=who.value;b.car=car.value==='none'?'':car.value;if(hours()!==lengthOf(b))b.len=hours();
   note(b,'割り当てを '+whoLabel(b.staff)+'・'+(b.car||'車両なし')+'（所要時間の目安 '+hoursText(lengthOf(b))+'）にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを'+(first?'確定':'保存')+'しました');}});
+}
+// ---- 指名：付ける・外す（管理者権限以上） ----
+const REQ_TIP='お客様が「この人にお願いしたい」と頼んだスタッフです。\n割り当ての時に、この人が最初から選ばれます。\n\n・予約フォーム：お客様が予約フォームで選びました。\n・電話など：電話やメールで頼まれて、事業所が付けました。\n\n'+SW+'の人の出勤が決まっていない日でも、予約はそのまま受けられます（'+SW+'の事前予約（仮））。\n勤怠と予約スケジュールに、印が出ます。\n出られるかは「チャットで聞く」で本人に確かめ、勤怠でシフトを入れます。\n\nいつもの担当は、顧客名簿のお客様の概要で決めます。';
+const canReq=b=>shimeiOn()&&roleNow()==='company_admin'&&b.status!=='cancelled'&&statusOf(b)!=='done';
+const reqButton=(b,r)=>canReq(b)?button(SW,()=>reqDialog(b,r),{'aria-label':SW+'を'+(reqOf(b)?'変更':'付ける')}):null;
+// The 指名 in the step's facts: the person and where it came from, or なし. Always last, so the others keep their place.
+const reqStat=b=>label(SW,reqOf(b)?el('span',{class:'rough-bk-reqcell'},reqMark(b,{tip:false}),clipText(reqName(b)+'（'+REQ_BY[reqOf(b).by]+'）')):el('span',{class:'rough-bk-none',text:'なし'}));
+// 指名の事前予約（仮）: told under the facts, with the way to ask the person in 社内チャット.
+function reqWait(b){
+ if(!reqPending(b))return null;const href=reqChatHref(b);
+ return el('div',{class:'rough-bk-reqwait'},reqMark(b,{tag:true,tip:false}),el('span',{text:SW+'の事前予約（仮）：'+reqName(b)+' さんの、この日時の出勤はまだ決まっていません。'}),
+  href?el('a',{class:'rough-side rough-bk-reqask',href,text:'チャットで聞く'}):null);
+}
+// 指名料 (設定 › サービスと料金; 指名制度「なし」or $0: none): the 指名 adds it to the 明細 as a line of its own, 「指名料（担当の
+// 名前）」, apart from the tip. It is a line like the others: the vendor may change its amount, mark it GSTなし or take it off in
+// the 明細, and the papers, mails, 未払い and 集計 count it as any line. It follows the 指名 (on, changed, off) only while no
+// amount has been shown or taken (no quote, payment, confirmed amount or bill); after that the 明細 is changed by hand.
+const feeLine=b=>({name:SHIMEI.fee+'（'+reqName(b)+'）',desc:'',qty:1,unit:requestFee(),cost:0,reqFee:true});
+const feeOpen=b=>b.final==null&&!taken(b)&&!b.docs?.quote&&!b.docs?.invoice&&!b.docs?.month;
+function syncReqFee(b){
+ if(!feeOpen(b))return false;
+ const was=linesKey(allItems(b));b.items=allItems(b).filter(x=>!x.reqFee);
+ if(reqName(b)&&requestFee()>0)b.items.push(feeLine(b));
+ redoDiscount(b);return linesKey(allItems(b))!==was;
+}
+function reqDialog(b,redraw){
+ const now=reqOf(b),usual=usualName(b),field_=STAFF.filter(x=>x.field);
+ const who=el('select',{'aria-label':SW},el('option',{value:''},'なし'),field_.map(x=>el('option',{value:x.id},x.name+(x.name===usual?'（いつもの担当）':''))));
+ who.value=now?now.id:usual?idOf(usual):'';
+ const by=el('select',{'aria-label':'どこから'},Object.entries(REQ_BY).map(([k,v])=>el('option',{value:k},v)));by.value=now?.by||'vendor';
+ const fBy=field('どこから',by,292),sync=()=>{fBy.hidden=!who.value;};who.addEventListener('change',sync);sync();
+ const fee=requestFee(),open=feeOpen(b);
+ const feeTip=fee>0?'\n\n'+(open?'保存すると、明細に「'+SHIMEI.fee+'（スタッフの名前）」の行（'+money(fee)+'）が入ります。\n「なし」にすると、その行も消えます。\n金額は、明細で直せます。':'お客様に金額を出した後なので、明細の'+SHIMEI.fee+'の行は変わりません。\n必要な時は、見積書・作業終了・請求書の明細で直してください。'):'';
+ roughDialog(SW,el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:(b.at?'予約日時：'+when(b.at):'予約日時：まだ決まっていません')+(fee>0&&open?'　'+SHIMEI.fee+'：'+money(fee):'')}),field(SW,who,292),fBy),{saveLabel:'保存',tip:REQ_TIP+feeTip,onSave(){
+  const id=who.value;if(id===(now?.id||'')&&(!id||by.value===now.by))return;
+  const mark=hold(b);b.req=id?{id,by:by.value,t:later(b)}:null;const lines=syncReqFee(b);
+  note(b,(id?SW+'を '+nameOf(id)+'（'+REQ_BY[by.value]+'）にしました':SW+'を外しました')+(lines?'（明細の'+SHIMEI.fee+'の行も'+(!id?'消しました':now?'直しました':'入れました')+'）':''),'','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：'+SW+'を保存しました');}});
 }
 function assignCar(b,redraw){
  const car=el('select',{'aria-label':'車両'},el('option',{value:''},'なし'),CARS.map(c=>el('option',{value:c},c)));car.value=b.car||'';
@@ -3016,11 +3104,13 @@ function expenseCard(b,r){
   lines([['品目'],['説明'],['日付'],['金額',1],...(withGst?[['うちGST',1]]:[]),['領収書']],rows.length?rows:[emptyRow(withGst?6:5,'この予約の経費を、ここにまとめて記録できます。')]));
 }
 // While assigning (スタッフの割り当て), the two choices sit in the step; nothing is saved until 割り当てを確定.
-function pickStat(b,key,label,select){
- const v=b.pick?.[key];select.value=v&&[...select.options].some(o=>o.value===v)?v:'';select.dataset.pick=key;
+function pickStat(b,key,label,select,first=''){
+ const valid=x=>!!x&&[...select.options].some(o=>o.value===x);
+ if(b.pick?.[key]===undefined&&valid(first))b.pick={...b.pick,[key]:first};
+ const v=b.pick?.[key];select.value=valid(v)?v:'';select.dataset.pick=key;
  const error=el('p',{class:'rough-field-error',role:'alert',hidden:true});
  select.addEventListener('change',()=>{b.pick={...b.pick,[key]:select.value};error.hidden=true;select.classList.remove('is-invalid');});
- const warn=warnSlot(select,key==='car'?c=>carNote(c,b.at):p=>lackNote(p,b,b.at));
+ const warn=key==='car'?warnSlot(select,c=>carNote(c,b.at)):warnSlot(select,whoNote(b,b.at,()=>pickLen(b)),'注意');
  return el('div',{class:'rough-bk-stat rough-bk-pickstat'},el('span',{text:label}),el('div',{class:'rough-warn-row'},select,warn.slot),error);
 }
 // The length chosen while picking; the staff list follows it at once.
@@ -3243,9 +3333,11 @@ function flowCards(b,r){
   pay:t=>restAfter(b)?[card(t,[],mailLine('pay'),el('div',{class:'rough-bk-stats'},label('前払い',money(upfrontPaid(b))),label('支払い',el('span',{class:'rough-bk-pay is-paid',text:'支払い済み'}))))]
    :dep?[card(t,[s==='unpaid'?button('受け取りを記録',()=>record(b,r)):null,s==='unpaid'?chargeButton(b,r):null,chaseButton(b,r)],mailLine('pay'),s==='unpaid'?payStats(b,label('一部入金',money(upfrontSum(b)))):el('div',{class:'rough-bk-stats'},label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))),label('支払い',payTag(b))))]:moneyCards(t,'pay'),
   fixed:t=>{const picking=['unpaid','fixed'].includes(s)&&!b.staff,open=b.at&&!['pick','offered'].includes(s);
-   return [card(t,[omwButton(b,r,ME),canSite(b)?button('現場の連絡先',()=>siteDialog(b,r)):null,picking?button('確定',()=>confirmAssign(b,r),{class:'primary','aria-label':'割り当てを確定'}):b.staff&&s!=='done'?button('変更',()=>assign(b,r),{'aria-label':'割り当てを変更'}):null],
-    mailLine('fixed'),!open?later('予約日時が決まると、スタッフと車両を選べます。')
-     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b.at))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',whoNode(b.staff)),label('車両',b.car||'なし'),s==='fixed'?label('お客様の日時の確認',visitOkText(b)):null])))];},
+   return [card(t,[omwButton(b,r,ME),canSite(b)?button('現場の連絡先',()=>siteDialog(b,r)):null,reqButton(b,r),picking?button('確定',()=>confirmAssign(b,r),{class:'primary','aria-label':'割り当てを確定'}):b.staff&&s!=='done'?button('変更',()=>assign(b,r),{'aria-label':'割り当てを変更'}):null],
+    mailLine('fixed'),!open?later('予約日時が決まると、スタッフと車両を選べます。'):null,
+    !open?(shimeiOn()?el('div',{class:'rough-bk-stats'},reqStat(b)):null)
+     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b)),firstPick(b)),pickStat(b,'car','車両',carSelect(b.at))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',whoNode(b.staff)),label('車両',b.car||'なし'),s==='fixed'?label('お客様の日時の確認',visitOkText(b)):null]),shimeiOn()?reqStat(b):null),
+    reqWait(b))];},
   done:t=>[card(t,[s==='fixed'&&b.staff?button('終了',()=>finish(b,r),{class:'primary','aria-label':'作業を終了'}):null],mailLine('done'),
     s==='done'?el('div',{class:'rough-bk-stats'},label('確定金額',money(b.final??amount(b))),label('お客様の確認',b.signed||(b.absent?'立ち会いなし':'—')),fieldDoneLabel(b)):s==='fixed'&&b.fieldDone?el('div',{class:'rough-bk-stats'},fieldDoneLabel(b)):s==='fixed'&&b.staff?null:later('割り当てが決まった後に、作業を終了にします。')),
    checkCard(b,r),photoCard(b,r),laborCard(b,r),expenseCard(b,r),paperCard(b,r)],
@@ -3717,7 +3809,8 @@ const ORDER=['pick','offered','unpaid','fixed','done','cancelled'];
 const rank=b=>ORDER.indexOf(b.status==='cancelled'?'cancelled':statusOf(b));
 const listStatus=b=>b.status==='cancelled'?el('span',{class:'rough-bk-status is-finished',text:goneName(b)}):pill(b);
 // The list colours only 対応状況 and 支払い; nobody assigned is a plain dash.
-const listStaff=b=>b.staff&&b.status!=='cancelled'?whoNode(b.staff):el('span',{class:'rough-bk-none',text:'—'});
+// A 指名 adds its small star before what the cell shows (the same cell, the same width).
+const listStaff=b=>{const v=b.staff&&b.status!=='cancelled'?whoNode(b.staff):el('span',{class:'rough-bk-none',text:'—'}),m=b.status==='cancelled'?null:reqMark(b);return m?el('span',{class:'rough-bk-reqcell'},m,v):v;};
 const staffCell=b=>b.at&&!['offered'].includes(statusOf(b))&&b.status!=='cancelled'?(b.staff?whoNode(b.staff):clipText('未割り当て','rough-bk-warn')):el('span',{class:'rough-bk-none',text:'—'});
 // What a row can do without opening the booking (案A の一覧の「…」).
 function quickActs(b,redraw){

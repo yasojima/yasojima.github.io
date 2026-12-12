@@ -6,7 +6,7 @@ import {GST_ASKS,gstAsk,setGstAsk} from './rough-gst-answers.js';
 import {STAFF,resetStaffColors} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {routeHash} from '../core/router.js';
-import {vendorSetting} from '../core/vendor-settings.js';
+import {vendorSetting,shimeiOn,SHIMEI} from '../core/vendor-settings.js';
 
 // Settings prototype following the app's existing save behaviour: form fields
 // are confirmed by the save button under them, list rows by their dialog's
@@ -42,6 +42,8 @@ const state={
  services:[{id:newServiceId(),name:"不用品回収 軽トラ",price:165,active:true,adjust:null},{id:newServiceId(),name:"不用品回収 1トン車",price:330,active:true,adjust:null},{id:newServiceId(),name:"不用品回収 2トン車",price:550,active:true,adjust:{dir:'down',value:55,period:{from:'2026-12-01',to:'2026-12-31'}}},{id:newServiceId(),name:"不用品回収（当日お急ぎ便） 軽トラ",price:264,active:true,adjust:{dir:'up',value:20,period:null}},{id:newServiceId(),name:"不用品回収（当日お急ぎ便） 1トン車",price:429,active:false,adjust:null},{id:newServiceId(),name:"引っ越し 単身",price:660,active:true,adjust:null},{id:newServiceId(),name:"引っ越し 2寝室",price:1320,active:true,adjust:null},{id:newServiceId(),name:"引っ越し 3寝室以上",price:null,active:true,adjust:null},{id:newServiceId(),name:"エアコンの取り外し・取り付け",price:150,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 1K/1DK",price:264,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 1LDK/2DK",price:330,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 2LDK/3DK",price:440,active:true,adjust:null},{id:newServiceId(),name:"お引越し前・後 まるごとクリーニング 3LDK/4DK（エアコン内部の洗浄つき）",price:550,active:true,adjust:null},{id:newServiceId(),name:"壁紙染色（5㎡以下）",price:55,active:true,adjust:null},{id:newServiceId(),name:"フローリング洗浄ワックス（10帖以下）",price:132,active:true,adjust:null}],
  payments:{connected:{square:{location:'L_DEMO_SYDNEY'}},rules:{deposit:'percent',depositPercent:'30',depositFixed:'100',due:'hours',dueHours:'24',dueDays:'2',reply:'24',remind:'3',unpaid:'cancel',cancelAfter:'12',cycle:'visit',lead:'3',payDay:'end',auto:'on',billDay:'end',invoiceDue:'0',chase:'1-7',quoteSign:'off',tips:'on',tipRates:'10-15-20'}},
  mails:{},
+ // 指名料 (指名制度「あり」の業者): one amount, GST included as every price here. The sample's is $20.
+ requestFee:{amount:20},
  // Jobber's Assessment and Visit Reminders: each on or off, sent up to twice, so many days before at the visit's own time or a set time.
  reminders:{'survey-remind':{on:true,times:[{days:1,time:'same'}]},'visit-remind':{on:true,times:[{days:1,time:'same'}]}},
  replies:[{id:'r1',title:'到着の遅れ',body:'{お客様の名前} 様\n\n本日の訪問が少し遅れています。到着は {到着予定時刻} ごろの予定です。ご迷惑をおかけして申し訳ありません。'},{id:'r2',title:'到着のお知らせ',body:'{お客様の名前} 様\n\n担当の{スタッフの表示名}が、{到着予定時刻} ごろにお伺いします。'},{id:'r3',title:'写真のお願い',body:'{お客様の名前} 様\n\nお見積もりのために、お品物の写真をこのメールへの返信でお送りください。'}],
@@ -461,9 +463,25 @@ const svcTable=redraw=>listTable(['サービス名','通常料金','期間','増
 const servicesHead=redraw=>el('div',{class:'rough-svc-head'},
  el('div',{class:'rough-svc-title'},el('h2',{text:'サービスと料金'}),el('p',{class:'root-setting-description',text:'キャンペーンなどで一時的に料金を変える場合は、適用期間と金額の増減を指定します。'})),
  addButton('サービスを追加',()=>serviceDialog(null,redraw)));
+// 指名料 (指名制度「あり」の業者だけ). The vendor decides the amount, one for the business (Shortcuts' request pricing,
+// https://shortcuts.help/en/kb/request/non-request-anyone-pricing- ). When a booking gets a 指名, 予約一覧 adds it to the booking's
+// 明細 as its own line 「指名料（担当の名前）」, and it goes through the papers, the mails and 集計 as any line.
+export const requestFee=()=>shimeiOn()?Math.max(0,Number(state.requestFee?.amount)||0):0;
+function feeDialog(redraw){
+ const value=input(state.requestFee.amount??'',{type:'number',min:'0',step:'0.01'});
+ const f=field('金額（'+state.company.currency+'）',value,292,help(gstIncluded()?'GST込みの金額':''));
+ roughDialog(SHIMEI.fee+'を編集',el('div',{class:'rough-form'},f),{width:520,onSave(){
+  const v=Number(value.value);f.setError(value.value===''||value.validity.badInput||!(v>=0)?'0以上の数字を入力してください。':'');
+  if(value.classList.contains('is-invalid')||f.querySelector('.is-invalid')){value.focus();return '入力内容を確認してください。';}
+  state.requestFee={amount:Math.round(v*100)/100};redraw();toast(SHIMEI.fee+'を変更しました');}});
+}
+const feeTable=redraw=>shimeiOn()?el('div',{class:'rough-svc-fee'},
+ el('div',{class:'rough-svc-title'},el('h2',{text:SHIMEI.fee}),el('p',{class:'root-setting-description',text:'お客様が担当を指名した予約に、明細の1行として足す金額です。予約ごとに、明細で直せます。'})),
+ listTable(['品目','金額','操作'],[el('tr',{},el('td',{},el('span',{class:'rough-strong',text:SHIMEI.fee})),el('td',{class:'rough-strong',text:amount(Number(state.requestFee.amount)||0)}),
+  el('td',{},rowActions(editButton(SHIMEI.fee+'を編集',()=>feeDialog(redraw)))))],'','rough-svc-feetable')):null;
 function servicesPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company rough-services','data-setting-panel':'services'});
- const draw=()=>panel.replaceChildren(servicesHead(draw),svcTable(draw));
+ const draw=()=>panel.replaceChildren(...[servicesHead(draw),svcTable(draw),feeTable(draw)].filter(Boolean));
  draw();
  return panel;
 }

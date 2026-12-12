@@ -3,12 +3,12 @@ import {toast,field,askDelete,confirmPopup} from './rough-settings-view.js';
 import {tasks,removeTask,solo,canSeeTask,canGiveTasks,canEditTask,canCompleteTask,canDeleteTask,setTaskDone,isLate,taskOrder,reloadTasks,samePerson,personName} from './rough-tasks.js';
 import {chat,keepChat,postMessage,dmId,roomKey,rewrite,photos,seenBy,markSeen,markUnread,unreadIn,BK,staffIds,bookingOfRoom,assignedTo,roomMembers,canSeeRoom,toMe,lastTime,SCHED_MIN,SCHED_MAX,schedFirst,scheduled,schedule,unschedule,sendDue,hasPruned,pinsOf,togglePin,IMAGE_TYPES,FILE_MAX,fileSize,bookmarksOf,isBookmarked,toggleBookmark,reloadChat,callsName} from './rough-chat-store.js';
 import {work,keepWork} from './rough-work-store.js';
-import {when,sampleBookings,bookingHref} from './rough-bookings-view.js';
+import {when,sampleBookings,bookingHref,reqName,reqPending} from './rough-bookings-view.js';
 import {chores,involves,isAdmin,opensBookings} from './rough-chores.js';
 import {assets} from './rough-assets.js';
 import {mediaStrip} from './rough-media.js';
 import {line,tool,pad,ymd} from './rough-chat-parts.js';
-import {staffAvatar,idOf,nameOf} from './rough-staff.js';
+import {staffAvatar,idOf,nameOf,SW} from './rough-staff.js';
 import {taskForm} from './rough-chat-taskform.js';
 import {openTaskBoard} from './rough-chat-taskboard.js';
 import {openFileBoard} from './rough-chat-files.js';
@@ -423,7 +423,10 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  if(askRoom&&known(askRoom))room=askRoom;
  if(askRef&&CARDS[askRef[1]]?.find(askRef[2])){attach={type:askRef[1],id:askRef[2]};const x=CARDS[askRef[1]].find(askRef[2]);
   const t=askRef[1]==='expense'?x.by:askRef[1]==='licence'?x.who:'';
-  if(!one&&!box.value){if(askRef[1]==='booking'&&x.staff&&!assignedTo(x).every(n=>n===I))box.value='@担当 ';else if(t&&idOf(t)!==I&&roomMembers(room).includes(idOf(t))){box.value='@'+nameOf(t)+' ';calls.add(idOf(t));}}}
+  // 指名の事前予約（仮）, from the booking: the question to the person asked for, who is in this chat.
+  const req=askRef[1]==='booking'&&reqPending(x)?idOf(reqName(x)):'';
+  if(!one&&!box.value&&req&&req!==I&&roomMembers(room).includes(req)){box.value='@'+nameOf(req)+' '+SW+'の予約です。この日時に出られますか？';calls.add(req);}
+  else if(!one&&!box.value){if(askRef[1]==='booking'&&x.staff&&!assignedTo(x).every(n=>n===I))box.value='@担当 ';else if(t&&idOf(t)!==I&&roomMembers(room).includes(idOf(t))){box.value='@'+nameOf(t)+' ';calls.add(idOf(t));}}}
  paintScope();paintAttach();paint();
  const onChange=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses','rough-work','rough-staff','rough-assets'];EVENTS.forEach(e=>addEventListener(e,onChange));
  // From the dashboard's 期日を過ぎたタスク: タスク管理 opens over the chat.

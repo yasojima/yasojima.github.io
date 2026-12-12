@@ -128,6 +128,8 @@ export const formerOf=who=>shiftState.former?.[idOf(who)]||null;
 export const dayKey=(who,date)=>idOf(who)+'|'+date;
 export const usualWeek=who=>{const k=idOf(who);return shiftState.usual[k]||(shiftState.usual[k]=Array(7).fill(null));};
 export const soloStaff=()=>vendorSetting('staff')==='solo';
+// 指名: whether it shows, and its word, from their one place (core/vendor-settings.js).
+export {shimeiOn,SW} from '../core/vendor-settings.js';
 // The people shown: a one-person business shows only that person (the signed-in one, else the first).
 export const people=(me='')=>{const all=STAFF.map(s=>s.name);return soloStaff()?[all.includes(me)?me:all[0]]:all;};
 export const staffInfo=name=>STAFF.find(s=>s.name===name);

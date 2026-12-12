@@ -32,3 +32,13 @@ export function placeNoteFor(customerId,address){
  for(const x of idsOf(s,customerId)){const n=s.people[x]?.placeNotes?.[addressKey(address)];if(n?.text)return n;}
  return null;
 }
+// いつもの担当 (ServiceTitan's Preferred technician: the person the customer usually has, filled in as the technician when a
+// job is booked, https://help.servicetitan.com/docs/book-a-job-using-the-guided-booking-flow-in-contact-center-pro ): a
+// staff ID, kept on the customer (people[id].usual; null = taken off). The samples start with a few. 予約一覧 offers it as
+// the 指名 and the person to assign on that customer's bookings.
+const USUAL_SAMPLE={'C-000020':'U-0002','C-000041':'U-0003','C-000012':'U-0001'};
+export function usualStaffOf(customerId){
+ if(!customerId)return null;const s=readStore();
+ for(const x of s?idsOf(s,customerId):[customerId]){const v=s?.people[x]?.usual;if(v!==undefined)return v;}
+ return USUAL_SAMPLE[s?intoOf(s.merges,customerId):customerId]||null;
+}

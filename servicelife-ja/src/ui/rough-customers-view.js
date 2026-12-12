@@ -1,7 +1,7 @@
 import {el,button,icon,select} from './elements.js';
 import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,customFields,fieldText} from './rough-settings-view.js';
 import {money,placeLink,listWhen,openMenu} from './rough-bookings-view.js';
-import {flagName,flags,markers} from './rough-settings-extra.js';
+import {flagName,flags,markers,markerColor} from './rough-settings-extra.js';
 import {STORE,people,reviewPairs,resetStore,parseCsv,guessColumn,judgeRows,addImports,csvFields,SAMPLE_CSV,matchesText,batches,undoImport,own} from './rough-customers-data.js';
 import {WORD,ARCHIVED,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
 import {detailView,customerActs} from './rough-customers-detail.js';
@@ -25,6 +25,8 @@ const flagCell=p=>{const n=flagText(p);return n?clipText(n):none();};
 const FLAG_DOT={used:'green',new:'orange'};
 const flagDotCell=p=>{const n=flagText(p);return n?el('span',{class:'rough-bk-dot is-'+(p.archived?'grey':FLAG_DOT[p.flag]||'grey')},n):none();};
 const markCell=p=>{const m=p.marks;return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]);};
+// 案A: the colour of the first marker on the text only, as on 予約一覧's reception card (要注意 red; blue 見積のみ black, see rough-customers.css).
+const markColorCell=p=>{const m=p.marks,cls='rough-marker rough-cs-markcell is-'+markerColor(m[0]);return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n'),cls):clipText(m[0],cls);};
 const homeCell=p=>p.home?placeLink(shortAddress(p.home),'住所'):none();
 const nextCell=p=>p.next?listWhen(p.next):p.next===''?el('span',{text:'日時未選択'}):none();
 const dueCell=p=>p.owed?el('span',{class:'rough-bk-dot is-red'},money(p.owed)):none();
@@ -34,7 +36,7 @@ const COLUMNS={
  latest:{head:'最終利用',w:112,sort:'down',by:p=>p.latest||'',words:['古い順','新しい順'],cell:p=>dayCell(p.latest)},
  name:{head:'氏名',min:120,sort:'up',by:p=>p.name.toLowerCase(),words:['A→Z','Z→A'],cls:'customer-name',cell:p=>clipText(p.name)},
  flag:{head:WORD.flag,w:92,cell:flagCell,dot:flagDotCell},
- mark:{head:WORD.tag,w:110,cell:markCell},
+ mark:{head:WORD.tag,w:110,cell:markCell,color:markColorCell},
  count:{head:'利用回数',w:100,num:true,sort:'down',by:p=>p.count,words:['少ない順','多い順'],cell:p=>el('span',{text:p.count+'回'})},
  total:{head:'累計売上',w:116,num:true,sort:'down',by:p=>p.total,words:['小さい順','大きい順'],cell:p=>p.count?el('span',{text:money(p.total)}):none()},
  home:{head:'住所',min:140,cls:'rough-cs-home',cell:homeCell},
@@ -53,13 +55,15 @@ const ALL_KEYS=Object.keys(COLUMNS);
 
 // ---- the four layouts ----
 // first: the columns shown at first, in their order (the others follow in 「表示する列」). always: cannot be taken off.
-// 案A: 予約一覧's order — a date first (予約日時 ↔ 最終利用), 氏名, フラグ, マーカー, the fixed numbers, the address (現場 ↔ 住所),
+// 案A: 予約一覧's order — a date first (予約日時 ↔ 最終利用), 氏名, フラグ, マーカー, the fixed-length ID・date・numbers, the address (現場 ↔ 住所),
 //      the coming booking (対応状況 ↔ 次の予約), the money (支払い ↔ 未払い) and 「…」. 予約日時 and 氏名 stay put when it scrolls.
+//      w・min: its own widths (2026-12-13 本人: on 13インチ scroll sideways rather than cut what is needed), so マーカー (as wide as
+//      予約一覧's), 次の予約 and 住所 (the street and the suburb) are shown whole.
 // 案B: Jobber's Clients list (Name・Address・Tags・Status・Last activity; Tags and Status chips, the search on the right).
 // 案C: Tradify's Customers (Active・Archived tabs; Customer Name・Address・Phone・Email) with Housecall Pro's status tabs.
 // 案D: ServiceTitan's call booking (search, the results, the customer on the right) and 予約一覧's 案B (list and detail side by side).
 const PLANS={
- a:{label:'案A：予約一覧とそろえた表',first:['latest','name','flag','mark','count','home','next','due'],always:['latest','name'],menu:true},
+ a:{label:'案A：予約一覧とそろえた表',first:['latest','name','flag','mark','id','first','count','total','home','next','due'],always:['latest','name'],menu:true,w:{mark:134,next:144},min:{name:132,home:192}},
  b:{label:'案B：Jobber の顧客一覧',first:['name','home','mark','flag','latest'],always:['name'],menu:true},
  c:{label:'案C：状態のタブと連絡先（Tradify）',first:['name','home','phone','mail','mark','latest'],always:['name'],menu:true},
  d:{label:'案D：一覧と選んだお客様を左右に（ServiceTitan）',first:['name','flag','latest'],always:['name'],menu:false}};
@@ -301,16 +305,18 @@ function listView(role,me){
  const quickCell=p=>{const acts=customerActs(p,role,draw,me);
   return el('td',{class:'rough-bk-quick is-center is-narrow rough-cs-quick'},acts.length?button(icon('ellipsis-h'),e=>openMenu(p.name+' 様の操作',customerActs(p,role,draw,me),e.currentTarget),
    {class:'rough-icon-button rough-bk-more','aria-label':p.name+' 様の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null);};
- const cellOf=(k,p)=>plan==='b'&&COLUMNS[k].dot?COLUMNS[k].dot(p):COLUMNS[k].cell(p);
+ const cellOf=(k,p)=>plan==='b'&&COLUMNS[k].dot?COLUMNS[k].dot(p):plan==='a'&&COLUMNS[k].color?COLUMNS[k].color(p):COLUMNS[k].cell(p);
  function table(list,all){
-  const keys=shownKeys(),menu=P.menu,width=keys.reduce((s,k)=>s+(COLUMNS[k].w||COLUMNS[k].min||120),0)+(menu?56:0);
+  const keys=shownKeys(),menu=P.menu,wOf=k=>P.w?.[k]||COLUMNS[k].w,minOf=k=>wOf(k)||P.min?.[k]||COLUMNS[k].min||120,width=keys.reduce((s,k)=>s+minOf(k),0)+(menu?56:0);
+  // 案A: 氏名 keeps its share of the width (like 予約一覧's 氏名) and the other word columns (住所) take the rest on a wider screen.
+  const autos=keys.filter(k=>!wOf(k)),share=P.min&&autos.length>1?autos[0]:'';
   const row=p=>plan==='d'
    ?el('tr',{tabindex:0,class:p.id===state.sel?'is-selected':'','aria-current':p.id===state.sel?'true':null,'aria-label':p.name+' 様を右に出す',onclick:()=>{state.sel=p.id;draw();},onkeydown:e=>{if(['Enter',' '].includes(e.key)&&e.target===e.currentTarget){e.preventDefault();state.sel=p.id;draw();}}},
      keys.map(k=>el('td',{class:((COLUMNS[k].num?'is-num ':'')+(COLUMNS[k].cls||'')).trim()},cellOf(k,p))))
    :el('tr',{...openRow(customerHref(p.id)),'aria-label':p.name+' 様の詳細を開く'},keys.map(k=>el('td',{class:((COLUMNS[k].num?'is-num ':'')+(COLUMNS[k].cls||'')).trim()},cellOf(k,p))),menu?quickCell(p):null);
   const heads=[...keys.map(k=>COLUMNS[k].sort?sortHead(k,draw):el('th',{scope:'col',class:COLUMNS[k].num?'is-num':'',text:COLUMNS[k].head})),...(menu?[el('th',{scope:'col',class:'is-center is-narrow',text:'操作'})]:[])];
-  return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table rough-cs-table rough-cs-full',style:'min-width:'+width+'px;--cs-first:'+(COLUMNS[keys[0]].w||0)+'px'},
-   el('colgroup',{},[...keys.map(k=>el('col',COLUMNS[k].w?{style:'width:'+COLUMNS[k].w+'px'}:{})),...(menu?[el('col',{style:'width:56px'})]:[])]),
+  return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table rough-cs-table rough-cs-full',style:'min-width:'+width+'px;--cs-first:'+(wOf(keys[0])||0)+'px'},
+   el('colgroup',{},[...keys.map(k=>el('col',wOf(k)?{style:'width:'+wOf(k)+'px'}:k===share?{style:'width:'+(minOf(k)/width*100).toFixed(3)+'%'}:{})),...(menu?[el('col',{style:'width:56px'})]:[])]),
    el('thead',{},el('tr',{},heads)),
    el('tbody',{},list.length?list.map(row):el('tr',{},el('td',{colspan:heads.length,class:'empty'},'該当するお客様はいません。',hiddenNote(all,draw))))));
  }
