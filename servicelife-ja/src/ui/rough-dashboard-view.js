@@ -3,7 +3,7 @@ import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-s
 import {bookingHref,when,sampleBookings,NOW,money,moneyDues,dueSpan,dueDot,seriesEnds,statusOf,teamOf,placeLink,staffBookingPage,staffOpens,memoCell,lengthOf} from './rough-bookings-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch,runOf,partName} from './rough-staff.js';
 import {timerNow,timerControls,nowHM} from './rough-timers.js';
-import {chores,involves,isAdmin,askChatHref,opensBookings,workHref} from './rough-chores.js';
+import {chores,involves,isAdmin,opensBookings,workHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
 import {unreadToMe} from './rough-chat-store.js';
 import {figures,rangeOf,duesNow} from './rough-reports-view.js';
@@ -153,13 +153,13 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  function paint(){
   paintToday();
   // 用事 (rough-chores.js): bookings, expenses, and the due dates of vehicles, licences and papers.
-  // Each row opens the thing, and 「チャットで相談」 opens 社内チャット with its card attached.
+  // Each row opens the thing (「チャットで相談」 is only for talking with one person, as 勤怠 has it: 2026-12-13 本人).
   const list=chores(me,role),money2=list.filter(x=>x.ref.type==='expense');
   // 担当の替えが必要 (rough-bookings-view.js awayBookings, the bell's too): its day is the time it is about; opened here, it is read on
   // the bell as well, and stays here until it is put right.
   const atOf=x=>x.away?when(new Date(x.away.t)):x.b?(x.b.at?when(x.b.at):'候補 '+x.b.slots.length+'件'):'—';
   tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:atOf(x)}),el('td',{},clipText(x.text)),
-   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label,...(x.away?{onclick:()=>markAwayRead(x.away.id)}:{})}),soloStaff()?null:el('a',{class:'rough-todo-open',href:askChatHref(x.ref,me,role),text:'チャットで相談',...(x.away?{onclick:()=>markAwayRead(x.away.id)}:{})}))))));
+   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label,...(x.away?{onclick:()=>markAwayRead(x.away.id)}:{})}))))));
   // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).
   // 集計レポートの duesNow: 請求書 as the 請求書 tab counts them (late the day after the due day), 支払い (asked before the work) apart.
   const due=admin?duesNow():{all:[],late:[],payLate:[]},dues=due.all;
