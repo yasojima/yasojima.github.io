@@ -192,16 +192,3 @@
 .rough-shift-part select{width:110px}
 .rough-shift-part input[type=time]{width:120px}
 .rough-shift-addpart{height:30px;padding:0 12px;font-size:12px}
-/* 指名（管理者・予定）：週の指名の件数の列と、出勤が決まっていない日の指名の印（右上。押すと予約を開く）。 */
-.rough-shift .rough-shift-table col.rough-shift-col-req{width:40px}
-/* With the 指名 column, the name and the week's hours give it their room, so the days keep the width they had. */
-.rough-shift .rough-shift-table.has-req col.rough-shift-col-name{width:160px}
-.rough-shift .rough-shift-table.has-req col.rough-shift-col-total{width:76px}
-.rough-shift .rough-shift-table thead th.rough-shift-reqh{padding:11px 2px;text-align:center}
-.rough-shift .rough-shift-table td.rough-shift-reqn{padding:5px 2px;text-align:center}
-.rough-shift .rough-shift-day-cell{position:relative}
-.rough-shift .rough-shift-reqwrap{position:relative;display:grid}
-.rough-shift a.rough-shift-req{position:absolute;top:1px;right:2px;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:20px;padding:0 4px;border-radius:10px;background:#fff;border:1px solid #c8ccd0;color:var(--ink);text-decoration:none;z-index:1}
-.rough-shift a.rough-shift-req::after{content:'';position:absolute;inset:-3px}
-.rough-shift a.rough-shift-req:hover{background:#f1f3f4}
-.rough-shift .rough-shift-reqn{font-variant-numeric:tabular-nums}

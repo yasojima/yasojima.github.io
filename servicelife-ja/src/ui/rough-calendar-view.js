@@ -1,7 +1,7 @@
 import {el,button,icon,select} from './elements.js';
 import {toast,clipText,confirmPopup,closedOn,withTip} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
-import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived,reqMark,reqTipLine} from './rough-bookings-view.js';
+import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
 import {STAFF,TEAMS,shiftOf,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
@@ -237,25 +237,23 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const len=Math.min(v.len,last-from),height=across()?LANE_H-4:row*len-4,fits=Math.max(1,Math.floor((height-5)/16));
   const range=time.replace(/（追加）$/,'')+'〜'+hm(from+v.len)+(v.first?'':'（追加）');
   const mark=()=>urgent?el('span',{class:'rough-cal-mneed',role:'note','aria-label':'対応が必要です',text:'!'}):null,tag=()=>v.survey?el('span',{class:'rough-cal-tag',text:'下見'}):null;
-  // 指名: the star before the name (the requested appointment's mark), with 仮 while the person's work then is not decided.
-  const star=()=>v.survey?null:reqMark(b,{tag:true,tip:false});
   const name=(...x)=>el('div',{class:'rough-cal-line is-name'},...x.slice(0,-1),el('a',{class:'rough-clip',href:bookingHref(b.no),text:b.name,draggable:'false'}),x[x.length-1]);
   const area=areaOf(b.address)?line(areaOf(b.address),'is-sub'):null,who2=view==='day'?(v.car&&v.car!=='none'?line(v.car,'is-sub'):null):line(staff,'is-sub');
   const site=b.site?el('div',{class:'rough-cal-line is-sub','aria-label':'現場の連絡先'},icon('phone'),el('span',{class:'rough-clip',text:b.site.name+'　'+b.site.phone})):null;
   const at=(text,...x)=>el('div',{class:'rough-cal-line is-time'},el('span',{class:'rough-cal-at',text}),...x);
   // Each 案 keeps one order for every block (the same item at the same place).
   const order={
-   a:()=>[at(time,tag(),mark()),name(star(),null),area,who2,site,line(state,'is-sub')],
-   b:()=>[name(star(),mark()),area,at(range,tag()),line(state,'is-sub is-state'),who2,site],
-   c:()=>[name(el('i',{class:'rough-cal-dot','aria-hidden':'true'}),star(),mark()),at(range,tag()),area,who2,site,line(state,'is-sub')],
-   d:()=>[at(time,tag(),el('span',{class:'rough-cal-chip '+(kind||''),text:v.survey?(b.survey.done?'済':'予定'):STATE_SHORT[s]||''}),mark()),name(star(),null),area,who2,site]};
+   a:()=>[at(time,tag(),mark()),name(null),area,who2,site,line(state,'is-sub')],
+   b:()=>[name(mark()),area,at(range,tag()),line(state,'is-sub is-state'),who2,site],
+   c:()=>[name(el('i',{class:'rough-cal-dot','aria-hidden':'true'}),mark()),at(range,tag()),area,who2,site,line(state,'is-sub')],
+   d:()=>[at(time,tag(),el('span',{class:'rough-cal-chip '+(kind||''),text:v.survey?(b.survey.done?'済':'予定'):STATE_SHORT[s]||''}),mark()),name(null),area,who2,site]};
   const lines=order[plan]().filter(Boolean).slice(0,fits);
   // Only whole lines: a line that would be cut in half is left to the note.
   // By day the time runs across: the block starts at its time and is as long as the visit; overlapping visits stack in lines.
   const place=across()?`left:calc(${(from-first)/(last-first)*100}% + 2px);width:calc(${len/(last-first)*100}% - 4px);top:${2+lane*LANE_H}px;height:${height}px`
    :`top:${top}px;height:${height}px;left:calc(${lane}*(100% - ${gutter}px)/${lanes} + 2px);width:calc((100% - ${gutter}px)/${lanes} - 4px)`;
   const node=el('div',{class:'rough-cal-event '+kind+(drag?' is-drag':''),style:place+(who?';--who:'+who:''),draggable:drag?'true':'false'},...lines);
-  withTip(node,[b.no,time.replace(/（追加）$/,'')+'〜'+hm(from+v.len)+(v.first?'':'（追加の日時）')+(v.survey?'　下見':''),b.name+(areaOf(b.address)?'・'+areaOf(b.address):''),'担当：'+staff,...(v.survey?[]:reqTipLine(b)),
+  withTip(node,[b.no,time.replace(/（追加）$/,'')+'〜'+hm(from+v.len)+(v.first?'':'（追加の日時）')+(v.survey?'　下見':''),b.name+(areaOf(b.address)?'・'+areaOf(b.address):''),'担当：'+staff,
    ...(b.site?['現場の連絡先：'+b.site.name+'　'+b.site.phone]:[]),state,...(urgent?['対応が必要です']:[]),...(drag?['','ドラッグで日時'+(view==='day'?'・担当':'')+'を変えられます']:[])].join('\n'));
   if(drag)node.addEventListener('dragstart',e=>startDrag(e,b,lengthOf(b)));
   return node;
@@ -340,9 +338,9 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const time=v.at.slice(11,16).replace(/^0/,'')+(v.first?'':'（追加）');
   const li=el('li',{class:'rough-cal-mitem '+kind+(drag?' is-drag':''),draggable:drag?'true':'false',...(who?{style:'--who:'+who}:{})},
    el('i',{class:'rough-cal-dot','aria-hidden':'true'}),el('span',{class:'rough-cal-mtime',text:time}),v.survey?el('span',{class:'rough-cal-tag',text:'下見'}):null,
-   v.survey?null:reqMark(b,{tip:false}),el('a',{href:bookingHref(b.no),text:b.name,draggable:'false'}),
+   el('a',{href:bookingHref(b.no),text:b.name,draggable:'false'}),
    urgent?el('span',{class:'rough-cal-mneed',role:'note','aria-label':'対応が必要です',text:'!'}):null);
-  withTip(li,[b.no,time+(v.survey?'　下見':'')+'　'+b.name,'担当：'+(v.staff||'割り当てなし'),...(v.survey?[]:reqTipLine(b)),v.survey?(b.survey.done?'下見の終了':'下見の予定'):STATE_TEXT[s]||'',...(urgent?['対応が必要です']:[]),...(drag?['','ドラッグで日付を変えられます']:[])].join('\n'));
+  withTip(li,[b.no,time+(v.survey?'　下見':'')+'　'+b.name,'担当：'+(v.staff||'割り当てなし'),v.survey?(b.survey.done?'下見の終了':'下見の予定'):STATE_TEXT[s]||'',...(urgent?['対応が必要です']:[]),...(drag?['','ドラッグで日付を変えられます']:[])].join('\n'));
   if(drag)li.addEventListener('dragstart',e=>startDrag(e,b,lengthOf(b)));
   return li;
  }
@@ -378,10 +376,10 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   side.replaceChildren(
    list.length?el('ul',{class:'rough-cal-wait'},list.map(b=>{const wishes=(b.slots||[]).map(x=>wishText(x.at));
     const li=withTip(el('li',{class:'rough-cal-waititem',draggable:'true'},
-     el('div',{class:'rough-cal-line is-name'},reqMark(b,{tip:false}),el('a',{class:'rough-clip',href:bookingHref(b.no),text:b.name,draggable:'false'})),
+     el('div',{class:'rough-cal-line is-name'},el('a',{class:'rough-clip',href:bookingHref(b.no),text:b.name,draggable:'false'})),
      el('div',{class:'rough-cal-line is-sub'},el('span',{class:'rough-clip',text:b.service})),
      ...wishes.map((w,i)=>el('div',{class:'rough-cal-line is-wish'},el('span',{class:'rough-cal-wishhead',text:i?'':'希望'}),el('span',{class:'rough-clip',text:w})))),
-     [b.no,b.name,b.service,...reqTipLine(b),...wishes.map((w,i)=>'希望'+(i+1)+'：'+w),'','カレンダーの時間の枠へドラッグして、日時を決めます。'].join('\n'));
+     [b.no,b.name,b.service,...wishes.map((w,i)=>'希望'+(i+1)+'：'+w),'','カレンダーの時間の枠へドラッグして、日時を決めます。'].join('\n'));
     li.addEventListener('dragstart',e=>startDrag(e,b,lengthOf(b)));return li;})):el('p',{class:'rough-cal-none',text:'ありません'}));
  }
  function startDrag(e,b,len){dragging={no:b.no,len};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.no);}

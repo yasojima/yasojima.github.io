@@ -5,8 +5,7 @@ import {roughDialog} from './rough-settings-view.js';
 import {taskById,canSeeTask,canCompleteTask,isLate,personName} from './rough-tasks.js';
 import {photos,fileSize,BK,canSeeRoom} from './rough-chat-store.js';
 import {expenseById,openExpense,expenseState,canSeeExpense} from './rough-expenses-view.js';
-import {money,when,sampleBookings,needsAction,bookingHref,reqName,reqPending} from './rough-bookings-view.js';
-import {SW} from './rough-staff.js';
+import {money,when,sampleBookings,needsAction,bookingHref} from './rough-bookings-view.js';
 import {involves,isAdmin,opensBookings} from './rough-chores.js';
 import {assets,dueState,latest,vehicleHref,alerting} from './rough-assets.js';
 import {mediaStrip} from './rough-media.js';
@@ -50,7 +49,7 @@ export const CARDS={
  booking:{label:'予約',icon:'calendar-check',find:no=>sampleBookings().find(b=>b.no===no),see:(b,me,role)=>opensBookings(role)||involves(b,me),name:b=>b.no+'　'+b.name,
   state:b=>{const k=choresOf(b.no);return b.status==='cancelled'?dot('is-cancel','キャンセル'):k.length?dot('is-fix',k[0]):dot('is-ok','対応済み');},
   body:(b,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:b.no+'　'+b.name+' 様'}),sub(b.service+'　'+(b.at?when(b.at):'日時はまだ（候補 '+(b.slots||[]).length+'件）')),
-   sub('担当：'+(b.staff||'まだ')),reqName(b)?sub(SW+'：'+reqName(b)+(reqPending(b)?'（仮：出勤が未定）':'')):'',...choresOf(b.no).slice(1).map(k=>sub('ほかに：'+k,' is-fix')),
+   sub('担当：'+(b.staff||'まだ')),...choresOf(b.no).slice(1).map(k=>sub('ほかに：'+k,' is-fix')),
    el('div',{class:'rough-chat-refacts'},opensBookings(role)?openLink(bookingHref(b.no),'予約一覧で開く'):'',
     ctx&&ctx.room!==BK+b.no&&canSeeRoom(BK+b.no,me,role)?button('この予約の会話',()=>ctx.open(BK+b.no),{class:'rough-side rough-chat-refopen'}):'')]},
  vehicle:{label:'車両',icon:'truck',find:id=>assets.vehicles.find(v=>v.id===id),see:()=>true,name:v=>v.label,

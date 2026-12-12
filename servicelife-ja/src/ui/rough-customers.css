@@ -297,4 +297,3 @@
 .rough-cs-list .rough-icon-button.rough-bk-more:hover,.rough-cs-list .rough-icon-button.rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-cs-previewtools .rough-icon-button.rough-bk-more{width:36px;height:36px}
 .rough-cs-search.rough-cs-stack>input[type=search]{flex:none;width:100%;max-width:none;align-self:stretch}
-.rough-cs-usual{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-width:0}
