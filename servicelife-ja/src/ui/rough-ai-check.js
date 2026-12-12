@@ -79,5 +79,24 @@ export function checkAnswer(a,c,me){
   if(a.byKind&&!near(r2(a.byKind.reduce((n,x)=>n+x.sum,0)),a.figures?.spent))out.retry.push('経費の内訳を足した値が、経費の合計と合いません。');
  }
  out.missing=[...new Set(out.missing)];
+ // The numbers of 集計レポート (2026-12-12 本人「レポートの数字とAIの答えが食い違う懸念は、完全に潰す」): each one is
+ // c.report's (periodNumbers, the reports' own function) once more, and the bookings shown must add up to it.
+ // Anything that does not is not shown: the person is sent to the report instead.
+ if(a.job==='figure'||a.job==='reason'){
+  if(can.reports===false)out.denied='集計レポートの数字は、今の権限では見られません。集計レポートを開ける人に聞いてください。';
+  const off='内訳の数字が、集計レポートの数字と合いません。集計レポートの画面で確かめてください。';
+  const total=(l,k='sum')=>r2((l||[]).reduce((n,x)=>n+(x[k]||0),0));
+  if(a.job==='reason'){for(const p of [a.period,a.prev]){const r=p&&realDay(p.from)&&realDay(p.to)?c.report?.(p.from,p.to):null;
+    if(!r||Object.entries(p.figures||{}).some(([k,v])=>!(v==null&&r[k]==null||near(v,r[k]))))out.denied||=off;}}
+  else if(a.what==='unpaid'){const l=c.unpaid?.()||[];
+   if(a.list.length!==l.length||!near(total(a.list),total(l))||a.value.n!==l.length||!near(a.value.sum,total(l)))out.denied||=off;}
+  else{const p=a.period,r=p&&realDay(p.from)&&realDay(p.to)&&p.from<=p.to?c.report?.(p.from,p.to):null,l=a.list||[],v=a.value||{};
+   const want={cancel:[r?.cancelN,r?.cancelSum],refund:[r?.refundN,r?.refundSum],tip:[r?.tipN,r?.tipSum],collected:[l.length,r?.collected],booked:[r?.booked,null]}[a.what];
+   if(!r)out.denied||=off;
+   else if(a.what==='ad'){if(v.n!==r.adJobs||!near(v.sum,r.adRevenue)||total(l,'jobs')!==r.adJobs||!near(total(l,'revenue'),r.adRevenue)||total(l,'asked')!==r.adAsked)out.denied||=off;}
+   else if(!want||v.n!==want[0]||l.length!==want[0]||want[1]!=null&&(!near(v.sum,want[1])||!near(total(l),want[1])))out.denied||=off;
+   // チップの人ごと: 管理者権限以上 only; the people's parts add up to the tips.
+   if(a.tipBy&&(!can.tipPeople||!near(total(a.tipBy),r?.tipSum)))out.answer={...out.answer,tipBy:null};}
+ }
  return out;
 }

@@ -575,10 +575,17 @@ const MONEY_WHAT=[['profit',/収支|損益|利益|儲け|もうけ|黒字|赤字
 const moneyWhat=t=>{const hit=MONEY_WHAT.filter(([,re])=>re.test(t)).map(([k])=>k);return hit.length===1?hit[0]:hit.length?'profit':'';};
 const BREAKDOWN=/内訳|うちわけ|種類ごと|種類別|項目別|ごとに|別に|breakdown|by (kind|type|category)/i,GRAPH=/グラフ|図|チャート|graph|chart/i;
 const COMPARE=/比べ|比較|前月比|前週比|前年比|より(増え|減っ|多|少|良|悪)|増えた|減った|伸び|compared?|vs\.?|versus|than last|change from/i;
-const PERIOD_WORDS=[['today',/今日|本日|きょう|today/i,'今日'],['yesterday',/昨日|きのう|yesterday/i,'昨日'],['lastweek',/先週|せんしゅう|前の週|last week/i,'先週'],['week',/今週|こんしゅう|this week/i,'今週'],
- ['lastmonth',/先月|せんげつ|前月|前の月|last month/i,'先月'],['month',/今月|こんげつ|this month/i,'今月'],['year',/今年|ことし|this year/i,'今年'],
+// 年度・半期 follow the financial year of the company's country (c.range: rough-country.js), as 年報・上半期・下半期
+// do; 今年 is the calendar year, as 集計レポートの「今年」.
+const PERIOD_WORDS=[['lastfy',/前年度|昨年度|去年度|前の年度|last (financial|fiscal) year/i,'前の年度'],['fy',/今年度|本年度|この年度|(?<![前昨去今本の])年度|this (financial|fiscal) year/i,'今年度'],
+ ['half1',/上半期|上期|first half/i,'上半期'],['half2',/下半期|下期|second half/i,'下半期'],
+ ['today',/今日|本日|きょう|today/i,'今日'],['yesterday',/昨日|きのう|yesterday/i,'昨日'],['lastweek',/先週|せんしゅう|前の週|last week/i,'先週'],['week',/今週|こんしゅう|this week/i,'今週'],
+ ['lastmonth',/先月|せんげつ|前月|前の月|last month/i,'先月'],['month',/今月|こんげつ|this month/i,'今月'],['year',/今年(?!度)|ことし|this year/i,'今年'],
  ['12m',/過去12か月|過去12ヶ月|過去1年|直近1年|last 12 months|past (12 months|year)/i,'過去12か月'],['30',/過去30日|直近30日|30日間|last 30 days|past 30 days/i,'過去30日'],['all',/全期間|これまで全部|今までの全部|all time/i,'すべて']];
 const PRESET_LABEL=Object.fromEntries(PERIOD_WORDS.map(([k,,l])=>[k,l]));
+// 今年度（2026年7月〜2027年6月）: a year or a half says its months, so its numbers are not taken for another's.
+const ymText=d=>+d.slice(0,4)+'年'+ +d.slice(5,7)+'月';
+const longLabel=(k,label,from,to)=>['lastfy','fy','half1','half2','year'].includes(k)?label+'（'+ymText(from)+'〜'+ymText(to)+'）':label;
 // A month by its number (11月, November): this year's, or last year's when it has not come yet.
 function monthIn(t,now){
  const m=/(?:(\d{4})\s*年\s*)?(?<![\d.か])(\d{1,2})\s*月(?!\s*\d{1,2}\s*日)/.exec(t)||null,en=new RegExp('\\b('+EN_MONTH.join('|')+')[a-z]*\\b','i').exec(t);
@@ -590,7 +597,7 @@ function monthIn(t,now){
 // The periods said, in order, each with where it is in the request.
 function periodsIn(c,t){
  const out=[];
- for(const [k,re,label] of PERIOD_WORDS){const m=re.exec(t);if(m){const r=c.range?.(k);if(r)out.push({key:k,label,from:r[0],to:r[1],index:m.index,end:m.index+m[0].length});}}
+ for(const [k,re,label] of PERIOD_WORDS){const m=re.exec(t);if(m){const r=c.range?.(k);if(r)out.push({key:k,label:longLabel(k,label,r[0],r[1]),from:r[0],to:r[1],index:m.index,end:m.index+m[0].length});}}
  const mo=monthIn(t,c.now);if(mo&&!out.some(p=>p.index<=mo.index&&mo.index<p.end))out.push(mo);
  return out.sort((a,b)=>a.index-b.index);
 }
@@ -606,12 +613,57 @@ function moneyAnswer(c,text){
  // 「先週を前の週と比べて」: the same period named twice means the one before it.
  if(compare){if(base&&base.key!==main.key)prev=base;
   else if(main.key==='custom')prev=prevMonth(main);
-  else{const r=c.before?.(main.key,main.from,main.to);if(r)prev={key:'before',label:{today:'前日',yesterday:'前日',week:'先週',lastweek:'その前の週',month:'先月',lastmonth:'その前の月',year:'去年','30':'その前の30日','12m':'その前の12か月'}[main.key]||'前の期間',from:r[0],to:r[1]};}}
+  else{const r=c.before?.(main.key,main.from,main.to);if(r)prev={key:'before',label:longLabel(main.key==='fy'?'lastfy':main.key,{today:'前日',yesterday:'前日',week:'先週',lastweek:'その前の週',month:'先月',lastmonth:'その前の月',year:'去年',fy:'前の年度',lastfy:'その前の年度',half1:'前の半期',half2:'前の半期','30':'その前の30日','12m':'その前の12か月'}[main.key]||'前の期間',r[0],r[1]),from:r[0],to:r[1]};}}
  const now=figuresOf(c,main);
  if(!now)return {ok:true,job:'total',label:'集計',from:main.from,to:main.to,sum:null,open:'/reports/'};
  const byKind=(what==='spent'&&(BREAKDOWN.test(t)||GRAPH.test(t)))?(c.byKind?.(main.from,main.to)||[]).map(x=>({kind:x.kind,sum:x.sum,n:x.n})):null;
  return {ok:true,job:'money',what,graph:GRAPH.test(t),period:{label:main.label,from:main.from,to:main.to},figures:now,
   ...(byKind?{byKind}:{}),...(prev?{prev:{label:prev.label,from:prev.from,to:prev.to,figures:figuresOf(c,prev)}}:{}),open:'/reports/'};
+}
+// The other numbers of 集計レポート and its 定期送信 (2026-12-12 本人、PM経由): キャンセル・未払い・入金・新しい予約・
+// チップ・広告・返金, each with the bookings behind it (c.report: periodNumbers, the same function as the
+// reports; c.unpaid: the mails' 未払い, now). A question only: 返金して・キャンセルして are not this.
+const FIGS=[['unpaid',/未払い|未収|未入金|払われていない|払ってもらっていない|unpaid|outstanding|overdue/i],['cancel',/キャンセル|cancel(l)?(ed|ations?|s)?\b/i],
+ ['refund',/返金|refunds?/i],['tip',/チップ|\btips?\b/i],['ad',/広告|媒体|集客|\bads?\b|advertis/i],
+ ['collected',/入金|入った(お)?金|受け取った(お)?金|回収(した|額|でき)|payments? (received|in)|money (in|received)|collected/i],
+ ['booked',/新しい予約|新規(の)?予約|予約(が|は)?\s*(何件|いくつ)?\s*(入った|取れた|決まった)|new bookings?/i]];
+const FIG_ASK=/[?？]|誰|だれ|何件|いくつ|いくら|合計|内訳|うちわけ|教えて|見せて|知りたい|どう|どれ|一覧|リスト|件数|金額|\b(who|how many|how much|which|list|show|what)\b/i;
+const FIG_DO=/(して|しといて|しておいて|にして|入れて|送って|追加して|消して|止めて)\s*(ください|下さい|おいて)?\s*[。.!！]?\s*$|お願い|記録|できますか|please/i;
+const REASON=/なぜ|なんで|何で|どうして|理由|原因|\bwhy\b/i;
+const figWhat=t=>FIGS.find(([,re])=>re.test(t))?.[0]||'';
+const FIG_PREV={today:'前日',yesterday:'前日',week:'先週',lastweek:'その前の週',month:'先月',lastmonth:'その前の月',year:'去年',fy:'前の年度',lastfy:'その前の年度',half1:'前の半期',half2:'前の半期','30':'その前の30日','12m':'その前の12か月'};
+function mainPeriod(c,t,def='month'){
+ const named=periodsIn(c,t),compare=COMPARE.test(t);
+ const base=compare?named.find(p=>/^\s*(と|に|から)?\s*(比べ|比較|より)|^\s*(比|対比)/.test(t.slice(p.end))):null;
+ const main=named.find(p=>p!==base)||(()=>{const r=c.range?.(def);return r?{key:def,label:longLabel(def,PRESET_LABEL[def],r[0],r[1]),from:r[0],to:r[1]}:null;})();
+ let prev=base&&base.key!==main?.key?base:null;
+ if(main&&!prev&&main.key!=='custom'&&main.key!=='all'){const r=c.before?.(main.key,main.from,main.to);if(r)prev={key:'before',label:longLabel(main.key==='fy'?'lastfy':main.key,FIG_PREV[main.key]||'前の期間',r[0],r[1]),from:r[0],to:r[1]};}
+ if(main&&!prev&&main.key==='custom')prev=prevMonth(main);
+ return {main,prev,compare};
+}
+const figValue=(r,what)=>({cancel:{n:r.cancelN,sum:r.cancelSum},refund:{n:r.refundN,sum:r.refundSum},tip:{n:r.tipN,sum:r.tipSum},ad:{n:r.adJobs,sum:r.adRevenue,asked:r.adAsked,cost:r.adCost},
+ collected:{n:r.lists.collected.length,sum:r.collected},booked:{n:r.booked}})[what];
+function figureIn(c,text){
+ const t=plain(text),what=figWhat(t);
+ if(!what||HOWTO_Q.test(t)||FIG_DO.test(t)||REASON.test(t))return null;
+ if(what==='unpaid')return FIG_ASK.test(t)||/は\s*$/.test(t)||t.length<=12?{ok:true,job:'figure',what,period:null,...unpaidOf(c),open:'/reports/'}:null;
+ if(!periodsIn(c,t).length&&!FIG_ASK.test(t))return null;
+ const {main,prev,compare}=mainPeriod(c,t);if(!main||!c.report)return null;
+ const r=c.report(main.from,main.to),value=figValue(r,what);
+ return {ok:true,job:'figure',what,period:{label:main.label,from:main.from,to:main.to},value,list:what==='ad'?r.lists.ad:r.lists[what]||[],
+  ...(what==='tip'&&r.tipBy?{tipBy:r.tipBy}:{}),
+  ...(compare&&prev?{prev:{label:prev.label,from:prev.from,to:prev.to,value:figValue(c.report(prev.from,prev.to),what)}}:{}),open:'/reports/'};
+}
+const unpaidOf=c=>{const list=c.unpaid?.()||[];return {value:{n:list.length,sum:round2(list.reduce((n,x)=>n+x.sum,0))},list};};
+// 「なぜ売上が減った？」: the reports' numbers of the period and the one before, side by side. The reason is
+// not guessed (2026-12-12 本人、PM経由); the person reads it from which numbers moved.
+const REASON_KEYS=['sales','done','avg','booked','cancelN','collected','spent','staff','profit'];
+function reasonIn(c,text){
+ const t=plain(text);
+ if(!REASON.test(t)||!(moneyWhat(t)||figWhat(t)||/増え|減っ|減り|下が|上が|落ち|伸び|多い|少ない|多かった|少なかった|\b(up|down|drop|fell|rose|low|high)\b/i.test(t))||HOWTO_Q.test(t)&&!/どうして|なぜ/.test(t))return null;
+ const {main,prev}=mainPeriod(c,t);if(!main||!prev||!c.report)return null;
+ const a=c.report(main.from,main.to),b=c.report(prev.from,prev.to),pick=r=>Object.fromEntries(REASON_KEYS.map(k=>[k,r[k]]));
+ return {ok:true,job:'reason',what:moneyWhat(t)||figWhat(t)||'sales',period:{label:main.label,from:main.from,to:main.to,figures:pick(a)},prev:{label:prev.label,from:prev.from,to:prev.to,figures:pick(b)},open:'/reports/'};
 }
 // Which calculation the request is, read by code: a price when it asks how much and names a service,
 // money when it names 売上・経費・人件費・利益 and asks about them (not paying, not a task).
@@ -633,7 +685,7 @@ function calcIn(c,text){
 // the help's own sentences (c.help, the same list as the help page): code, or the model, only chooses
 // which screen and which step. Nothing found → said so, and the question is kept for the help's upkeep
 // (c.missed). The assistant writes no explanation of its own.
-const HOWTO_Q=/どうやって|どうやる|どうすれば|どうしたら|どうする(の|ん)|どうやったら|どこで|どこから|どこに|どこを|やり方|方法|仕方|しかた|手順|使い方|操作|には\s*[?？]?\s*$|って何|とは[?？]?\s*$|\bhow (do|can|should|would) (i|we|you)\b|\bhow to\b|\bwhere (do|can|is|are)\b|\bwhat does\b/i;
+const HOWTO_Q=/どうやって|どうやる|どうすれば|どうしたら|どうする(の|ん)|どうする\s*[?？]?\s*$|どうやったら|どこで|どこから|どこに|どこを|やり方|方法|仕方|しかた|手順|使い方|操作|には\s*[?？]?\s*$|って何|とは[?？]?\s*$|\bhow (do|can|should|would) (i|we|you)\b|\bhow to\b|\bwhere (do|can|is|are)\b|\bwhat does\b/i;
 const HOW_STOP=new Set(['方法','仕方','手順','使','使い方','操作','画面','場所','ヘルプ','スキマくん','どこ','何','教','知','やり方','ボタン','機能']);
 // A long kanji word (勤務時間) also counts as its two halves (勤務・時間).
 const termsOf=t=>(String(t).match(/[一-鿿々]{2,}|[ァ-ヺー]{2,}|[a-z]{3,}/gi)||[]).flatMap(x=>/^[\u4e00-\u9fff々]{4,}$/.test(x)?[x,x.slice(0,2),x.slice(2,4)]:[x]).map(x=>x.toLowerCase()).filter(x=>!HOW_STOP.has(x));
@@ -641,7 +693,9 @@ const helpSteps=c=>(c.help||[]).flatMap((tp,i)=>tp.steps.map((s,j)=>({id:'H'+(i+
 const NOT_FOUND='ヘルプに見つかりませんでした。担当にメールでお問い合わせください。';
 // Code takes a how-to question only when the help knows one of its words; anything else (燃費を良くする
 // 方法, English) is sorted by the model, which may call it howto or other.
-function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t))return false;
+// A question that ends asking how (…頼んできたらどうする？) is one even with a request's words in it.
+const ENDS_HOW=/(どうする|どうすれば|どうしたら|どうやって|どうやる)[^。.!！]{0,8}[?？]?\s*$/;
+function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t)&&!ENDS_HOW.test(t))return false;
  const corpus=c.help.map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
  return termsOf(t).some(w=>/[^\x00-\x7f]/.test(w)&&corpus.includes(w));}
 // Code first: the question's words found in a step, and its screen's name; one clear best, or none.
@@ -684,8 +738,9 @@ async function howtoAnswer(askModel,c,text,trace){
  const check=g=>g.none?'':!(g.step_ids||[]).length?'step_ids が空です。当たる手順がなければ none を true にしてください。':!said(g.words,text)?'words「'+g.words+'」は質問の文にありません。質問の文の言葉をそのまま書いてください。':'';
  const r=await fill(askModel,[{role:'system',content:prompt},{role:'user',content:'質問：'+text}],obj({step_ids:{type:'array',maxItems:2,items:{type:'string',enum:ids}},words:S,none:{type:'boolean'}}),check,trace);
  if(!r.ok)return r;
- const g=r.data,picks=all.filter(x=>(g.step_ids||[]).includes(x.id));
- if(g.none||!picks.length||r.problem||new Set(picks.map(x=>x.tp.path)).size>1)return notFound();
+ // Steps of two screens (チップ is recorded in 予約一覧 and in 勤怠): the first one's screen only.
+ const g=r.data,chosen=all.filter(x=>(g.step_ids||[]).includes(x.id)),picks=chosen.filter(x=>x.tp.path===chosen[0]?.tp.path);
+ if(g.none||!picks.length||r.problem)return notFound();
  // A Japanese question must share a word with what was chosen, and use no word the help never uses
  // (ロゴ, パスワード): the model cannot answer from outside the help.
  const ja=byWords.q.filter(w=>/[^\x00-\x7f]/.test(w)),corpus=(c.help||[]).map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
@@ -752,7 +807,8 @@ function timeNow(c){
 }
 // One day of the app: its bookings, who works, and the person's own tasks due that day.
 function dayPlan(c,day,me){
- const list=c.bookings.filter(b=>(b.at||'').slice(0,10)===day).sort((a,b)=>a.at<b.at?-1:1);
+ // Cancelled bookings are not in the day's plan (as 日報の「明日の予定」).
+ const list=c.bookings.filter(b=>!b.cancelled&&(b.at||'').slice(0,10)===day).sort((a,b)=>a.at<b.at?-1:1);
  return {ok:true,job:'schedule',day,nos:list.map(b=>b.no),
   shifts:(c.shiftsOn?.(day,me)||[]).map(s=>({who:s.who,from:s.from,to:s.to})),
   tasks:(c.tasks||[]).filter(t=>!t.done&&t.due===day&&(c.solo||!t.who||t.who===me||t.by===me)).map(t=>({text:t.text,who:t.who||'',time:t.time||''}))};
@@ -866,7 +922,7 @@ function onlyName(c,text){
  const m=/^([A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*)?)(?:\s*(?:さん|様|さま|くん|ちゃん))?$/.exec(t);
  return !!m&&latinWords(m[1]).every(w=>c.bookings.some(b=>b.name.split(/\s+/).some(p=>close(w,p))));
 }
-const CHECKED=['booking','schedule','expense','task','price','money','howto','act'];
+const CHECKED=['booking','schedule','expense','task','price','money','howto','act','figure','reason'];
 // What the acts (rough-ai-acts.js) read with: the same readers as the drafts here.
 const H={plain,dayIn,ymd,staffIn};
 // The steps by hand and 「今、私が…しますね」 on a first draft (the same shape as the acts).
@@ -939,6 +995,9 @@ export function makeAgent(getContext,askModel,report=()=>{}){
    if(act)return checked(act);
    const short=shortAnswer(c,text,me);
    if(short)return checked(short);
+   // The numbers of 集計レポート other than money, and 「なぜ減った？」 (code only; the model is not asked).
+   const fig=reasonIn(c,text)||figureIn(c,text);
+   if(fig)return checked(fig);
    // The answer before asked for the details of one job (経費を申請する → 経費).
    const next=prev?.answer?.job==='guide'&&prev.answer.next;
    if(next)job=next;

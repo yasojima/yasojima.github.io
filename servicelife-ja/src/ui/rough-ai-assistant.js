@@ -138,6 +138,8 @@ export function roughAssistant(){
   if(a.job==='howto')return howtoCard(a);
   if(a.job==='price')return priceCard(a);
   if(a.job==='money')return moneyCard(a);
+  if(a.job==='figure')return figureCard(a);
+  if(a.job==='reason')return reasonCard(a);
   if(a.job==='booking'){const list=a.nos||[];
    if(!list.length)return bubble('ai',el('p',{text:a.vague?'どの予約ですか。お客様の名前・受付番号・日付・地名などで書いてください。':'その予約は見つかりませんでした。お客様の名前か受付番号で、もう一度書いてください。'}));
    if(list.length===1)return bubble('ai',el('p',{text:'この予約が見つかりました。'}),bookingRef(list[0]));
@@ -195,6 +197,40 @@ export function roughAssistant(){
    el('div',{class:'rough-ai-card'},
     grid(a.byKind?['経費の種類','件数','金額']:['項目',a.period.label,...(p&&p.figures?[p.label]:[])],rows),chart,
     el('p',{class:'rough-ai-sub',text:'集計レポートと同じ計算です（売上は作業を終えた予約、経費は支払日、人件費は勤怠から数えます）。'}),
+    el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
+ }
+ // The other numbers of 集計レポート (キャンセル・未払い・入金・新しい予約・チップ・広告・返金): the number, the one
+ // before when asked, and the bookings behind it (at most 10 here; the rest in the report).
+ const FIG={cancel:['キャンセル','取り消した日',x=>x.day,'キャンセルは、取り消した日で数えます。金額は予約の金額です。'],
+  unpaid:['未払い','期日',x=>x.due?short(x.due):'請求前','作業を終えて、まだ受け取っていない金額です（今の時点。回収不能にしたものは入りません）。'],
+  collected:['入金','入金日',x=>x.day,'入金は受け取った日で数え、返金は引きます。'],refund:['返金','返金日',x=>x.day,'返金は、返した日で数えます。'],
+  booked:['新しい予約','予約日',x=>x.day,'新しい予約は、日時が確定した日で数えます（定期の2回目からは入りません）。'],
+  tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'広告の媒体は、印の付いたリンクから来た受付だけを数えます。']};
+ const noCell=no=>el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},
+  opensBookings(who.role)?el('a',{href:bookingHref(no),text:no,onclick:()=>setOpen(false)}):no);
+ const figText=(what,v)=>what==='booked'?v.n+'件':what==='ad'?v.n+'件（'+money(v.sum)+'）':v.n+'件（'+signed(v.sum)+'）';
+ function figureCard(a){
+  const [name,dayHead,dayOf,note]=FIG[a.what],v=a.value,p=a.prev,when=a.period?a.period.label+'（'+span(a.period)+'）':'今の時点';
+  const said=when+'の'+name+'は '+(v.n?figText(a.what,v):'ありません')+(a.what==='ad'&&v.cost?'、広告費は '+money(v.cost):'')+(p?'、'+p.label+'（'+span(p)+'）は '+(p.value.n?figText(a.what,p.value):'なし'):'')+(v.n||p?' です。':'。');
+  const shown=a.list.slice(0,10),day=d=>!d?'—':/^\d{4}-/.test(d)?short(d):d;
+  const table=a.what==='ad'?grid(['媒体','受付','予約','予約の金額','広告費'],a.list.map(x=>[cell(x.medium),cell(x.asked+'件',true),cell(x.jobs+'件',true),cell(money(x.revenue),true),cell(x.cost==null?'—':money(x.cost),true)]))
+   :shown.length?grid(['受付番号','お客様',dayHead,...(a.what==='collected'||a.what==='refund'?['支払方法']:[]),...(a.what==='booked'?[]:['金額'])],
+    shown.map(x=>[noCell(x.no),cell(x.name),cell(day(dayOf(x)),true),...(a.what==='collected'||a.what==='refund'?[cell(x.how||'',true)]:[]),...(a.what==='booked'?[]:[cell(signed(x.sum),true)])])):'';
+  return bubble('ai',el('p',{text:said}),
+   el('div',{class:'rough-ai-card'},table,a.list.length>10&&a.what!=='ad'?el('p',{class:'rough-ai-sub',text:'ほか '+(a.list.length-10)+'件は、集計レポートで見られます。'}):'',
+    a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','本人の受け取り','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
+    el('p',{class:'rough-ai-sub',text:'日報・週報・集計レポートと同じ数え方です。'+note}),
+    el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
+ }
+ // 「なぜ減った？」: the reason is not guessed; the numbers that moved are shown, from the same parts as the reports.
+ const REASON_ROWS=[['sales','売上','money'],['done','作業終了','count'],['avg','平均単価','money'],['booked','新しい予約','count'],['cancelN','キャンセル','count'],['collected','入金','money'],['spent','経費','money'],['staff','人件費','money'],['profit','利益','money']];
+ function reasonCard(a){
+  const f=a.period.figures,g=a.prev.figures,val=(v,k)=>v==null?'—':k==='money'?signed(v):v+'件';
+  const diff=(x,y,k)=>x==null||y==null?'—':Math.abs(x-y)<0.005?'±0':(x>y?'+':'−')+(k==='money'?money(Math.abs(Math.round((x-y)*100)/100)):Math.abs(x-y)+'件');
+  return bubble('ai',el('p',{text:'理由までは分かりません。'+a.period.label+'（'+span(a.period)+'）と'+a.prev.label+'（'+span(a.prev)+'）の数字を並べます。太字が動いた数字です。'}),
+   el('div',{class:'rough-ai-card'},grid(['項目',a.period.label,a.prev.label,'差'],REASON_ROWS.map(([k,label,kind])=>{const moved=f[k]!=null&&g[k]!=null&&Math.abs(f[k]-g[k])>=0.005;
+     return [cell(label,false,moved),cell(val(f[k],kind),true,moved),cell(val(g[k],kind),true),cell(diff(f[k],g[k],kind),true,moved)];})),
+    el('p',{class:'rough-ai-sub',text:'売上＝作業終了の件数×平均単価です。集計レポートと同じ計算です。'}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
  // Acting for the person (2026-12-12 本人、議事録50項「基本の動き方」; the shape is rough-ai-acts.js):

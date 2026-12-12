@@ -1,9 +1,12 @@
 import {el} from './elements.js';
 import {routeHash} from '../core/router.js';
-import {HELP as TOPICS} from './rough-help-data.js';
+import {helpTopics,inMenu} from './rough-help-data.js';
+import {isAdmin} from './rough-chores.js';
 
 // Rough of ヘルプ (業務ナレッジ を作り替えたもの). The contents are in rough-help-data.js.
 export function roughHelpView(me='',role='company_admin'){
+ // Only the screens and steps this person can use (the same list スキマくんAI answers from).
+ const TOPICS=helpTopics(inMenu,isAdmin(role)).map(t=>[t.path,t.name,t.what,t.steps]);
  const node=el('section',{class:'bookings-content rough-tool rough-help'}),list=el('div',{class:'rough-help-list'});
  const search=el('input',{type:'search',placeholder:'知りたいことを入れて探す（例：満了、経費、サイン）','aria-label':'ヘルプを探す'});
  const paint=()=>{const q=search.value.trim().toLowerCase();
