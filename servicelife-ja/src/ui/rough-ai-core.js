@@ -694,8 +694,10 @@ const NOT_FOUND='ヘルプに見つかりませんでした。担当にメール
 // Code takes a how-to question only when the help knows one of its words; anything else (燃費を良くする
 // 方法, English) is sorted by the model, which may call it howto or other.
 // A question that ends asking how (…頼んできたらどうする？) is one even with a request's words in it.
+// 「定時レポートの送る時間を変えたい」: wanting to change or set something is asked how (only when the help has its words).
+const WANT_HOW=/(変え|変更し|設定し|止め|決め)たい\s*[?？。]?\s*$|(変え|変更し|設定し|止め)たいん(です|だ)/;
 const ENDS_HOW=/(どうする|どうすれば|どうしたら|どうやって|どうやる)[^。.!！]{0,8}[?？]?\s*$/;
-function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t)&&!ENDS_HOW.test(t))return false;
+function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)&&!WANT_HOW.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t)&&!ENDS_HOW.test(t))return false;
  const corpus=c.help.map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
  return termsOf(t).some(w=>/[^\x00-\x7f]/.test(w)&&corpus.includes(w));}
 // Code first: the question's words found in a step, and its screen's name; one clear best, or none.
@@ -1029,7 +1031,7 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   if(job==='price'){const r=await priceAnswer(askModel,c,text,trace);if(r.job!=='other')return checked(r);job='other';}
   if(job==='money')return checked(moneyAnswer(c,text));
   // The model's howto only with the words of a how-to question (経費精算のルールを教えて is a topic).
-  if(job==='howto'&&!HOWTO_Q.test(plain(text)))job='other';
+  if(job==='howto'&&!HOWTO_Q.test(plain(text))&&!WANT_HOW.test(plain(text)))job='other';
   if(job==='howto'&&!image)return checked(await howtoAnswer(askModel,c,text,trace));
   if(job==='other'){
    // A customer's full name or a receipt number is about a booking, even when the model set it aside;
