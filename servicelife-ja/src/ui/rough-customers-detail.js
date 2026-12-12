@@ -454,7 +454,7 @@ function infoTab(p,admin,redraw,show,role){
 // ---- MSG：お客様とのやり取りをチャットの形で（Jobber の Communication・Housecall Pro の Activity feed） ----
 // The customer's side is the 予約フォーム they sent; the company's side is every mail of the booking's flow
 // and the replies written here. Each one shows its 受付番号.
-const MAIL_FILES={quote:'見積書',invoice:'請求書',receipt:'領収書',month:'1か月分の請求書',monthrc:'1か月分の領収書',adjust:'調整書',report:'作業の報告'};
+const MAIL_FILES={quote:'見積書',invoice:'請求書',receipt:'領収書',payrc:'領収書（前払い）',month:'1か月分の請求書',monthrc:'1か月分の領収書',adjust:'調整書',report:'作業の報告'};
 function threadOf(p){
  return [...p.list.map(b=>({t:b.got,b,side:'form',title:'予約フォームから依頼',text:b.service})),
   ...p.list.flatMap(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice').map(m=>({t:m.t,b,side:'us',title:mailLabel(m.type)+(m.off?'：'+booking.OFF_WORD:m.to==='bill'?'（請求先あて）':''),text:[m.text||'',m.files?.length?'添付：'+m.files.map(f=>MAIL_FILES[f.split('@')[0]]||f).join('・'):''].filter(Boolean).join('\n'),failed:m.failed,off:m.off}))),

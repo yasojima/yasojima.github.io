@@ -1212,11 +1212,14 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  // The vendor's GST answers, changed here only to look at each way (in production they come from the hearing sheet).
  const asks=gstIncluded()?GST_ASKS.map(a=>{const x=el('select',{'aria-label':a.label},a.choices.map(([v,l])=>el('option',{value:v},l)));x.value=gstAsk(a.key);
   x.addEventListener('change',()=>{setGstAsk(a.key,x.value);if(a.key==='basis')view.basis=x.value;if(a.key==='period'&&view.tab==='gst'){view.chosen=false;basPeriod();}paint();});
-  return el('label',{class:'rough-rep-ask'},a.label,x);}):[];
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：集計レポート'}),...(asks.length?[el('span',{class:'rough-rep-asks'},'業者の答え（確認用）：',...asks)]:[])),bar,filterSlot,basisSlot,body);
+  return el('div',{class:'sidebar-vendor-row'},el('span',{text:a.label}),x);}):[];
+ // The review-only switches live in the left menu under 業者の設定（確認用）, as on 予約一覧, so nothing sits above the page.
+ const tools=asks.length?el('section',{class:'sidebar-vendor sidebar-review','aria-label':'集計の見本（確認用）'},el('div',{class:'menu-group',text:'集計の見本（確認用）'}),
+  el('div',{class:'sidebar-vendor-row',text:'業者の答え（GST）'}),...asks):null;
+ node.append(bar,filterSlot,basisSlot,body);
  if(view.tab==='gst')basPeriod();
  paint();
  const events=['rough-ads','rough-expenses','vendor-settings','rough-shifts','rough-staff'],onChange=()=>paint();
  events.forEach(e=>addEventListener(e,onChange));
- return {title:'集計レポート',titleIcon:'chart-bar',node,mount(){},dispose(){events.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'集計レポート',titleIcon:'chart-bar',node,mount(){if(tools)document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools?.remove();events.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

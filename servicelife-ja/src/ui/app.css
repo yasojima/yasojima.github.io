@@ -322,6 +322,7 @@ h1 i{margin-right:4px}
 .rough-surface .rough-note-link{color:#1672b8}
 .root-setting-panel .root-settings-table tr:hover{background:#f8f9fa}
 .rough-compare-bar{display:flex;align-items:center;gap:14px;background:#fff;border-radius:12px;box-shadow:0 2px 12px #0000000b;padding:10px 16px;margin-bottom:8px;font-size:13px}
+.rough-draft-tag{margin-left:12px;padding:2px 8px;border:1px solid #d0d5d2;border-radius:9px;font-size:11px;font-weight:600;color:#6b7280;line-height:16px;white-space:nowrap;vertical-align:middle}
 .rough-check-button{margin-left:auto}
 .rough-compare-note{font-size:12px;color:var(--subtle);margin:0 4px 16px;line-height:18px}
 .rough-pay-rule{margin:0 0 20px}.rough-pay-flow+.rough-pay-rule{padding-top:20px;border-top:1px solid var(--border)}.rough-pay-flow .rough-pay-step h3{margin-bottom:2px}.rough-pay-flow .rough-pay-step h3+.root-setting-row{margin-top:8px}.rough-pay-flow .root-setting-help{margin:0 0 12px}.rough-pay-flow .rough-pay-example{margin:-2px 0 0}.rough-unit{display:flex;align-items:center;gap:8px}.rough-unit span{white-space:nowrap;font-size:13px}.rough-live .rough-unit input{width:90px}.rough-pay-mail{margin:12px 0 0;padding:10px 14px;border-left:3px solid #a5d6a7;background:#f7faf7;border-radius:0 6px 6px 0}.rough-pay-mail strong{display:block;font-size:11px;line-height:16px;color:var(--subtle);font-weight:600}.rough-pay-mail p{margin:2px 0 0;font-size:13px;line-height:20px}.rough-pay-mail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.rough-mail-subject{font-size:13px;line-height:20px}.rough-pay-mail .rough-mail-subject{font-weight:600}.rough-mail-text{font-size:13px;line-height:21px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}.rough-mail-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rough-mail-button{padding:6px 14px;border-radius:6px;background:#2e7d32;color:#fff;font-size:12px;line-height:18px}.rough-pay-mail .rough-mail-foot{font-size:11px;line-height:16px;color:var(--subtle);margin:0}[data-field^="メールの最後の案内"] textarea{height:144px;line-height:20px}.rough-live .rough-templates .rough-column{width:760px}.rough-live .rough-templates .rough-svc-head{width:760px;max-width:100%}.rough-live .rough-reply-table{table-layout:fixed}.rough-reply-table th:first-child{width:24%}.rough-live .rough-reply-table th:last-child,.rough-live .rough-reply-table td:last-child{width:92px}@media(max-width:600px){.rough-link-note{flex-wrap:wrap}}.rough-pay-rule .rough-pay-steps{margin-top:12px}.rough-pay-rule h3{margin:0 0 4px;font-size:15px;line-height:22px}.rough-pay-rule>h3+.root-setting-help{margin:0 0 14px}
@@ -880,6 +881,17 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-bk-flowbody .rough-bk-mailwait{margin:0 0 10px}.rough-bk-flowbody .rough-bk-pick .rough-bk-slots{margin:0}
 .rough-bk-flowbody .rough-bk-leg>span{min-width:0;overflow-wrap:anywhere}
 .rough-bk-jobtop.is-title{align-items:center}.rough-bk-widepage .rough-bk-jobmain .rough-bk-jobtop.is-title .rough-bk-jobtitle{margin:0;min-width:0}
+/* The name band (2026-12-12): its date and place on the title's line; it sticks 24px from the top, the gap above it as on the
+   list (the strip above is painted with the page colour so the cards do not show through), so a booking opened at 受付 and
+   one opened at a later step have it at the same place; its size follows the screen, not the folded menu (the page's width
+   with the menu open: 100vw - 296px). */
+.rough-bk-widepage .rough-bk-jobtop.is-title .rough-bk-jobtitle{flex:0 1 auto}.rough-bk-jobinfo{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:4px 14px;font-size:14px;color:var(--subtle);white-space:nowrap;overflow:hidden;padding-left:6px}.rough-bk-jobinfo>*{flex:none}.rough-bk-jobinfo .rough-bk-sitelink{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-underline-offset:2px}.rough-bk-jobwhen{font-variant-numeric:tabular-nums;color:var(--ink)}
+.rough-bk-widepage .rough-bk-detail2 .rough-bk-jobmain>.rough-bk-jobhead.is-pinned{top:24px;box-shadow:0 1px 0 var(--border),0 -24px 0 var(--page)}
+/* 担当スタッフ's 作業を終了 once pressed; a quote line's オプション and 最初から選ぶ (under its 原価); the customer's choice. */
+.rough-bk-fielddone{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink)}.rough-bk-fielddone .fas{color:var(--primary)}
+.rough-li-opt{grid-column:1/-1;display:flex;gap:16px}.rough-li-opt .rough-li-gst{grid-column:auto;justify-content:flex-start}.rough-li-opt .rough-li-gst[hidden]{display:none}
+.rough-cust-opt{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.rough-cust-opt input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
+.rough-bk-widepage .rough-bk-detail2 .rough-bk-jobmain>.rough-bk-jobhead{padding:clamp(8px,calc(8px + (min(100cqw,100vw - 296px) - 984px) * 0.0556),26px) clamp(24px,calc(24px + (min(100cqw,100vw - 296px) - 984px) * 0.0926),44px) clamp(8px,calc(8px + (min(100cqw,100vw - 296px) - 984px) * 0.0833),32px)}.rough-bk-widepage .rough-bk-jobmain>.rough-bk-jobhead .rough-bk-jobtitle{font-size:clamp(26px,calc(26px + (min(100cqw,100vw - 296px) - 984px) * 0.0278),32px)}.rough-bk-jobmain>.rough-bk-jobhead .rough-bk-jobacts>button{height:clamp(32px,calc(32px + (min(100cqw,100vw - 296px) - 984px) * 0.0185),36px)}
 @container (max-width:600px){.rough-bk-flowbody .rough-bk-jobgrid{grid-template-columns:minmax(0,1fr)}}
 .rough-media-kinds{display:inline-flex;align-items:center;gap:4px;margin:0 0 0 -8px}.rough-bookings .rough-media-kind{display:inline-flex;align-items:center;gap:6px;height:34px;margin:-7px 0;padding:0 8px;border:none;background:none;color:var(--subtle);font-size:14px;font-weight:600}.rough-bookings .rough-media-kind:hover{background:none}.rough-bookings .rough-media-kind:hover img,.rough-bookings .rough-bk-pdfmark:hover img,.rough-bookings .rough-bk-docmark:hover img{filter:brightness(.95)}.rough-media-kind>span{color:var(--text,#30383b)}
 .rough-bookings .rough-bk-placelink{display:inline;width:auto;height:auto;min-height:0;padding:0;border:0;background:none;font-weight:400;text-align:left;white-space:normal;overflow-wrap:anywhere}
@@ -972,7 +984,6 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-rep-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.rough-rep-kpis+.rough-rep-two{margin-top:0}.rough-rep-wide{margin-top:16px}.rough-rep-wide .rough-rep-table th.is-num{width:128px}
 .rough-rep-basis:empty{display:none}
 .rough-rep-basis:not(:empty){display:flex;align-items:center;gap:16px}.rough-rep-lock{display:inline-flex;align-items:center;gap:12px;margin-left:auto;font-size:13px;color:var(--subtle)}
-.rough-rep-asks{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-left:auto;font-size:12px;color:#555}
 .rough-rep-ask{display:inline-flex;align-items:center;gap:6px}
 .rough-rep-ask select{height:28px;font-size:12px;padding:0 6px}.rough-rep-due .rough-rep-facts{margin:0;padding:0;border:0}.rough-rep-open.rough-exp-warn{color:#c62828}.rough-rep-basis{margin:-4px 0 12px}.rough-rep-gst .rough-rep-table th:nth-child(2){width:64px}.rough-rep-gst .rough-rep-table th:nth-child(n+3){width:104px}.rough-rep-table tr.rough-rep-total td{font-weight:700;border-top:2px solid var(--border)}.rough-rep-legend{display:flex;gap:16px;font-size:12px;color:var(--subtle);margin:-4px 0 2px}.rough-rep-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:#43a047}.rough-rep-legend .is-plan::before{background:#c8e6c9}
 .rough-chart-bar.is-plan{background:#c8e6c9}.rough-chart-bar.is-under{border-radius:0}.rough-chart-col:hover .rough-chart-bar.is-plan{background:#a5d6a7}
@@ -1349,6 +1360,18 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-cal-grid.is-month .rough-cal-mhead{min-height:20px;height:20px}
 .rough-cal-grid.is-month .rough-cal-mitem{line-height:16px}
 .rough-cal-grid.is-month .rough-cal-more{height:18px;line-height:18px}
+/* 予約スケジュールの日：担当ごとの行、時間は横（配車ボードの形）。名前の列と時間の行は、スクロールしても残す。 */
+.rough-cal-grid.is-day{grid-template-rows:none;grid-auto-rows:auto;align-content:start}
+.rough-cal-grid.is-day>.rough-cal-daymeta{position:sticky;left:0;top:0;z-index:5;height:30px;padding:0 8px;font-size:11px;line-height:29px;color:var(--subtle);border-right:1px solid var(--border);white-space:nowrap;overflow:hidden}
+.rough-cal-grid.is-day>.rough-cal-daymeta.is-closed{color:#c62828;font-weight:600;background:#f5f5f5}
+.rough-cal-hours{position:sticky;top:0;z-index:3;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:30px;background:#fff;border-bottom:1px solid var(--border)}
+.rough-cal-grid.is-day .rough-cal-time{border-top:0;border-left:1px solid #f0f0f0;text-align:left;padding:0 0 0 4px;line-height:29px;font-variant-numeric:tabular-nums}
+.rough-cal-grid.is-day>.rough-cal-head{position:sticky;left:0;top:auto;z-index:2;height:auto;min-height:62px;border-left:0;border-right:1px solid var(--border);padding:6px 8px;grid-template-rows:22px 16px;align-content:start}
+.rough-cal-grid.is-day>.rough-cal-who[style*="--who"]{box-shadow:inset 3px 0 0 var(--who)}
+.rough-cal-track{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--border)}
+.rough-cal-track.is-closed{background:#f5f5f5}
+.rough-cal-grid.is-day .rough-cal-cell{border-top:0;border-left:1px solid #f0f0f0}
+.rough-cal-dayempty{grid-column:1/-1;padding:16px}
 /* 作業の記録（チェックリスト・作業の写真・作業の報告）と、設定のチェックリスト。 */
 .rough-cl-progress{font-size:12px;font-weight:600;color:var(--subtle)}.rough-cl-progress.is-miss{color:#c62828}
 .rough-cl-block+.rough-cl-block{margin-top:14px}.rough-cl-name{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:2px}

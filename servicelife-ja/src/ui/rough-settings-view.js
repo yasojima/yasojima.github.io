@@ -154,8 +154,13 @@ const AUTO_MAILS=[
  {type:'auto-fail',rec:true,only:['after','deposit'],when:()=>'自動の引き落としを選んだ1回ごとのお客様の、作業終了の後の引き落としに失敗した時（請求書を添付して届きます）',subject:'自動の引き落としができませんでした（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nご登録のカードから、作業の代金を引き落とせませんでした。\n\n請求書（PDF）を添付しました。\nご確認ください。\n\n受付番号：{受付番号}\nお支払いの金額：{請求金額}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','金額','請求金額'],need:()=>['請求金額'],note:()=>['all','上のボタンから、お支払いとカードの変更をお願いいたします。\n\nお支払いを確認しましたら、領収書をお送りします。']},
  // Jobber's overdue-invoice follow-ups: sent a set number of days after the due date (two at most), with the link to pay.
  {type:'invoice-remind',when:()=>'請求書の支払いの期日を過ぎた場合（設定した日に、2回まで）',subject:'お支払いの期日を過ぎています（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nいつもご利用いただき、ありがとうございます。\n\n先日お送りした請求書のお支払いを、期日を過ぎても確認できていません。\n\n受付番号：{受付番号}\nお支払いの金額：{請求書の金額}\nお支払いの期日：{請求書の期日}',links:['お支払いへ進む'],tokens:[...MAIL_BASE,'予約日時','請求書の金額','請求書の期日'],need:()=>['請求書の金額','請求書の期日'],note:()=>['all','上のボタンから、お支払いをお願いいたします。\n\n行き違いでお支払いいただいている場合は、ご容赦ください。']},
- {type:'receipt-mail',when:()=>'作業の後にお支払いを受け取った時（その場での受け取りを記録した時、または請求書の決済リンクで支払われた時。一部の金額の時も、その時までのお支払いを載せて届きます）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nこのたびはご利用いただき、誠にありがとうございました。\n\nお支払いを確認いたしました。\n\n領収書（PDF）を添付しました。\nご確認ください。\n\n受付番号：{受付番号}\nお支払いいただいた金額：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額','返金の金額','残りの金額'],need:()=>['金額'],
-  cases:[['全額のお支払い',{}],['一部のお支払い',{'金額':'$220.00','残りの金額':'$110.00'}],['差額の返金あり',{'返金の金額':'$30.00'}]],note:c=>c.values?.['返金の金額']?['refund','ご返金の金額：{返金の金額}\n金額が変わったため、差額をお支払いいただいた方法でご返金いたしました。\n\nまたのご利用をお待ちしております。']:c.values?.['残りの金額']?['rest','残りの金額：{残りの金額}\n残りは、後ほどお支払いください。\n\nよろしくお願いいたします。']:['all','またのご利用をお待ちしております。']},
+ // Before the work too (Jobber's payment and deposit receipts go when the client pays online or in person): each payment of a
+ // deposit or a prepayment brings its 領収書（前払い）, and the closing speaks of the visit to come, not of the next time.
+ {type:'receipt-mail',when:c=>(c.before?'作業の前（'+(c.deposit?'一部入金':'前払い')+'）や作業の後に、お支払いを受け取った時（作業の前は、決済リンク・受け取りの記録・保存したカードで受け取るたびに、領収書（前払い）を添付して届きます。作業の後は、':'作業の後にお支払いを受け取った時（')+'その場での受け取りを記録した時、または請求書の決済リンクで支払われた時。一部の金額の時も、その時までのお支払いを載せて届きます）',subject:'領収書をお送りします（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nお支払いいただき、誠にありがとうございました。\n\n領収書（PDF）を添付しました。\nご確認ください。\n\n受付番号：{受付番号}\nお支払いいただいた金額：{金額}',links:[],tokens:[...MAIL_BASE,'予約日時','金額','返金の金額','残りの金額'],need:()=>['金額'],
+  cases:c=>[...(c.before?[c.deposit?['作業の前のお支払い（一部入金）',{'作業の前':'あり','金額':'$99.00','残りの金額':'$231.00'}]:['作業の前のお支払い（前払い）',{'作業の前':'あり'}]]:[]),['全額のお支払い',{}],['一部のお支払い',{'金額':'$220.00','残りの金額':'$110.00'}],['差額の返金あり',{'返金の金額':'$30.00'}]],
+  note:c=>{const ahead='作業の後に、作業の内容とお支払いの全部を載せた領収書をお送りします。\n\n当日は、どうぞよろしくお願いいたします。';
+   return c.values?.['作業の前']?(c.values?.['残りの金額']?['before-rest','予約日時：{予約日時}\n残りの金額：{残りの金額}\n残りは、作業の後にお支払いください。\n\n'+ahead]:['before','予約日時：{予約日時}\n'+ahead])
+    :c.values?.['返金の金額']?['refund','ご返金の金額：{返金の金額}\n金額が変わったため、差額をお支払いいただいた方法でご返金いたしました。\n\nまたのご利用をお待ちしております。']:c.values?.['残りの金額']?['rest','残りの金額：{残りの金額}\n残りは、後ほどお支払いください。\n\nよろしくお願いいたします。']:['all','このたびはご利用いただき、誠にありがとうございました。\nまたのご利用をお待ちしております。'];}},
  // Every refund recorded (Jobber mails a refund receipt). One that lowers a tax invoice or a receipt carries a paper: a business
  // registered for GST sends an adjustment note (ATO: GST Regulations 2019 (F2022L01272) s.29-75); the others send the receipt
  // made again with the refund on it. One that lowers no paper (before the work, over a fee, over the final amount) has none.
@@ -205,9 +210,11 @@ export const depositFor=total=>depositOf(total);
 const MAIL_SAMPLE={'期間':'2026年12月1日〜2026年12月31日','残りの金額':'','下見の日時':'12月10日（木）10:00','お客様の名前':'Emma Wilson','受付番号':'R-0000001024','受付日時':'12月7日（月）9:30','希望日時':'第1希望：12月14日（月）10:00\n第2希望：12月15日（火）13:00\n第3希望：12月16日（水）9:00','予約日時':'12月14日（月）10:00','変更前の日時':'12月13日（日）9:00','追加の予約日時':'12月16日（水）9:00','追加の料金':'$110.00','追加の料金のお支払い':'作業の後に、まとめてお支払いください','提案した日時':'12月17日（木）10:00','金額':'$330.00','到着予定時刻':'10:30','お支払い':'作業の後に、その場でお支払いください','変更前の金額':'$180.00','変更後の金額':'$200.00','変更後のお支払い':'1回ごとに、作業の後にお支払い','変更の時期':'お返事の後の、次のご予約から','請求の月':'12月','予約の回数':'4回','再開後の予定':'毎週（月曜 10:00）','再開後の最初の予約日時':'1月4日（月）10:00','最後の予約日時':'12月14日（月）10:00','取り消した予約':'ありません','キャンセル料':'なし','回した金額':'$100.00','変更前の予定':'2週間ごと（月曜 10:00）','変更後の予定':'毎週（水曜 10:00）','変更後の最初の予約日時':'12月16日（水）10:00','日時を変更した予約':'12月21日（月）10:00 → 12月16日（水）10:00（受付番号 R-0000001024）','次回の予約日時':'12月28日（月）10:00','お客様のメールアドレス':'emma.wilson@example.com','訪問先':'25 Bourke Street, Surry Hills, NSW 2010','定期の終わり':'なし（続けます）','返金の金額':'','返金の理由':'作業の一部を行わなかったため'};
 const ISSUER_FIELDS=[['name','名前（会社名・屋号）'],['abn','ABN'],['address','住所'],['phone','電話番号'],['email','メールアドレス'],['url','ウェブサイトURL']];
 // 取引明細書 (Jobber's Client statements): a customer's bills and payments over a period, made on 顧客名簿. Not a tax invoice.
-const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001'],['adjust','調整書','AN-0001'],['statement','取引明細書','C-0001']];
+// 領収書（前払い）: the receipt of one payment before the work (Jobber: a receipt after each quote deposit or payment). It is
+// not a tax invoice (the GST is attributed when the work is done: GST Act s99, GSTR 2006/2), so no Tax invoice and no GST line.
+const DOCUMENTS=[['quote','見積書','Q-0001'],['invoice','請求書','INV-0001'],['receipt','領収書','RC-0001'],['payrc','領収書（前払い）','PR-0001'],['adjust','調整書','AN-0001'],['statement','取引明細書','C-0001']];
 // 調整書 is only for a business that has applied for GST (ATO: an adjustment note after a tax invoice is reduced).
-const usedDocuments=()=>DOCUMENTS.filter(([k])=>k!=='adjust'||gstIncluded());
+const usedDocuments=()=>DOCUMENTS.filter(([k])=>k==='adjust'?gstIncluded():k==='payrc'?vendorSetting('timing')!=='after':true);
 const REFLECTIONS=[
  {key:'mail',label:'メール署名',where:()=>mailTypes().length+'種類のメールの本文の最後',uses:['会社名','電話番号','メールアドレス','住所','ウェブサイトURL'],note:'署名ごとに使う項目を選べます',action:'signatures'},
  ...DOCUMENTS.map(([key,label])=>({key,label:label+'の発行者情報',where:()=>label+'（PDF）の右上',uses:['会社名','ABN','GSTの申請','住所','電話番号','メールアドレス','ウェブサイトURL','通貨','タイムゾーン'],note:'タイムゾーンは発行日の基準',action:'document'})),
@@ -1313,26 +1320,30 @@ const DOC_TEXT={
  quote:{intro:'この度はお見積もりのご依頼をいただき、誠にありがとうございます。\n\n以下の通り、お見積もり申し上げます。',notes:['金額はご提示いただいた参考資料を確認したうえでの概算です。\n\n当日の訪問にて現場状況を改めて確認させていただき、\n\n請求金額をご相談させていただく場合がございます。\n\nあらかじめご理解ご了承のほど、よろしくお願い申し上げます。']},
  invoice:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおりご請求申し上げます。',notes:[]},
  receipt:{intro:'このたびはご利用いただき、誠にありがとうございました。次のとおり領収いたしました。',notes:[]},
+ payrc:{intro:'次のとおり、お支払いを受け取りました。',notes:[],after:c=>['この領収書は、作業の前のお支払いの記録です。作業の後に、作業の内容とお支払いの全部を載せた領収書'+(gstIncluded(c)?'（Tax invoice）':'')+'をお送りします。']},
  adjust:{intro:'次のとおり、お支払いいただいた金額を調整（減額）いたします。',notes:['この書類は、下の元の書類の金額を減らすものです。金額はGST込みです。']},
  statement:{intro:'いつもご利用いただき、誠にありがとうございます。\n期間中のご請求とお支払いは、次のとおりです。',notes:['この明細書は、お取引の記録のご案内です。この明細書からはお支払いできません。','お支払いは、それぞれの請求書の「お支払いへ進む」からお願いします。']}};
 // Laid out as the standard Japanese quote: the title in the middle, the numbers at the top right,
 // the customer and the total on the left, the issuer in a box on the right, the table, then the quote's closing lines (no heading).
-const DOC_TOTALS={quote:'お見積もり金額',invoice:'ご請求金額',receipt:'領収金額',adjust:'減額の金額',statement:'残りの金額'};
+const DOC_TOTALS={quote:'お見積もり金額',invoice:'ご請求金額',receipt:'領収金額',payrc:'領収金額',adjust:'減額の金額',statement:'残りの金額'};
 // The words under the title: a tax invoice's only for a business registered for GST; a statement's always (it is not one).
 const DOC_SUBTITLES={invoice:'Tax invoice',receipt:'Tax invoice',adjust:'Adjustment note',statement:'Statement'};
 const subtitleOn=(key,c)=>key==='statement'||gstIncluded(c);
+// The name printed at the top when it is not the document's name; a document without the GST line (not a tax invoice).
+const DOC_TITLES={payrc:'領収書'},NO_GST_LINE=['payrc'];
 // d: what a paper shows. Every paper: no, date, name (and company, abn), address, phone, rows or cells, total, notes.
 // A paper with its own table (取引明細書) gives columns ([name, class]) and cells (one array per row, '' for an empty cell),
 // empty (the line when there is none), totals ([label, money] above the last line, in place of 小計 and GST), period (the
 // line under the numbers), idLabel (the number's name in place of 受付番号) and owed (the total in red).
 export function bookingDocument(key,d){
- const [,label]=DOCUMENTS.find(([k])=>k===key),t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
+ const [,name]=DOCUMENTS.find(([k])=>k===key),label=DOC_TITLES[key]||name,t=DOC_TEXT[key],c=d.issuer||state.company,row=(...cells)=>el('tr',{},cells.map(x=>el('td',{text:x})));
  const v=(text,name)=>d.linked?linked(text,'会社情報の「'+name+'」'):text;
  const lines=(...x)=>x.filter(Boolean);
  const issuer=el('div',{class:'rough-doc-issuer2'},el('strong',{class:'rough-doc-coname'},v(c.name,'会社名')),...lines(c.abn&&el('div',{},'ABN ',v(c.abn,'ABN')),c.address&&el('div',{},v(c.address,'住所')),c.phone&&el('div',{},v(c.phone,'電話番号')),c.email&&el('div',{},v(c.email,'メールアドレス')),c.url&&el('div',{},v(c.url,'ウェブサイトURL'))));
  // A company billed (請求先の会社名・ABN) is named first, and the customer as the person in charge.
  const to=el('div',{class:'rough-doc-to'},el('strong',{class:'rough-doc-toname',text:d.company?d.company+' 御中':d.name+' 様'}),...lines(d.abn&&el('div',{text:'ABN '+d.abn}),d.company&&el('div',{text:'ご担当：'+d.name+' 様'}),d.address&&el('div',{text:d.address}),d.phone&&el('div',{text:d.phone})));
- const notes=[...t.notes,...(d.notes||[])];
+ // after: the template's lines that follow the paper's own (a copy kept before they moved here may hold them already).
+ const notes=[...new Set([...t.notes,...(d.notes||[]),...(t.after?.(c)||[])])];
  return el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},
   el('div',{class:'rough-doc-title-big'},label,DOC_SUBTITLES[key]&&subtitleOn(key,c)?el('small',{class:'rough-doc-title-sub',text:DOC_SUBTITLES[key]}):null),
   el('table',{class:'rough-doc-nos'},el('tbody',{},el('tr',{},el('th',{text:d.idLabel||'番号'}),el('td',{text:d.no}),el('th',{text:'発行日'}),el('td',{text:d.date})),
@@ -1347,7 +1358,7 @@ export function bookingDocument(key,d){
   ...(d.columns?[]:[d.rows.some(r=>r[4])]).map(desc=>el('table',{class:'rough-doc-table'+(desc?' has-desc':'')},el('thead',{},el('tr',{},['内容',...(desc?['説明']:[]),'数量','単価','金額'].map(x=>el('th',{scope:'col',text:x})))),
    el('tbody',{},d.rows.map(r=>row(r[0],...(desc?[r[4]||'']:[]),r[1],r[1]?r[3]??r[2]:'',r[2]))))),
   el('div',{class:'rough-doc-totals'},...(d.totals?d.totals.map(([k,x])=>el('div',{},el('span',{text:k}),el('span',{text:x}))):[el('div',{},el('span',{text:'小計'}),el('span',{text:d.subtotal||d.total})),
-   gstIncluded(c)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:d.gst??gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null]),
+   gstIncluded(c)&&!NO_GST_LINE.includes(key)?el('div',{},el('span',{text:'うちGST（'+GST_RATE+'%）'}),el('span',{text:d.gst??gstOf(d.subtotal||d.total)??'（GSTの金額）'})):null]),
    // Money received that is not for the lines above (a fee taken back: what went to the booking).
    ...(d.more||[]).map(([k,x])=>el('div',{},el('span',{text:k}),el('span',{text:x}))),
    el('div',{class:'rough-doc-grand'+(d.owed?' is-owed':'')},el('span',{text:DOC_TOTALS[key]+(gstIncluded(c)?'（GST込み）':'')}),el('span',{text:d.total}))),

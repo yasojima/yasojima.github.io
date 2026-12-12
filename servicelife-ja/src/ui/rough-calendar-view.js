@@ -5,8 +5,9 @@ import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,sche
 import {STAFF,TEAMS,shiftOf,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
-// Rough of 予約スケジュール: the same bookings as 予約一覧, by month, by week (days side by side) or by day (one column per
-// person or team, with 割り当てなし first), like Jobber's and Housecall Pro's schedule. The office drags a booking to change its
+// Rough of 予約スケジュール: the same bookings as 予約一覧, by month, by week (days side by side, time down) or by day (one row
+// per person or team, with 割り当てなし first, time across: the dispatch board of ServiceM8, ServiceTitan, Tradify, Fergus
+// and Housecall Pro, and Jobber's horizontal day view). The office drags a booking to change its
 // date and time (and, by day, who goes; by month, the date only, keeping the time, as Jobber's month view does); a booking
 // with no date yet waits in the side list (opened and folded from the button above it, remembered on this device) and is
 // dragged onto a time. Every drop opens 予約一覧's own dialog (日時を決める・他の日時を提案・日時を変更・割り当て), filled
@@ -44,6 +45,9 @@ const MONTH_HEAD=30,MONTH_ROW=76,ITEM=18,ITEM_GAP=2,MORE=18;
 const face=who=>staffAvatar(who,22);
 // The days' heads have one height, so the date, the counts and 満了 sit at the same place on every day (a day off too).
 const HEAD_WEEK=76,HEAD_WEEK_STAFF=48,HEAD_DAY=50,TIMES=52;
+// By day: the names' column, the height of one line of visits in a person's row (time, name and area), the hours' row, and
+// the narrowest hour before the board scrolls sideways (the business hours fit the width, as on the dispatch boards).
+const NAME_W=150,LANE_H=58,HOURS_H=30,HOUR_MIN=56;
 // Visits that overlap stand side by side, each at least MIN_LANE wide (the time and a short name stay readable). When a week's
 // day is too narrow for all of them, the rest become 「+○」 in a strip on the right, which opens that day by person.
 const MIN_LANE=72,GUTTER=26,ROW_MIN=40,ROW_MAX=46,BOX_MIN=360;
@@ -124,7 +128,8 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   row=Math.max(ROW_MIN,Math.min(ROW_MAX,Math.floor((h-2-head)/(bookHours.length+1))));
   grid.style.setProperty('--cal-row',row+'px');grid.style.setProperty('--cal-head',head+'px');
   // On a tall screen the rows stop growing (ROW_MAX): the box then ends with the table, not with a blank space below it.
-  const used=head+(last-first)*row+2;if(view!=='month'&&used<h)scroller.style.height=side.style.height=used+'px';
+  const used=head+(last-first)*row+2;if(view==='week'&&used<h)scroller.style.height=side.style.height=used+'px';
+  grid.style.minWidth='';
   painted=sizeKey();
   if(view==='day')return paintDay(all,need);
   if(view==='month')return paintMonth(all,need);
@@ -165,10 +170,10 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   return out;
  }
  // Puts a column's visits in place. A group with more visits than fit at MIN_LANE shows the lanes that fit and 「+○」 at the
- // time of the rest, in a strip on the right (pressed, the day by person opens). By day every lane is shown (the column widens).
+ // time of the rest, in a strip on the right (pressed, the day by person opens, where every visit is shown).
  function placeIn(c,date,list,need,colW){
   const hidden=[];
-  for(const p of laneOut(list)){const n=p.group.n,all=view==='day'||n<=Math.floor((colW-4)/MIN_LANE);
+  for(const p of laneOut(list)){const n=p.group.n,all=n<=Math.floor((colW-4)/MIN_LANE);
    const fit=all?n:Math.max(1,Math.floor((colW-4-GUTTER)/MIN_LANE));
    if(p.lane>=fit){hidden.push(p);continue;}
    c.append(block(p.v,p.from,p.lane,fit,all?0:GUTTER,need));}
@@ -189,7 +194,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const drag=office&&!v.survey&&v.first&&DRAGGABLE.has(s),who=staffColor(v.staff),urgent=need.has(b.no)&&office;
   const time=v.at.slice(11,16).replace(/^0/,'')+(v.first?'':'（追加）'),staff=(v.staff||'割り当てなし')+(v.car&&v.car!=='none'?'・'+v.car:'');
   const line=(text,cls='')=>el('div',{class:'rough-cal-line '+cls},el('span',{class:'rough-clip',text}));
-  const height=row*Math.min(v.len,last-from)-4,fits=Math.max(1,Math.floor((height-5)/16));
+  const len=Math.min(v.len,last-from),height=view==='day'?LANE_H-4:row*len-4,fits=Math.max(1,Math.floor((height-5)/16));
   const lines=[el('div',{class:'rough-cal-line is-time'},el('span',{class:'rough-cal-at',text:time}),v.survey?el('span',{class:'rough-cal-tag',text:'下見'}):null,urgent?el('span',{class:'rough-cal-mneed',role:'note','aria-label':'対応が必要です',text:'!'}):null),
    el('div',{class:'rough-cal-line is-name'},el('a',{class:'rough-clip',href:bookingHref(b.no),text:b.name,draggable:'false'})),
    areaOf(b.address)?line(areaOf(b.address),'is-sub'):null,
@@ -197,33 +202,40 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
    b.site?el('div',{class:'rough-cal-line is-sub','aria-label':'現場の連絡先'},icon('phone'),el('span',{class:'rough-clip',text:b.site.name+'　'+b.site.phone})):null,
    line(state,'is-sub')].filter(Boolean).slice(0,fits);
   // Only whole lines: a line that would be cut in half is left to the note.
-  const node=el('div',{class:'rough-cal-event '+kind+(drag?' is-drag':''),style:`top:${top}px;height:${height}px;left:calc(${lane}*(100% - ${gutter}px)/${lanes} + 2px);width:calc((100% - ${gutter}px)/${lanes} - 4px)`+(who?';--who:'+who:''),draggable:drag?'true':'false'},...lines);
+  // By day the time runs across: the block starts at its time and is as long as the visit; overlapping visits stack in lines.
+  const place=view==='day'?`left:calc(${(from-first)/(last-first)*100}% + 2px);width:calc(${len/(last-first)*100}% - 4px);top:${2+lane*LANE_H}px;height:${height}px`
+   :`top:${top}px;height:${height}px;left:calc(${lane}*(100% - ${gutter}px)/${lanes} + 2px);width:calc((100% - ${gutter}px)/${lanes} - 4px)`;
+  const node=el('div',{class:'rough-cal-event '+kind+(drag?' is-drag':''),style:place+(who?';--who:'+who:''),draggable:drag?'true':'false'},...lines);
   withTip(node,[b.no,time.replace(/（追加）$/,'')+'〜'+hm(from+v.len)+(v.first?'':'（追加の日時）')+(v.survey?'　下見':''),b.name+(areaOf(b.address)?'・'+areaOf(b.address):''),'担当：'+staff,
    ...(b.site?['現場の連絡先：'+b.site.name+'　'+b.site.phone]:[]),state,...(urgent?['対応が必要です']:[]),...(drag?['','ドラッグで日時'+(view==='day'?'・担当':'')+'を変えられます']:[])].join('\n'));
   if(drag)node.addEventListener('dragstart',e=>startDrag(e,b,lengthOf(b)));
   return node;
  }
- // By day: 割り当てなし, then each team or person with a visit that day or at work (field staff only).
+ // By day (the dispatch board): a row for 割り当てなし, then each team with a visit that day, then each person at work or with a
+// visit (field staff only); the time runs across and 営業時間 fits the width. A person's hours off work are grey. Visits that
+// overlap in a row stack in lines and the row grows, so none is hidden (Fergus: rows expand to show overlapping events).
  function paintDay(all,need){
-  const date=ymd(day),closed=closedOn(day),today=ymd(new Date(NOW));
+  const date=ymd(day),closed=closedOn(day),today=ymd(new Date(NOW)),span=last-first;
   title.textContent=dayLabel(day);
   const mine=all.filter(v=>v.at.slice(0,10)===date);
   const teams=Object.keys(TEAMS).filter(t=>mine.some(v=>v.staff===t));
   const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>shiftOf(n,date)||mine.some(v=>v.staff===n));
-  const cols=[...(office?['']:[]),...teams,...people];
-  const head=who=>{const sh=who&&!teamOf(who)?shiftOf(who,date):null;
-   return el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
-    el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
-    el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:'休み')));};
-  // A person's column is as wide as their overlapping visits need side by side.
-  const widths=cols.map(who=>Math.max(150,Math.max(0,...laneOut(mine.filter(v=>(v.staff||'')===who)).map(p=>p.group.n))*MIN_LANE+4));
-  const col=who=>{const sh=who&&!teamOf(who)?shiftOf(who,date):null;
+  const whos=[...(office?['']:[]),...teams,...people];
+  const count=mine.filter(v=>!v.survey).length,working=STAFF.filter(s=>s.field&&shiftOf(s.name,date)).length;
+  const out=[el('div',{class:'rough-cal-corner rough-cal-daymeta'+(closed?' is-closed':'')},clipText(closed||['予約'+count+'件',soloStaff()?'':'出勤'+working+'人'].filter(Boolean).join(' '))),
+   el('div',{class:'rough-cal-hours'},...rows().map(h=>el('div',{class:'rough-cal-time'+(bookHours.includes(h)?'':' is-off'),text:h+':00'})))];
+  for(const who of whos){
+   const sh=who&&!teamOf(who)?shiftOf(who,date):null,placed=laneOut(mine.filter(v=>(v.staff||'')===who)),lines=Math.max(1,...placed.map(p=>p.group.n));
    const off=who&&!teamOf(who)?h=>{const t=pad(h)+':00';return !sh||t<sh.from.padStart(5,'0')||t>=sh.to.padStart(5,'0');}:()=>false;
-   const c=el('div',{class:'rough-cal-col'+(closed?' is-closed':'')},...cells(date,closed,off));
-   placeIn(c,date,mine.filter(v=>(v.staff||'')===who),need,0);
-   if(office)dropOn(c,date,who);return c;};
-  grid.style.gridTemplateColumns=TIMES+'px '+widths.map(w=>'minmax('+w+'px,1fr)').join(' ');
-  grid.replaceChildren(el('div',{class:'rough-cal-corner'}),...cols.map(head),times(),...cols.map(col));
+   out.push(el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
+    el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
+    el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:'休み'))));
+   const track=el('div',{class:'rough-cal-track'+(closed?' is-closed':''),style:`height:${lines*LANE_H+4}px`},...cells(date,closed,off));
+   for(const p of placed)track.append(block(p.v,p.from,p.lane,lines,0,need));
+   if(office)dropOn(track,date,who);out.push(track);}
+  if(!whos.length)out.push(el('p',{class:'rough-cal-none rough-cal-dayempty',text:'この日の予定はありません'}));
+  grid.style.gridTemplateColumns=NAME_W+'px minmax(0,1fr)';grid.style.minWidth=(NAME_W+span*HOUR_MIN)+'px';
+  grid.replaceChildren(...out);
  }
  // By month (Jobber's and Housecall Pro's Month view): Monday-first weeks of the month of `day`. A day shows the count of
  // bookings (下見 not counted, as in the week), its first few visits in time order and 「ほか ○件」; its date and 「ほか」
@@ -303,9 +315,13 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  }
  function startDrag(e,b,len){dragging={no:b.no,len};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.no);}
  // The place under the pointer, to the nearest half hour; the booking's length is shown as the shadow.
- const slotAt=(c,e)=>{const span=last-first,r=c.getBoundingClientRect(),y=(e.clientY-r.top)/(r.height/(span*row));let m=Math.round(y/row*60/STEP)*STEP;m=Math.max(0,Math.min(span*60-STEP,m));return m;};
+ // By day the place is read across the row (the time runs across), else down the column.
+ const slotAt=(c,e)=>{const span=last-first,r=c.getBoundingClientRect(),f=view==='day'?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height;let m=Math.round(f*span*60/STEP)*STEP;m=Math.max(0,Math.min(span*60-STEP,m));return m;};
+ function showGhost(c,m){const span=last-first,len=Math.min(dragging.len,span-m/60);ghost.hidden=false;
+  Object.assign(ghost.style,view==='day'?{left:`calc(${m/60/span*100}% + 2px)`,width:`calc(${len/span*100}% - 4px)`,right:'auto',top:'2px',height:(LANE_H-4)+'px'}:{left:'',width:'',right:'',top:(m/60*row)+'px',height:(len*row-4)+'px'});
+  ghost.textContent=pad(first+Math.floor(m/60))+':'+pad(m%60);if(ghost.parentNode!==c)c.append(ghost);}
  function dropOn(c,date,who){
-  c.addEventListener('dragover',e=>{if(!dragging)return;e.preventDefault();const m=slotAt(c,e);ghost.hidden=false;ghost.style.top=(m/60*row)+'px';ghost.style.height=(Math.min(dragging.len,(last-first)-m/60)*row-4)+'px';ghost.textContent=pad(first+Math.floor(m/60))+':'+pad(m%60);if(ghost.parentNode!==c)c.append(ghost);});
+  c.addEventListener('dragover',e=>{if(!dragging)return;e.preventDefault();showGhost(c,slotAt(c,e));});
   c.addEventListener('dragleave',e=>{if(!c.contains(e.relatedTarget))ghost.hidden=true;});
   c.addEventListener('drop',e=>{e.preventDefault();ghost.hidden=true;const d=dragging;dragging=null;if(!d)return;
    const m=slotAt(c,e),at=date+'T'+pad(first+Math.floor(m/60))+':'+pad(m%60);
@@ -327,10 +343,8 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  function sizeKey(){const s=screen();return [s.h,node.clientWidth,scroller.clientWidth,legend.offsetHeight].join('|');}
  let waiting=0;const relayout=()=>{cancelAnimationFrame(waiting);waiting=requestAnimationFrame(()=>{if(node.isConnected&&sizeKey()!==painted)paint();});};
  const watch=new ResizeObserver(relayout);
- // The review-only note sits in the left menu under 業者の設定（確認用）, as on 予約一覧, so the page shows as it really will.
- const tools=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'予約スケジュールの見本（確認用）'},el('div',{class:'menu-group',text:'予約スケジュールの見本（確認用）'}),
-  el('div',{class:'sidebar-vendor-row',text:'この画面は確認用の叩き台です（未採用）。'}));
  const EVENTS=['vendor-settings','rough-shifts'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));addEventListener('resize',relayout);
- return {title:'予約スケジュール',titleIcon:'calendar-alt',node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);watch.observe(node);paint();},
-  dispose(){tools.remove();watch.disconnect();cancelAnimationFrame(waiting);EVENTS.forEach(e=>removeEventListener(e,onChange));removeEventListener('resize',relayout);removeEventListener('dragend',endDrag);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ // draft: the page's head shows the small 「確認用の叩き台」 mark (app.js), so the page itself shows as it really will.
+ return {title:'予約スケジュール',titleIcon:'calendar-alt',draft:true,node,mount(){watch.observe(node);paint();},
+  dispose(){watch.disconnect();cancelAnimationFrame(waiting);EVENTS.forEach(e=>removeEventListener(e,onChange));removeEventListener('resize',relayout);removeEventListener('dragend',endDrag);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
