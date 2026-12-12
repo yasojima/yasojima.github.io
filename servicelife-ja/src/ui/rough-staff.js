@@ -293,7 +293,7 @@ export function workShift(who,date){
  const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;
 }
 // Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・noshow・
-// leave (休みの申請を承認した休暇)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
+// leave (休みの申請を承認した休み)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
 // Late only when they come after the start. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
 export function awayAt(who,date,time){
  const s=shiftOf(who,date),m=markOf(who,date);
@@ -302,7 +302,7 @@ export function awayAt(who,date,time){
  if(m){const at=addMin(s.from,m.min);if(time&&at>time)return {kind:'late',min:m.min,at};}
  return null;
 }
-export const AWAY_WORD={absent:'当日欠勤',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
+export const AWAY_WORD={absent:'当日欠勤',noshow:'無断欠勤',leave:'休み',off:'休み',late:'遅刻'};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];
