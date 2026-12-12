@@ -181,7 +181,7 @@ export function figures(from,to,flt){
  const won=asked.filter(b=>quoteSent(b)!=null||bookedAt(b)!=null);
  const seen=new Set(),leads=asked.filter(b=>b.flag==='new'&&!seen.has(b.id)&&seen.add(b.id));
  const booked=all.filter(b=>!laterVisit(b)&&inRange(bookedAt(b),from,to));
- // Returning: the customer had used the business before (ステータス「利用あり」) or finished an earlier booking before the period.
+ // Returning: the customer had used the business before (フラグ「利用あり」) or finished an earlier booking before the period.
  const back=done.filter(b=>b.flag==='used'||all.some(x=>x!==b&&x.id===b.id&&isDone(x)&&ymd(x.at)<from));
  const sentQ=all.filter(b=>inRange(quoteSent(b),from,to)),wonQ=all.filter(b=>quoteSent(b)!=null&&inRange(bookedAt(b),from,to));
  return {all,done,fees,sales,workSales,feeSales,pays,collected,fee,asked,won,leads,booked,back,sentQ,wonQ,
@@ -637,10 +637,10 @@ const TIP={
  exportAll:'書き出すファイルを選びます。\n\n・売上：期間の予約ごとに1行（確定金額・受け取った金額・返金・チップなど）\n・請求書（会計ソフト用）：期間に発行した請求書を、明細1つに1行で出します（Xeroの請求書の取り込みの形）。\n・支払いと返金（会計ソフト用）：期間の支払いと返金を、どの請求書の分かと一緒に出します（決済の手数料と、決済会社からの入金の番号つき）。\n\n請求書のCSVの金額はGST込みです。\nXeroに取り込む時は、「金額はGST込み（Tax inclusive）」を選んでください。\n勘定科目は、初めは 200（Sales）です。\nチップと払いすぎのお金は入れません（Jobber と同じく、会計ソフトで照らし合わせます）。',
  gstBuy:'経費の画面の「予約の経費」と「事業の経費」です（支払日で数えます。修正依頼中は除きます）。\n発生主義と現金主義のどちらも、支払日で数えます。\nGSTが含まれていない経費は、0です。\n\n$82.50（GST込み）を超える経費は、Tax invoice（GSTの書かれた領収書）がないと、GSTを差し引けません。\n「！」の付いた経費は、Tax invoiceを付けるまで、仕入れのGSTに入れません。\n申告の前に、経費の画面で領収書を付けてください。',
  gstDue:'納めるGST＝売上のGST－回収不能で減らすGST＋回収で増やすGST－仕入れのGST\nマイナスの時は、税務署（ATO）から戻ります。\n\nBAS（税の申告書）に書く前に、税理士か会計ソフトで確かめてください。',
- leads:'初めてのお客様（ステータス「新規」）の受付を、受付日で数えます。\n同じお客様は、何回受け付けても1人です。\n「予約が確定」は、そのうち予約が確定したお客様です。',
+ leads:'初めてのお客様（フラグ「新規」）の受付を、受付日で数えます。\n同じお客様は、何回受け付けても1人です。\n「予約が確定」は、そのうち予約が確定したお客様です。',
  booked:'期間に予約が確定した数です（確定した日で数えます）。\n後でキャンセルされたものも入ります。\n定期の2回目からは、同じ定期の続きなので数えません。',
  askRate:'受付の成約率＝期間に受けた受付のうち、見積書を送ったか予約が確定したもの÷期間に受けた受付。\n同じ受付どうしで比べるので、100%を超えません。\n定期の2回目からは受付に入りません。',
- backRate:'リピートの割合＝作業終了した予約のうち、前にも利用があったお客様の予約÷作業終了した予約。\n前の利用は、ステータス「利用あり」か、期間より前に作業終了した予約で見ます。',
+ backRate:'リピートの割合＝作業終了した予約のうち、前にも利用があったお客様の予約÷作業終了した予約。\n前の利用は、フラグ「利用あり」か、期間より前に作業終了した予約で見ます。',
 };
 
 function lockDialog(redraw){
@@ -665,7 +665,7 @@ const csvLink=f=>documentLink(el('a',{class:'rough-side rough-rep-csv',download:
 const stateWord=b=>b.status==='cancelled'?'キャンセル':STATUS[statusOf(b)]?.[0]||'';
 function salesCsv(from,to){
  const list=sampleBookings().filter(b=>b.at&&inRange(b.at,from,to)),tipsIn=allTips().filter(x=>inRange(x.t,from,to));
- return {name:'売上_'+from+'_'+to+'.csv',blob:csvBlob([['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','ステータス','対応状況','チップ'],
+ return {name:'売上_'+from+'_'+to+'.csv',blob:csvBlob([['受付番号','予約日時','お客様','サービス','確定金額','受け取った金額','返金','回収不能','支払方法','広告の媒体','フラグ','対応状況','チップ'],
   ...list.map(b=>[b.no,when(b.at),b.name,b.service,b.status==='cancelled'?0:amount(b),round2(taken(b)),b.refunded||0,b.bad?.sum||0,[...new Set((b.pays||[]).map(p=>p.how))].join('・'),mediumName(b.via),flagName(b.flag),stateWord(b),sum(tipsIn.filter(x=>x.b===b),x=>x.sum)])])};
 }
 // 会計ソフトへ渡す形 (1-3): Jobber sends the invoices (with their lines, the client and the sales account the business chose),
@@ -1151,8 +1151,8 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const funnel=card('受付から予約まで',null,el('div',{},bars(steps,x=>x.value+'人'+(ids.length?'（'+pct(x.value,ids.length)+'%）':'')),
    facts([quoteOn()?['見積もりの成約率',pctText(F.quoteRate)+'（送った '+F.sentQ.length+'件・確定 '+F.wonQ.length+'件）']:null,['予約が確定するまで',waitDays==null?'—':'平均 '+waitDays+'日（'+turned.length+'人）']])),
    '新しいお客様（期間に受付した初めてのお客様）のうち、'+(quoteOn()?'見積書を送った人と、':'')+'予約が確定した人です。'+(quoteOn()?'\n見積もりの成約率＝期間に予約が確定した見積書÷期間に送った見積書（別々に数えるので、100%を超えることがあります）。':'')+'\n予約が確定するまで＝期間に予約が確定した新しいお客様の、受付から確定までの日数の平均。');
-  // ステータス別の売上 (本人の要件).
-  const flagCard=card('ステータス別の売上',null,bars([...new Set(F.done.map(b=>b.flag))].map(f=>{const l=F.done.filter(b=>b.flag===f);return {label:flagName(f)||'なし',value:sum(l,earned),n:l.length};}).sort((a,b)=>b.value-a.value),x=>x.n+'件・'+money(x.value)),'作業終了した予約の売上を、予約のステータスごとに分けます。');
+  // フラグ別の売上 (本人の要件).
+  const flagCard=card('フラグ別の売上',null,bars([...new Set(F.done.map(b=>b.flag))].map(f=>{const l=F.done.filter(b=>b.flag===f);return {label:flagName(f)||'なし',value:sum(l,earned),n:l.length};}).sort((a,b)=>b.value-a.value),x=>x.n+'件・'+money(x.value)),'作業終了した予約の売上を、予約のフラグごとに分けます。');
   // 1回だけと定期 (only for a vendor that takes 定期).
   let recCard=null;
   if(recurringOn()){

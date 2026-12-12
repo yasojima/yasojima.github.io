@@ -1184,16 +1184,16 @@ body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .si
 .rough-ai-note{margin:0;padding:0 12px 8px;background:none;border:0;color:#5b6b62;font-size:11px;line-height:15px;text-align:center}
 .rough-ai-compose textarea{flex:1;resize:none;min-height:40px;max-height:120px;padding:8px 10px;line-height:17px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
 .rough-ai-send{height:40px}
-/* 受付のお客様の名前の行：名前は残りの幅で「…」、NEW・ステータス・タグ・PDFは右の決まった枠（空でも場所を取る） */
+/* 受付のお客様の名前の行：名前は残りの幅で「…」、NEW・フラグ・マーカー・PDFは右の決まった枠（空でも場所を取る） */
 .rough-bk-clientname>strong{flex:1 1 auto;min-width:0;display:flex}
 .rough-bk-clienttags{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto}
 .rough-bk-tagbox{display:flex;align-items:center;white-space:nowrap}
 .rough-bk-tagbox.is-flag{width:88px}.rough-bk-tagbox.is-marker{width:144px}
-/* タグは文字の色だけで、背景のパネルを付けない（2026-12-12 本人「背景ごと青にするのは今のデザインと合わない」）。ステータスと同じ並び */
+/* マーカーは文字の色だけで、背景のパネルを付けない（2026-12-12 本人「背景ごと青にするのは今のデザインと合わない」）。フラグと同じ並び */
 .rough-bk-tagbox .rough-marker{width:auto;min-width:0;padding:0;background:none;text-align:left;font-size:inherit;line-height:inherit}
-/* 青は下の住所のリンクと見分けがつかないので、黒の文字にする。🏷でタグと分かる（2026-12-12 本人） */
+/* 青は下の住所のリンクと見分けがつかないので、黒の文字にする。🏷でマーカーと分かる（2026-12-12 本人） */
 .rough-bk-tagbox .rough-marker.is-blue,.rough-cs-tagbox .rough-marker.rough-taglabel.is-blue{color:#222}
-/* 狭い幅：NEW・ステータス・タグは名前の下の行の決まった枠に */
+/* 狭い幅：NEW・フラグ・マーカーは名前の下の行の決まった枠に */
 .rough-bk-client{container:bkclient/inline-size}
 @container bkclient (max-width:340px){.rough-bk-clientname{flex-wrap:wrap;row-gap:6px}.rough-bk-clientname>strong{flex:1 0 calc(100% - 60px)}.rough-bk-clienttags{order:3;margin-left:0;min-width:0;max-width:100%}.rough-bk-tagbox.is-marker{width:auto;flex:1 1 0;min-width:0;max-width:144px}}
 .rough-bookings .rough-bk-clientname .rough-bk-pdfmark{margin-left:0}
@@ -1211,7 +1211,7 @@ body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .si
 @keyframes rough-attach-pop{0%{transform:translateY(-14px) scale(.55);opacity:0}70%{transform:translateY(0) scale(1.05);opacity:1}100%{transform:none}}@keyframes rough-attach-said{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.rough-attach.is-new .rough-ok-ring,.rough-attach.is-new .rough-ok-fill,.rough-attach.is-new .rough-ok-tick,.rough-attach.is-nudge,.rough-attach.is-new,.rough-attach.is-new .rough-bk-pdfbadge,.rough-attach-row .rough-attach-said{animation:none}}
 .rough-taglabel{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;vertical-align:middle}.rough-taglabel>.fas{flex:none;font-size:10px;color:var(--subtle)}.rough-marker.rough-taglabel{justify-content:center}.rough-marker.rough-taglabel>.fas{color:inherit}
-/* The customer ID sits in the label column and ステータス・タグ in the value column, on the same line as the addresses below. */.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}@container bkclient (min-width:400px){.rough-bk-widepage .rough-bk-jobmain .rough-bk-clientid{display:contents}}.rough-bookings .rough-bk-clientid .rough-bk-idlink{justify-self:start;align-self:center;flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin:-6px 0;min-height:0;align-self:center;justify-self:start;max-width:100%}
+/* The customer ID sits in the label column and フラグ・マーカー in the value column, on the same line as the addresses below. */.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}@container bkclient (min-width:400px){.rough-bk-widepage .rough-bk-jobmain .rough-bk-clientid{display:contents}}.rough-bookings .rough-bk-clientid .rough-bk-idlink{justify-self:start;align-self:center;flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin:-6px 0;min-height:0;align-self:center;justify-self:start;max-width:100%}
 .rough-tagmark{flex:none;font-size:12px;line-height:1}
 
 /* 変更の理由などの、2つから選ぶボタン：流れを変える操作なので、緑ではなく寄り道の灰色（.rough-side と同じ色の仲間）。選んだ方を少し濃い灰色と太字に */

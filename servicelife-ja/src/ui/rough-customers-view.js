@@ -15,7 +15,7 @@ export {customerHref};
 // only the look and the way the information is put together differ.
 
 // ---- the columns ----
-// The same thing has the same word and the same look as on 予約一覧: ステータス・タグ plain text, 住所 a link to Google Maps
+// The same thing has the same word and the same look as on 予約一覧: フラグ・マーカー plain text, 住所 a link to Google Maps
 // like its 現場, 次の予約 written like its 予約日時, the money still owed a red dot like its 支払い 「未払い」.
 const ABBR=[[/ Street\b/,' St'],[/ Road\b/,' Rd'],[/ Avenue\b/,' Ave'],[/ Parade\b/,' Pde']];
 const shortAddress=a=>ABBR.reduce((s,[x,y])=>s.replace(x,y),a.split(',').slice(0,2).join(',').trim());
@@ -53,7 +53,7 @@ const ALL_KEYS=Object.keys(COLUMNS);
 
 // ---- the four layouts ----
 // first: the columns shown at first, in their order (the others follow in 「表示する列」). always: cannot be taken off.
-// 案A: 予約一覧's order — a date first (予約日時 ↔ 最終利用), 氏名, ステータス, タグ, the fixed numbers, the address (現場 ↔ 住所),
+// 案A: 予約一覧's order — a date first (予約日時 ↔ 最終利用), 氏名, フラグ, マーカー, the fixed numbers, the address (現場 ↔ 住所),
 //      the coming booking (対応状況 ↔ 次の予約), the money (支払い ↔ 未払い) and 「…」. 予約日時 and 氏名 stay put when it scrolls.
 // 案B: Jobber's Clients list (Name・Address・Tags・Status・Last activity; Tags and Status chips, the search on the right).
 // 案C: Tradify's Customers (Active・Archived tabs; Customer Name・Address・Phone・Email) with Housecall Pro's status tabs.
@@ -85,7 +85,7 @@ function matches(p,f=state.filter){
  // The search box (Jobber's search: name, phone, address, custom fields and client notes) reads matchesText.
  if(!matchesText(p,state.q))return false;
  if(f.kind&&(f.kind==='company')!==!!p.org)return false;
- // As in Jobber, archived customers leave the list and come back with the ステータス「アーカイブ」.
+ // As in Jobber, archived customers leave the list and come back with the フラグ「アーカイブ」.
  if(p.archived?!f.withArchived&&!f.flags.includes(ARCHIVED.key):f.flags.length&&!f.flags.includes(p.flag))return false;
  if(f.markMode==='and'&&f.marks.length&&!f.marks.every(m=>p.marks.includes(m)))return false;
  if(f.markMode==='not'&&f.marks.length&&f.marks.some(m=>p.marks.includes(m)))return false;
@@ -99,7 +99,7 @@ function matches(p,f=state.filter){
  return inRange(p.count,f.countMin,f.countMax)&&inRange(p.total,f.totalMin,f.totalMax)&&inRange(p.refunded,f.refundMin,f.refundMax);
 }
 // When nothing is found but archived customers would be, say so and offer to show them.
-// 「アーカイブも表示」 adds them to what is shown, whatever the ステータス of the others (cleared with the conditions).
+// 「アーカイブも表示」 adds them to what is shown, whatever the フラグ of the others (cleared with the conditions).
 function hiddenNote(all,redraw){
  if(state.filter.flags.includes(ARCHIVED.key)||state.filter.withArchived)return null;
  const f=state.filter,more={...f,withArchived:true},n=all.filter(p=>p.archived&&matches(p,more)).length;
@@ -142,7 +142,7 @@ function placeTree(places,f){
   return el('div',{class:'rough-cs-treestate'},row,kids);}));
 }
 // 詳細検索: one window opened from the funnel (Housecall Pro・ServiceM8 と同じく、選んでから「絞り込む」).
-// The order is the 仕様's: ステータス above タグ, and 決済方法・利用回数・累計売上・返金額 at the bottom.
+// The order is the 仕様's: フラグ above マーカー, and 決済方法・利用回数・累計売上・返金額 at the bottom.
 function filterDialog(redraw){
  const f=structuredClone(state.filter),all=people();
  const box=(name,value,label,checked)=>{const x=el('input',{type:'checkbox',name,value});x.checked=checked;return el('label',{class:'rough-check'},x,label);};
@@ -204,8 +204,8 @@ function columnDialog(redraw){
 // ---- CSV（Jobber の「Import clients」「Export clients」と同じく、一覧の上から。管理者権限以上だけ） ----
 // The columns are Jobber's import columns (rough-customers-data.js の CSV_FIELDS) and the 顧客's 自由な欄; a file written by
 // 「CSVに書き出す」 can be read back as it is.
-const IMPORT_TIP='業者が持っている名簿を取り込みます。\n名前と、電話番号かメールのどちらかが同じ人は、今のお客様と同じ人として追加しません。\n取り込んだ人は、今までのお客様として「利用あり」になります（新規の印は付きません）。\n\n列の名前が合えば、自動で合わせます。違う時は、項目ごとに列を選びます。\n・名前：「名前」か、「名（First）」と「姓（Last）」\n・住所：「住所」の1列か、「通り」「地域」「州」「郵便番号」の4列\n・メール：カンマで区切ると、2つ目からは「ほかのメール」\n・タグ・きっかけ：設定にあるものだけ入ります\n・お知らせ・お返事のお願い・支払いの催促：「いいえ」の人は送らない設定になります\n\n過去の売上・残高は取り込みません。\n取り込んだ分は、後で「取り込みの履歴」から、まとめて取り消せます。';
-const UNDO_TIP='その回に取り込んだお客様を、まとめて顧客名簿から消します。\n取り込んだ後に付けたメモ・タグ・ファイルも消えます。\nほかのお客様と統合した人と、予約のある人は残します。\n\n消したお客様は、元に戻せません。';
+const IMPORT_TIP='業者が持っている名簿を取り込みます。\n名前と、電話番号かメールのどちらかが同じ人は、今のお客様と同じ人として追加しません。\n取り込んだ人は、今までのお客様として「利用あり」になります（新規の印は付きません）。\n\n列の名前が合えば、自動で合わせます。違う時は、項目ごとに列を選びます。\n・名前：「名前」か、「名（First）」と「姓（Last）」\n・住所：「住所」の1列か、「通り」「地域」「州」「郵便番号」の4列\n・メール：カンマで区切ると、2つ目からは「ほかのメール」\n・マーカー・きっかけ：設定にあるものだけ入ります\n・お知らせ・お返事のお願い・支払いの催促：「いいえ」の人は送らない設定になります\n\n過去の売上・残高は取り込みません。\n取り込んだ分は、後で「取り込みの履歴」から、まとめて取り消せます。';
+const UNDO_TIP='その回に取り込んだお客様を、まとめて顧客名簿から消します。\n取り込んだ後に付けたメモ・マーカー・ファイルも消えます。\nほかのお客様と統合した人と、予約のある人は残します。\n\n消したお客様は、元に戻せません。';
 function historyBlock(onUndo){
  const list=[...batches()].reverse();if(!list.length)return null;
  const day=t=>{const d=new Date(t);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
@@ -282,7 +282,7 @@ function listView(role,me){
  const clear=button('条件をクリア',()=>{state.filter=structuredClone(EMPTY);state.page=1;draw();},{class:'rough-link-button rough-cs-clear'});
  // CSV (Jobber の More actions › Import・Export, Housecall Pro の Actions › Export): one button, 管理者権限以上だけ.
  const csv=admin?button([icon('file-csv'),' CSV',icon('caret-down')],e=>openMenu('CSV',[{text:'CSVを取り込む',fn:()=>importDialog(draw)},{text:'CSVに書き出す',fn:()=>exportCsv(shownList)}],e.currentTarget),{class:'rough-side rough-cs-csvbtn','aria-haspopup':'menu','aria-expanded':'false'}):null;
- // ステータス and タグ as 予約一覧's 対応状況: a pick on the bar, each choice with how many there are now.
+ // フラグ and マーカー as 予約一覧's 対応状況: a pick on the bar, each choice with how many there are now.
  const flagPick=select(WORD.flag,[],'',v=>{state.filter={...state.filter,flags:v?[v]:[],withArchived:false};state.page=1;draw();},{class:'rough-cs-pick'});
  const markPick=select(WORD.tag,[],'',v=>{state.filter={...state.filter,markMode:v?'and':'',marks:v?[v]:[]};state.page=1;draw();},{class:'rough-cs-pick'});
  const flagNow=()=>state.filter.flags.length===1&&!state.filter.withArchived?state.filter.flags[0]:'';
@@ -336,7 +336,7 @@ function listView(role,me){
  const flagChip=button('',e=>openMenu(WORD.flag+'で絞り込む',[{text:'すべて',check:!flagNow()&&!state.filter.flags.length,fn:()=>{state.filter={...state.filter,flags:[],withArchived:false};state.page=1;draw();}},
    ...flagChoices().map(x=>({text:x.name,check:flagNow()===x.key,fn:()=>{state.filter={...state.filter,flags:[x.key],withArchived:false};state.page=1;draw();}}))],e.currentTarget),{class:'rough-cs-chip','aria-haspopup':'menu','aria-expanded':'false'});
  const listHead=el('h2',{class:'rough-cs-listhead'});
- // 案C: the ステータス as tabs over the list (Tradify の Active・Archived, Housecall Pro の All・Serviceable・Do not service).
+ // 案C: the フラグ as tabs over the list (Tradify の Active・Archived, Housecall Pro の All・Serviceable・Do not service).
  const tabs=el('nav',{class:'policy-tabs rough-tabs rough-cs-flagtabs',role:'tablist','aria-label':WORD.flag+'で分ける'});
  const tabCount=(all,k)=>all.filter(p=>matches(p,{...state.filter,flags:k?[k]:[],withArchived:false})).length;
 

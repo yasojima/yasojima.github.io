@@ -531,7 +531,7 @@ export function detailView(id,role,query=new URLSearchParams(),me=''){
   const p=findPerson(id);
   if(!p){head.replaceChildren();nav.hidden=true;body.replaceChildren(el('p',{class:'rough-cs-empty'},'このお客様は見つかりません。',el('a',{href:listHref(),text:'顧客名簿へ'})));return;}
   if(p.id!==id){location.hash=customerHref(p.id);return;}
-  // The header says who it is: name, 顧客ID, the phone to call (仕様：青い下線の通話の入口), ステータス and タグ.
+  // The header says who it is: name, 顧客ID, the phone to call (仕様：青い下線の通話の入口), フラグ and マーカー.
   head.replaceChildren(el('header',{class:'rough-cs-head'},el('h2',{class:'rough-cs-title'},clipText(p.name+' 様')),
    el('div',{class:'rough-cs-idline'},el('span',{class:'rough-cs-idtext',text:p.id}),el('span',{class:'rough-cs-phone'},tel(p)),
     el('span',{class:'rough-cs-tagbox is-flag'},headFlag(p)),
@@ -540,7 +540,7 @@ export function detailView(id,role,query=new URLSearchParams(),me=''){
    // Archived: say so at the top, with the way back for 管理者 (Jobber: 「Unarchive」 at the top of the client).
    p.archived?el('div',{class:'rough-cs-review is-head is-archived',role:'status'},el('span',{class:'rough-cs-reviewtext'},el('strong',{text:'アーカイブしたお客様です'}),
     el('span',{text:stamp(p.archived.t)+' にアーカイブしました。顧客名簿の一覧には出ません。'})),admin?button('アーカイブを戻す',()=>unarchiveCustomer(p,draw),{class:'rough-side'}):null):null,
-   // 確認事項 near the ステータス (仕様：NEWの近くに出す。管理者権限以上だけ). The words are the 仕様's 文の案.
+   // 確認事項 near the フラグ (仕様：NEWの近くに出す。管理者権限以上だけ). The words are the 仕様's 文の案.
    ...(admin?reviewPairs().filter(x=>x.keep.id===p.id||x.drop.id===p.id).map(x=>{const o=x.keep.id===p.id?x.drop:x.keep,b=[...o.list].sort((u,v)=>v.got-u.got)[0];
     return el('div',{class:'rough-cs-review is-head',role:'status'},el('span',{class:'rough-cs-reviewtext'},el('strong',{text:'同じお客様の可能性があります'}),
      el('span',{},'似ているお客様：',el('a',{href:customerHref(o.id),text:o.name+' 様（'+o.id+'）'}),b?'／最新の受付番号：':'',b?el('a',{href:bookingHref(b.no),text:b.no}):null,b&&o.latest?'（利用日：'+dayText(o.latest)+'）':'')),

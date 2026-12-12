@@ -94,7 +94,7 @@ function person(id,list,o,imp){
  const dial=[...contacts.map(c=>c.phone),...others.map(c=>c.phone),...phones.map(x=>x.value),org?.abn].map(digits).filter(Boolean);
  return {id,list,last,imported:!!imp,contacts,archived:o.archived||null,
   name:now.name,phone:now.phone||'',mail:now.mail||'',home,place:placeOf(home),places,org,others,phones,mails,files:o.files||[],search:{words,dial},
-  // ステータス: 利用あり once there is a paid use; until then what the latest booking had. A CSV row is an
+  // フラグ: 利用あり once there is a paid use; until then what the latest booking had. A CSV row is an
   // existing customer of the vendor, so it starts as 利用あり (仕様：取り込んだ人は既存のお客様とし、NEWは付けない).
   flag:uses.length||imp?'used':last.flag,marks,
   count:uses.length,total:round2(uses.reduce((n,b)=>n+taken(b)-(b.refunded||0),0)),
@@ -241,7 +241,7 @@ export const CSV_FIELDS=[['name','名前',['名前','氏名','お名前','name',
  ['phone','電話番号',['電話番号','電話','phone','phone number','main phone','mobile','mobile phone']],['phone2','ほかの電話番号',['ほかの電話番号','work phone','home phone','other phone']],
  ['mail','メール',['メール','メールアドレス','email','e-mail','email address']],['address','住所',['住所','address','street address','service address']],
  ['street','通り',['通り','street','street 1','address 1','address line 1']],['city','地域（Suburb）',['地域','suburb','city']],['state','州',['州','state','province']],['postcode','郵便番号',['郵便番号','postcode','postal code','zip code','zip']],
- ['bill','請求先の住所',['請求先の住所','billing address','billing street']],['tags','タグ',['タグ','マーカー','tags']],['note','メモ',['メモ','note','notes']],['found','きっかけ',['きっかけ','lead source']],
+ ['bill','請求先の住所',['請求先の住所','billing address','billing street']],['tags','マーカー',['マーカー','タグ','tags']],['note','メモ',['メモ','note','notes']],['found','きっかけ',['きっかけ','lead source']],
  ['remind','予約日時の前のお知らせ',['予約日時の前のお知らせ','receives automatic visit reminders?']],['yes','お返事のお願い',['お返事のお願い','receives automatic quote follow-ups?']],
  ['chase','支払いの催促',['支払いの催促','receives automatic invoice follow-ups?']],['archived','アーカイブ',['アーカイブ','archived']]];
 // The columns to match: the fixed ones and the 顧客's 自由な欄 in use (one each, by its name).
@@ -266,7 +266,7 @@ function readRow(r,map,fields){
  const v={name:g('name')||[g('first'),g('last')].filter(Boolean).join(' '),phone:g('phone')||g('phone2'),phone2:g('phone')?g('phone2'):'',mail:ms[0]||'',mails:ms.slice(1),
   address:g('address')||parts.join(', '),company:g('company'),abn:g('abn'),bill:g('bill'),note:g('note')};
  const kind=map.kind>=0?yn(g('kind')):null;v.kind=kind===true||kind==null&&!!v.company?'company':'person';
- const known=markers().map(m=>m.name);v.tags=split(g('tags')).filter(x=>known.includes(x)||(left.push('設定にないタグ「'+x+'」は付けません'),false));
+ const known=markers().map(m=>m.name);v.tags=split(g('tags')).filter(x=>known.includes(x)||(left.push('設定にないマーカー「'+x+'」は付けません'),false));
  const f=g('found');if(f){const m=media().find(x=>norm(x.name)===norm(f)||x.key===norm(f));if(m)v.found=m.key;else if(norm(f)===norm(DIRECT))v.found='';else left.push('きっかけ「'+f+'」は、設定の広告の媒体にないため入れません');}
  v.comms={};for(const k of ['remind','yes','chase'])if(yn(g(k))===false)v.comms[k]=false;
  v.archived=yn(g('archived'))===true;
@@ -320,7 +320,7 @@ export function undoImport(batch){
  saved.apart=saved.apart.filter(k=>!go.some(id=>k.split('|').includes(id)));
  x.undone={t:Math.max(NOW,Date.now()),n:go.length};keep();return {gone:go.length,kept:kept.length};
 }
-export const SAMPLE_CSV='名前,会社名,電話番号,メール,住所,タグ,メモ,きっかけ\n'+
+export const SAMPLE_CSV='名前,会社名,電話番号,メール,住所,マーカー,メモ,きっかけ\n'+
  'Emma Wilson,,+61 2 5550 0124,emma.wilson@example.com,"24 Crown Street, Surry Hills, NSW 2010",定期,"門の暗証番号は事務所に保管",チラシ（ポスティング）\n'+
  'Liam Smith,,+61 4 5550 7788,l.smith.home@example.com,"17 Ocean Street, Bondi, NSW 2026",,,\n'+
  'Mark White,,+61 2 5550 0118,mark.white@example.com,"3 Darling Street, Balmain, NSW 2041",,,\n'+

@@ -1,5 +1,5 @@
-/* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・ステータスとタグ・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
-/* 一覧の上の並び（案A は予約一覧と同じ）：検索欄・ステータス・タグの選ぶ欄・漏斗（詳細検索）・表示する列、右端に CSV */
+/* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・フラグとマーカー・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
+/* 一覧の上の並び（案A は予約一覧と同じ）：検索欄・フラグ・マーカーの選ぶ欄・漏斗（詳細検索）・表示する列、右端に CSV */
 .rough-cs-search>input[type=search]{flex:1 1 220px;width:auto;min-width:0}
 .rough-cs-search select.rough-cs-pick{flex:0 1 auto;width:auto;min-width:0;max-width:200px}
 .rough-cs-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -275,7 +275,7 @@
 .rough-cs-plan-b .rough-cs-quick .rough-bk-more{opacity:0}
 .rough-cs-plan-b tr:hover .rough-cs-quick .rough-bk-more,.rough-cs-plan-b tr:focus-within .rough-cs-quick .rough-bk-more,.rough-cs-plan-b .rough-bk-more[aria-expanded=true]{opacity:1}
 @media(hover:none){.rough-cs-plan-b .rough-cs-quick .rough-bk-more{opacity:1}}
-/* 案C：ステータスのタブ（Tradify の Active・Archived）。タブの下に検索の並び */
+/* 案C：フラグのタブ（Tradify の Active・Archived）。タブの下に検索の並び */
 .rough-cs-flagtabs{margin:0 0 14px}.rough-cs-flagtabs .tab-count{margin-left:6px}
 /* 案D：左に検索と一覧、右に選んだお客様の要約（ServiceTitan の受付の画面・予約一覧の案B） */
 .rough-cs-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,42%);gap:16px;align-items:start}
