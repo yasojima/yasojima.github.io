@@ -1,55 +1,82 @@
-import {el,button,icon} from './elements.js';
+import {el,button,icon,select} from './elements.js';
 import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,customFields,fieldText} from './rough-settings-view.js';
-import {money} from './rough-bookings-view.js';
-import {flagName,flags,markers,markerColor} from './rough-settings-extra.js';
+import {money,placeLink,listWhen,openMenu} from './rough-bookings-view.js';
+import {flagName,flags,markers} from './rough-settings-extra.js';
 import {STORE,people,reviewPairs,resetStore,parseCsv,guessColumn,judgeRows,addImports,csvFields,SAMPLE_CSV,matchesText,batches,undoImport,own} from './rough-customers-data.js';
-import {WORD,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
-import {detailView} from './rough-customers-detail.js';
-import {ARCHIVED} from './rough-customers-parts.js';
+import {WORD,ARCHIVED,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
+import {detailView,customerActs} from './rough-customers-detail.js';
 import {reviewDialog} from './rough-customers-review.js';
 import {documentLink} from '../core/local-files.js';
 export {customerHref};
 
-// Rough of 顧客名簿 (叩き台, not adopted). The list copies the big field-service tools (調査：運用記録/
-// 20261210_顧客名簿の競合調査): Jobber's Clients list (Status・Tags filters, Import・Export from More actions),
-// Housecall Pro's 「Edit columns」 and 「Manage duplicates」, ServiceTitan's customer list report (columns, first order).
+// Rough of 顧客名簿 (叩き台, not adopted). Four layouts of the same list are compared (左メニューの「顧客名簿の見本（確認用）」):
+// 案A has 予約一覧's frame (2026-12-12 本人「同じようなものって同じような列に…ワイヤーフレームを統一して」); 案B・C・D take the
+// look of a big tool's client list. All four do the same things (search, filters, sorting, columns, CSV, the row's actions);
+// only the look and the way the information is put together differ.
 
-// ---- the list ----
-// Fixed-length columns have a fixed width; 名前, タグ and the words on the right share what is left.
-// The first columns are the 仕様's nine (U80・U86). The others, as in Housecall Pro, are chosen in 「表示する列」.
+// ---- the columns ----
+// The same thing has the same word and the same look as on 予約一覧: ステータス・タグ plain text, 住所 a link to Google Maps
+// like its 現場, 次の予約 written like its 予約日時, the money still owed a red dot like its 支払い 「未払い」.
+const ABBR=[[/ Street\b/,' St'],[/ Road\b/,' Rd'],[/ Avenue\b/,' Ave'],[/ Parade\b/,' Pde']];
+const shortAddress=a=>ABBR.reduce((s,[x,y])=>s.replace(x,y),a.split(',').slice(0,2).join(',').trim());
+const flagText=p=>p.archived?ARCHIVED.name:flagName(p.flag);
+const flagCell=p=>{const n=flagText(p);return n?clipText(n):none();};
+// 案B: Jobber's Status column, a word with a small dot (利用あり green, 新規 orange, アーカイブ grey).
+const FLAG_DOT={used:'green',new:'orange'};
+const flagDotCell=p=>{const n=flagText(p);return n?el('span',{class:'rough-bk-dot is-'+(p.archived?'grey':FLAG_DOT[p.flag]||'grey')},n):none();};
+const markCell=p=>{const m=p.marks;return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]);};
+const homeCell=p=>p.home?placeLink(shortAddress(p.home),'住所'):none();
+const nextCell=p=>p.next?listWhen(p.next):p.next===''?el('span',{text:'日時未選択'}):none();
+const dueCell=p=>p.owed?el('span',{class:'rough-bk-dot is-red'},money(p.owed)):none();
+// w: the width of a column whose content has a fixed length; the others share what is left (min: before the table scrolls).
 // sort: what the first click does ('up' smallest or A first, 'down' largest or newest first).
-// An archived customer shows アーカイブ in place of the ステータス (Jobber's Status: Archived).
-const flagCell=p=>{const n=p.archived?ARCHIVED.name:flagName(p.flag);return n?clipText(n):none();};
-// In the list the ステータス and the タグ are words only; a tag's colour is a small dot before it.
-const tagCell=p=>{const m=p.marks;if(!m.length)return none();
- return el('span',{class:'rough-cs-tag is-'+markerColor(m[0])},m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]));};
-const nextCell=p=>p.next?dayCell(p.next):p.next===''?el('span',{text:'日時未選択'}):none();
-const COLUMNS=[
- {key:'id',head:'顧客ID',w:96,always:true,sort:'up',by:p=>p.id,words:['小さい順','大きい順'],cell:p=>el('a',{href:customerHref(p.id),class:'rough-cs-id',text:p.id})},
- {key:'name',head:'名前',always:true,sort:'up',by:p=>p.name.toLowerCase(),words:['A→Z','Z→A'],cls:'customer-name',cell:p=>clipText(p.name)},
- {key:'flag',head:WORD.flag,w:88,on:true,cell:flagCell},
- {key:'tag',head:WORD.tag,on:true,cell:tagCell},
- {key:'count',head:'利用回数',w:84,num:true,on:true,sort:'down',by:p=>p.count,words:['少ない順','多い順'],cell:p=>el('span',{text:p.count+'回'})},
- {key:'total',head:'累計売上',w:120,num:true,on:true,sort:'down',by:p=>p.total,words:['小さい順','大きい順'],cell:p=>p.count?el('span',{text:money(p.total)}):none()},
- {key:'due',head:'未払い',w:96,num:true,sort:'down',by:p=>p.owed,words:['小さい順','大きい順'],cell:p=>p.owed?el('span',{text:money(p.owed)}):none()},
- {key:'since',head:'登録日',w:104,sort:'down',by:p=>p.since,words:['古い順','新しい順'],cell:p=>dayCell(p.since)},
- {key:'first',head:'初回利用',w:104,on:true,sort:'down',by:p=>p.first||'',words:['古い順','新しい順'],cell:p=>dayCell(p.first)},
- {key:'latest',head:'最終利用',w:104,on:true,sort:'down',by:p=>p.latest||'',words:['古い順','新しい順'],cell:p=>dayCell(p.latest)},
- {key:'next',head:'次の予約',w:116,sort:'up',by:p=>p.next||(p.next===''?'9999':''),words:['近い順','遠い順'],cell:nextCell},
- {key:'phone',head:'電話番号',w:148,cell:p=>clipText(p.phone)},
- {key:'place',head:'地域',on:true,cell:p=>p.place?clipText(p.place):none()},
- {key:'found',head:'きっかけ',cell:p=>clipText(p.found)},
- {key:'pay',head:'主な決済方法',cell:p=>p.pay?clipText(p.pay):none()},
- {key:'company',head:'会社名',sort:'up',by:p=>(p.org?.company||'').toLowerCase(),words:['A→Z','Z→A'],cell:p=>p.org?.company?clipText(p.org.company):none()},
- {key:'mail',head:'メール',cell:p=>clipText(p.mail)}];
+const COLUMNS={
+ latest:{head:'最終利用',w:112,sort:'down',by:p=>p.latest||'',words:['古い順','新しい順'],cell:p=>dayCell(p.latest)},
+ name:{head:'氏名',min:120,sort:'up',by:p=>p.name.toLowerCase(),words:['A→Z','Z→A'],cls:'customer-name',cell:p=>clipText(p.name)},
+ flag:{head:WORD.flag,w:92,cell:flagCell,dot:flagDotCell},
+ mark:{head:WORD.tag,w:110,cell:markCell},
+ count:{head:'利用回数',w:100,num:true,sort:'down',by:p=>p.count,words:['少ない順','多い順'],cell:p=>el('span',{text:p.count+'回'})},
+ total:{head:'累計売上',w:116,num:true,sort:'down',by:p=>p.total,words:['小さい順','大きい順'],cell:p=>p.count?el('span',{text:money(p.total)}):none()},
+ home:{head:'住所',min:140,cls:'rough-cs-home',cell:homeCell},
+ next:{head:'次の予約',w:136,sort:'up',by:p=>p.next||(p.next===''?'9999':''),words:['近い順','遠い順'],cell:nextCell},
+ due:{head:'未払い',w:108,num:true,sort:'down',by:p=>p.owed,words:['小さい順','大きい順'],cell:dueCell},
+ id:{head:'顧客ID',w:104,sort:'up',by:p=>p.id,words:['小さい順','大きい順'],cell:p=>el('span',{class:'rough-cs-idcell',text:p.id})},
+ first:{head:'初回利用',w:112,sort:'down',by:p=>p.first||'',words:['古い順','新しい順'],cell:p=>dayCell(p.first)},
+ since:{head:'登録日',w:112,sort:'down',by:p=>p.since,words:['古い順','新しい順'],cell:p=>dayCell(p.since)},
+ phone:{head:'電話番号',w:140,cell:p=>p.phone?clipText(p.phone):none()},
+ mail:{head:'メール',min:150,cell:p=>p.mail?clipText(p.mail):none()},
+ place:{head:'地域',min:120,cell:p=>p.place?clipText(p.place):none()},
+ found:{head:'きっかけ',min:110,cell:p=>clipText(p.found)},
+ pay:{head:'主な決済方法',min:120,cell:p=>p.pay?clipText(p.pay):none()},
+ company:{head:'会社名',min:120,sort:'up',by:p=>(p.org?.company||'').toLowerCase(),words:['A→Z','Z→A'],cell:p=>p.org?.company?clipText(p.org.company):none()}};
+const ALL_KEYS=Object.keys(COLUMNS);
+
+// ---- the four layouts ----
+// first: the columns shown at first, in their order (the others follow in 「表示する列」). always: cannot be taken off.
+// 案A: 予約一覧's order — a date first (予約日時 ↔ 最終利用), 氏名, ステータス, タグ, the fixed numbers, the address (現場 ↔ 住所),
+//      the coming booking (対応状況 ↔ 次の予約), the money (支払い ↔ 未払い) and 「…」. 予約日時 and 氏名 stay put when it scrolls.
+// 案B: Jobber's Clients list (Name・Address・Tags・Status・Last activity; Tags and Status chips, the search on the right).
+// 案C: Tradify's Customers (Active・Archived tabs; Customer Name・Address・Phone・Email) with Housecall Pro's status tabs.
+// 案D: ServiceTitan's call booking (search, the results, the customer on the right) and 予約一覧's 案B (list and detail side by side).
+const PLANS={
+ a:{label:'案A：予約一覧とそろえた表',first:['latest','name','flag','mark','count','home','next','due'],always:['latest','name'],menu:true},
+ b:{label:'案B：Jobber の顧客一覧',first:['name','home','mark','flag','latest'],always:['name'],menu:true},
+ c:{label:'案C：状態のタブと連絡先（Tradify）',first:['name','home','phone','mail','mark','latest'],always:['name'],menu:true},
+ d:{label:'案D：一覧と選んだお客様を左右に（ServiceTitan）',first:['name','flag','latest'],always:['name'],menu:false}};
+const PLAN_STORE='sukimakun-preview-csplan';
+const planOf=()=>{try{const p=sessionStorage.getItem(PLAN_STORE);return PLANS[p]?p:'a';}catch{return 'a';}};
 const COLS_STORE=STORE+'-columns';
-const firstCols=()=>COLUMNS.filter(c=>c.on).map(c=>c.key);
-const readCols=()=>{try{const x=JSON.parse(sessionStorage.getItem(COLS_STORE));return Array.isArray(x)?x:firstCols();}catch{return firstCols();}};
+const colsKey=plan=>COLS_STORE+'-'+plan;
+const orderFor=plan=>[...PLANS[plan].first,...ALL_KEYS.filter(k=>!PLANS[plan].first.includes(k))];
+const readCols=plan=>{try{const x=JSON.parse(sessionStorage.getItem(colsKey(plan)));return Array.isArray(x)?x:PLANS[plan].first;}catch{return PLANS[plan].first;}};
 // Kept for the tab, so coming back from a customer shows the list as it was left.
-const EMPTY={flags:[],markMode:'',marks:[],kind:'',states:[],places:[],useFrom:'',useTo:'',found:[],quote:'',due:'',next:'',pay:'',countMin:'',countMax:'',totalMin:'',totalMax:'',refundMin:'',refundMax:''};
-const state={q:'',page:1,size:25,sort:'latest',dir:'desc',filter:structuredClone(EMPTY),cols:readCols()};
-const PAGE_SIZES=[10,25,50,100];
-const shownCols=()=>COLUMNS.filter(c=>c.always||state.cols.includes(c.key));
+const EMPTY={flags:[],withArchived:false,markMode:'',marks:[],kind:'',states:[],places:[],useFrom:'',useTo:'',found:[],quote:'',due:'',next:'',pay:'',countMin:'',countMax:'',totalMin:'',totalMax:'',refundMin:'',refundMax:''};
+// The page size is the user's own choice for this list and is kept on this device (予約一覧 does the same).
+const PAGE_SIZES=[10,25,50,100],SIZE_STORE='sukimakun-rough-customers-size';
+const pageSize=()=>{try{const n=Number(localStorage.getItem(SIZE_STORE));return PAGE_SIZES.includes(n)?n:25;}catch{return 25;}};
+const state={q:'',page:1,size:pageSize(),sort:'latest',dir:'desc',filter:structuredClone(EMPTY),plan:planOf(),sel:''};
+state.cols=readCols(state.plan);
+const shownKeys=()=>{const p=PLANS[state.plan];return orderFor(state.plan).filter(k=>p.always.includes(k)||state.cols.includes(k));};
 const filterCount=()=>{const f=state.filter;return [f.flags.length,f.markMode&&f.marks.length,f.kind,f.states?.length||f.places.length,f.useFrom||f.useTo,f.found.length,f.quote,f.due,f.next,f.pay,
  f.countMin!==''||f.countMax!=='',f.totalMin!==''||f.totalMax!=='',f.refundMin!==''||f.refundMax!=='',f.withArchived].filter(Boolean).length;};
 const inRange=(v,min,max)=>(min===''||v>=Number(min))&&(max===''||v<=Number(max));
@@ -78,22 +105,20 @@ function hiddenNote(all,redraw){
  const f=state.filter,more={...f,withArchived:true},n=all.filter(p=>p.archived&&matches(p,more)).length;
  return n?el('span',{class:'rough-cs-hidden'},'アーカイブしたお客様に '+n+'人います。',button('アーカイブも表示',()=>{state.filter=more;state.page=1;redraw();},{class:'rough-link-button'})):null;
 }
-// 最初の並びは最終利用の新しい順（ServiceTitan の顧客一覧のレポートと同じ）。空の欄は並べ替えの向きによらず下へ、
-// 同じ値の中は登録日の新しい順。
+// 最初の並びは最終利用の新しい順（ServiceTitan の顧客一覧のレポート、Jobber の Last activity と同じ）。空の欄は並べ替えの向きに
+// よらず下へ、同じ値の中は登録日の新しい順。
 const blank=v=>v===''||v==null;
 function order(list){
- const c=COLUMNS.find(x=>x.key===state.sort&&x.by)||COLUMNS.find(x=>x.key==='latest'),dir=state.dir==='asc'?1:-1;
+ const c=COLUMNS[state.sort]?.by?COLUMNS[state.sort]:COLUMNS.latest,dir=state.dir==='asc'?1:-1;
  return [...list].sort((a,b)=>{const x=c.by(a),y=c.by(b);if(blank(x)||blank(y))return (blank(x)?1:0)-(blank(y)?1:0)||b.since-a.since;return (x<y?-1:x>y?1:0)*dir||b.since-a.since;});
 }
-function sortHead(c,redraw){
- const on=state.sort===c.key,dir=on?(state.dir==='asc'?'ascending':'descending'):'none';
+function sortHead(k,redraw){
+ const c=COLUMNS[k],on=state.sort===k,dir=on?(state.dir==='asc'?'ascending':'descending'):'none';
  const now=dir==='none'?'並び替えていない':c.words[dir==='ascending'?0:1];
  return el('th',{scope:'col','aria-sort':dir,class:'rough-sort-th'+(c.num?' is-num':'')+(on?' is-sorted':'')},button([c.head,el('span',{class:'rough-sort-mark is-'+(dir==='ascending'?'up':'down'),'aria-hidden':'true'})],()=>{
-  if(on)state.dir=state.dir==='asc'?'desc':'asc';else{state.sort=c.key;state.dir=c.sort==='up'?'asc':'desc';}state.page=1;redraw();document.querySelector('.rough-cs-list th.is-sorted .sort-button')?.focus();
+  if(on)state.dir=state.dir==='asc'?'desc':'asc';else{state.sort=k;state.dir=c.sort==='up'?'asc':'desc';}state.page=1;redraw();document.querySelector('.rough-cs-list th.is-sorted .sort-button')?.focus();
  },{class:'sort-button','aria-label':c.head+'で並び替え（今は'+now+'）'}));
 }
-const listRow=(p,cols)=>el('tr',{...openRow(customerHref(p.id)),'aria-label':p.name+'の詳細を開く'},
- cols.map(c=>el('td',{class:((c.num?'is-num ':'')+(c.cls||'')).trim()},c.cell(p))));
 // The words to pick from, in the filter: what the customers on the list have.
 const choices=(all,get)=>[...new Set(all.flatMap(p=>[get(p)].flat()).filter(Boolean))].sort();
 
@@ -164,13 +189,15 @@ function filterDialog(redraw){
   el('span',{class:'rough-foot-left'},button('条件をクリア',()=>{state.filter=structuredClone(EMPTY);state.page=1;close();redraw();})),button('キャンセル',close),button([icon('filter'),' 絞り込む'],()=>apply(close),{class:'primary'})],620)
   .classList.add('rough-cs-filterdialog');
 }
-// 表示する列 (Housecall Pro の「Edit columns」): tick the columns to show. 顧客ID and 名前 are always shown.
+// 表示する列 (Housecall Pro の「Edit columns」): tick the columns to show, for the layout on screen. The ones that cannot be
+// taken off (案A の最終利用・氏名, the others' 氏名) stay ticked.
 function columnDialog(redraw){
- const list=el('div',{class:'rough-cs-colchecks'},COLUMNS.map(c=>{const x=el('input',{type:'checkbox',name:'col',value:c.key});x.checked=c.always||state.cols.includes(c.key);x.disabled=!!c.always;return el('label',{class:'rough-check'},x,c.head);}));
- const show=(keys,close)=>{state.cols=keys;try{sessionStorage.setItem(COLS_STORE,JSON.stringify(keys));}catch{/* kept until reload */}
-  if(!shownCols().some(c=>c.key===state.sort)){state.sort='latest';state.dir='desc';}close();redraw();};
- plainDialog('表示する列','チェックを付けた列を、一覧に出します。\n顧客IDと名前は、いつも出します。\n列を多くすると、表を横に動かして見ることになります。',el('div',{class:'rough-form rough-cs-filter'},list),close=>[
-  el('span',{class:'rough-foot-left'},button('最初の列に戻す',()=>{list.querySelectorAll('input:not(:disabled)').forEach(x=>{x.checked=firstCols().includes(x.value);});})),
+ const plan=PLANS[state.plan];
+ const list=el('div',{class:'rough-cs-colchecks'},orderFor(state.plan).map(k=>{const x=el('input',{type:'checkbox',name:'col',value:k});x.checked=plan.always.includes(k)||state.cols.includes(k);x.disabled=plan.always.includes(k);return el('label',{class:'rough-check'},x,COLUMNS[k].head);}));
+ const show=(keys,close)=>{state.cols=keys;try{sessionStorage.setItem(colsKey(state.plan),JSON.stringify(keys));}catch{/* kept until reload */}
+  if(!shownKeys().includes(state.sort)){state.sort=shownKeys().includes('latest')?'latest':'name';state.dir=state.sort==='latest'?'desc':'asc';}close();redraw();};
+ plainDialog('表示する列','チェックを付けた列を、一覧に出します。\n'+plan.always.map(k=>COLUMNS[k].head).join('と')+'は、いつも出します。\n列を多くすると、表を横に動かして見ることになります。',el('div',{class:'rough-form rough-cs-filter'},list),close=>[
+  el('span',{class:'rough-foot-left'},button('最初の列に戻す',()=>{list.querySelectorAll('input:not(:disabled)').forEach(x=>{x.checked=plan.first.includes(x.value);});})),
   button('キャンセル',close),button('表示する',()=>show([...list.querySelectorAll('input:checked:not(:disabled)')].map(x=>x.value),close),{class:'primary'})],480).classList.add('rough-cs-coldialog');
 }
 
@@ -240,53 +267,130 @@ function exportCsv(list){
  toast(list.length+'人をCSVに書き出しました');
 }
 
-function listView(role){
- const admin=role==='company_admin';
- const node=el('section',{class:'bookings-content rough-cs-list'});
- const search=el('input',{type:'search',placeholder:'名前・電話・メール・住所・受付番号などで検索','aria-label':'名前・電話番号・メール・住所・会社名・メモ・受付番号・顧客IDで検索',autocomplete:'off',value:state.q});
- const run=()=>{state.q=search.value;state.page=1;draw();};
- search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();run();}});
- search.addEventListener('input',()=>{if(!search.value&&state.q)run();});
+// ---- the list, in the layout chosen ----
+const SEARCH_WORDS='名前・電話番号・メール・住所・会社名・メモ・受付番号・顧客IDで検索';
+function listView(role,me){
+ const admin=role==='company_admin',plan=state.plan,P=PLANS[plan];
+ const node=el('section',{class:'bookings-content rough-cs-list rough-cs-plan-'+plan});
+ let shownList=[];
+ // Search as you type (予約一覧 does the same); the words stay when the list is drawn again.
+ const search=el('input',{type:'search',placeholder:plan==='b'?'すべてのお客様を検索…':'顧客名・電話番号・メール・住所・受付番号・IDで検索','aria-label':SEARCH_WORDS,autocomplete:'off',value:state.q});
+ search.addEventListener('input',()=>{state.q=search.value;state.page=1;draw();});
  const funnel=button(icon('filter'),()=>filterDialog(draw),{class:'rough-side rough-cs-funnel','aria-label':'詳細検索',title:'詳細検索'});
  const badge=el('span',{class:'rough-cs-badge'});funnel.append(badge);
  const columns=button(icon('table-columns'),()=>columnDialog(draw),{class:'rough-side rough-cs-funnel rough-cs-columns','aria-label':'表示する列',title:'表示する列'});
  const clear=button('条件をクリア',()=>{state.filter=structuredClone(EMPTY);state.page=1;draw();},{class:'rough-link-button rough-cs-clear'});
- let shownList=[];
- const csv=admin?el('div',{class:'rough-cs-csv'},button([icon('file-import'),' CSVを取り込む'],()=>importDialog(draw),{class:'rough-side'}),button([icon('file-export'),' CSVに書き出す'],()=>exportCsv(shownList),{class:'rough-side'})):null;
- const bar=el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,button([icon('search'),' 検索'],run,{class:'rough-cs-go'}),funnel,columns,clear,csv);
+ // CSV (Jobber の More actions › Import・Export, Housecall Pro の Actions › Export): one button, 管理者権限以上だけ.
+ const csv=admin?button([icon('file-csv'),' CSV',icon('caret-down')],e=>openMenu('CSV',[{text:'CSVを取り込む',fn:()=>importDialog(draw)},{text:'CSVに書き出す',fn:()=>exportCsv(shownList)}],e.currentTarget),{class:'rough-side rough-cs-csvbtn','aria-haspopup':'menu','aria-expanded':'false'}):null;
+ // ステータス and タグ as 予約一覧's 対応状況: a pick on the bar, each choice with how many there are now.
+ const flagPick=select(WORD.flag,[],'',v=>{state.filter={...state.filter,flags:v?[v]:[],withArchived:false};state.page=1;draw();},{class:'rough-cs-pick'});
+ const markPick=select(WORD.tag,[],'',v=>{state.filter={...state.filter,markMode:v?'and':'',marks:v?[v]:[]};state.page=1;draw();},{class:'rough-cs-pick'});
+ const flagNow=()=>state.filter.flags.length===1&&!state.filter.withArchived?state.filter.flags[0]:'';
+ const markNow=()=>state.filter.markMode==='and'&&state.filter.marks.length===1?state.filter.marks[0]:'';
+ const flagChoices=()=>[...flags(),ARCHIVED];
+ const flagCount=(all,k)=>k===ARCHIVED.key?all.filter(p=>p.archived).length:all.filter(p=>!p.archived&&p.flag===k).length;
+ const fillPicks=all=>{
+  flagPick.replaceChildren(el('option',{value:''},'すべての'+WORD.flag),...flagChoices().map(x=>el('option',{value:x.key},x.name+'（'+flagCount(all,x.key)+'）')));flagPick.value=flagNow();
+  markPick.replaceChildren(el('option',{value:''},'すべての'+WORD.tag),...markers().map(m=>el('option',{value:m.name},m.name+'（'+all.filter(p=>!p.archived&&p.marks.includes(m.name)).length+'）')));markPick.value=markNow();};
  const review=el('div',{class:'rough-cs-review',role:'status'});
- const body=el('div'),count=el('div',{class:'count',role:'status'}),pager=el('div',{class:'pagination'});
+ const body=el('div',{class:'rough-cs-tablebox'}),count=el('div',{class:'count',role:'status'}),pager=el('div',{class:'pagination'});
+ const foot=el('div',{class:'rough-bk-foot'},pager,count);
+ // 案D: the customer picked on the left is shown on the right.
+ const side=el('div',{class:'rough-cs-previewbox'});
+
+ const quickCell=p=>{const acts=customerActs(p,role,draw,me);
+  return el('td',{class:'rough-bk-quick is-center is-narrow rough-cs-quick'},acts.length?button(icon('ellipsis-h'),e=>openMenu(p.name+' 様の操作',customerActs(p,role,draw,me),e.currentTarget),
+   {class:'rough-icon-button rough-bk-more','aria-label':p.name+' 様の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null);};
+ const cellOf=(k,p)=>plan==='b'&&COLUMNS[k].dot?COLUMNS[k].dot(p):COLUMNS[k].cell(p);
+ function table(list,all){
+  const keys=shownKeys(),menu=P.menu,width=keys.reduce((s,k)=>s+(COLUMNS[k].w||COLUMNS[k].min||120),0)+(menu?56:0);
+  const row=p=>plan==='d'
+   ?el('tr',{tabindex:0,class:p.id===state.sel?'is-selected':'','aria-current':p.id===state.sel?'true':null,'aria-label':p.name+' 様を右に出す',onclick:()=>{state.sel=p.id;draw();},onkeydown:e=>{if(['Enter',' '].includes(e.key)&&e.target===e.currentTarget){e.preventDefault();state.sel=p.id;draw();}}},
+     keys.map(k=>el('td',{class:((COLUMNS[k].num?'is-num ':'')+(COLUMNS[k].cls||'')).trim()},cellOf(k,p))))
+   :el('tr',{...openRow(customerHref(p.id)),'aria-label':p.name+' 様の詳細を開く'},keys.map(k=>el('td',{class:((COLUMNS[k].num?'is-num ':'')+(COLUMNS[k].cls||'')).trim()},cellOf(k,p))),menu?quickCell(p):null);
+  const heads=[...keys.map(k=>COLUMNS[k].sort?sortHead(k,draw):el('th',{scope:'col',class:COLUMNS[k].num?'is-num':'',text:COLUMNS[k].head})),...(menu?[el('th',{scope:'col',class:'is-center is-narrow',text:'操作'})]:[])];
+  return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table rough-cs-table rough-cs-full',style:'min-width:'+width+'px;--cs-first:'+(COLUMNS[keys[0]].w||0)+'px'},
+   el('colgroup',{},[...keys.map(k=>el('col',COLUMNS[k].w?{style:'width:'+COLUMNS[k].w+'px'}:{})),...(menu?[el('col',{style:'width:56px'})]:[])]),
+   el('thead',{},el('tr',{},heads)),
+   el('tbody',{},list.length?list.map(row):el('tr',{},el('td',{colspan:heads.length,class:'empty'},'該当するお客様はいません。',hiddenNote(all,draw))))));
+ }
+ function preview(p){
+  if(!p)return el('aside',{class:'rough-cs-preview is-empty'},el('p',{class:'rough-cs-empty',text:'お客様を選ぶと、ここに出ます。'}));
+  const acts=customerActs(p,role,draw,me);
+  const notes=[...p.notes].sort((x,y)=>(y.pin?1:0)-(x.pin?1:0)||y.t-x.t).slice(0,2);
+  const facts=[['顧客ID',el('span',{text:p.id})],['電話番号',p.phone?el('a',{href:'tel:'+p.phone.replace(/\s/g,''),class:'rough-cs-tel',text:p.phone}):none()],['メール',p.mail?clipText(p.mail):none()],['住所',homeCell(p)],
+   [WORD.flag,flagCell(p)],[WORD.tag,markCell(p)],['次の予約',nextCell(p)],['最終利用',dayCell(p.latest)],['利用回数',el('span',{text:p.count+'回'})],['累計売上',p.count?el('span',{text:money(p.total)}):none()],['未払い',dueCell(p)]];
+  return el('aside',{class:'rough-cs-preview','aria-label':p.name+' 様の要約'},
+   el('div',{class:'rough-cs-previewhead'},el('h2',{class:'rough-cs-title'},clipText(p.name+' 様')),
+    el('div',{class:'rough-cs-previewtools'},button('詳細を開く',()=>{location.hash=customerHref(p.id);},{class:'primary'}),
+     acts.length?button(icon('ellipsis-h'),e=>openMenu(p.name+' 様の操作',customerActs(p,role,draw,me),e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':p.name+' 様の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null)),
+   el('dl',{class:'rough-cs-facts rough-cs-previewfacts'},facts.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
+   el('h3',{class:'rough-cs-previewsub',text:'メモ'}),
+   notes.length?el('ul',{class:'rough-cs-previewnotes'},notes.map(n=>el('li',{},clipText(n.text)))):el('p',{class:'rough-cs-empty',text:'メモはありません。'}));
+ }
+
+ // 案B: Jobber's Tags and Status chips. Tags can be several (all of them must be on), Status one.
+ const markChip=button('',e=>openMenu(WORD.tag+'で絞り込む',[...markers().map(m=>({text:m.name,check:state.filter.markMode==='and'&&state.filter.marks.includes(m.name),fn:()=>{
+   const now=state.filter.markMode==='and'?state.filter.marks:[],marks=now.includes(m.name)?now.filter(x=>x!==m.name):[...now,m.name];
+   state.filter={...state.filter,markMode:marks.length?'and':'',marks};state.page=1;draw();}})),{text:'すべて外す',fn:()=>{state.filter={...state.filter,markMode:'',marks:[]};state.page=1;draw();}}],e.currentTarget),{class:'rough-cs-chip','aria-haspopup':'menu','aria-expanded':'false'});
+ const flagChip=button('',e=>openMenu(WORD.flag+'で絞り込む',[{text:'すべて',check:!flagNow()&&!state.filter.flags.length,fn:()=>{state.filter={...state.filter,flags:[],withArchived:false};state.page=1;draw();}},
+   ...flagChoices().map(x=>({text:x.name,check:flagNow()===x.key,fn:()=>{state.filter={...state.filter,flags:[x.key],withArchived:false};state.page=1;draw();}}))],e.currentTarget),{class:'rough-cs-chip','aria-haspopup':'menu','aria-expanded':'false'});
+ const listHead=el('h2',{class:'rough-cs-listhead'});
+ // 案C: the ステータス as tabs over the list (Tradify の Active・Archived, Housecall Pro の All・Serviceable・Do not service).
+ const tabs=el('nav',{class:'policy-tabs rough-tabs rough-cs-flagtabs',role:'tablist','aria-label':WORD.flag+'で分ける'});
+ const tabCount=(all,k)=>all.filter(p=>matches(p,{...state.filter,flags:k?[k]:[],withArchived:false})).length;
+
  function draw(){
-  const all=people(),list=order(all.filter(p=>matches(p))),pages=Math.max(1,Math.ceil(list.length/state.size)),cols=shownCols();shownList=list;
+  const all=people(),list=order(all.filter(p=>matches(p))),pages=Math.max(1,Math.ceil(list.length/state.size));shownList=list;
   state.page=Math.min(Math.max(1,Number(state.page)||1),pages);
   const from=(state.page-1)*state.size,shown=list.slice(from,from+state.size),n=filterCount();
   badge.textContent=n?String(n):'';badge.hidden=!n;funnel.classList.toggle('is-on',!!n);clear.hidden=!n;
+  fillPicks(all);
   const pairs=admin?reviewPairs(all):[];
   review.hidden=!pairs.length;
   review.replaceChildren(...(pairs.length?[el('span',{class:'rough-cs-reviewtext'},el('strong',{text:'確認事項'}),'似たお客様が '+pairs.length+'組 います'),button('確認する',()=>reviewDialog(draw),{class:'rough-side'})]:[]));
-  // The words share what the fixed columns leave; each needs about 120px before the table scrolls in its frame.
-  const least=cols.reduce((s,c)=>s+(c.w||120),0);
-  body.replaceChildren(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-bk-table rough-cs-table rough-cs-full',style:'min-width:'+least+'px'},
-   el('colgroup',{},cols.map(c=>el('col',c.w?{style:'width:'+c.w+'px'}:{}))),
-   el('thead',{},el('tr',{},cols.map(c=>c.sort?sortHead(c,draw):el('th',{scope:'col',class:c.num?'is-num':'',text:c.head})))),
-   el('tbody',{},shown.length?shown.map(p=>listRow(p,cols)):el('tr',{},el('td',{colspan:cols.length,class:'empty'},'該当するお客様はいません。',hiddenNote(all,draw)))))));
+  if(plan==='b'){
+   const marks=state.filter.markMode==='and'?state.filter.marks:[],fl=flagNow();
+   markChip.replaceChildren(el('span',{text:WORD.tag}),marks.length?el('span',{class:'rough-cs-chipvalue'},clipText(marks[0]+(marks.length>1?' ほか'+(marks.length-1):''))):icon('plus'));markChip.classList.toggle('is-on',!!marks.length);
+   flagChip.replaceChildren(el('span',{text:WORD.flag}),el('span',{class:'rough-cs-chipvalue',text:fl?(flagChoices().find(x=>x.key===fl)?.name||''):state.filter.flags.length?state.filter.flags.length+'つ':'すべて'}));flagChip.classList.toggle('is-on',!!state.filter.flags.length);
+   listHead.replaceChildren((n||state.q?'絞り込んだお客様':'すべてのお客様'),el('span',{class:'rough-cs-listcount',text:'（'+list.length+'人）'}));
+   search.placeholder=n?'絞り込んだお客様を検索…':'すべてのお客様を検索…';
+  }
+  if(plan==='c'){
+   const now=state.filter.withArchived?null:state.filter.flags.length===0?'':state.filter.flags.length===1?state.filter.flags[0]:null;
+   tabs.replaceChildren(...[{key:'',name:'すべて'},...flagChoices()].map(x=>button([x.name,el('span',{class:'tab-count',text:String(tabCount(all,x.key))})],()=>{state.filter={...state.filter,flags:x.key?[x.key]:[],withArchived:false};state.page=1;draw();},
+    {role:'tab',class:now===x.key?'active':'','aria-selected':String(now===x.key)})));
+  }
+  if(plan==='d'&&!shown.some(p=>p.id===state.sel))state.sel=shown[0]?.id||'';
+  body.replaceChildren(table(shown,all));
+  if(plan==='d')side.replaceChildren(preview(shown.find(p=>p.id===state.sel)));
   count.textContent=list.length?'全'+list.length+'人中 '+(from+1)+'～'+(from+shown.length)+'人':'全0人';
   const go=x=>{state.page=x;draw();};
   pager.replaceChildren(button('‹ 前へ',()=>go(state.page-1),{disabled:state.page<=1}),el('span',{text:'ページ'}),
    el('input',{type:'number',min:1,max:pages,value:state.page,'aria-label':'ページ',onchange:e=>go(e.target.value)}),el('span',{text:'／全'+pages+'ページ'}),
    button('次へ ›',()=>go(state.page+1),{disabled:state.page>=pages}),
-   el('label',{},'1ページの表示件数 ',el('select',{'aria-label':'1ページの表示件数',onchange:e=>{state.size=Number(e.target.value);go(1);}},PAGE_SIZES.map(v=>{const o=el('option',{value:v,text:String(v)});o.selected=v===state.size;return o;}))));
+   el('label',{},'1ページの表示件数 ',select('1ページの表示件数',PAGE_SIZES.map(value=>({value,label:String(value)})),state.size,v=>{state.size=Number(v);try{localStorage.setItem(SIZE_STORE,String(state.size));}catch{/* kept until reload */}go(1);})));
  }
+ const tools=el('div',{class:'rough-cs-tools'},funnel,columns,clear,csv);
+ if(plan==='a')node.append(el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,flagPick,markPick,tools),review,body,foot);
+ else if(plan==='b')node.append(el('div',{class:'rough-cs-headrow'},listHead,tools),el('div',{class:'filters rough-cs-search rough-cs-chiprow',role:'search','aria-label':'お客様を探す'},markChip,flagChip,search),review,body,foot);
+ else if(plan==='c')node.append(tabs,el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,markPick,tools),review,body,foot);
+ else node.append(review,el('div',{class:'rough-cs-split'},el('div',{class:'rough-cs-splitlist'},el('div',{class:'filters rough-cs-search rough-cs-stack',role:'search','aria-label':'お客様を探す'},search,el('div',{class:'rough-cs-pickrow'},flagPick,markPick,tools)),body,foot),side));
  draw();
- node.append(bar,review,body,el('div',{class:'rough-bk-foot'},pager,count));
  return node;
 }
 
-// The review-only control (見本を最初に戻す) sits in the sidebar, as on 予約一覧.
+// The review-only controls (見比べる案・見本を最初に戻す) sit in the sidebar, under 業者の設定（確認用）, as on 予約一覧.
 export function roughCustomersView(me='',role='company_admin',query=new URLSearchParams()){
  const id=query.get('id');
- const node=id?detailView(id,role,query,me):listView(role);
+ const node=id?detailView(id,role,query,me):listView(role,me);
+ const redo=()=>dispatchEvent(new HashChangeEvent('hashchange'));
+ const planSelect=select('見比べる案',Object.entries(PLANS).map(([value,x])=>({value,label:x.label})),state.plan,v=>{state.plan=v;state.cols=readCols(v);state.page=1;
+  if(!shownKeys().includes(state.sort)){state.sort=shownKeys().includes('latest')?'latest':'name';state.dir=state.sort==='latest'?'desc':'asc';}
+  try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}redo();});
  const tools=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'顧客名簿の見本（確認用）'},el('div',{class:'menu-group',text:'顧客名簿の見本（確認用）'}),
-  el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{sessionStorage.removeItem(COLS_STORE);}catch{/* nothing kept */}state.filter=structuredClone(EMPTY);state.q='';state.cols=firstCols();state.sort='latest';state.dir='desc';dispatchEvent(new HashChangeEvent('hashchange'));toast('顧客名簿の見本を最初の状態に戻しました');})));
- return {title:'顧客名簿',titleIcon:'users',node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
+  el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),
+  el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
+   state.filter=structuredClone(EMPTY);state.q='';state.cols=readCols(state.plan);state.sort='latest';state.dir='desc';state.sel='';redo();toast('顧客名簿の見本を最初の状態に戻しました');})));
+ return {title:'顧客名簿',titleIcon:'users',draft:true,node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
 }

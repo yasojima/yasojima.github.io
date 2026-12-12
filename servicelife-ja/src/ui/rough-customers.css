@@ -1,21 +1,17 @@
-/* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・フラグとマーカー・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
-/* 一覧：検索欄＋緑の「検索」＋漏斗（詳細検索） */
-.rough-cs-search>input[type=search]{flex:0 1 420px;width:auto;min-width:0}
-.rough-cs-search .rough-cs-go{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;background:#43a047;border-color:#43a047;color:#fff;font-size:13px;font-weight:600}
-.rough-cs-search .rough-cs-go:hover{background:#388e3c}
+/* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・ステータスとタグ・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
+/* 一覧の上の並び（案A は予約一覧と同じ）：検索欄・ステータス・タグの選ぶ欄・漏斗（詳細検索）・表示する列、右端に CSV */
+.rough-cs-search>input[type=search]{flex:1 1 220px;width:auto;min-width:0}
+.rough-cs-search select.rough-cs-pick{flex:0 1 auto;width:auto;min-width:0;max-width:200px}
+.rough-cs-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
 .rough-cs-funnel{position:relative;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:var(--subtle)}
 .rough-cs-funnel.is-on{color:#1b5e20;border-color:#a5d6a7;background:#f1f8f1}
 .rough-cs-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#1b5e20;color:#fff;font-size:11px;line-height:18px;font-weight:700}
 .rough-cs-badge[hidden]{display:none}
-.rough-cs-clear[hidden]{display:none}
+.rough-cs-clear{white-space:nowrap}.rough-cs-clear[hidden]{display:none}
+.rough-cs-csvbtn{height:38px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rough-cs-csvbtn .fa-caret-down{font-size:11px;color:var(--subtle)}
 /* 一覧の表：長さの決まった列の幅は列の定義（rough-customers-view.js の COLUMNS）にあり、名前・地域などの言葉の列が残りを分ける */
 /* 予約一覧の表（.rough-bk-table）の table-layout:auto より後から効くよう、クラスを重ねる */
 .booking-table.rough-bk-table.rough-cs-full{table-layout:fixed}
-/* タグ：言葉の前に小さな丸だけ（色は設定のステータス管理の色）。文字は他の欄と同じ黒 */
-.rough-cs-tag{display:flex;align-items:center;gap:6px;min-width:0}
-.rough-cs-tag::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#c62828}
-.rough-cs-tag.is-orange::before{background:#e07b00}.rough-cs-tag.is-blue::before{background:#1a73e8}.rough-cs-tag.is-grey::before{background:#9e9e9e}
-.rough-cs-tag>.rough-clip{flex:0 1 auto;min-width:0}
 /* 表示する列：チェックを2列に並べる（Housecall Pro の「Edit columns」と同じ） */
 .rough-cs-colchecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px}
 .rough-dialog .rough-cs-colchecks .rough-check input{accent-color:#1565c0}
@@ -24,7 +20,7 @@
 .rough-cs-table .is-num{text-align:right;font-variant-numeric:tabular-nums}
 .rough-cs-table th.is-num .sort-button{justify-content:flex-end}
 .rough-cs-table th.rough-sort-th.is-num{padding:0}
-.rough-cs-id,.rough-cs-table td a{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
+.rough-cs-table td a{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
 .rough-cs-table td .rough-taglabel{display:flex;align-items:center;gap:4px;min-width:0}
 /* 詳細検索 */
 .rough-cs-filter{display:grid;gap:4px}
@@ -98,9 +94,6 @@
 
 .rough-cs-failed{color:#c62828}
 .rough-cs-checks .rough-marker{width:auto;min-width:104px;padding:2px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
-/* 一覧の右上：CSVの取り込み・書き出し（Jobber の More actions の Import・Export。灰色の寄り道のボタン） */
-.rough-cs-csv{margin-left:auto;display:flex;gap:8px}
-.rough-cs-csv>button{height:38px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 /* 確認事項：似たお客様がいる時だけ、表の上に1行 */
 .rough-cs-review{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px 8px 14px;border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:6px;background:#fff;font-size:13px}
 .rough-cs-review[hidden]{display:none}
@@ -264,3 +257,40 @@
 .rough-cs-undoimport{height:30px;padding:0 12px;font-size:13px}
 .rough-cs-maps{grid-template-columns:repeat(5,minmax(0,1fr))}
 .rough-cs-importtable th:nth-child(6){width:auto}.rough-cs-importtable th:nth-child(7){width:110px}
+/* 一覧の表の中身：住所は予約一覧の現場と同じ青い下線のリンクで、1行に収めて「…」 */
+.rough-cs-full td.rough-cs-home .rough-bk-placelink{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-cs-full .rough-bk-dot{max-width:100%;overflow:hidden}
+.rough-cs-full td.rough-cs-quick{padding-left:4px;padding-right:4px}
+.rough-cs-idcell{font-variant-numeric:tabular-nums}
+/* 案A：予約一覧と同じく、横に動かしても最初の2列（最終利用・氏名）は残る */
+.rough-cs-plan-a .rough-cs-full tr>:nth-child(-n+2){position:sticky;z-index:1;background:inherit}.rough-cs-plan-a .rough-cs-full thead tr{background:var(--sidebar)}
+.rough-cs-plan-a .rough-cs-full tr>:first-child{left:0}.rough-cs-plan-a .rough-cs-full tr>:nth-child(2){left:var(--cs-first)}
+/* 案B：Jobber の顧客一覧。見出しに人数、Tags・Status の札、右に検索。行の「…」はカーソルを当てた時だけ（指の端末はいつも） */
+.rough-cs-headrow{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.rough-cs-listhead{margin:0;font-size:18px;line-height:28px;font-weight:700}.rough-cs-listcount{margin-left:6px;font-size:13px;font-weight:400;color:var(--subtle)}
+.rough-cs-chiprow>input[type=search]{flex:0 1 320px;margin-left:auto}
+.rough-cs-chip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:1px solid var(--border);border-radius:19px;background:#fff;font-size:13px;font-weight:600;white-space:nowrap;max-width:240px}
+.rough-cs-chip .fa-plus{font-size:11px;color:var(--subtle)}.rough-cs-chip.is-on{background:#eef3ef;border-color:#c8d6cc}
+.rough-cs-chipvalue{font-weight:400;padding-left:8px;border-left:1px solid #c8cdd2;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rough-cs-plan-b .rough-cs-quick .rough-bk-more{opacity:0}
+.rough-cs-plan-b tr:hover .rough-cs-quick .rough-bk-more,.rough-cs-plan-b tr:focus-within .rough-cs-quick .rough-bk-more,.rough-cs-plan-b .rough-bk-more[aria-expanded=true]{opacity:1}
+@media(hover:none){.rough-cs-plan-b .rough-cs-quick .rough-bk-more{opacity:1}}
+/* 案C：ステータスのタブ（Tradify の Active・Archived）。タブの下に検索の並び */
+.rough-cs-flagtabs{margin:0 0 14px}.rough-cs-flagtabs .tab-count{margin-left:6px}
+/* 案D：左に検索と一覧、右に選んだお客様の要約（ServiceTitan の受付の画面・予約一覧の案B） */
+.rough-cs-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,42%);gap:16px;align-items:start}
+.rough-cs-stack{flex-direction:column;align-items:stretch;gap:8px}.rough-cs-stack>input[type=search]{flex:none;width:100%}
+.rough-cs-pickrow{display:flex;align-items:center;gap:8px;min-width:0;width:100%;align-self:stretch}.rough-cs-pickrow select.rough-cs-pick{flex:1 1 0;max-width:none}
+.rough-cs-plan-d .rough-cs-full tbody tr{cursor:pointer}.rough-cs-plan-d .rough-cs-full tbody tr.is-selected{background:#eef5ef}
+.rough-cs-preview{position:sticky;top:12px;padding:16px 18px;border:1px solid var(--border);border-radius:8px;background:#fff}
+.rough-cs-preview.is-empty{padding:24px 18px}
+.rough-cs-previewhead{display:flex;align-items:center;gap:12px;margin:0 0 10px}.rough-cs-previewhead .rough-cs-title{flex:1 1 auto;min-width:0;margin:0;font-size:18px}
+.rough-cs-previewtools{display:flex;align-items:center;gap:6px;flex:none}.rough-cs-previewtools>.primary{height:36px;padding:0 14px;white-space:nowrap}
+.rough-cs-previewfacts>div{grid-template-columns:84px minmax(0,1fr)}
+.rough-cs-previewsub{margin:12px 0 6px;font-size:13px;font-weight:700}
+.rough-cs-previewnotes{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}.rough-cs-previewnotes li{padding:6px 10px;border-radius:6px;background:#f6f7f8;min-width:0}
+/* 右の要約の「…」：予約一覧の行の「…」と同じ大きさ（枠と背景を消すのは app.css の .rough-icon-button の1か所） */
+.rough-cs-list .rough-icon-button.rough-bk-more{width:28px;height:28px;font-size:14px;color:var(--subtle)}
+.rough-cs-list .rough-icon-button.rough-bk-more:hover,.rough-cs-list .rough-icon-button.rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
+.rough-cs-previewtools .rough-icon-button.rough-bk-more{width:36px;height:36px}
+.rough-cs-search.rough-cs-stack>input[type=search]{flex:none;width:100%;max-width:none;align-self:stretch}

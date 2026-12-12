@@ -76,7 +76,7 @@ function markDialog(p,redraw){
  const list=el('div',{class:'rough-cs-checks is-column'},mine.map(m=>{const x=el('input',{type:'checkbox',name:'mark',value:m.name});x.checked=p.marks.includes(m.name);
   return el('label',{class:'rough-check'},x,el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m.name)},tagMark('tag'),el('span',{text:m.name})));}));
  roughDialog(WORD.tag+'を付ける',el('div',{class:'rough-form'},field(WORD.tag,list,552)),{width:520,saveLabel:'保存',
-  tip:(auto?'「'+auto+'」は自動で付くので、ここでは選べません。\n':'')+WORD.tag+'の種類は、設定のステータス管理（マーカー）で増やせます。',onSave(){
+  tip:(auto?'「'+auto+'」は自動で付くので、ここでは選べません。\n':'')+WORD.tag+'の種類は、設定のステータス管理で増やせます。',onSave(){
   own(p.id).markers=[...list.querySelectorAll('input:checked')].map(x=>x.value);keep();redraw();toast(WORD.tag+'を保存しました');}});
 }
 // ---- 請求と連絡の設定（Jobber の顧客の Payment terms・Billing address・Communication settings。管理者権限以上） ----
@@ -209,7 +209,8 @@ async function removeCustomer(p,redraw){
   ...(p.list.length?[el('p',{text:'予約一覧・予約スケジュール・集計レポートからも消えます。'})]:[]),
   open.length?el('p',{class:'rough-cs-warn',text:'終わっていない予約があります：'+noList(open)}):null);
  if(!await askDelete(p.name+' 様','',extra))return;
- remove(p.id);location.hash=listHref();toast(p.name+' 様を削除しました');
+ // From the list's 「…」 the page is the list already, so it is drawn again in place.
+ remove(p.id);if(location.hash===listHref())redraw();else location.hash=listHref();toast(p.name+' 様を削除しました');
 }
 async function undoMerge(p,m,redraw){
  if(!await confirmPopup('統合を戻しますか？',[m.from+' を、別のお客様に戻します。'],{go:true,tip:'統合の後に付けたメモ・'+WORD.tag+'は、'+p.id+' に残ります。'}))return;
@@ -504,11 +505,23 @@ function bookingsTab(p){
    el('td',{class:'is-num'+(b.refunded?' rough-cs-minus':'')},b.refunded?el('span',{text:'−'+money(b.refunded)}):none()));}),'予約はありません。','rough-cs-bookings'));
 }
 
+// What a row of the list can do without opening the customer (Jobber's client list: Edit tags and More actions ›
+// Archive・Delete on each row; 予約一覧's 「…」 at the end of the row). The same steps as the buttons on the page.
+const setMe=(role,me='')=>{ME=me||{company_admin:'会社管理者',csr:'顧客対応',technician:'担当スタッフ'}[role]||'会社管理者';};
+export function customerActs(p,role,redraw,me=''){
+ setMe(role,me);const out=[],add=(text,fn,cls='')=>out.push({text,fn,cls});
+ add('社内メモを追加',()=>noteDialog(p,redraw));
+ if(role==='company_admin'){add(WORD.tag+'を付ける',()=>markDialog(p,redraw));add('ほかのお客様と統合',()=>mergeDialog(p,redraw));
+  if(p.archived)add('アーカイブを戻す',()=>unarchiveCustomer(p,redraw));else add('アーカイブ',()=>archiveCustomer(p,redraw));
+  add('削除',()=>removeCustomer(p,redraw),'is-refund');}
+ return out;
+}
+
 // From a booking's 「MSGで返事」: open on MSG with that booking chosen to answer.
 let pickNo='';
 export function detailView(id,role,query=new URLSearchParams(),me=''){
  const node=el('section',{class:'bookings-content rough-cs-detail'}),admin=role==='company_admin';
- ME=me||{company_admin:'会社管理者',csr:'顧客対応',technician:'担当スタッフ'}[role]||'会社管理者';
+ setMe(role,me);
  if(tabOf!==id){tab='info';tabOf=id;noteShow='all';}
  if(query.get('tab')==='msg'){tab='msg';pickNo=query.get('no')||'';}
  const body=el('div',{class:'rough-cs-body'}),head=el('div');

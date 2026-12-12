@@ -12,12 +12,14 @@ import {routeHash} from '../core/router.js';
 export const isAdmin=role=>role==='company_admin'||soloStaff();
 // Bookings this person goes to (alone or in a team).
 export const involves=(b,me)=>!!b.staff&&(b.staff===me||(teamOf(b.staff)||[]).includes(me));
-// 予約一覧 opens for these roles (担当スタッフ has 本日の予定 instead).
+// 予約一覧 opens for these roles. 担当スタッフ opens a booking they go to on the dashboard instead (?no=, rough-dashboard-view.js:
+// only the work, as Jobber's worker). workHref: where this role opens a booking, for every link to one made for a person.
 export const opensBookings=role=>role!=='technician';
+export const workHref=(role,no)=>opensBookings(role)?bookingHref(no):routeHash(role,'/dashboard/',new URLSearchParams({rough:'1',no}));
 export function chores(me,role){
  const admin=isAdmin(role);
  return [
-  ...needsAction().filter(({b})=>admin||involves(b,me)).map(({b,kind,text})=>({ref:{type:'booking',id:b.no},kind,text,b,href:bookingHref(b.no),label:'予約一覧で開く'})),
+  ...needsAction().filter(({b})=>admin||involves(b,me)).map(({b,kind,text})=>({ref:{type:'booking',id:b.no},kind,text,b,href:workHref(role,b.no),label:opensBookings(role)?'予約一覧で開く':'開く'})),
   ...expenseAlerts(me,role).map(x=>({ref:{type:'expense',id:x.id},kind:x.kind,text:x.text,by:x.by,href:expenseHref(x.id),label:'経費で開く'})),
   ...(admin?vehicleAlerts().map(a=>({ref:{type:'vehicle',id:a.v.id},kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両の整備で開く'})):[]),
   ...licenceAlerts(admin?null:me).map(a=>({ref:{type:'licence',id:a.l.id},kind:'資格の期限',text:a.text,by:a.l.who,href:'#/licenses/?rough=1',label:'資格・許可証で開く'})),

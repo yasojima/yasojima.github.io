@@ -4,7 +4,6 @@
 const MENU = [
   ['メインメニュー', [
     ['/dashboard/', 'ダッシュボード'],
-    ['/my-day/', '本日の予定'],
     ['/calendar/', '予約スケジュール'],
     ['/appointments/', '予約一覧'],
     ['/customers/', '顧客名簿'],
@@ -47,7 +46,8 @@ const MENU = [
 // some roles: each screen limits by role what is shown and what can be changed.
 const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/help/'];
 // Screens added in the new screens only (no original screen), or opened by more roles than in the original menu, with
-// the roles added. 本日の予定: an admin who also goes out sees their own visits of today (the original had it for 担当スタッフ only).
+// the roles added. 本日の予定 (/my-day/) is not in the menu: it is 今日やること on the dashboard, and an old link to it moves
+// there (rough-myday-view.js), for 会社管理者 too.
 const ADDED = { '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'] };
 export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);
 // Only the screens this role could open in the original menu (and the shared ones) are shown.

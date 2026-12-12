@@ -7,8 +7,8 @@ import {statusOf} from './rough-bookings-view.js';
 const rolePart=()=>(/^#(csr|technician)\//.exec(location.hash)||[])[1]||'';
 export const listHref=()=>'#'+rolePart()+'/customers/?rough=1';
 export const customerHref=id=>listHref()+'&id='+encodeURIComponent(id);
-// What this screen calls the flag and the markers: Jobber's Clients list says Status and Tags,
-// and 設定 already has 「ステータス管理」 for them.
+// What this screen calls the flag and the markers: the same words as 予約一覧 (its list and the booking's page) and
+// 設定 › ステータス管理, so the same thing has one name on every screen (2026-12-12 本人「名称…整合性が合わないといけない」).
 export const WORD={flag:'ステータス',tag:'タグ'};
 // Jobber's Archived. It is not one of the 設定's ステータス: it is set and taken off on 顧客名簿 only.
 export const ARCHIVED={key:'archived',name:'アーカイブ'};

@@ -22,7 +22,7 @@ export const STATUS={pick:['日時を決める','needs'],offered:['お客様の�
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const when=s=>{const d=new Date(s);return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
 // The list's date and time: month, day and hour each sit in a two-digit slot so the rows line up.
-const listWhen=s=>{const d=new Date(s),n=v=>el('span',{class:'rough-bk-num',text:String(v)});
+export const listWhen=s=>{const d=new Date(s),n=v=>el('span',{class:'rough-bk-num',text:String(v)});
  return el('span',{class:'rough-bk-listwhen','aria-label':shortWhen(s)},n(d.getMonth()+1),'/',n(d.getDate()),'（'+WEEK[d.getDay()]+'）',n(d.getHours()),':'+pad(d.getMinutes()));};
 const shortWhen=s=>{const d=new Date(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）'+d.getHours()+':'+pad(d.getMinutes());};
 const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
@@ -2611,9 +2611,9 @@ function parts(b,redraw,{withPlace=true}={}){
  if(out.cancelled){out.sample=sampleSteps(b,redraw);return out;}
  out.customer=section('お客様',brief([['お名前',el('span',{class:'rough-bk-who'},el('span',{text:b.name}),b.isNew?el('span',{class:'rough-bk-new',text:'NEW'}):null)],
   ['顧客ID',el('span',{class:'rough-bk-who'},idLink(b),
-   infoTip('顧客IDを押すと、顧客名簿で電話番号・メール・きっかけ・これまでの予約・返金などを見られます。\nマーカーは、顧客名簿で付けます。','顧客IDの説明'))],
-  ['登録の住所',b.home||b.address],['受付番号',b.no],['フラグ',el('span',{class:'rough-flag',text:flagName(b.flag)})],
-  ['マーカー',marksOf(b).length?el('span',{class:'rough-bk-who'},marksOf(b).map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
+   infoTip('顧客IDを押すと、顧客名簿で電話番号・メール・きっかけ・これまでの予約・返金などを見られます。\nタグは、顧客名簿で付けます。','顧客IDの説明'))],
+  ['登録の住所',b.home||b.address],['受付番号',b.no],['ステータス',el('span',{class:'rough-flag',text:flagName(b.flag)})],
+  ['タグ',marksOf(b).length?el('span',{class:'rough-bk-who'},marksOf(b).map(m=>el('span',{class:'rough-marker',text:m}))):el('span',{class:'rough-bk-none',text:'なし'})]]));
  out.request=section('依頼内容',brief([['サービス内容',b.service],['料金表の金額',money(b.price)],...(withPlace?placeRows(b):[]),['写真・動画',mediaStrip(b.media,b.name+' 様の写真・動画')]]));
  out.when=s==='pick'?el('section',{class:'rough-bk-part rough-bk-pick','aria-label':'予約日時の候補'},withPlace?null:el('h3',{},'予約日時'),
   el('div',{class:'rough-bk-slots'},b.slots.map((x,i)=>slotCard(b,x,i,redraw,!withPlace))),
@@ -2833,7 +2833,7 @@ const DOC_ART={quote:'doc-pdf',invoice:'doc-pdf',receipt:'doc-pdf',month:'doc-pd
 const docArt=(k,size)=>el('img',{src:new URL('./icons/'+DOC_ART[k]+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});
 const docMark=(b,k)=>{const kind=docKey(b,k)[0];return button([docArt(kind,32),el('span',{text:DOC_NAMES[kind]})],()=>openDoc(b,k),{class:'rough-bk-docmark','aria-label':docNo(b,k)+'を開く'});};
 const tagMark=k=>el('span',{class:'rough-tagmark','aria-hidden':'true',text:k==='flag'?'🚩':'🏷️'});
-// フラグ・マーカー sit after the customer ID, which has the same length for every customer, so they
+// ステータス・タグ sit after the customer ID, which has the same length for every customer, so they
 // keep the same place on every booking (the name line holds only the name). Each slot is kept even when empty. A second marker and more go into the first one's tip.
 function clientTags(b){
  const m=marksOf(b);
@@ -3745,9 +3745,11 @@ let closeMenu=()=>{};
 // The open page's redraw, for a mail sent again from the history (its rows are drawn without one).
 let currentRedraw=()=>{};
 const quickMenu=(b,redraw,anchor)=>openMenu('受付番号 '+b.no+' の操作',quickActs(b,redraw),anchor);
-function openMenu(name,acts,anchor){
+// Also 顧客名簿's menus (the row's 「…」, CSV, the chips of 案B). An act with check (true/false) is a checkbox item with a ✓ slot.
+export function openMenu(name,acts,anchor){
  closeMenu();
- const items=acts.map(x=>el('button',{type:'button',role:'menuitem',class:x.cls,onclick:()=>{closeMenu();x.fn();}},x.text));
+ const items=acts.map(x=>el('button',{type:'button',role:x.check==null?'menuitem':'menuitemcheckbox',class:x.cls||'',...(x.check==null?{}:{'aria-checked':String(!!x.check)}),onclick:()=>{closeMenu();x.fn();}},
+  x.check==null?x.text:[el('span',{class:'rough-bk-menucheck','aria-hidden':'true',text:x.check?'✓':''}),x.text]));
  const menu=el('div',{class:'rough-bk-menu',role:'menu','aria-label':name},...items);
  const outside=e=>{if(!menu.contains(e.target)&&!anchor.contains(e.target))closeMenu();};
  const keys=e=>{
@@ -3786,9 +3788,9 @@ const shortAddress=a=>ABBR.reduce((s,[x,y])=>s.replace(x,y),a.split(',').slice(0
 const siteText=b=>shortAddress(b.address);
 const siteTip=b=>b.to?'搬出元：'+b.address+'\n搬入先：'+b.to:b.address;
 const siteCell=b=>tipButton(siteText(b),siteTip(b),openMap,'rough-bk-sitelink',siteText(b)+'（'+(b.to?'搬出元を':'')+'Googleマップで開く）');
-// フラグ and マーカー are plain text here (the list colours only 対応状況 and 支払い).
+// ステータス and タグ are plain text here (the list colours only 対応状況 and 支払い).
 // A second marker and more show as "+N"; the hover note lists them all.
-// No 🚩 or 🏷 here: the column heads already say フラグ and マーカー (2026-12-12 本人「この一覧だとバランスが崩れちゃう」).
+// No 🚩 or 🏷 here: the column heads already say ステータス and タグ (2026-12-12 本人「この一覧だとバランスが崩れちゃう」).
 // The booking's reception card keeps them, as it has no heads.
 const listFlag=b=>{const n=flagName(b.flag);return n?clipText(n):none();};
 const listMarkers=b=>{const m=marksOf(b);return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]);};
@@ -3796,7 +3798,7 @@ const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
  b.at?el('td',{},listWhen(b.at)):el('td',{text:'日時未選択'}),
  el('td',{class:'customer-name'},clipText(b.name)),el('td',{},listFlag(b)),el('td',{},listMarkers(b)),el('td',{},clipText(b.service)),el('td',{},listStaff(b)),
  el('td',{class:'rough-bk-site'},siteCell(b)),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
-const FULL_HEADS=['予約日時','氏名','フラグ','マーカー','サービス内容','割り当て','現場',['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
+const FULL_HEADS=['予約日時','氏名','ステータス','タグ','サービス内容','割り当て','現場',['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
 // 予約日時 sorts newest or oldest first, like ServiceLife's sortable headings. Before the first
 // click the list keeps its usual order (what needs the vendor first). Bookings still waiting
 // for a date have no date, so they stay at the top either way.

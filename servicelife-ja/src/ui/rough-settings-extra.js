@@ -6,8 +6,8 @@ import {assets,keepAssets,nextId,licenceNames} from './rough-assets.js';
 // Two panels of 設定 made as rough drafts (叩き台):
 // - 資格による割り当て: which licence a service needs. 予約一覧 marks people without a valid one,
 //   and 資格・許可証 shows the readiness (準備状況).
-// - ステータス管理: the customer flags (フラグ: who the customer is to this vendor) and markers
-//   (マーカー: what kind of customer). 新規・利用あり are set automatically from paid use; the vendor
+// - ステータス管理: the customer flags (ステータス: who the customer is to this vendor) and markers
+//   (タグ: what kind of customer). 新規・利用あり are set automatically from paid use; the vendor
 //   can rename them and add its own (会員, 割引対象...). 見積のみ is a marker put on automatically
 //   while the 見積もり switch is on: a quote was sent and there is no paid use yet.
 const STORE='sukimakun-preview-status-3';
@@ -59,37 +59,37 @@ export function qualificationsPanel(licencesHref){
 function markerDialog(m,draw){
  const name=el('input',{type:'text',placeholder:'例：駐車場なし'});name.value=m?.name||'';
  const color=el('select',{},COLORS.map(([v,l])=>el('option',{value:v},l)));color.value=m?.color||'red';
- const fn=field('マーカー',name,292),fc=field('文字の色',color,292,null,'赤は注意の色です。\n色は4つまでに絞っています。');
- roughDialog(m?'マーカーを編集':'マーカーを追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fn,fc)),{width:680,saveLabel:'マーカーを保存',onSave(){
+ const fn=field('タグ',name,292),fc=field('文字の色',color,292,null,'赤は注意の色です。\n色は4つまでに絞っています。');
+ roughDialog(m?'タグを編集':'タグを追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fn,fc)),{width:680,saveLabel:'タグを保存',onSave(){
   fn.setError('');const v=name.value.trim();
-  if(!v){fn.setError('マーカーを入れてください。');name.focus();return '入力を確認してください。';}
-  if(status.markers.some(x=>x!==m&&x.name===v)){fn.setError('同じ名前のマーカーがあります。');name.focus();return '入力を確認してください。';}
-  if(m)Object.assign(m,{name:v,color:color.value});else status.markers.push({name:v,color:color.value});keep();draw();toast(m?'マーカーを保存しました':'マーカーを追加しました');}});
+  if(!v){fn.setError('タグを入れてください。');name.focus();return '入力を確認してください。';}
+  if(status.markers.some(x=>x!==m&&x.name===v)){fn.setError('同じ名前のタグがあります。');name.focus();return '入力を確認してください。';}
+  if(m)Object.assign(m,{name:v,color:color.value});else status.markers.push({name:v,color:color.value});keep();draw();toast(m?'タグを保存しました':'タグを追加しました');}});
 }
 function flagDialog(f,draw){
  const name=el('input',{type:'text',placeholder:'例：会員'});name.value=f?.name||'';
- const fn=field('フラグ',name,292,null,f?.why?'付く条件：'+f.why+'\n名前だけを変えられます。':'足したフラグは、顧客名簿でお客様に付けます。');
- roughDialog(f?'フラグを編集':'フラグを追加',el('div',{class:'rough-form'},fn),{width:680,saveLabel:'フラグを保存',onSave(){
+ const fn=field('ステータス',name,292,null,f?.why?'付く条件：'+f.why+'\n名前だけを変えられます。':'足したステータスは、顧客名簿でお客様に付けます。');
+ roughDialog(f?'ステータスを編集':'ステータスを追加',el('div',{class:'rough-form'},fn),{width:680,saveLabel:'ステータスを保存',onSave(){
   fn.setError('');const v=name.value.trim();
-  if(!v){fn.setError('フラグを入れてください。');name.focus();return '入力を確認してください。';}
-  if(status.flags.some(x=>x!==f&&x.name===v)){fn.setError('同じ名前のフラグがあります。');name.focus();return '入力を確認してください。';}
-  if(f)f.name=v;else status.flags.push({key:'f'+Date.now(),name:v});keep();draw();toast(f?'フラグを保存しました':'フラグを追加しました');}});
+  if(!v){fn.setError('ステータスを入れてください。');name.focus();return '入力を確認してください。';}
+  if(status.flags.some(x=>x!==f&&x.name===v)){fn.setError('同じ名前のステータスがあります。');name.focus();return '入力を確認してください。';}
+  if(f)f.name=v;else status.flags.push({key:'f'+Date.now(),name:v});keep();draw();toast(f?'ステータスを保存しました':'ステータスを追加しました');}});
 }
 export function statusPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'status'});
  const move=(m,d)=>{const i=status.markers.indexOf(m),j=i+d;if(j<0||j>=status.markers.length)return;[status.markers[i],status.markers[j]]=[status.markers[j],status.markers[i]];keep();draw();};
  const why=m=>m.key==='quote'?'見積書を送った後、利用がまだのお客様に自動で付きます':'';
- const draw=()=>panel.replaceChildren(...head('ステータス管理','顧客名簿と予約に付けるフラグ・マーカーを整えます。顧客名簿の表示と絞り込みに使います。',null),
-  el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'フラグ'}),button([icon('plus'),' フラグを追加'],()=>flagDialog(null,draw),{class:'primary'})),
-  el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['フラグ','付く条件',''].map(t=>el('th',{text:t})))),
+ const draw=()=>panel.replaceChildren(...head('ステータス管理','顧客名簿と予約に付けるステータス・タグを整えます。顧客名簿の表示と絞り込みに使います。',null),
+  el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'ステータス'}),button([icon('plus'),' ステータスを追加'],()=>flagDialog(null,draw),{class:'primary'})),
+  el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['ステータス','付く条件',''].map(t=>el('th',{text:t})))),
    el('tbody',{},status.flags.map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{},clipText(f.why?'自動：'+f.why:'顧客名簿で付けます')),
-    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','フラグを編集',()=>flagDialog(f,draw)),
-     f.why?null:iconBtn('trash','フラグを削除',async()=>{if(!await askDelete(f.name,'このフラグが付いたお客様からも外れます。'))return;status.flags=status.flags.filter(x=>x!==f);keep();draw();toast('フラグを削除しました');},'rough-icon-delete')))))))),
-  el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'マーカー'}),button([icon('plus'),' マーカーを追加'],()=>markerDialog(null,draw),{class:'primary'})),
-  el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['並び','マーカー','色',''].map(t=>el('th',{text:t})))),
+    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','ステータスを編集',()=>flagDialog(f,draw)),
+     f.why?null:iconBtn('trash','ステータスを削除',async()=>{if(!await askDelete(f.name,'このステータスが付いたお客様からも外れます。'))return;status.flags=status.flags.filter(x=>x!==f);keep();draw();toast('ステータスを削除しました');},'rough-icon-delete')))))))),
+  el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'タグ'}),button([icon('plus'),' タグを追加'],()=>markerDialog(null,draw),{class:'primary'})),
+  el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['並び','タグ','色',''].map(t=>el('th',{text:t})))),
    el('tbody',{},markers().map(m=>el('tr',{},el('td',{},el('div',{class:'rough-actions'},iconBtn('arrow-up','上へ',()=>move(m,-1)),iconBtn('arrow-down','下へ',()=>move(m,1)))),
     el('td',{},el('span',{class:'rough-marker is-'+m.color,text:m.name,title:why(m)||null})),el('td',{text:COLORS.find(([v])=>v===m.color)[1]}),
-    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','マーカーを編集',()=>markerDialog(m,draw)),iconBtn('trash','マーカーを削除',async()=>{if(!await askDelete(m.name,m.key==='quote'?'見積書を送ったお客様にも、自動では付かなくなります。':'このマーカーが付いたお客様からも外れます。'))return;status.markers=status.markers.filter(x=>x!==m);keep();draw();toast('マーカーを削除しました');},'rough-icon-delete')))))))));
+    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','タグを編集',()=>markerDialog(m,draw)),iconBtn('trash','タグを削除',async()=>{if(!await askDelete(m.name,m.key==='quote'?'見積書を送ったお客様にも、自動では付かなくなります。':'このタグが付いたお客様からも外れます。'))return;status.markers=status.markers.filter(x=>x!==m);keep();draw();toast('タグを削除しました');},'rough-icon-delete')))))))));
  addEventListener('vendor-settings',()=>panel.isConnected&&draw());
  draw();return panel;
 }

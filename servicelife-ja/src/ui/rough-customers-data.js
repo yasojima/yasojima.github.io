@@ -241,7 +241,7 @@ export const CSV_FIELDS=[['name','名前',['名前','氏名','お名前','name',
  ['phone','電話番号',['電話番号','電話','phone','phone number','main phone','mobile','mobile phone']],['phone2','ほかの電話番号',['ほかの電話番号','work phone','home phone','other phone']],
  ['mail','メール',['メール','メールアドレス','email','e-mail','email address']],['address','住所',['住所','address','street address','service address']],
  ['street','通り',['通り','street','street 1','address 1','address line 1']],['city','地域（Suburb）',['地域','suburb','city']],['state','州',['州','state','province']],['postcode','郵便番号',['郵便番号','postcode','postal code','zip code','zip']],
- ['bill','請求先の住所',['請求先の住所','billing address','billing street']],['tags','タグ',['タグ','tags']],['note','メモ',['メモ','note','notes']],['found','きっかけ',['きっかけ','lead source']],
+ ['bill','請求先の住所',['請求先の住所','billing address','billing street']],['tags','タグ',['タグ','マーカー','tags']],['note','メモ',['メモ','note','notes']],['found','きっかけ',['きっかけ','lead source']],
  ['remind','予約日時の前のお知らせ',['予約日時の前のお知らせ','receives automatic visit reminders?']],['yes','お返事のお願い',['お返事のお願い','receives automatic quote follow-ups?']],
  ['chase','支払いの催促',['支払いの催促','receives automatic invoice follow-ups?']],['archived','アーカイブ',['アーカイブ','archived']]];
 // The columns to match: the fixed ones and the 顧客's 自由な欄 in use (one each, by its name).

@@ -2,6 +2,7 @@ import {el,button,icon} from './elements.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
 import {staffPanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
 import {checklistsPanel} from './rough-checklists.js';
+import {GST_ASKS,gstAsk,setGstAsk} from './rough-gst-answers.js';
 import {STAFF,resetStaffColors} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {routeHash} from '../core/router.js';
@@ -20,6 +21,7 @@ const MENU=[
  ['顧客',[['requests','依頼の整理','box-archive'],['status','ステータス管理','flag'],['fields','自由な欄','clipboard-list'],['ads','広告の媒体','bullhorn']]],
  ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
  ['経費',[['expense-kinds','経費の種類と承認先','receipt']]],
+ ['集計',[['report-mail','定時レポート','chart-bar']]],
  ['その他',[['feedback','お客様からのご意見','star'],['commissions','歩合給','percent']]]];
 const WEEK=['日','月','火','水','木','金','土'];
 // Every service gets a random number once, like a serial number. It never
@@ -319,6 +321,9 @@ export function undoToast(text,{seconds=15,onUndo,onDone}){
  document.body.style.setProperty('--undo-room',Math.ceil(node.getBoundingClientRect().height)+32+'px');
 }
 
+// 定時レポート is drawn by 集計レポート's module, loaded when it is opened (that module reads the bookings, which load after this one).
+function reportMailSlot(){const slot=el('div');import('./rough-reports-view.js').then(m=>slot.replaceWith(m.reportMailPanel()));return slot;}
+
 export function roughSettingsView(role,query,me=''){
  const section=MENU.some(([,items])=>items.some(([k])=>k===query.get('panel')))?query.get('panel'):'company';
  const shot=query.get('shot')==='1';
@@ -326,7 +331,7 @@ export function roughSettingsView(role,query,me=''){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='report-mail'?reportMailSlot():section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
@@ -793,16 +798,25 @@ function listTable(head,rows,empty,cls=''){
  return el('div',{class:'rough-column'},el('table',{class:'root-settings-table rough-holiday-table '+cls},el('thead',{},el('tr',{},head.map(t=>el('th',{text:t})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:head.length,class:'root-empty',text:empty})))));
 }
 
+const GST_TIPS={
+ basis:'GSTを、いつの期で数えるかです（ATOに申請した方法）。\n・発生主義：請求書を送った日か、お金を受け取った日の、早い方の期で数えます。\n・現金主義：お金を受け取った日の期で数えます。\n\n現金主義は、売上（GST抜き）が1,000万ドル未満の業者が選べます。\n集計レポートのGSTのタブとCSVは、この数え方で数えます。',
+ period:'BAS（GSTの申告書）を出す間隔です（ATOに申請した間隔）。\n・毎月：売上（GST抜き）が2,000万ドル以上の業者は、毎月です。\n・四半期：多くの業者は、こちらです。\n・年1回：売上が75,000ドル未満で、自分から申請した業者が選べます。\n\n集計レポートのGSTのタブを開いた時の期間と、申告した期の区切りになります。',
+ deposit:'作業の前に受け取る一部入金を、どう扱うかです（お客様との決まり）。\n・代金の一部：受け取った日の期で、その分のGSTを数えます。\n・預かり金：返す約束で預かるお金として、作業の代金に充てた日（キャンセルで受け取ったままにした日）の期で数えます。'};
 function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  const c=state.company,h=state.hours;
  const name=input(c.name,{maxlength:'120'}),phone=input(c.phone,{inputmode:'tel'}),email=input(c.email,{type:'email'}),address=el('textarea',{rows:'3'}),url=input(c.url,{type:'url',placeholder:'https://'});address.value=c.address;
  const tz=choice(TIMEZONES,c.timezone),currency=choice(CURRENCIES,c.currency),tzHelp=help('');
  const abn=input(c.abn||'',{inputmode:'numeric',maxlength:'14',placeholder:'11桁の数字'}),gst=choice([['yes','申請している'],['no','申請していない']],c.gst?'yes':'no');
  const abnDigits=()=>abn.value.replace(/\s/g,'');
+ // The GST answers (the hearing sheet's; Xero keeps them in Financial settings: GST basis and GST period), kept where 集計レポート reads them.
+ const gstPicks=Object.fromEntries(GST_ASKS.map(a=>[a.key,choice(a.choices,gstAsk(a.key))]));
+ const gstFields={basis:field(GST_ASKS[0].label,gstPicks.basis,292,null,GST_TIPS.basis),period:field(GST_ASKS[1].label,gstPicks.period,292,null,GST_TIPS.period),deposit:field(GST_ASKS[2].label,gstPicks.deposit,292,null,GST_TIPS.deposit)};
+ const gstRows=el('div',{class:'root-setting-row'},gstFields.basis,gstFields.period),depositRow=el('div',{class:'root-setting-row'},gstFields.deposit);
+ const syncGst=()=>{gstRows.hidden=depositRow.hidden=gst.value!=='yes';depositRow.hidden||=payTiming()!=='deposit';};gst.addEventListener('change',syncGst);
  const showTz=()=>tzHelp.textContent=TIMEZONES.find(([v])=>v===tz.value)[2];tz.addEventListener('change',showTz);showTz();
  const [start,startBox]=timeBox(h.start),[end,endBox]=timeBox(h.end);
  const f={name:field('会社名',name,600),phone:field('電話番号',phone,292),email:field('メールアドレス',email,292),address:field('住所',address,600),url:field('ウェブサイトURL',url,600),tz:field('タイムゾーン',tz,292,tzHelp),currency:field('通貨',currency,292),abn:field('ABN（事業者番号）',abn,292,null,'入れると、見積書・請求書・領収書の発行者情報に載ります。\nオーストラリアでは、GST抜きで75ドル以上の取引の領収書に業者のABNが要るため、必須です。'),
-  gst:field('GST（消費税）の申請',gst,292,null,'GSTを除いた売上が75,000ドル以上になると、21日以内に税務署（ATO）への申請が必要です。\n売上は「今月と前の11か月」か「今月と次の11か月の見込み」で数えます。\n少なくても、自分から申請できます。\n\n・申請している：請求書と領収書の見出しに「Tax invoice」が付き、書類にGSTの金額が載ります。\n・申請していない：書類に「GST込み」と書きません。'),start:field('営業開始',startBox,140),end:field('営業終了',endBox,140)};
+  ...gstFields,gst:field('GST（消費税）の申請',gst,292,null,'GSTを除いた売上が75,000ドル以上になると、21日以内に税務署（ATO）への申請が必要です。\n売上は「今月と前の11か月」か「今月と次の11か月の見込み」で数えます。\n少なくても、自分から申請できます。\n\n・申請している：請求書と領収書の見出しに「Tax invoice」が付き、書類にGSTの金額が載ります。\n・申請していない：書類に「GST込み」と書きません。'),start:field('営業開始',startBox,140),end:field('営業終了',endBox,140)};
  const status=el('span',{role:'status',class:'rough-saved'});
  const check=()=>{
   const e={name:!name.value.trim()&&'会社名を入力してください。',phone:!phone.value.trim()&&'電話番号を入力してください。',email:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())&&'メールアドレスの形式を確認してください。',address:!address.value.trim()&&'住所を入力してください。',start:!start.value&&'営業開始を入力してください。',end:(!end.value&&'営業終了を入力してください。')||(start.value&&end.value&&start.value>=end.value&&'営業開始より後の時刻にしてください。'),url:url.value.trim()&&!/^https?:\/\/[^\s/]+\.[^\s]+$/.test(url.value.trim())&&'https:// から入力してください。',
@@ -812,9 +826,9 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
   return !first;
  };
  const saveButton=button([icon('save'),' 変更を保存'],()=>{status.textContent='';if(!check())return;
-  Object.assign(state.company,{name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),address:address.value.trim(),url:url.value.trim(),timezone:tz.value,currency:currency.value,abn:abnDigits().replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/,'$1 $2 $3 $4'),gst:gst.value==='yes'});abn.value=state.company.abn;Object.assign(state.hours,{start:start.value,end:end.value});
+  Object.assign(state.company,{name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),address:address.value.trim(),url:url.value.trim(),timezone:tz.value,currency:currency.value,abn:abnDigits().replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/,'$1 $2 $3 $4'),gst:gst.value==='yes'});abn.value=state.company.abn;if(state.company.gst)for(const a of GST_ASKS)setGstAsk(a.key,gstPicks[a.key].value);Object.assign(state.hours,{start:start.value,end:end.value});
   saved=formState(basic);drawReflect();status.textContent='✓ 保存しました（メール署名・発行者情報・予約フォームにも反映されます）';},{class:'primary'});
- const reset=()=>{name.value=c.name;phone.value=c.phone;email.value=c.email;address.value=c.address;url.value=c.url;tz.value=c.timezone;currency.value=c.currency;abn.value=c.abn||'';gst.value=c.gst?'yes':'no';showTz();start.value=h.start;end.value=h.end;for(const box of Object.values(f))box.setError('');};
+ const reset=()=>{name.value=c.name;phone.value=c.phone;email.value=c.email;address.value=c.address;url.value=c.url;tz.value=c.timezone;currency.value=c.currency;abn.value=c.abn||'';gst.value=c.gst?'yes':'no';for(const a of GST_ASKS)gstPicks[a.key].value=gstAsk(a.key);syncGst();showTz();start.value=h.start;end.value=h.end;for(const box of Object.values(f))box.setError('');};
  const cancelButton=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  // Three in-page tabs (spec: up to 3 tabs), styled like the existing 請求ルール
  // tabs. Each tab has one save behaviour: the form tab saves with its button,
@@ -822,9 +836,9 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  const basic=el('section',{'data-tab':'basic'},
   el('div',{class:'rough-column'},f.name,el('div',{class:'root-setting-row'},f.phone,f.email),f.address,
    el('div',{class:'root-setting-row rough-hours'},f.start,el('span',{class:'rough-range-mark',text:'〜'}),f.end),
-   f.url,el('div',{class:'root-setting-row'},f.tz,f.currency),el('div',{class:'root-setting-row'},f.abn,f.gst)),
+   f.url,el('div',{class:'root-setting-row'},f.tz,f.currency),el('div',{class:'root-setting-row'},f.abn,f.gst),gstRows,depositRow),
   el('div',{class:'root-setting-actions'},saveButton,cancelButton,status));
- let saved=formState(basic);const dirty=()=>basic.isConnected&&formState(basic)!==saved;unsaved.add(dirty);
+ syncGst();let saved=formState(basic);const dirty=()=>basic.isConnected&&formState(basic)!==saved;unsaved.add(dirty);
  const holidays=el('section',{'data-tab':'holidays'});
  const redraw=()=>holidays.replaceChildren(help('定休日と臨時休業は、追加・編集画面の「保存」で、その場で確定します。休業日は予約フォームで選べなくなります。'),el('div',{class:'rough-two-col'},...holidaySections(redraw)));redraw();
  const reflect=el('section',{'data-tab':'reflect'});
@@ -1069,13 +1083,15 @@ export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false,o
 }
 export const askDelete=(name,note='',extra=null)=>confirmPopup('削除の確認',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...(note?[note]:[])],{extra});
 const askChange=text=>confirmPopup('変更の確認',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
-const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('閉じる前の確認',['変更した内容はありません。',text],{go:true});
+export const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('閉じる前の確認',['変更した内容はありません。',text],{go:true});
 // Everything on screen that can hold unsaved input registers here, so closing
 // a window, moving to another page, going back and closing the tab are all
 // checked the same way.
 const unsaved=new Set(),openEditors=new Set();
 const formState=root=>JSON.stringify([...root.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?x.checked:x.value));
 const hasUnsaved=()=>[...unsaved].some(dirty=>dirty());
+// A form another module draws in 設定 (定時レポート) is checked on leaving like the others; saved() takes its state as saved.
+export function watchForm(form){let kept=formState(form);const dirty=()=>form.isConnected&&formState(form)!==kept;unsaved.add(dirty);return {dirty,saved(){kept=formState(form);}};}
 export const confirmLeaveSettings=async()=>!hasUnsaved()||askLeave('保存せずに、切り替えますか？');
 let leaving=false;
 addEventListener('hashchange',async e=>{

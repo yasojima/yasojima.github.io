@@ -84,7 +84,7 @@ export function checklistsPanel(){
  const draw=()=>panel.replaceChildren(el('h2',{text:'チェックリスト'}),el('p',{class:'root-setting-description',text:'現場でスタッフが埋めるチェックリストを作り、付ける予約を決めます。'}),
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'チェックリスト'}),button([icon('plus'),' チェックリストを追加'],()=>listDialog(null,draw),{class:'primary'})),
   table(),
-  note('予約を開いたページの「作業終了」の段階に出ます。担当スタッフは「本日の予定」から開いて埋めます。必須の項目が空いている間は、作業を終了にできません。'),
+  note('予約を開いたページの「作業終了」の段階に出ます。担当スタッフはダッシュボードの「今日やること」から予約を開いて埋めます。必須の項目が空いている間は、作業を終了にできません。'),
   note('「お客様に送る」にしたチェックリストは、お客様に見せるにした作業の写真と一緒に、「作業の報告」のPDFとして、作業の後のメールに添付します。'));
  draw();return panel;
 }

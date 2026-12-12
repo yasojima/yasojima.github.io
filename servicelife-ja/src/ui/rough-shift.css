@@ -1,0 +1,194 @@
+/* 勤怠 (rough-shift-view.js). The rules inside the page start with .rough-shift, so they win over the shared table rules of
+   app.css, which come after this file. The dialogs (シフトを編集・勤務の記録を直す…) sit outside the page. */
+
+/* The bar: 予定・実績・チップ・承認と締め, then ‹ 今日 › as on 予約スケジュール, then the dates. */
+.rough-shift .rough-shift-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.rough-shift .rough-shift-bar>button{height:34px;padding:0 14px}
+.rough-shift .rough-shift-bar>.rough-shift-step{width:38px;padding:0}
+.rough-shift .rough-shift-range{margin:0 8px;font-size:15px;white-space:nowrap}
+.rough-shift .rough-shift-modes{display:inline-flex;border:1px solid #d5d9de;border-radius:6px;overflow:hidden;flex:none}
+.rough-shift .rough-shift-mode{height:32px;padding:0 12px;border:0;border-radius:0;background:#fff;font-size:13px;color:var(--ink);white-space:nowrap}
+.rough-shift .rough-shift-mode+.rough-shift-mode{border-left:1px solid #d5d9de}
+.rough-shift .rough-shift-mode.is-on{background:#e8f5e9;color:#1b5e20;font-weight:600}
+.rough-shift .rough-shift-tools{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.rough-shift .rough-shift-tools:empty{display:none}
+.rough-shift .rough-shift-tools>button{height:34px;padding:0 14px}
+.rough-shift .rough-shift-picked{margin-right:auto;font-size:13px;color:var(--subtle)}
+
+/* The week as a table (案A・B・D): the person, the 7 days, the week's hours, いつもの勤務. */
+.rough-shift .booking-table.rough-shift-table{table-layout:fixed;min-width:760px}
+.rough-shift .rough-shift-table col.rough-shift-col-name{width:190px}
+.rough-shift .rough-shift-table col.rough-shift-col-total{width:84px}
+.rough-shift .rough-shift-table col.rough-shift-col-edit{width:96px}
+.rough-shift .rough-shift-table thead th{padding:11px 8px;text-align:center}
+.rough-shift .rough-shift-table thead th:first-child{padding-left:14px;text-align:left}
+.rough-shift .rough-shift-table thead th.is-num{text-align:right;padding-right:14px}
+.rough-shift .rough-shift-table th.is-today{background:#2e7d32}
+.rough-shift .rough-shift-table tbody th,.rough-shift .rough-shift-table tfoot th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px 6px 14px;border-bottom:1px solid var(--border);background:#fff}
+.rough-shift .rough-shift-table td{padding:5px 4px;text-align:center}
+.rough-shift .rough-shift-table td.is-num{text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-table td.is-today{background:#f3f9f3}
+.rough-shift .rough-shift-table tbody tr{cursor:default}
+.rough-shift .rough-shift-table tbody tr:last-child th{border-bottom:0}
+.rough-shift .rough-shift-table tbody tr:hover{background:none}
+.rough-shift .rough-shift-table tfoot td,.rough-shift .rough-shift-table tfoot th{font-size:12px;color:var(--subtle);border-bottom:0;padding-top:8px;padding-bottom:8px}
+.rough-shift .rough-shift-table tfoot td.is-num{color:var(--subtle)}
+.rough-shift .rough-shift-table td.rough-shift-edit,.rough-shift .rough-shift-table th.rough-shift-edit{text-align:center}
+.rough-shift .rough-shift-group th{padding:5px 14px;background:#f6f7f8;font-size:11px;font-weight:700;color:var(--subtle);text-align:left;border-bottom:1px solid var(--border)}
+.rough-shift .rough-shift-date{white-space:nowrap}
+
+/* The person: face (and the red bell when the phone's notifications were off), then the whole name. */
+.rough-shift .rough-shift-name{display:flex;align-items:center;gap:8px;min-width:0}
+.rough-shift .rough-shift-name .rough-clip{display:block;min-width:0}
+.rough-shift .rough-shift-face{position:relative;flex:none;display:inline-flex}
+.rough-shift-muted{position:absolute;right:-5px;bottom:-4px;width:16px;height:16px;border-radius:50%;background:#c62828;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:7px;line-height:1;cursor:default}
+.rough-shift-tag{flex:none;font-size:11px;font-weight:600;color:var(--subtle);border:1px solid #d5d9de;border-radius:4px;padding:0 4px;line-height:16px}
+
+/* A day. 休み is a dashed box; 休みの申請 orange; 休暇 (an approved ask) grey; 予約あり on a day off red. */
+.rough-shift-cell{width:100%;height:38px;border:1px solid #c8e6c9;background:#f1f8f1;border-radius:6px;font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rough-shift-cell:hover{background:#e3f1e3}
+.rough-shift-cell.is-off{background:#fff;border:1px dashed #d5d9de;color:var(--subtle);font-weight:400}
+.rough-shift-cell.is-off:hover{background:#f5f6f7}
+.rough-shift-cell.is-ask{background:#fff8f0;border:1px dashed #ef6c00;color:#c25700}
+.rough-shift-cell.is-ask:hover{background:#fff0e0}
+.rough-shift-cell.is-leave{background:#eceff1;border:1px solid #cfd8dc;color:#455a64;font-weight:600}
+.rough-shift-cell.is-leave:hover{background:#e2e7ea}
+.rough-shift-cell.is-alert{background:#fff;border:1px solid #e53935;color:#c62828}
+.rough-shift-cell.is-missing{color:#c62828;border-color:#ef9a9a}
+.rough-shift-cell.is-changed{box-shadow:inset 3px 0 0 #1565c0}
+.rough-shift-cell.is-approved,.rough-shift-cell.is-paid{position:relative}
+.rough-shift-cell.is-approved::after,.rough-shift-cell.is-paid::after{content:'✓';position:absolute;top:1px;right:4px;font-size:10px;line-height:12px;color:#2e7d32}
+.rough-shift-cell.is-paid::after{color:#6b7280}
+.rough-shift-cell.is-view{display:flex;align-items:center;justify-content:center;cursor:default}
+.rough-shift-cell.is-view:hover{background:#f1f8f1}
+.rough-shift-cell.is-view.is-off:hover{background:#fff}
+
+/* 休みの申請 under the week. */
+.rough-shift .rough-shift-below{margin-top:16px}
+.rough-shift .rough-shift-below:empty{display:none}
+.rough-shift .rough-shift-askhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rough-shift .rough-shift-askhead h2{display:inline-flex;align-items:center;gap:8px;margin:0;margin-right:auto;font-size:15px}
+.rough-shift .rough-shift-askhead>button{height:34px;padding:0 14px}
+.rough-shift .rough-shift-askcount{font-size:12px;font-weight:700;color:#c25700}
+.rough-shift .booking-table.rough-shift-asklist{table-layout:fixed;min-width:760px}
+.rough-shift .rough-shift-asklist th:nth-child(1){width:100px}
+.rough-shift .rough-shift-asklist th:nth-child(2){width:200px}
+.rough-shift .rough-shift-asklist th:nth-child(3){width:72px}
+.rough-shift .rough-shift-asklist:not(.is-mine) th:nth-child(4){width:170px}
+.rough-shift .rough-shift-asklist th.rough-shift-actcol{width:200px}
+.rough-shift .rough-shift-asklist td{padding:7px 14px}
+.rough-shift .rough-shift-asklist thead th.is-num,.rough-shift .rough-shift-asklist td.is-num{text-align:right;font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-asklist td.is-alert{color:#c62828;font-weight:700}
+.rough-shift .rough-shift-asklist tbody tr{cursor:default}
+.rough-shift .rough-shift-asklist tbody tr:hover{background:none}
+.rough-shift .rough-shift-asklist td.rough-shift-actcol{text-align:right;overflow:visible}
+.rough-shift .rough-shift-acts{display:inline-flex;gap:8px}
+.rough-shift .rough-shift-actcol button{height:30px;padding:0 14px}
+.rough-shift .rough-shift-decided{font-size:12px;color:var(--subtle)}
+
+/* 案B (Homebase): the week's hours next to the name; a day off is left blank; the shifts carry the person's colour. */
+.rough-shift.is-plan-b .rough-shift-table td{padding:5px 3px}
+.rough-shift.is-plan-b .rough-shift-cell{text-align:left;padding-left:5px;font-size:12px;background:#fff;border:1px solid #dfe3e6;border-left:4px solid var(--who,#43a047)}
+.rough-shift.is-plan-b .rough-shift-cell.is-view{justify-content:flex-start}
+.rough-shift.is-plan-b .rough-shift-cell:hover{background:#f7f9f9}
+.rough-shift.is-plan-b .rough-shift-cell.is-off{border:1px solid transparent;background:transparent;color:transparent}
+.rough-shift.is-plan-b .rough-shift-cell.is-off:not(.is-view):hover{border:1px dashed #c8ccd0;background:#fafbfb}
+.rough-shift.is-plan-b .rough-shift-cell.is-missing{color:#c62828;border:1px solid #ef9a9a;background:#fff}
+.rough-shift.is-plan-b .rough-shift-cell.is-ask{border:1px dashed #ef6c00;border-left:4px solid #ef6c00;background:#fff8f0}
+.rough-shift.is-plan-b .rough-shift-cell.is-leave{border:1px solid #cfd8dc;border-left:4px solid #90a4ae;background:#eceff1}
+.rough-shift.is-plan-b .rough-shift-cell.is-alert{border:1px solid #e53935;border-left:4px solid #e53935}
+.rough-shift.is-plan-b .rough-shift-table td.rough-shift-total{text-align:right;padding-right:14px;font-weight:600;color:var(--ink)}
+.rough-shift.is-plan-b .rough-shift-table thead th:nth-child(2){text-align:right;padding-right:14px}
+
+/* 案D (Homebase's and Deputy's day view): each day a small time line under its words, the hours of the week. */
+.rough-shift.is-plan-d .rough-shift-axis{position:relative;height:44px;display:block;padding:0 6px;text-align:center}
+.rough-shift.is-plan-d .rough-shift-axis.is-view{display:block}
+.rough-shift.is-plan-d .rough-shift-axis::before{content:'';position:absolute;left:6px;right:6px;bottom:7px;height:8px;border-radius:4px;background:#eef0f1}
+.rough-shift.is-plan-d .rough-shift-cell.rough-shift-axis{background:#fff;border:1px solid #e6e8ea;color:var(--ink)}
+.rough-shift.is-plan-d .rough-shift-cell.rough-shift-axis:not(.is-view):hover{background:#f7f9f9}
+.rough-shift.is-plan-d .rough-shift-axis.is-off{border-style:dashed;color:var(--subtle)}
+.rough-shift.is-plan-d .rough-shift-axis.is-leave{background:#eceff1;color:#455a64}
+.rough-shift.is-plan-d .rough-shift-axis.is-alert{border-color:#e53935;color:#c62828}
+.rough-shift.is-plan-d .rough-shift-axis.is-ask{border:1px dashed #ef6c00;color:#c25700}
+.rough-shift.is-plan-d .rough-shift-axis.is-missing{border-color:#ef9a9a;color:#c62828}
+.rough-shift.is-plan-d .rough-shift-axis .rough-shift-word{position:absolute;left:4px;right:4px;top:5px;line-height:18px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-shift.is-plan-d .rough-shift-band{position:absolute;bottom:7px;height:8px;border-radius:4px;background:#43a047;display:block}
+.rough-shift.is-plan-d .rough-shift-axis.is-ask .rough-shift-band{background:repeating-linear-gradient(135deg,#ef6c00 0 4px,#ffcc80 4px 8px)}
+.rough-shift.is-plan-d .rough-shift-band.is-book{background:#e53935}
+.rough-shift.is-plan-d .rough-shift-plan{position:absolute;bottom:5px;height:12px;border:1px dashed #9e9e9e;border-radius:5px}
+.rough-shift.is-plan-d .rough-shift-axis.is-approved::after,.rough-shift.is-plan-d .rough-shift-axis.is-paid::after{top:2px}
+.rough-shift.is-plan-d .rough-shift-ticks{position:relative;display:block;height:12px;margin:2px 3px 0;font-size:9px;font-weight:400;opacity:.85}
+.rough-shift.is-plan-d .rough-shift-ticks>span{position:absolute;top:0;transform:translateX(-50%)}
+
+/* 案C (Deputy's week by area): the people on top (the week's hours, いつもの勤務), then the days side by side with the
+   cards of those working, by group, and the people off at the bottom. */
+.rough-shift .rough-shift-board{display:grid;gap:8px}
+.rough-shift .rough-shift-people{display:flex;flex-wrap:wrap;gap:6px 8px}
+.rough-shift .rough-shift-person{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 4px 0 5px;background:#fff;border:1px solid var(--border);border-radius:18px;min-width:0}
+.rough-shift .rough-shift-person .rough-shift-name{font-size:13px;font-weight:700}
+.rough-shift .rough-shift-hours{font-size:12px;color:var(--subtle);font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:4px}
+.rough-shift .rough-shift-person .rough-icon-button{min-width:28px;min-height:28px}
+.rough-shift .rough-shift-cards{display:grid;grid-template-columns:96px repeat(7,minmax(0,1fr));background:#fff;border-radius:10px;overflow:hidden;min-width:760px}
+.rough-shift .rough-shift-corner,.rough-shift .rough-shift-colhead{background:var(--sidebar);color:#fff;font-size:11px;font-weight:700;line-height:17px;padding:11px 8px}
+.rough-shift .rough-shift-colhead{display:flex;justify-content:space-between;gap:4px;min-width:0}
+.rough-shift .rough-shift-colhead.is-today{background:#2e7d32}
+.rough-shift .rough-shift-count{font-weight:400;opacity:.85;white-space:nowrap}
+.rough-shift .rough-shift-band-head{padding:8px 10px 8px 14px;font-size:11px;font-weight:700;color:var(--subtle);background:#f6f7f8;border-top:1px solid var(--border);line-height:16px}
+.rough-shift .rough-shift-daycol{display:flex;flex-direction:column;gap:4px;padding:5px;min-width:0;min-height:40px;border-top:1px solid var(--border);border-left:1px solid #eef0f1}
+.rough-shift .rough-shift-daycol.is-today{background:#f3f9f3}
+.rough-shift .rough-shift-daycol.is-off{background:#fafbfb}
+.rough-shift .rough-shift-card{height:auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:4px 6px 4px 8px;text-align:left;line-height:16px;border-left:3px solid #43a047}
+.rough-shift .rough-shift-card.is-view{align-items:flex-start;justify-content:flex-start}
+.rough-shift .rough-shift-card>strong{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rough-shift .rough-shift-cardname{font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-shift .rough-shift-card .rough-shift-cardname{font-weight:400;color:var(--subtle)}
+.rough-shift .rough-shift-card.is-ask{border-left-color:#ef6c00}
+.rough-shift .rough-shift-card.is-missing{border-left-color:#e53935}
+.rough-shift .rough-shift-chip{height:26px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 6px;font-size:11px}
+.rough-shift .rough-shift-chip.is-view{justify-content:space-between}
+.rough-shift .rough-shift-chipnote{flex:none;font-weight:700}
+
+/* 承認と締め・チップ */
+.rough-shift .booking-table.rough-shift-close{table-layout:fixed;min-width:900px}
+.rough-shift .rough-shift-close .is-pick{width:44px;text-align:center}
+.rough-shift .rough-shift-close th:nth-child(3){width:104px}
+.rough-shift .rough-shift-close th:nth-child(n+4):nth-child(-n+6){width:84px}
+.rough-shift .rough-shift-close th:nth-child(7){width:64px}
+.rough-shift .rough-shift-close th:nth-child(8){width:96px}
+.rough-shift .rough-shift-close th:nth-child(9){width:100px}
+.rough-shift .rough-shift-close th:nth-child(n+10){width:96px}
+.rough-shift .booking-table.rough-shift-tips th:nth-child(1){width:140px}
+.rough-shift .booking-table.rough-shift-tips th:nth-child(2){width:150px}
+.rough-shift .booking-table.rough-shift-tips th:nth-child(3),.rough-shift .booking-table.rough-shift-tips th:nth-child(4){width:112px}
+.rough-shift .booking-table.rough-shift-tips th.is-pick{width:44px}
+.rough-shift .booking-table.rough-shift-tips th:nth-child(n+6){width:auto}
+.rough-shift .rough-shift-close tbody th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);background:#fff}
+.rough-shift .rough-shift-close td{padding:8px;font-size:13px}
+.rough-shift .rough-shift-close thead th{text-align:left;padding-left:8px}
+.rough-shift .rough-shift-close thead th.is-num{text-align:right;padding-right:14px}
+.rough-shift .rough-shift-close thead th.is-pick{text-align:center;padding:0}
+.rough-shift .rough-shift-close tbody tr:last-child th{border-bottom:0}
+.rough-shift .rough-shift-close .is-num{text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-close tbody tr{cursor:default}
+.rough-shift .rough-shift-close tbody tr:hover{background:none}
+.rough-shift .rough-shift-close input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#2e7d32}
+
+/* The dialogs. */
+.rough-shift-who{margin:0;font-size:14px}
+.rough-shift-alert{margin:0;color:#c62828;font-size:13px;font-weight:600}
+.rough-shift-note{margin:0;font-size:13px;color:#455a64}
+.rough-shift-note.is-ask{color:#c25700;font-weight:600}
+.rough-shift-day h4{margin:4px 0 6px;font-size:13px}
+.rough-shift-day ul{margin:0;padding:0;list-style:none}
+.rough-shift-day li{display:flex;gap:10px;font-size:13px;line-height:22px;min-width:0}
+.rough-shift-day p{margin:0;font-size:13px;color:var(--subtle)}
+.rough-shift-at{font-variant-numeric:tabular-nums;font-weight:600;flex:none}
+.rough-shift-usual{display:flex;align-items:center;gap:8px}
+.rough-shift-usual .rough-check{width:84px}
+.rough-shift-usual input[type=time]{width:120px}
+.rough-shift-lock{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:#1b5e20}
+.rough-shift-lock.is-paid{color:#6b7280}
+.rough-shift-part{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rough-shift-part select{width:110px}
+.rough-shift-part input[type=time]{width:120px}
+.rough-shift-addpart{height:30px;padding:0 12px;font-size:12px}

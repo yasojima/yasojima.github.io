@@ -5,7 +5,7 @@ import {BK} from './rough-chat-store.js';
 import {routeHash} from '../core/router.js';
 
 // あなたの予定の変更: what changed in the times a person goes out (Jobber: Today's schedule changed, and the
-// email of an assignment). Kept here only; the bell and 本日の予定 read it. In production the server makes the
+// email of an assignment). Kept here only; the bell and the dashboard's 今日やること read it. In production the server makes the
 // same notices and sends them as the phone app's notifications and as mail (仕様書/ダッシュボード.md).
 //
 // A booking's 途中経過 (events) does not say who was on it before, so each booking's plan (who goes when) is kept
@@ -83,11 +83,11 @@ export function staffNotices(me){
  });
 }
 export function markRead(ids){const bucket=state[sampleKey()];if(!bucket)return;for(const id of ids)bucket.read[id]=1;save();dispatchEvent(new Event('rough-staff-notices'));}
-// Where a notice opens: the booking in 予約一覧; for 担当スタッフ (who has no 予約一覧), 本日の予定 when it is about
-// today, else the booking's own talk in 社内チャット while they still go to it. null: nothing more to open.
+// Where a notice opens: the booking in 予約一覧; for 担当スタッフ (who has no 予約一覧), the dashboard (今日やること) when it
+// is about today, else the booking's own talk in 社内チャット while they still go to it. null: nothing more to open.
 export function noticeHref(n,me,role){
  if(opensBookings(role))return bookingHref(n.no);
- if(n.today)return routeHash(role,'/my-day/',new URLSearchParams({rough:'1'}));
+ if(n.today)return routeHash(role,'/dashboard/',new URLSearchParams({rough:'1'}));
  const b=sampleBookings().find(x=>x.no===n.no);
  return b&&(plan(b)[me]||[]).length?routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:BK+n.no})):null;
 }

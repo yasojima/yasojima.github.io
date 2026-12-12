@@ -401,7 +401,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const mineBox=el('input',{type:'checkbox'});mineBox.checked=onlyMine;mineBox.addEventListener('change',()=>{onlyMine=mineBox.checked;paint();});
   const typing=sideForm?.contains(document.activeElement)?document.activeElement:null;
   side.replaceChildren(
-   g?.about?el('section',{class:'rough-chat-about'},el('h3',{text:'概要'}),el('p',{text:g.about})):r==='me'?el('section',{class:'rough-chat-about'},el('h3',{text:'概要'}),el('p',{text:'自分用のメモとタスクの場所です。やることをタスクにすると、ダッシュボードの「やること」にも出ます。'})):'',
+   g?.about?el('section',{class:'rough-chat-about'},el('h3',{text:'概要'}),el('p',{text:g.about})):r==='me'?el('section',{class:'rough-chat-about'},el('h3',{text:'概要'}),el('p',{text:'自分用のメモとタスクの場所です。やることをタスクにすると、ダッシュボードの「今日やること」と「この先のやること」にも出ます。'})):'',
    b?el('section',{class:'rough-chat-about'},el('h3',{text:'この予約'}),card({type:'booking',id:b.no})):'',
    el('section',{class:'rough-chat-tasks'},sideForm?'':el('h3',{text:'タスク（'+all.filter(t=>!t.done).length+'）'}),
     sideForm||button([line('task'),el('span',{text:'タスクを追加'}),line('plus')],()=>sideTask(),{class:'rough-chat-addtask'}),
