@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
@@ -101,6 +101,14 @@ function teamDialog(name,draw){
   if(name&&v!==name)delete TEAMS[name];
   TEAMS[v]=list;keepStaff();draw();toast(name?'チームを保存しました':'チームを追加しました');}});
 }
+// 年金（super）: one % for the business, put on top of every person's pay in 集計レポートの人件費 (rough-staff.js costOn).
+function extraDialog(draw){
+ const box=text(String(payExtra()),{inputmode:'decimal',placeholder:'例：12'}),f=field('年金（super）の上乗せ（%）',box,292,null,'給与の上に、業者が払う年金（super）の割合です。\n集計レポートの人件費に、給与と一緒に数えます。\n\nオーストラリアの雇い主は、給与の12%（2025年7月1日から。ATO）を年金として払います。\n業務委託の人だけの事業所などで払わない時は、0にします。');
+ roughDialog('年金（super）',el('div',{class:'rough-form'},f),{width:560,saveLabel:'保存',onSave(){
+  f.setError('');const v=box.value.trim(),n=Number(v);
+  if(v===''||!Number.isFinite(n)||n<0||n>100){f.setError('0〜100の数を入れてください。');box.focus();return '入力を確認してください。';}
+  PAY_EXTRA.super=Math.round(n*100)/100;keepStaff();draw();toast('年金（super）の割合を保存しました');}});
+}
 async function removeTeam(name,draw){
  const n=bookedBy(name).length;
  if(n){await confirmPopup('削除できません',['「'+name+'」は削除できません。','予約に割り当てられています（'+n+'件）。予約一覧で割り当てを変えてから削除してください。'],{ok:'閉じる'});return;}
@@ -119,6 +127,7 @@ export function staffPanel(me,permsHref){
    subHead('スタッフ',addBtn('スタッフを追加',()=>personDialog(null,draw,me))),
    table(['役割','現場','給与','部署','名前',''],people,'スタッフは未登録です。',[104,56,112,96,0,72]),
    el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
+   el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
    soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw))),
    soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]));
  };

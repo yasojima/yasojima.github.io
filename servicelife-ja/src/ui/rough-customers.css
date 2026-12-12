@@ -210,3 +210,57 @@
 .rough-cs-stmtsplit .rough-mail{font-size:12px;line-height:19px}
 .rough-cs-stmtsplit .rough-cs-subhead{margin:16px 0 8px}
 .rough-cs-stmtfile{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:0;font-size:12px}
+/* 統合（Jobber の Merge client）：残す顧客IDと名前・連絡先を選ぶ行、違う項目の印、お客様に尋ねる3つと【ご注意】 */
+.rough-cs-compare tr.is-choice th[scope=row]{color:var(--text);font-weight:600}
+.rough-cs-compare tr.is-choice td{padding-top:4px;padding-bottom:4px}
+.rough-cs-pick{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:0;font-size:13px}
+.rough-cs-compare tr.is-diff th[scope=row]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:#ef6c00;vertical-align:middle}
+.rough-cs-compare tr.is-diff td:not(.is-after){font-weight:600}
+.rough-cs-ask{margin:0 0 12px;padding:10px 14px;border:1px solid var(--border);border-radius:6px;background:#fafafa;font-size:13px;line-height:20px}
+.rough-cs-askhead{margin:0;display:flex;align-items:center;gap:6px}
+.rough-cs-ask ol{margin:4px 0 6px;padding-left:22px}
+.rough-cs-ask .rough-cs-warn{margin:0;font-weight:600}
+.rough-cs-pickform input[type=search]{width:100%;height:36px;margin-bottom:10px}
+.rough-cs-picktable{width:100%;table-layout:fixed}
+.rough-cs-picktable th:nth-child(1){width:100px}.rough-cs-picktable th:nth-child(3){width:150px}.rough-cs-picktable th:nth-child(4){width:110px}.rough-cs-picktable th:nth-child(5){width:84px}
+.rough-cs-picktable td,.rough-cs-picktable th{padding:6px 10px;font-size:13px}
+.rough-cs-pickgo{height:32px;padding:0 12px;font-size:13px}
+/* 編集の小窓：ほかの電話番号・メールの行（種類と値と×） */
+.rough-cs-more{display:grid;gap:6px;justify-items:start}
+.rough-cs-morerow{display:grid;grid-template-columns:110px 300px 32px;gap:8px;align-items:center}
+.rough-cs-morerow .rough-icon-button{width:32px;height:32px}
+.rough-cs-moreadd{display:inline-flex;align-items:center;gap:4px;padding:0;font-size:13px}
+/* ほかの連絡先（Jobber の Additional contacts） */
+.rough-cs-others{min-width:560px;table-layout:fixed;width:100%}
+.rough-cs-others th:nth-child(1){width:96px}.rough-cs-others th:nth-child(3){width:140px}.rough-cs-others th:nth-child(5){width:112px}.rough-cs-others th:nth-child(6){width:96px}
+.rough-cs-others td .rough-clip{display:block;max-width:100%}
+/* 住所のメモ：住所の表の一番右の列（メモの文と鉛筆） */
+.rough-cs-places{min-width:600px}.rough-cs-places th:nth-child(4){width:130px}
+.rough-cs-placenote{display:flex;align-items:center;gap:4px;min-width:0}
+.rough-cs-placenote>.rough-clip,.rough-cs-placenote>.rough-bk-none{flex:1 1 auto;min-width:0}
+.rough-cs-placenote .rough-icon-button{flex:none;width:28px;height:28px}
+/* ファイル（Jobber の Notes and attachments） */
+.rough-cs-files{min-width:600px;table-layout:fixed;width:100%}
+.rough-cs-files th:nth-child(1){width:180px}.rough-cs-files th:nth-child(3){width:84px}.rough-cs-files th:nth-child(4){width:130px}.rough-cs-files th:nth-child(5){width:56px}
+.rough-cs-filename{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0;min-height:28px;text-align:left}
+.rough-cs-filename .rough-clip{min-width:0}
+.rough-cs-fileview{text-align:center}
+.rough-cs-fileview img{max-width:100%;max-height:70vh}
+/* 詳細検索の地域：州・準州 → 頭文字A〜Zの開閉（右端の細いV字。閉じている時は下向き、開いている時は上向き） */
+.rough-cs-tree{display:grid;gap:2px;margin-top:6px}
+.rough-cs-treerow{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 4px;border-radius:4px;cursor:pointer;font-size:13px}
+.rough-cs-treerow:hover{background:#f5f5f5}
+.rough-cs-treerow>.rough-check{margin:0}
+.rough-cs-vee{margin-left:auto;width:8px;height:8px;border-right:1.5px solid #616161;border-bottom:1.5px solid #616161;transform:translateY(-2px) rotate(45deg)}
+.rough-cs-vee.is-open{transform:translateY(2px) rotate(-135deg)}
+.rough-cs-treekids{padding-left:26px}
+.rough-cs-treekids[hidden],.rough-cs-treelocs[hidden]{display:none}
+.rough-cs-treeletter{font-weight:600}
+.rough-cs-treelocs{padding-left:18px}
+/* CSVの取り込みの履歴 */
+.rough-cs-history{width:100%;table-layout:fixed}
+.rough-cs-history th:nth-child(1){width:140px}.rough-cs-history th:nth-child(3){width:72px}.rough-cs-history th:nth-child(4){width:150px}
+.rough-cs-history td,.rough-cs-history th{padding:6px 10px;font-size:13px}
+.rough-cs-undoimport{height:30px;padding:0 12px;font-size:13px}
+.rough-cs-maps{grid-template-columns:repeat(5,minmax(0,1fr))}
+.rough-cs-importtable th:nth-child(6){width:auto}.rough-cs-importtable th:nth-child(7){width:110px}

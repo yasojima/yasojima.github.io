@@ -183,11 +183,13 @@ export function roughAssistant(){
     a.lines.some(l=>l.check)?el('p',{class:'rough-ai-warn',text:'サービスの名前はAIが読みました。合っているか確かめてください。'}):'',
     el('p',{class:'rough-ai-sub',text:'設定の「サービスと料金」の、予約フォームの料金で計算しました。'})));
  }
- const MONEY_NAME={sales:'売上',spent:'経費',staff:'人件費',profit:'利益'};
+ const MONEY_NAME={sales:'売上',spent:'経費',staff:'人件費',fees:'決済の手数料',profit:'利益'};
  function moneyCard(a){
-  const f=a.figures,p=a.prev,keys=['sales','spent','staff','profit'],name=MONEY_NAME[a.what],when=a.period.label+'（'+span(a.period)+'）';
-  const said=p&&p.figures?when+'の'+name+'は '+signed(f[a.what])+'、'+p.label+'（'+span(p)+'）は '+signed(p.figures[a.what])+' です（'+(f[a.what]-p.figures[a.what]>=0?'+':'−')+money(Math.abs(Math.round((f[a.what]-p.figures[a.what])*100)/100))+'）。'
-   :when+'の'+name+'は '+signed(f[a.what])+' です。';
+  const f=a.figures,p=a.prev,keys=['sales','spent','staff',...(f.fees!=null?['fees']:[]),'profit'],name=MONEY_NAME[a.what],when=a.period.label+'（'+span(a.period)+'）';
+  // As the 定期送信's mail: 売上 $X（GST抜き）, 利益 $X（GST抜きで、経費・人件費・決済の手数料を引いた額）.
+  const tag=a.gst?'（GST抜き）':'',how=a.what==='profit'?'（'+(a.gst?'GST抜きで、':'')+'経費・人件費・決済の手数料を引いた額）':tag;
+  const said=p&&p.figures?when+'の'+name+'は '+signed(f[a.what])+'、'+p.label+'（'+span(p)+'）は '+signed(p.figures[a.what])+' です（'+(f[a.what]-p.figures[a.what]>=0?'+':'−')+money(Math.abs(Math.round((f[a.what]-p.figures[a.what])*100)/100))+'）。'+(a.gst?'金額はGST抜きです。':'')
+   :when+'の'+name+'は '+signed(f[a.what])+(a.what==='profit'?' です'+how+'。':tag+' です。');
   const rows=a.byKind?a.byKind.map(x=>[cell(x.kind),cell(x.n+'件',true),cell(money(x.sum),true)]).concat([[cell('合計',false,true),cell('',true),cell(money(f.spent),true,true)]])
    :keys.map(k=>[cell(MONEY_NAME[k],false,k===a.what),cell(signed(f[k]),true,k===a.what),...(p&&p.figures?[cell(signed(p.figures[k]),true)]:[])]);
   const chart=a.byKind?bars(a.byKind.map(x=>({label:x.kind,value:x.sum})),x=>money(x.value))
@@ -196,30 +198,37 @@ export function roughAssistant(){
   return bubble('ai',el('p',{text:said}),
    el('div',{class:'rough-ai-card'},
     grid(a.byKind?['経費の種類','件数','金額']:['項目',a.period.label,...(p&&p.figures?[p.label]:[])],rows),chart,
-    el('p',{class:'rough-ai-sub',text:'集計レポートと同じ計算です（売上は作業を終えた予約、経費は支払日、人件費は勤怠から数えます）。'}),
+    el('p',{class:'rough-ai-sub',text:'集計レポートと同じ計算です（売上は作業を終えた日とキャンセル料、経費は支払日、人件費は勤怠と年金から数えます）。'+(a.gst?'GSTを申請しているので、GST抜きの金額です。':'')}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
  // The other numbers of 集計レポート (キャンセル・未払い・入金・新しい予約・チップ・広告・返金): the number, the one
  // before when asked, and the bookings behind it (at most 10 here; the rest in the report).
- const FIG={cancel:['キャンセル','取り消した日',x=>x.day,'キャンセルは、取り消した日で数えます。金額は予約の金額です。'],
+ const FIG={late:['期日切れの請求書','期日',x=>x.due,'送った請求書のうち、支払いの期日を過ぎて、まだ受け取っていない金額です（今の時点）。作業の前の支払い（決済リンク）は請求書ではないので、「支払いの期日切れ」として別に数えます。'],
+  soon:['期日が近い請求書','期日',x=>x.due,'送った請求書のうち、支払いの期日が今日か明日で、まだ受け取っていない金額です。作業の前の支払い（決済リンク）は別に数えます。'],
+  fees:['決済の手数料','',null,'決済会社（カードなど）が、受け取ったお金から差し引いた手数料です（受け取った日で数えます）。利益から引きます。'],
+  payDays:['入金までの日数','',null,'期間に支払われた請求書の、発行した日から支払われた日までの日数の平均です（その場で受け取った領収書は入りません）。'],
+  cancel:['キャンセル','取り消した日',x=>x.day,'キャンセルは、取り消した日で数えます。金額は予約の金額です。'],
   unpaid:['未払い','期日',x=>x.due?short(x.due):'','請求したお金のうち、まだ受け取っていない金額です（今の時点。まだ請求していないお金と、回収不能にしたものは入りません）。'],
   collected:['入金','入金日',x=>x.day,'入金は受け取った日で数え、返金は引きます。'],refund:['返金','返金日',x=>x.day,'返金は、返した日で数えます。'],
   booked:['新しい予約','予約日',x=>x.day,'新しい予約は、日時が確定した日で数えます（定期の2回目からは入りません）。'],
   tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'広告の媒体は、印の付いたリンクから来た受付だけを数えます。']};
  const noCell=no=>el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},
   opensBookings(who.role)?el('a',{href:bookingHref(no),text:no,onclick:()=>setOpen(false)}):no);
- const figText=(what,v)=>what==='booked'?v.n+'件':what==='ad'?v.n+'件（'+money(v.sum)+'）':v.n+'件（'+signed(v.sum)+'）';
+ const figText=(what,v)=>what==='fees'?money(v.sum):what==='payDays'?'平均 '+v.days+'日（'+v.n+'件）':what==='booked'?v.n+'件':what==='ad'?v.n+'件（'+money(v.sum)+'）':v.n+'件（'+signed(v.sum)+'）';
  function figureCard(a){
   const [name,dayHead,dayOf,note]=FIG[a.what],v=a.value,p=a.prev,when=a.period?a.period.label+'（'+span(a.period)+'）':'今の時点';
-  const said=when+'の'+name+'は '+(v.n?figText(a.what,v):'ありません')+(a.what==='ad'&&v.cost?'、広告費は '+money(v.cost):'')+(p?'、'+p.label+'（'+span(p)+'）は '+(p.value.n?figText(a.what,p.value):'なし'):'')+(v.n||p?' です。':'。');
+  const has=x=>a.what==='fees'?x.sum>0:a.what==='payDays'?x.days!=null:x.n;
+  const said=when+'の'+name+'は '+(has(v)?figText(a.what,v)+(a.what==='fees'&&a.gst?'（GST抜き）':''):'ありません')+(a.what==='ad'&&v.cost?'、広告費は '+money(v.cost):'')+(a.pay?'、'+(a.what==='late'?'支払いの期日切れ':'期日が近い支払い')+'は '+(a.pay.value.n?figText(a.what,a.pay.value):'ありません'):'')+(p?'、'+p.label+'（'+span(p)+'）は '+(has(p.value)?figText(a.what,p.value):'なし'):'')+(has(v)||p||a.pay?.value.n?' です。':'。');
   const shown=a.list.slice(0,10),day=d=>!d?'—':/^\d{4}-/.test(d)?short(d):d;
   const table=a.what==='ad'?grid(['媒体','受付','予約','予約の金額','広告費'],a.list.map(x=>[cell(x.medium),cell(x.asked+'件',true),cell(x.jobs+'件',true),cell(money(x.revenue),true),cell(x.cost==null?'—':money(x.cost),true)]))
    :shown.length?grid(['受付番号','お客様',dayHead,...(a.what==='collected'||a.what==='refund'?['支払方法']:[]),...(a.what==='booked'?[]:['金額'])],
     shown.map(x=>[noCell(x.no),cell(x.name),cell(day(dayOf(x)),true),...(a.what==='collected'||a.what==='refund'?[cell(x.how||'',true)]:[]),...(a.what==='booked'?[]:[cell(signed(x.sum),true)])])):'';
   return bubble('ai',el('p',{text:said}),
    el('div',{class:'rough-ai-card'},table,a.list.length>10&&a.what!=='ad'?el('p',{class:'rough-ai-sub',text:'ほか '+(a.list.length-10)+'件は、集計レポートで見られます。'}):'',
+    a.pay?.list.length?[head(a.what==='late'?'支払いの期日切れ（作業の前の決済リンク）':'期日が近い支払い（作業の前の決済リンク）'),
+     grid(['受付番号','お客様','期日','金額'],a.pay.list.slice(0,10).map(x=>[noCell(x.no),cell(x.name),cell(day(x.due),true),cell(signed(x.sum),true)]))]:'',
     a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','本人の受け取り','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
-    el('p',{class:'rough-ai-sub',text:'日報・週報・集計レポートと同じ数え方です。'+note}),
+    el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求書」と同じ分け方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
  // 「なぜ減った？」: the reason is not guessed; the numbers that moved are shown, from the same parts as the reports.

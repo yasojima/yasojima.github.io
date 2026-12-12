@@ -1,6 +1,6 @@
 import {el,button} from './elements.js';
 import {clipText} from './rough-settings-view.js';
-import {sampleBookings,bookingHref,statusOf,teamOf,NOW,placeLink,staffBookingPage} from './rough-bookings-view.js';
+import {sampleBookings,bookingHref,statusOf,teamOf,NOW,placeLink,staffBookingPage,memoCell} from './rough-bookings-view.js';
 import {opensBookings} from './rough-chores.js';
 import {shiftOf,punchOf,ymd} from './rough-staff.js';
 import {staffNotices,markRead} from './rough-staff-notices.js';
@@ -42,10 +42,12 @@ export function roughMyDayView(me='',role='technician',query=new URLSearchParams
  const notice=el('div',{class:'rough-myday-noticeslot'}),paintNotice=()=>notice.replaceChildren(...[todayChanges(me)].filter(Boolean));paintNotice();
  node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：本日の予定'})),notice,
   el('p',{class:'rough-myday-shift'},el('strong',{text:'今日の勤務：'}),s?s.from+' 〜 '+s.to:'休み','　',p?(p.to?'（'+p.from+' 〜 '+p.to+' 勤務済み）':'（'+p.from+' から勤務中）'):'',' ',el('a',{href:'#/dashboard/?rough=1',text:'勤務開始・終了はダッシュボード'})),
-  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-myday-table'},el('thead',{},el('tr',{},['時刻','受付番号','お客様','サービス','現場','現場の連絡先','電話','状態'].map(t=>el('th',{scope:'col',text:t})))),
+  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-myday-table'},el('thead',{},el('tr',{},['時刻','受付番号','お客様','サービス','現場','現場の連絡先','電話','状態','メモ'].map(t=>el('th',{scope:'col',text:t})))),
    el('tbody',{},rows.length?rows.map(({b,at,extra,survey})=>el('tr',{},el('td',{text:at.slice(11,16).replace(/^0/,'')+(extra?'（追加）':survey?'（下見）':'')}),el('td',{},el('a',{href:href(b.no),text:b.no})),el('td',{},clipText(b.name)),el('td',{},clipText(b.service)),
     el('td',{},placeLink(b.address.split(',').slice(0,2).join(','),'現場')),...(b.site?[el('td',{},clipText(b.site.name)),el('td',{},el('a',{href:'tel:'+b.site.phone.replace(/\s/g,''),text:b.site.phone}))]:[el('td',{text:'—'}),el('td',{text:'—'})]),
-    el('td',{text:survey?(b.survey.done?'下見の終了':'下見の予定'):STATE_TEXT[statusOf(b)]||''}))):[el('tr',{},el('td',{colspan:8,class:'empty',text:'今日の予定はありません。'}))]))));
+    el('td',{text:survey?(b.survey.done?'下見の終了':'下見の予定'):STATE_TEXT[statusOf(b)]||''}),
+    // 顧客名簿のメモ (Jobber's linked notes), last as its length changes.
+    el('td',{},memoCell(b)||'—'))):[el('tr',{},el('td',{colspan:9,class:'empty',text:'今日の予定はありません。'}))]))));
  addEventListener('rough-staff-notices',paintNotice);
  return {title:'本日の予定',titleIcon:'calendar-day',node,mount(){},dispose(){removeEventListener('rough-staff-notices',paintNotice);}};
 }

@@ -5,6 +5,7 @@ import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
 import {chores,involves,isAdmin,askChatHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
 import {unreadToMe} from './rough-chat-store.js';
+import {figures,rangeOf,duesNow} from './rough-reports-view.js';
 
 // Dashboard rough: what needs action now (対応が必要), what is due today / this week /
 // this month / this year (予約・タスク・リマインダー), and the reminders themselves.
@@ -66,21 +67,22 @@ export function roughTodoView(me='',role='company_admin'){
    el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label}),soloStaff()?null:el('a',{class:'rough-todo-open',href:askChatHref(x.ref,me,role),text:'チャットで聞く'}))))));
   paintWork();
   // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).
-  const dues=admin?moneyDues():[];
+  // 集計レポートの duesNow: 請求書 as the 請求書 tab counts them (late the day after the due day), 支払い (asked before the work) apart.
+  const due=admin?duesNow():{all:[],late:[],payLate:[]},dues=due.all;
   moneyBody.replaceChildren(...[...dues.filter(d=>d.late),...dues.filter(d=>!d.late)].map(d=>el('tr',{},el('td',{},dueDot(d)),el('td',{text:d.kind}),el('td',{},el('a',{href:bookingHref(d.b.no),text:d.b.no})),el('td',{},clipText(d.b.name)),
-   el('td',{class:'is-num',text:money(d.sum)}),el('td',{text:when(new Date(d.due))}),el('td',{class:d.late?'rough-dash-over':'',text:dueSpan(d)}))));
+   el('td',{class:'is-num',text:money(d.sum)}),el('td',{text:when(new Date(d.due))}),el('td',{class:d.late?'rough-dash-over':'',text:!d.late&&d.due<=NOW?'今日まで':dueSpan(d)}))));
   if(!dues.length)moneyBody.append(el('tr',{},el('td',{colspan:7,class:'empty',text:'期日のある未払いはありません。'})));
   // The numbers of each section, each opening that screen.
-  const day0=range('day')[0],[mf,mt]=range('month');
-  // Same as 集計レポート: money received this month, less refunds made this month.
-  const inMonth=p=>{const d=ymd(new Date(p.t));return d>=mf&&d<=mt;};
-  const sales=sampleBookings().reduce((n,b)=>n+(b.pays||[]).filter(inMonth).reduce((m,p)=>m+p.sum,0)-(b.refunds||[]).filter(inMonth).reduce((m,r)=>m+r.sum,0),0);
+  const day0=range('day')[0];
+  // 集計レポートの「売上」の今月（作業終了の確定金額とキャンセル料、GSTを申請している業者はGST抜き）: the same function as there.
+  const sales=figures(...rangeOf('month')).sales;
   const late=myTasks().filter(t=>!t.done&&t.due&&t.due<day0).length;
   kpis.replaceChildren(...[
    ['今日の予約',myBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===day0).length+'件','#/appointments/?rough=1'],
    admin?['今月の売上',money(Math.round(sales*100)/100),'#/reports/?rough=1']:null,
    ['対応が必要',list.length+'件',null],
-   admin?['お金の期日切れ',dues.filter(d=>d.late).length+'件',null]:null,
+   admin?['期日切れの請求書',due.late.length+'件',null]:null,
+   admin&&due.payLate.length?['支払いの期日切れ',due.payLate.length+'件',null]:null,
    soloStaff()?null:[admin?'確認待ちの経費':'修正を頼まれた経費',money2.length+'件','#/expenses/?rough=1'],
    ['期日を過ぎたタスク',late+'件','#/chat/?rough=1&board=tasks'],
    soloStaff()?null:['自分宛ての未読',unreadToMe(me,role)+'件','#/chat/?rough=1&tab=to'],

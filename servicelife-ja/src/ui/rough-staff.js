@@ -29,7 +29,14 @@ const roster=(()=>{try{return JSON.parse(sessionStorage.getItem(ROSTER));}catch{
 // Changed in place, so every screen that imported them sees the change. Written only when changed.
 export const STAFF=roster?.staff||structuredClone(STAFF_SAMPLE);
 export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
-const keepStaffQuiet=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS}));}catch{/* kept until reload */}};
+// 年金（super）: the part the business pays on top of the pay, as a % of it, one rate for the business (設定 › スタッフとチーム).
+// Australia's employers pay the super guarantee on the earnings: 12% from 1 July 2025 (ATO, Super guarantee percentage,
+// https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee , read 2026-12-12;
+// 仕様書/国別の接続方法.md AU 8). Jobber counts a person's hourly cost with the wages, benefits and taxes
+// (https://help.getjobber.com/hc/en-us/articles/14343244961175-Job-Costing ). 集計レポートの人件費 reads costOn.
+export const PAY_EXTRA=roster?.extra||{super:12};
+export const payExtra=()=>Math.max(0,Number(PAY_EXTRA.super)||0);
+const keepStaffQuiet=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS,extra:PAY_EXTRA}));}catch{/* kept until reload */}};
 export const keepStaff=()=>{keepStaffQuiet();dispatchEvent(new Event('rough-staff'));};
 export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
@@ -67,6 +74,8 @@ const payIn=(pays,day)=>{const x=(pays||[]).filter(y=>y.from==null||y.from<=day)
 // p.pay reads the pay as of today (shown in 設定, and read where only today's pay is wanted). Not kept: pays is.
 const withPay=p=>Object.defineProperty(p,'pay',{get(){return payIn(this.pays,TODAY);},configurable:true,enumerable:false});
 export const payOn=(who,day)=>{const id=idOf(who);return payIn((STAFF.find(p=>p.id===id)||shiftState.former?.[id])?.pays,day);};
+// What a day's pay costs the business: the pay with 年金（super）on top ({how, rate, cost: rate × (1 + super %)}). null: no pay.
+export const costOn=(who,day)=>{const p=payOn(who,day);return p?{...p,cost:Math.round((Number(p.rate)||0)*(100+payExtra()))/100}:null;};
 // A pay set from a day: a pay already starting that day is replaced; the same pay as the one then in effect adds nothing.
 export function setPay(p,how,rate,from){
  const now=payIn(p.pays,from);if(now&&now.how===how&&Number(now.rate)===Number(rate))return false;

@@ -10,8 +10,8 @@ import * as expenses from './rough-expenses-view.js';
 import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
 import {work} from './rough-work-store.js';
-import {companySnapshot,servicePrices,companyDay} from './rough-settings-view.js';
-import {profitOf,rangeOf,before,periodNumbers,owedNow,nextDayOf} from './rough-reports-view.js';
+import {companySnapshot,servicePrices,companyDay,gstIncluded} from './rough-settings-view.js';
+import {profitOf,rangeOf,before,periodNumbers,owedNow,nextDayOf,spentByKind,duesNow,payDaysOf} from './rough-reports-view.js';
 import {mediumName} from './rough-ads.js';
 import {dmId,canSeeRoom} from './rough-chat-store.js';
 import {involves,opensBookings,isAdmin} from './rough-chores.js';
@@ -34,7 +34,7 @@ function reportOf(from,to,role){
  const pays=F.pays.map(x=>({...bk(x.b),day:ymd(x.t),how:x.how,sum:x.sum}));
  const cancels=n.cancels.map(x=>({no:x.no,name:x.name,day:ymd(x.t),sum:x.sum})),tips=n.tips.map(x=>({no:x.no,name:x.name,day:ymd(x.t),how:x.how,sum:x.sum}));
  return {from,to,sales:n.sales,collected:n.collected,booked:n.booked,done:n.done,avg:n.avg,cancelN:n.cancelN,cancelSum:n.cancelSum,refundN:n.refundN,refundSum:n.refundSum,
-  tipN:n.tipN,tipSum:n.tipSum,adAsked:n.adAsked,adJobs:n.adJobs,adRevenue:n.adRevenue,adCost:n.adCost,spent:n.spent,staff:n.staff,profit:n.profit,
+  tipN:n.tipN,tipSum:n.tipSum,adAsked:n.adAsked,adJobs:n.adJobs,adRevenue:n.adRevenue,adCost:n.adCost,spent:n.spent,staff:n.staff,fees:n.fees,profit:n.profit,payDays:n.payDays,payDaysN:payDaysOf(from,to).n,
   lists:{collected:pays,refund:pays.filter(x=>x.how==='返金').map(x=>({...x,sum:-x.sum})),booked:F.booked.map(b=>({...bk(b),day:ymd(b.at||b.got)})),done:F.done.map(b=>({...bk(b),day:ymd(b.at)})),cancel:cancels,tip:tips,
    ad:n.media.filter(r=>r.k).map(r=>({medium:mediumName(r.k),asked:r.list.length,jobs:r.jobs.length,revenue:r.revenue,cost:r.cost}))},
   // チップの人ごと: only for 管理者権限以上, as the チップ tab of 集計レポート.
@@ -42,6 +42,10 @@ function reportOf(from,to,role){
 }
 // 未払い of the mails (送る時点): 集計レポートの owedNow. due: the bill's due date, or none before it is billed.
 const unpaid=()=>owedNow().list.map(x=>({no:x.no,name:x.name,sum:x.sum,due:x.due||''}));
+// お金の期日, now (集計レポートの duesNow, as the 日報 and the dashboard): 請求書の期日切れ・1日以内 (late, soon) and, apart,
+// the payment asked before the work (payLate, paySoon). sum: what is still to be paid.
+const dues=()=>{const d=duesNow(),m=x=>({no:x.b.no,bill:x.no,name:x.b.name,sum:x.sum,due:x.due!=null?ymd(x.due):''});
+ return {late:d.late.map(m),soon:d.soon.map(m),payLate:d.payLate.map(m),paySoon:d.paySoon.map(m)};};
 // The bookings of a day, as 日報の「明日の予定」 counts them (nextDayOf of the day before: no cancelled ones, by time).
 const dayBookings=day=>{const [y,m,d]=day.split('-').map(Number);return nextDayOf(cal(y,m-1,d-1)).list.map(b=>b.no);};
 // 上半期・下半期: the halves of the financial year of rough-country.js (as the 定期送信's), the latest one of
@@ -63,9 +67,10 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  tasks:tasks().map(t=>({id:t.id,text:t.text,who:taskStore.personName(t.who),by:taskStore.personName(t.by),due:t.due||'',time:t.time||'',done:!!t.done})),
  shiftsOn:(day,who)=>people(who).map(x=>({who:x,...(shiftOf(x,day)||{})})).filter(s=>s.from),expenseTotal:expenses.expenseTotal,roomFor,
  // The prices of 設定「サービスと料金」 and the money of 集計レポート, from their own parts (the same numbers as the screens).
- prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,profit:p.profit};},
- byKind:expenses.expenseByKind,range:rangeWith,before:beforeWith,
- report:(from,to)=>reportOf(from,to,role),unpaid,dayBookings,
+ prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,fees:p.fees,profit:p.profit};},
+ // With GST applied for, 売上・経費・人件費・利益 are before tax (as the reports and their mails say).
+ gstOn:gstIncluded(),byKind:spentByKind,range:rangeWith,before:beforeWith,
+ report:(from,to)=>reportOf(from,to,role),unpaid,dues,dayBookings,
  // ヘルプ (the same list as the help page), and the how-to questions it did not answer, kept for its upkeep.
  help:helpTopics(inMenu,isAdmin(role)),missed:logMissed,
  // 資格・許可証 (the acts read and check them: rough-ai-acts.js).

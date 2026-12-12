@@ -602,7 +602,7 @@ function periodsIn(c,t){
  return out.sort((a,b)=>a.index-b.index);
 }
 const prevMonth=p=>{const d=new Date(p.from+'T12:00'),f=new Date(d.getFullYear(),d.getMonth()-1,1,12);return {key:'custom',label:(f.getMonth()+1)+'月',from:ymd(f),to:ymd(new Date(f.getFullYear(),f.getMonth()+1,0,12))};};
-const figuresOf=(c,p)=>{const m=c.money?.(p.from,p.to);return m?{sales:m.sales,spent:m.spent,staff:m.staff,profit:m.profit}:null;};
+const figuresOf=(c,p)=>{const m=c.money?.(p.from,p.to);return m?{sales:m.sales,spent:m.spent,staff:m.staff,...(m.fees!=null?{fees:m.fees}:{}),profit:m.profit}:null;};
 function moneyAnswer(c,text){
  const t=plain(text),what=moneyWhat(t)||'profit',compare=COMPARE.test(t),named=periodsIn(c,t);
  // 「先月と比べて」: the period before 比べ・より is what it is compared with, not the one asked about.
@@ -617,13 +617,14 @@ function moneyAnswer(c,text){
  const now=figuresOf(c,main);
  if(!now)return {ok:true,job:'total',label:'集計',from:main.from,to:main.to,sum:null,open:'/reports/'};
  const byKind=(what==='spent'&&(BREAKDOWN.test(t)||GRAPH.test(t)))?(c.byKind?.(main.from,main.to)||[]).map(x=>({kind:x.kind,sum:x.sum,n:x.n})):null;
- return {ok:true,job:'money',what,graph:GRAPH.test(t),period:{label:main.label,from:main.from,to:main.to},figures:now,
+ return {ok:true,job:'money',what,gst:!!c.gstOn,graph:GRAPH.test(t),period:{label:main.label,from:main.from,to:main.to},figures:now,
   ...(byKind?{byKind}:{}),...(prev?{prev:{label:prev.label,from:prev.from,to:prev.to,figures:figuresOf(c,prev)}}:{}),open:'/reports/'};
 }
 // The other numbers of 集計レポート and its 定期送信 (2026-12-12 本人、PM経由): キャンセル・未払い・入金・新しい予約・
 // チップ・広告・返金, each with the bookings behind it (c.report: periodNumbers, the same function as the
 // reports; c.unpaid: the mails' 未払い, now). A question only: 返金して・キャンセルして are not this.
-const FIGS=[['unpaid',/未払い|未収|未入金|払われていない|払ってもらっていない|unpaid|outstanding|overdue/i],['cancel',/キャンセル|cancel(l)?(ed|ations?|s)?\b/i],
+const FIGS=[['late',/期日切れ|期日を過ぎ|期限切れ|期限を過ぎ|overdue|past due/i],['soon',/期日が(近い|明日|今日)|期日の近い|(明日|今日)(の|が)(支払いの)?期日|期日は(明日|今日)|1日以内|もうすぐ期日|due (soon|today|tomorrow)/i],['payDays',/入金までの日数|支払いまでの日数|入金まで(何|なん)日|払われるまで(何|なん)日|days to (get )?paid|time to (get )?paid/i],
+ ['fees',/手数料|\bfees?\b/i],['unpaid',/未払い|未収|未入金|払われていない|払ってもらっていない|unpaid|outstanding/i],['cancel',/キャンセル|cancel(l)?(ed|ations?|s)?\b/i],
  ['refund',/返金|refunds?/i],['tip',/チップ|\btips?\b/i],['ad',/広告|媒体|集客|\bads?\b|advertis/i],
  ['collected',/入金|入った(お)?金|受け取った(お)?金|回収(した|額|でき)|payments? (received|in)|money (in|received)|collected/i],
  ['booked',/新しい予約|新規(の)?予約|予約(が|は)?\s*(何件|いくつ)?\s*(入った|取れた|決まった)|new bookings?/i]];
@@ -641,20 +642,25 @@ function mainPeriod(c,t,def='month'){
  if(main&&!prev&&main.key==='custom')prev=prevMonth(main);
  return {main,prev,compare};
 }
-const figValue=(r,what)=>({cancel:{n:r.cancelN,sum:r.cancelSum},refund:{n:r.refundN,sum:r.refundSum},tip:{n:r.tipN,sum:r.tipSum},ad:{n:r.adJobs,sum:r.adRevenue,asked:r.adAsked,cost:r.adCost},
+const figValue=(r,what)=>({fees:{sum:r.fees},payDays:{days:r.payDays,n:r.payDaysN},cancel:{n:r.cancelN,sum:r.cancelSum},refund:{n:r.refundN,sum:r.refundSum},tip:{n:r.tipN,sum:r.tipSum},ad:{n:r.adJobs,sum:r.adRevenue,asked:r.adAsked,cost:r.adCost},
  collected:{n:r.lists.collected.length,sum:r.collected},booked:{n:r.booked}})[what];
 function figureIn(c,text){
  const t=plain(text),what=figWhat(t);
  if(!what||HOWTO_Q.test(t)||FIG_DO.test(t)||REASON.test(t))return null;
- if(what==='unpaid')return FIG_ASK.test(t)||/は\s*$/.test(t)||t.length<=12?{ok:true,job:'figure',what,period:null,...unpaidOf(c),open:'/reports/'}:null;
+ // 未払い・期日切れ are of now (送る時点), not of a period.
+ if(what==='unpaid'||what==='late'||what==='soon')return FIG_ASK.test(t)||/は\s*$/.test(t)||t.length<=12?{ok:true,job:'figure',what,period:null,...nowOf(c,what),open:'/reports/'}:null;
  if(!periodsIn(c,t).length&&!FIG_ASK.test(t))return null;
  const {main,prev,compare}=mainPeriod(c,t);if(!main||!c.report)return null;
  const r=c.report(main.from,main.to),value=figValue(r,what);
- return {ok:true,job:'figure',what,period:{label:main.label,from:main.from,to:main.to},value,list:what==='ad'?r.lists.ad:r.lists[what]||[],
+ return {ok:true,job:'figure',what,gst:!!c.gstOn,period:{label:main.label,from:main.from,to:main.to},value,list:what==='ad'?r.lists.ad:r.lists[what]||[],
   ...(what==='tip'&&r.tipBy?{tipBy:r.tipBy}:{}),
   ...(compare&&prev?{prev:{label:prev.label,from:prev.from,to:prev.to,value:figValue(c.report(prev.from,prev.to),what)}}:{}),open:'/reports/'};
 }
-const unpaidOf=c=>{const list=c.unpaid?.()||[];return {value:{n:list.length,sum:round2(list.reduce((n,x)=>n+x.sum,0))},list};};
+// 期日切れ・期日の近いもの: the 請求書 and, apart, the payment asked before the work (as the 日報's お金の期日 and 支払いの期日).
+const tally=list=>({n:list.length,sum:round2(list.reduce((n,x)=>n+x.sum,0))});
+const nowOf=(c,what)=>{if(what==='unpaid'){const list=c.unpaid?.()||[];return {value:tally(list),list};}
+ const d=c.dues?.()||{},list=(what==='late'?d.late:d.soon)||[],pays=(what==='late'?d.payLate:d.paySoon)||[];
+ return {value:tally(list),list,pay:{value:tally(pays),list:pays}};};
 // 「なぜ売上が減った？」: the reports' numbers of the period and the one before, side by side. The reason is
 // not guessed (2026-12-12 本人、PM経由); the person reads it from which numbers moved.
 const REASON_KEYS=['sales','done','avg','booked','cancelN','collected','spent','staff','profit'];

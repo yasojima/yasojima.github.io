@@ -14,3 +14,21 @@ export function goneCustomers(){
  for(const m of s.merges)if(gone.has(intoOf(s.merges,m.from)))gone.add(m.from);
  return gone;
 }
+
+// ---- 予約の画面から読むもの（Jobber の linked notes: a client's notes show on its requests・quotes・jobs・invoices,
+// https://help.getjobber.com/en/articles/notes-and-attachments/） ----
+// Read from the store each time, so 予約一覧 can call them without importing 顧客名簿. A merged customer's notes come along.
+const idsOf=(s,id)=>{const k=intoOf(s.merges,id);return [k,...s.merges.filter(m=>intoOf(s.merges,m.from)===k).map(m=>m.from)];};
+// The customer's own notes (not the ones written on each booking), pinned first, then newest first: [{id,t,who,text,pin}].
+export function customerNotesFor(customerId){
+ const s=readStore();if(!s||!customerId)return [];
+ return idsOf(s,customerId).flatMap(x=>s.people[x]?.notes||[]).sort((x,y)=>(y.pin?1:0)-(x.pin?1:0)||y.t-x.t);
+}
+// The note kept on one of the customer's addresses (住所のメモ), or null: {text,t,who}. The address is compared without
+// case and spaces, as 顧客名簿 keys it.
+export const addressKey=a=>(a||'').toLowerCase().replace(/\s+/g,' ').trim();
+export function placeNoteFor(customerId,address){
+ const s=readStore();if(!s||!customerId||!address)return null;
+ for(const x of idsOf(s,customerId)){const n=s.people[x]?.placeNotes?.[addressKey(address)];if(n?.text)return n;}
+ return null;
+}

@@ -139,9 +139,9 @@ const AUTO_MAILS=[
   note:c=>c.values?.['お預かり']?['paid','改めて、日時のご連絡をいたします。\nお支払いいただいた金額は、そのままお預かりしています。\n\nご不明な点は、このメールにご返信ください。']:['all','改めて、日時のご連絡をいたします。\n\nご不明な点は、このメールにご返信ください。']},
  // Jobber: Assessment and Visit Reminders, sent a set time before the visit (state.reminders), in the hours mails go out; a date
  // changed later is reminded at its new time, and the reminder of the old date is not sent.
- {type:'visit-remind',when:()=>remindWhen('visit-remind','予約日時'),subject:'ご予約のお知らせ（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nご予約の日が近づきましたので、お知らせいたします。\n\n受付番号：{受付番号}\n予約日時：{予約日時}\n訪問先：{訪問先}',links:['ご予約の内容を見る'],tokens:[...MAIL_BASE,'予約日時','訪問先'],need:()=>['予約日時','訪問先'],note:()=>['all','ご都合が悪くなった場合は、お早めにこのメールにご返信ください。\n\n当日はよろしくお願いいたします。']},
+ {type:'visit-remind',when:()=>remindWhen('visit-remind','予約日時'),subject:'ご予約のお知らせ（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nご予約の日が近づきましたので、お知らせいたします。\n\n受付番号：{受付番号}\n予約日時：{予約日時}\n訪問先：{訪問先}',links:['予約日時を確かめる'],tokens:[...MAIL_BASE,'予約日時','訪問先'],need:()=>['予約日時','訪問先'],note:()=>['all','この日時でよろしければ、上のボタンから「確かめました」を押してください。\n\nご都合が悪くなった場合は、お早めにこのメールにご返信ください。\n\n当日はよろしくお願いいたします。']},
  // Jobber's follow-ups on a quote not answered (Automations): once, before the reply's deadline, as the payment's follow-up.
- {type:'yes-remind',when:()=>'「はい」を待つメール（日時の確認・日時と金額の確認）にお返事がない場合（返事の期日までの時間の半分が過ぎた時に、1回だけ）',subject:'お返事をお待ちしています（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\n先日お送りした「{確認の内容}」について、まだお返事をいただいていません。\n\n受付番号：{受付番号}\n予約日時：{提案した日時}\nお返事の期日：{返事の期日}',links:['内容を確認する'],tokens:[...MAIL_BASE,'確認の内容','提案した日時','返事の期日'],need:()=>['確認の内容','返事の期日'],note:()=>['all','よろしければ、期日までに「はい」を押してください。\n\nお返事がない場合は、ほかのご予約で埋まり、日時の変更をお願いすることがあります。']},
+ {type:'yes-remind',when:()=>'「はい」を待つメール（日時の確認・日時と金額の確認）にお返事がない場合（返事の期日までの時間の3分の1と3分の2が過ぎた時に、2回まで）',subject:'お返事をお待ちしています（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\n先日お送りした「{確認の内容}」について、まだお返事をいただいていません。\n\n受付番号：{受付番号}\n予約日時：{提案した日時}\nお返事の期日：{返事の期日}',links:['内容を確認する'],tokens:[...MAIL_BASE,'確認の内容','提案した日時','返事の期日'],need:()=>['確認の内容','返事の期日'],note:()=>['all','よろしければ、期日までに「はい」を押してください。\n\nお返事がない場合は、ほかのご予約で埋まり、日時の変更をお願いすることがあります。']},
  {type:'payment-remind',only:'upfront',when:()=>'期日までに決済がない場合',subject:'お支払いの期日を過ぎています（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nお支払いの期日を過ぎましたが、まだお支払いを確認できていません。\n\n受付番号：{受付番号}\n予約日時：{予約日時}\nお支払いの金額：{決済の金額}',links:['お支払いへ進む','予約をキャンセルする'],tokens:c=>[...MAIL_BASE,'予約日時','金額','決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],need:c=>['決済の金額',...(c.unpaid==='cancel'?['キャンセルの日時']:[])],note:c=>[c.unpaid,'上のボタンから、お支払いをお願いいたします。\n\n'+(c.unpaid==='cancel'?'{キャンセルの日時}までにお支払いを確認できない場合は、ご予約が自動でキャンセルされます。\nその際は、お知らせのメールをお送りします。':CHASE_NONE)]},
  {type:'auto-cancel',only:'upfront',when:c=>c.unpaid==='cancel'?'催促の後も決済がない場合':'今の設定では送信されません',subject:'ご予約をキャンセルいたしました（受付番号 {受付番号}）',body:'{お客様の名前} 様\n\nお支払いを確認できなかったため、ご予約をキャンセルいたしました。\n\n受付番号：{受付番号}\n予約日時：{予約日時}',links:[],tokens:[...MAIL_BASE,'予約日時'],need:()=>['予約日時'],note:()=>['all','こちらのメールをもちまして、以後弊社からの自動メールはお送りいたしません。\n改めてご予約される際は、お手数ではございますが、予約フォームよりご予約くださいませ。\n\nよろしくお願い申し上げます。']},
  // The business cancels a booking (Housecall Pro: Notify customer, ticked at first). A fee the money held does not cover is billed with its own invoice mail.
@@ -598,13 +598,16 @@ function mailDates(r,base=SAMPLE_BASE){
  const reply=isCount(r.reply)&&base.offered?new Date(+base.offered+Number(r.reply)*36e5):null;
  const end=!isCount(n)?null:byHours?(base.linked?new Date(+base.linked+n*36e5):null):v?new Date(v.getFullYear(),v.getMonth(),v.getDate()+1-n):null;
  const chase=end&&isCount(r.remind)?mailTime(+end+Number(r.remind)*36e5):null,stop=chase&&isCount(r.cancelAfter)?mailTime(+chase+Number(r.cancelAfter)*36e5):null;
- // お返事のお願い: half way to the reply's deadline, in the hours mails go out; none if that is not before the deadline.
- const half=reply?mailTime(+base.offered+Number(r.reply)*18e5):null,yesChase=half&&half<reply?half:null;
- return {byHours,reply,yesChase,end,chase,stop,endText:!end?'':byHours?deadline(end):dateOnly(new Date(v.getFullYear(),v.getMonth(),v.getDate()-n))};
+ // お返事のお願い: twice, as Jobber's Quote follow-up (two follow-ups, https://help.getjobber.com/en/articles/automations/ ). Ours
+ // wait for 「はい」 until the reply's deadline (hours), so they go at a third and two thirds of the time to it, in the hours
+ // mails go out; one that is not before the deadline, or falls on the first one's time, is not sent.
+ const at=k=>reply?mailTime(+base.offered+Number(r.reply)*36e5*k/3):null,yesChases=[at(1),at(2)].filter((t,i,a)=>t&&t<reply&&(i===0||!a[0]||+t>+a[0]));
+ const yesChase=yesChases[0]||null;
+ return {byHours,reply,yesChase,yesChases,end,chase,stop,endText:!end?'':byHours?deadline(end):dateOnly(new Date(v.getFullYear(),v.getMonth(),v.getDate()-n))};
 }
 function mailContext(r=state.payments.rules,base){
  const d=mailDates(r,base),company=Object.fromEntries(COMPANY_FIELDS.map(([k,l])=>[l,state.company[k]]));
- return {before:base?.upfront??takesUpfront(),deposit:payTiming()==='deposit'&&!base?.whole,unpaid:r.unpaid,values:{...MAIL_SAMPLE,'確認の内容':waitedSubject(fillText(mailSubject('date-confirm'),MAIL_SAMPLE)),'支払いの金額':money(SAMPLE_TOTAL*4),'支払いの期日':monthDueText(r),'請求書の金額':money(SAMPLE_TOTAL),'請求書の期日':invoiceDueText(r),'決済の金額':money(payTiming()==='deposit'?depositOf(SAMPLE_TOTAL,r):SAMPLE_TOTAL),'請求金額':money(payTiming()==='deposit'?SAMPLE_TOTAL-depositOf(SAMPLE_TOTAL,r):payTiming()==='before'?0:SAMPLE_TOTAL),...company,[STAFF_TOKEN]:LOGIN_STAFF,'返事の期日':d.reply?deadline(d.reply):'','決済の期日':d.endText,'催促の日時':d.chase?deadline(d.chase):'','キャンセルの日時':d.stop?deadline(d.stop):''}};
+ return {before:base?.upfront??takesUpfront(),deposit:payTiming()==='deposit'&&!base?.whole,unpaid:r.unpaid,values:{...MAIL_SAMPLE,'予約日時':withArrival(MAIL_SAMPLE['予約日時'],SAMPLE_BASE.visit),'確認の内容':waitedSubject(fillText(mailSubject('date-confirm'),MAIL_SAMPLE)),'支払いの金額':money(SAMPLE_TOTAL*4),'支払いの期日':monthDueText(r),'請求書の金額':money(SAMPLE_TOTAL),'請求書の期日':invoiceDueText(r),'決済の金額':money(payTiming()==='deposit'?depositOf(SAMPLE_TOTAL,r):SAMPLE_TOTAL),'請求金額':money(payTiming()==='deposit'?SAMPLE_TOTAL-depositOf(SAMPLE_TOTAL,r):payTiming()==='before'?0:SAMPLE_TOTAL),...company,[STAFF_TOKEN]:LOGIN_STAFF,'返事の期日':d.reply?deadline(d.reply):'','決済の期日':d.endText,'催促の日時':d.chase?deadline(d.chase):'','キャンセルの日時':d.stop?deadline(d.stop):''}};
 }
 const autoMail=type=>AUTO_MAILS.find(m=>m.type===type);
 // A mail's subject as the vendor set it: the name the customer knows it by (お返事のお願い names the mail it waits on).
@@ -912,22 +915,40 @@ async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属し�
 // 依頼の整理 (Jobber's Request automations: Automatically archive requests, Settings › Automations; help.getjobber.com/en/articles/
 // automations/ and productupdates.getjobber.com 2026-03-17: 90 days at first, the days can be changed). A request whose date is
 // not decided, with no quote and no 下見 to come, is put away that many days after it came in. Turned off, nothing is put away.
-state.requests={auto:'on',days:'90'};
-export const requestArchive=()=>({on:state.requests.auto==='on',days:Number(state.requests.days)||90});
+// 返事のない見積もり (Jobber's Automatically archive quotes: a quote still awaiting response that many days after it was sent):
+// 14 days at first, as ServiceM8 takes a quote waiting for approval out of its queue after two weeks
+// (https://support.servicem8.com/hc/en-us/articles/210712646-Managing-quotes-with-queues ); Jobber's help gives no first value.
+state.requests={auto:'on',days:'90',quoteAuto:'on',quoteDays:'14'};
+// 到着の時間帯 (Jobber's Arrival windows, Work Settings: None, 15 or 30 minutes, 1 to 4 hours; None at first; the window starts
+// at the visit's time, as Jobber's "Add window after start time"): one for the company. The mails that tell the visit's time
+// (予約確定のお知らせ・予約日時のお知らせ・日時の変更 …) say 「12月14日（月）9:00〜11:00 のあいだに伺います」; the calendar keeps the
+// start time. https://help.getjobber.com/hc/en-us/articles/13004689565463-Arrival-Windows
+state.arrival={mins:'0'};
+export const ARRIVAL_CHOICES=[['0','なし'],['15','15分'],['30','30分'],['60','1時間'],['120','2時間'],['180','3時間'],['240','4時間']];
+export const arrivalMins=()=>Number(state.arrival?.mins)||0;
+export const arrivalName=()=>ARRIVAL_CHOICES.find(([v])=>Number(v)===arrivalMins())?.[1]||'なし';
+// The visit's time as a mail tells it: with a window, 「…9:00〜11:00 のあいだに伺います」; else the time as it is.
+export const withArrival=(text,t)=>{const m=arrivalMins();if(!m||t==null||!text)return text;const e=new Date(+new Date(t)+m*6e4);return text+'〜'+e.getHours()+':'+String(e.getMinutes()).padStart(2,'0')+' のあいだに伺います';};
+export const requestArchive=()=>({on:state.requests.auto==='on',days:Number(state.requests.days)||90,quoteOn:(state.requests.quoteAuto??'on')==='on',quoteDays:Number(state.requests.quoteDays)||14});
 const REQUEST_TIP='日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。\nしまうのは、見積書を付けておらず、下見の予定もない依頼だけです。\n\nしまった依頼は、予約一覧の対応状況「しまった依頼」で見られます。\n「戻す」を押すと、依頼の一覧に戻ります（戻した依頼は、もう自動ではしまいません）。\n\n予約のページの「しまう」で、日数を待たずに手でしまうこともできます。';
+const QUOTE_ARCHIVE_TIP='見積書を付けて日時を提案し、お客様の「はい」を待ったままの予約を、予約一覧から自動でしまいます。\n数えるのは、見積書を付けたメールを送った時からです。\n\n・お客様が「変更を頼む」を押した見積もりは、しまいません（見積書を直して送るのを待っています）。\n・しまった見積もりは、予約一覧の対応状況「しまった依頼」で見られ、「戻す」で戻せます。\n・戻した後に見積書を送り直すと、そこからまた数えます。\n\nしまっても、お客様にはメールを送りません。';
 function requestsPanel(){
  const r=state.requests,auto=choice([['on','しまう'],['off','しまわない']],r.auto),days=input(r.days,{inputmode:'numeric',maxlength:'3'});
+ const qAuto=choice([['on','しまう'],['off','しまわない']],r.quoteAuto??'on'),qDays=input(r.quoteDays??'14',{inputmode:'numeric',maxlength:'3'}),quotes=vendorSetting('quote')==='on';
  const fAuto=field('古い依頼を自動でしまう',auto,292,null,REQUEST_TIP),fDays=field('受付からの日数',days,292,help('1〜365日。初めは90日です。'));
- const sync=()=>{fDays.hidden=auto.value!=='on';};auto.addEventListener('change',sync);sync();
- const status=el('span',{role:'status',class:'rough-saved'}),form=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fAuto,fDays));
- const save=button([icon('save'),' 依頼の整理を保存'],()=>{status.textContent='';fDays.setError('');const v=days.value.trim();
-  if(auto.value==='on'&&!(/^[0-9]+$/.test(v)&&Number(v)>=1&&Number(v)<=365)){fDays.setError('1〜365の数字を入力してください。');days.focus();return;}
-  Object.assign(r,{auto:auto.value,...(auto.value==='on'?{days:String(Number(v))}:{})});reset();saved=formState(form);status.textContent='✓ 保存しました';},{class:'primary'});
- const reset=()=>{auto.value=r.auto;days.value=r.days;fDays.setError('');sync();};
+ const fqAuto=field('返事のない見積もりを自動でしまう',qAuto,292,null,QUOTE_ARCHIVE_TIP),fqDays=field('見積書を送ってからの日数',qDays,292,help('1〜365日。初めは14日です。'));
+ const sync=()=>{fDays.hidden=auto.value!=='on';fqDays.hidden=qAuto.value!=='on';};auto.addEventListener('change',sync);qAuto.addEventListener('change',sync);sync();
+ const status=el('span',{role:'status',class:'rough-saved'}),form=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fAuto,fDays),quotes?el('div',{class:'root-setting-row'},fqAuto,fqDays):null);
+ const ok=v=>/^[0-9]+$/.test(v)&&Number(v)>=1&&Number(v)<=365;
+ const save=button([icon('save'),' 依頼の整理を保存'],()=>{status.textContent='';fDays.setError('');fqDays.setError('');const v=days.value.trim(),q=qDays.value.trim();
+  if(auto.value==='on'&&!ok(v)){fDays.setError('1〜365の数字を入力してください。');days.focus();return;}
+  if(quotes&&qAuto.value==='on'&&!ok(q)){fqDays.setError('1〜365の数字を入力してください。');qDays.focus();return;}
+  Object.assign(r,{auto:auto.value,...(auto.value==='on'?{days:String(Number(v))}:{}),...(quotes?{quoteAuto:qAuto.value,...(qAuto.value==='on'?{quoteDays:String(Number(q))}:{})}:{})});reset();saved=formState(form);status.textContent='✓ 保存しました';},{class:'primary'});
+ const reset=()=>{auto.value=r.auto;days.value=r.days;qAuto.value=r.quoteAuto??'on';qDays.value=r.quoteDays??'14';fDays.setError('');fqDays.setError('');sync();};
  const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  let saved=formState(form);const dirty=()=>form.isConnected&&formState(form)!==saved;unsaved.add(dirty);
  return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'requests'},el('h2',{text:'依頼の整理'}),
-  el('p',{class:'root-setting-description',text:'日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。'}),form,el('div',{class:'root-setting-actions'},save,cancel,status));
+  el('p',{class:'root-setting-description',text:quotes?'日時が決まらないまま古くなった依頼と、お返事のない見積もりを、予約一覧から自動でしまいます。':'日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。'}),form,el('div',{class:'root-setting-actions'},save,cancel,status));
 }
 
 // 自由な欄 (Jobber's Custom fields, help.getjobber.com/en/articles/custom-fields/): the vendor's own fields, each with a name, a
@@ -1135,6 +1156,9 @@ function tokenChips(tokens,target,sync){
 }
 const mailFrom=()=>el('div',{},'差出人：',linked(state.company.name,'会社情報の「会社名」'),' <',linked(state.company.email,'会社情報の「メールアドレス」'),'>');
 const mailSheet=(type,head,...body)=>el('div',{class:'rough-mail'},el('div',{class:'rough-mail-head'},mailFrom(),autoMail(type)?.to?el('div',{},'宛先：',linked(state.company.email,'会社情報の「メールアドレス」')):null,head),...body,el('div',{class:'rough-mail-sep',text:'――'}),renderSignature(signatureOf(type).body));
+// A mail a person writes (当日の連絡: 向かっています from 予約一覧, Jobber's On my way), as the customer gets it: from the company's
+// address, to the customer, its subject and text, and the signature of its mail type.
+export const messageSheet=(type,{name,mail,subject,body})=>mailSheet(type,[el('div',{text:'宛先：'+name+' <'+mail+'>'}),el('div',{class:'rough-mail-subject',text:'件名：'+subject})],...body.split(/\n{2,}/).map(x=>el('div',{class:'rough-mail-text',text:x})));
 const autoMailSheet=(type,text,c,quote=false)=>{const [subject,...body]=mailParts(type,text,c,quote).filter(Boolean);return mailSheet(type,[autoMail(type)?.to?null:el('div',{},'宛先：',filled('{お客様の名前} <{お客様のメールアドレス}>',c.values)),subject],...body);};
 // The finished mail for one booking, for screens outside settings.
 export function mailExample(type,values,base,quote=false){const c=mailContext(state.payments.rules,base);c.values={...c.values,...values};c.booking=true;return autoMailSheet(type,mailText(type,c),c,quote);}
@@ -1211,6 +1235,16 @@ function replyDialog(item,redraw){
   redraw();toast(item?'返信テンプレートを変更しました':'返信テンプレートを追加しました');}});
 }
 async function deleteReply(item,redraw){if(!await askDelete(item.title))return;state.replies=state.replies.filter(x=>x!==item);redraw();toast('「'+item.title+'」を削除しました');}
+const ARRIVAL_TIP='お客様に届くメールで、予約日時を「何時から何時のあいだに伺います」と知らせます。\n前の現場が長引いても、知らせた時間帯の中なら遅れになりません。\n\n例（2時間の時）：12月14日（月）9:00〜11:00 のあいだに伺います\n\n・なし：予約日時の時刻だけを知らせます（初めは、なし）。\n・時間帯は、予約日時の時刻から始まります。\n・予約一覧とカレンダーは、予約日時の時刻のままです。\n\n届くメール：予約確定のお知らせ・予約日時のお知らせ・日時の変更のお知らせなど、予約日時を知らせるメールです。\n変えた後に送るメールから、新しい時間帯になります。';
+function arrivalBlock(redraw){
+ return el('div',{class:'rough-remind-set'},el('h3',{text:'到着の時間帯'}),help('お客様に、予約日時を時間帯で知らせます。'),
+  listTable(['項目','時間帯','操作'],[el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:'到着の時間帯'})),el('td',{text:arrivalName()}),el('td',{},rowActions(editButton('到着の時間帯を編集',()=>arrivalDialog(redraw)))))],'','rough-remind-table'));
+}
+function arrivalDialog(redraw){
+ const x=choice(ARRIVAL_CHOICES,String(arrivalMins()));x.setAttribute('aria-label','到着の時間帯');
+ const sample=el('p',{class:'root-setting-help'}),sync=()=>{const m=Number(x.value);sample.textContent='メールの例：12月14日（月）9:00'+(m?'〜'+(new Date(2026,11,14,9,m).getHours())+':'+String(new Date(2026,11,14,9,m).getMinutes()).padStart(2,'0')+' のあいだに伺います':'');};x.addEventListener('change',sync);sync();
+ roughDialog('到着の時間帯',el('div',{class:'rough-form'},field('時間帯',x,292,sample)),{tip:ARRIVAL_TIP,onSave(){state.arrival={mins:x.value};redraw();toast('到着の時間帯を保存しました');}});
+}
 // 予約日時の前のお知らせ: Jobber's reminder rows in Emails and Text Messages, each edited in one window (Status, Schedule, At this time).
 function remindBlock(redraw){
  const rows=REMIND_TYPES.filter(offered);
@@ -1239,7 +1273,7 @@ function templatesPanel(initialTab,rulesHref){
  const draw=()=>{const c=mailContext();
   auto.replaceChildren(help('自動で届くメールです。業者側で送信する必要はありません。上から届く順番に並んでいます。'),
    el('div',{class:'rough-link-note'},icon('credit-card'),el('p',{text:'編集した文章は「支払いのルール」に自動で反映されます。\n期日や催促までの時間は「支払いのルール」で決めます。'}),el('a',{href:rulesHref,class:'rough-link-button'},' 支払いのルールを開く')),
-   remindBlock(draw),
+   arrivalBlock(draw),remindBlock(draw),
    listTable(['メール','自動で届くタイミング','操作'],autoMails().map(m=>el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:mailLabel(m.type)})),el('td',{},m.when(c),m.to||m.also?.(c)?el('small',{class:'rough-pay-note',text:m.to?m.to+'に届きます':m.also(c)}):null),el('td',{},el('div',{class:'rough-actions'},button('確認',()=>mailPreviewDialog(m.type),{class:'rough-row-button rough-side'}),editButton(mailLabel(m.type)+'の文章を編集',()=>autoMailDialog(m.type,mailContext,draw)))))),'メールはありません。','rough-type-table'));
   reply.replaceChildren(el('div',{class:'rough-svc-head'},help('スタッフがお客様に個別に返信する時に使う文章です。メッセージの画面でタイトルを選ぶと、下書きに入ります。'),addButton('テンプレートを追加',()=>replyDialog(null,draw))),
    listTable(['タイトル','本文','操作'],state.replies.map(r=>el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:r.title})),el('td',{},clipText(r.body.replace(/\s*\n+\s*/g,' '),'rough-reply-text')),el('td',{},rowActions(editButton(r.title+'を編集',()=>replyDialog(r,draw)),deleteButton(r.title+'を削除',()=>deleteReply(r,draw)))))),'返信テンプレートはありません。','rough-reply-table'));};

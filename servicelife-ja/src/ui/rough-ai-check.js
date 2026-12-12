@@ -72,7 +72,7 @@ export function checkAnswer(a,c,me){
   else if(a.name!==tp.name||a.what!==tp.what||!(a.steps||[]).length||!(a.steps||[]).every(st=>tp.steps.includes(st)))out.retry.push('ヘルプの文と同じではありません。');}
  if(a.job==='money'){
   if(can.reports===false)out.denied='売上や利益の集計は、今の権限では見られません。集計レポートを開ける人に聞いてください。';
-  const same=(f,p)=>{const m=c.money?.(p.from,p.to);return !!m&&!!f&&['sales','spent','staff','profit'].every(k=>near(f[k],m[k]))&&near(r2(m.sales-m.spent-m.staff),m.profit);};
+  const same=(f,p)=>{const m=c.money?.(p.from,p.to);return !!m&&!!f&&['sales','spent','staff','profit'].every(k=>near(f[k],m[k]))&&(m.fees==null||near(f.fees,m.fees))&&near(r2(m.sales-m.spent-m.staff-(m.fees||0)),m.profit);};
   if(!realDay(a.period?.from)||!realDay(a.period?.to)||a.period.from>a.period.to)out.retry.push('期間が日付になっていません。');
   else if(!same(a.figures,a.period))out.retry.push('金額が、集計レポートと同じ計算の値と合いません。');
   if(a.prev&&!same(a.prev.figures,a.prev))out.retry.push('比べる期間の金額が、集計レポートと同じ計算の値と合いません。');
@@ -88,11 +88,16 @@ export function checkAnswer(a,c,me){
   const total=(l,k='sum')=>r2((l||[]).reduce((n,x)=>n+(x[k]||0),0));
   if(a.job==='reason'){for(const p of [a.period,a.prev]){const r=p&&realDay(p.from)&&realDay(p.to)?c.report?.(p.from,p.to):null;
     if(!r||Object.entries(p.figures||{}).some(([k,v])=>!(v==null&&r[k]==null||near(v,r[k]))))out.denied||=off;}}
+  else if(a.what==='late'||a.what==='soon'){const d=c.dues?.()||{},bills=(a.what==='late'?d.late:d.soon)||[],pays=(a.what==='late'?d.payLate:d.paySoon)||[];
+   const same=(x,l)=>!!x&&x.list.length===l.length&&near(total(x.list),total(l))&&x.value.n===l.length&&near(x.value.sum,total(l));
+   if(!same(a,bills)||!same(a.pay,pays))out.denied||=off;}
   else if(a.what==='unpaid'){const l=c.unpaid?.()||[];
    if(a.list.length!==l.length||!near(total(a.list),total(l))||a.value.n!==l.length||!near(a.value.sum,total(l)))out.denied||=off;}
   else{const p=a.period,r=p&&realDay(p.from)&&realDay(p.to)&&p.from<=p.to?c.report?.(p.from,p.to):null,l=a.list||[],v=a.value||{};
    const want={cancel:[r?.cancelN,r?.cancelSum],refund:[r?.refundN,r?.refundSum],tip:[r?.tipN,r?.tipSum],collected:[l.length,r?.collected],booked:[r?.booked,null]}[a.what];
    if(!r)out.denied||=off;
+   else if(a.what==='fees'){if(!near(v.sum,r.fees))out.denied||=off;}
+   else if(a.what==='payDays'){if(v.days!==r.payDays||v.n!==r.payDaysN)out.denied||=off;}
    else if(a.what==='ad'){if(v.n!==r.adJobs||!near(v.sum,r.adRevenue)||total(l,'jobs')!==r.adJobs||!near(total(l,'revenue'),r.adRevenue)||total(l,'asked')!==r.adAsked)out.denied||=off;}
    else if(!want||v.n!==want[0]||l.length!==want[0]||want[1]!=null&&(!near(v.sum,want[1])||!near(total(l),want[1])))out.denied||=off;
    // チップの人ごと: 管理者権限以上 only; the people's parts add up to the tips.
