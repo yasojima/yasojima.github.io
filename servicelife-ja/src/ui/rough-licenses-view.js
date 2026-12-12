@@ -21,7 +21,7 @@ function licenceDialog(l,me,admin,redraw){
  const fw=field('スタッフ',who,292),fn=field('資格・免許',name,292),fo=field('名前',other,292),fd=field('期限',due,292,null,'期限のない資格は空のままにします。\n期限の6か月前・3か月前・1か月前に、本人と管理者のダッシュボードに出ます。');
  const sync=()=>{fo.hidden=name.value!=='other';};name.addEventListener('change',sync);sync();
  roughDialog(l?'資格・免許を更新':'資格・免許を登録',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fw,fn),fo,el('div',{class:'root-setting-row'},field('番号',number,292),fd),
-  field('証書（PDF・JPEG・PNG）',el('div',{},file,el('small',{class:'root-setting-help',text:had?'添付済み：'+had.name+'（選び直すと差し替えます）':l?.file?'添付済み：'+l.file+'（見本のため中身はありません）':''})),600)),{width:680,saveLabel:'資格・免許を保存',
+  field('証書（PDF・JPEG・PNG）',el('div',{},file,el('small',{class:'root-setting-help',text:had?'添付済み：'+had.name+'（選び直すと差し替えます）':l?.file?'添付済み：'+l.file+'（見本のため中身はありません）':''})),600)),{width:680,saveLabel:'保存',
   tip:'更新した時は、新しい期限と証書に入れ替えます。\n画面に登録しただけで、資格が有効と確かめたことにはなりません。',onSave(){
   [fn,fo].forEach(f=>f.setError(''));
   const label=name.value==='other'?other.value.trim():name.value;

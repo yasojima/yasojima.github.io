@@ -196,9 +196,9 @@ function listView(role){
  const run=()=>{state.q=search.value;state.page=1;draw();};
  search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();run();}});
  search.addEventListener('input',()=>{if(!search.value&&state.q)run();});
- const funnel=button(icon('filter'),()=>filterDialog(draw),{class:'rough-cs-funnel','aria-label':'詳細検索',title:'詳細検索'});
+ const funnel=button(icon('filter'),()=>filterDialog(draw),{class:'rough-side rough-cs-funnel','aria-label':'詳細検索',title:'詳細検索'});
  const badge=el('span',{class:'rough-cs-badge'});funnel.append(badge);
- const columns=button(icon('table-columns'),()=>columnDialog(draw),{class:'rough-cs-funnel rough-cs-columns','aria-label':'表示する列',title:'表示する列'});
+ const columns=button(icon('table-columns'),()=>columnDialog(draw),{class:'rough-side rough-cs-funnel rough-cs-columns','aria-label':'表示する列',title:'表示する列'});
  const clear=button('条件をクリア',()=>{state.filter=structuredClone(EMPTY);state.page=1;draw();},{class:'rough-link-button rough-cs-clear'});
  let shownList=[];
  const csv=admin?el('div',{class:'rough-cs-csv'},button([icon('file-import'),' CSVを取り込む'],()=>importDialog(draw),{class:'rough-side'}),button([icon('file-export'),' CSVに書き出す'],()=>exportCsv(shownList),{class:'rough-side'})):null;

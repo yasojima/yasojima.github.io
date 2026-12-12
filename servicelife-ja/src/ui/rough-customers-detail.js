@@ -24,7 +24,7 @@ const ME='会社管理者';
 function editDialog(p,redraw){
  const name=el('input',{type:'text',value:p.name}),phone=el('input',{type:'tel',value:p.phone}),mail=el('input',{type:'email',value:p.mail});
  const fn=field('氏名',name,600),fp=field('電話番号',phone,292),fm=field('メール',mail,292);
- roughDialog('お客様の情報を編集',el('div',{class:'rough-form'},fn,el('div',{class:'root-setting-row'},fp,fm)),{saveLabel:'お客様の情報を保存',
+ roughDialog('お客様の情報を編集',el('div',{class:'rough-form'},fn,el('div',{class:'root-setting-row'},fp,fm)),{saveLabel:'保存',
   tip:'これからの表示と連絡に使います。\n前の連絡先は「これまでの連絡先」に残ります。\nこれまでの予約・送ったメール・書類の名前や連絡先は変わりません。',onSave(){
   [fn,fp,fm].forEach(f=>f.setError(''));
   if(!name.value.trim()){fn.setError('氏名を入れてください。');name.focus();return '入力を確認してください。';}
@@ -36,7 +36,7 @@ function markDialog(p,redraw){
  const auto=quoteMarker(),mine=markers().filter(m=>m.name!==auto);
  const list=el('div',{class:'rough-cs-checks is-column'},mine.map(m=>{const x=el('input',{type:'checkbox',name:'mark',value:m.name});x.checked=p.marks.includes(m.name);
   return el('label',{class:'rough-check'},x,el('span',{class:'rough-marker rough-taglabel is-'+markerColor(m.name)},tagMark('tag'),el('span',{text:m.name})));}));
- roughDialog(WORD.tag+'を付ける',el('div',{class:'rough-form'},field(WORD.tag,list,552)),{width:520,saveLabel:WORD.tag+'を保存',
+ roughDialog(WORD.tag+'を付ける',el('div',{class:'rough-form'},field(WORD.tag,list,552)),{width:520,saveLabel:'保存',
   tip:(auto?'「'+auto+'」は自動で付くので、ここでは選べません。\n':'')+WORD.tag+'の種類は、設定のステータス管理（マーカー）で増やせます。',onSave(){
   own(p.id).markers=[...list.querySelectorAll('input:checked')].map(x=>x.value);keep();redraw();toast(WORD.tag+'を保存しました');}});
 }
@@ -156,7 +156,7 @@ async function removeCustomer(p,redraw){
  if(hold&&(hold.open||hold.t>nowT())){
   const why=hold.open?['取引が終わっていない予約があるため、削除できません。',noList(hold.open),'終わった日から'+KEEP_YEARS+'年間は、記録を残します。']
    :['請求書・領収書・支払い・経費の記録があるため、削除できません。','最後の記録：'+hold.b.no,'削除できる日：'+dayText(hold.t)+'から'];
-  const tip='オーストラリアでは、業者は請求書・領収書・支払い・経費の記録を'+KEEP_YEARS+'年間残します（ATO）。\n5年は、記録を作った日と取引が終わった日の、遅い方から数えます。\n\nお客様から個人情報の削除を頼まれた時も、法律で残す記録は消しません（プライバシー法 APP 11.2）。\n一覧から外す時は、アーカイブを使います。';
+  const tip='オーストラリアでは、業者は請求書・領収書・支払い・経費の記録を'+KEEP_YEARS+'年間残します（税務署（ATO）の決まり）。\n5年は、記録を作った日と取引が終わった日の、遅い方から数えます。\n\nお客様から個人情報の削除を頼まれた時も、法律で残す記録は消しません（プライバシー法の原則 APP 11.2）。\n一覧から外す時は、アーカイブを使います。';
   if(p.archived||openBookings(p).length){await confirmPopup('削除できません',why,{ok:'閉じる',tip});return;}
   if(await confirmPopup('削除できません',[...why,'代わりに、アーカイブしますか？'],{go:true,tip}))archiveCustomer(p,redraw,true);
   return;
@@ -181,7 +181,7 @@ async function undoMerge(p,m,redraw){
 const noteId=()=>'n'+Math.random().toString(36).slice(2,9);
 function noteDialog(p,redraw,note=null){
  const text=el('textarea',{rows:5}),f=field('メモ',text,600);text.value=note?.text||'';
- roughDialog(note?'社内メモを編集':'社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:'メモを保存',tip:'お客様には見えません。\nこのお客様のすべての予約で共通のメモです。',onSave(){
+ roughDialog(note?'社内メモを編集':'社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:'保存',tip:'お客様には見えません。\nこのお客様のすべての予約で共通のメモです。',onSave(){
   f.setError('');if(!text.value.trim()){f.setError('メモを入れてください。');text.focus();return '入力を確認してください。';}
   const o=own(p.id);
   if(note)o.notes=(o.notes||[]).map(x=>x.id===note.id?{...x,text:text.value.trim(),edited:Math.max(NOW,Date.now())}:x);
@@ -271,8 +271,8 @@ function infoTab(p,admin,redraw,show,role){
   el('dl',{class:'rough-cs-facts'},facts.map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
   el('h4',{class:'rough-cs-subhead'},'これまでの連絡先',infoTip('予約・編集・取り込みで入った名前と連絡先です。\n変わった時だけ1行ずつ増え、前のものも残ります。\n一番上が今の連絡先です。','これまでの連絡先の説明')),
   rows([['日時'],['名前'],['電話番号'],['メール'],['どこから']],changes.map(c=>el('tr',{},el('td',{},whenCell(c.t)),el('td',{},clipText(c.name)),el('td',{},clipText(c.phone)),el('td',{},clipText(c.mail||'—')),el('td',{},FROM(c)))),'連絡先はありません。','rough-cs-contacts'),
-  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>editDialog(p,redraw)),p.archived?button([icon('box-open'),' アーカイブを戻す'],()=>unarchiveCustomer(p,redraw)):button([icon('box-archive'),' アーカイブ'],()=>archiveCustomer(p,redraw)),
-   button([icon('trash'),' 削除'],()=>removeCustomer(p,redraw),{class:'rough-cs-delete'})):null);
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>editDialog(p,redraw),{class:'rough-side'}),p.archived?button([icon('box-open'),' アーカイブを戻す'],()=>unarchiveCustomer(p,redraw),{class:'rough-side'}):button([icon('box-archive'),' アーカイブ'],()=>archiveCustomer(p,redraw),{class:'rough-side'}),
+   button([icon('trash'),' 削除'],()=>removeCustomer(p,redraw),{class:'rough-side rough-cs-delete'})):null);
  // 住所 (Jobber の Properties). The visit itself always uses the booking's own address.
  const placeCard=card(['住所',infoTip('予約ごとに入力された住所です。\n現住所は、一番新しい予約のお客様の住所です。\n旧住所・新住所は、引っ越しの予約の搬出元と搬入先です。\n訪問先は、いつもその予約の住所を使います。','住所の説明')],null,
   rows([['住所'],['区分'],['予約','is-num'],['最新の受付番号']],p.places.map(x=>el('tr',{},el('td',{},placeLink(x.a.split(',').slice(0,2).join(','),'住所')),el('td',{text:PLACE_KIND[x.kind]}),el('td',{class:'is-num',text:x.n+'件'}),el('td',{},x.last.no?el('a',{href:bookingHref(x.last.no),text:x.last.no}):el('span',{text:'CSVの取り込み'})))),'住所はありません。','rough-cs-places'));
@@ -280,7 +280,7 @@ function infoTab(p,admin,redraw,show,role){
  const nextCard=card('これからの予約',null,rows([['予約日時'],['受付番号'],['サービス内容'],['対応状況']],upcoming.map(b=>el('tr',openRow(bookingHref(b.no)),el('td',{},b.at?whenCell(b.at):el('span',{text:'日時未選択'})),el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{},clipText(b.service)),el('td',{},stateCell(b)))),'これからの予約はありません。','rough-cs-next'));
  // 支払いの履歴 (Jobber の Billing history): payments and refunds, with the current balance under them.
  // 明細書 sits on the billing history, as Jobber's Billing 「+」 › Statement does (請求・入金管理 の 登録・変更 以上: money and papers).
- const payCard=card('支払いの履歴',admin||['edit','full'].includes(billing)?button([icon('file-pdf'),' 明細書'],()=>statementDialog(p,redraw),{class:'rough-cs-stmtbutton','aria-label':'取引明細書を作る'}):null,rows([['日時'],['受付番号'],['内容'],['金額','is-num']],p.money.map(x=>el('tr',{},el('td',{},whenCell(x.t)),el('td',{},el('a',{href:bookingHref(x.b.no),text:x.b.no})),el('td',{},clipText(x.text)),el('td',{class:'is-num'+(x.sum<0?' rough-cs-minus':''),text:(x.sum<0?'−':'')+money(Math.abs(x.sum))}))),'受け取りの記録はまだありません。','rough-cs-pay',
+ const payCard=card('支払いの履歴',admin||['edit','full'].includes(billing)?button([icon('file-pdf'),' 明細書'],()=>statementDialog(p,redraw),{class:'rough-side rough-cs-stmtbutton','aria-label':'取引明細書を作る'}):null,rows([['日時'],['受付番号'],['内容'],['金額','is-num']],p.money.map(x=>el('tr',{},el('td',{},whenCell(x.t)),el('td',{},el('a',{href:bookingHref(x.b.no),text:x.b.no})),el('td',{},clipText(x.text)),el('td',{class:'is-num'+(x.sum<0?' rough-cs-minus':''),text:(x.sum<0?'−':'')+money(Math.abs(x.sum))}))),'受け取りの記録はまだありません。','rough-cs-pay',
   el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:3,text:'今の未払い'}),el('td',{class:'is-num'+(p.owed?' rough-cs-due':''),text:money(p.owed)})))));
  // The right column, as Jobber's: Overview, Last communication, Notes. 利用実績 holds the 仕様's four and the balance.
  const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],...(p.back?[['返すお金',money(p.back),'is-due']]:[]),['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
@@ -294,10 +294,10 @@ function infoTab(p,admin,redraw,show,role){
  const billCard=card(['請求',infoTip(BILL_TIP,'請求の説明')],null,
   el('dl',{class:'rough-cs-facts'},[['支払いの期日',bl.terms?el('span',{text:termsName(bl.terms)}):soft(companyTerms()+'（会社の初めの値）')],
    ['請求先の住所',bl.address?clipText(bl.address):soft('訪問先と同じ')],['請求書を送るメール',bl.mail?clipText(bl.mail):soft(p.mail+'（お客様のメール）')]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
-  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>billDialog(p,redraw))):null);
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>billDialog(p,redraw),{class:'rough-side'})):null);
  const cm=commsOf(p),commsCard=card(['連絡の設定',infoTip(COMMS_TIP,'連絡の設定の説明')],null,
   el('dl',{class:'rough-cs-sums rough-cs-comms'},booking.CLIENT_MAILS.map(x=>el('div',{class:cm[x.k]===false?'is-off':''},el('dt',{text:x.name}),el('dd',{text:cm[x.k]===false?'送らない':'送る'})))),
-  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>commsDialog(p,redraw),{'aria-label':'連絡の設定を編集'})):null);
+  admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>commsDialog(p,redraw),{class:'rough-side','aria-label':'連絡の設定を編集'})):null);
  // 保存したカード sits under the billing history (Jobber: Payment methods, under the client's billing history); 自由な欄 under
  // 連絡先 (Jobber: the client's custom fields in its details). Both always in the same place.
  const cardsCard=billing==='none'&&!admin?null:savedCardCard(p,redraw,admin||billing==='full');

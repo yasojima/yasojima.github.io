@@ -341,5 +341,9 @@ export function roughAssistant(){
   // The sidebar is drawn right after this call, so the launcher goes in once it is on the page.
   requestAnimationFrame(()=>{const out=document.querySelector('.sidebar footer .logout');if(out&&out.previousSibling!==launcher)out.before(launcher);});
   who=next;if(open)paint();
+  // ?ai=1 (the 「スキマくんAIに聞く」 link of a report mail) opens the window once; the flag is then taken off the
+  // address, so closing it, reloading or moving on does not open it again.
+  const [path,q='']=location.hash.split('?'),query=new URLSearchParams(q);
+  if(query.get('ai')==='1'){query.delete('ai');history.replaceState(history.state,'',location.pathname+location.search+path+(query.size?'?'+query:''));requestAnimationFrame(()=>setOpen(true));}
  };
 }

@@ -490,7 +490,7 @@ function lockDialog(redraw){
 }
 function linkDialog(redraw){
  const name=el('input',{type:'text',placeholder:'例：Instagram広告'}),f=field('媒体の名前',name,440);
- return roughDialog('リンクを作る',el('div',{class:'rough-form'},f),{width:560,saveLabel:'リンクを作る',tip:'媒体の名前を入れると、その媒体だけの印の付いた予約フォームのリンクができます。\nそのリンクを、媒体のバナーや広告の飛び先にします。\nお客様がそのリンクから予約すると、予約に媒体が残り、ここで数えます。',onSave(){
+ return roughDialog('リンクを作る',el('div',{class:'rough-form'},f),{width:560,saveLabel:'作る',tip:'媒体の名前を入れると、その媒体だけの印の付いた予約フォームのリンクができます。\nそのリンクを、媒体のバナーや広告の飛び先にします。\nお客様がそのリンクから予約すると、予約に媒体が残り、ここで数えます。',onSave(){
   f.setError('');const v=name.value.trim();
   if(!v){f.setError('媒体の名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(media().some(m=>m.name===v)){f.setError('同じ名前の媒体があります。表のコピーから使ってください。');name.focus();return '入力を確認してください。';}
@@ -662,10 +662,12 @@ function reportMail(every,day,to=sendSet().to){
  // The summary at the top: the sample puts it together from the numbers; in production スキマくんAI writes it
  // from the same numbers only (仕様書/売上管理.md「定期送信」).
  const summary=none?['まだご予約はありません。','予約フォームのリンクを、ホームページやSNSに貼ると、お客様から予約が届きます。']:[
-  quiet?cur+'は、新しい予約・作業の終了・入金はありませんでした。':(now.sales?cur+'の':cur+'は作業の終了がなく、')+[now.sales?'売上は '+money(now.sales)+'（'+said('sales','money')+'）':'',now.booked?'新しい予約は '+now.booked+'件（'+said('booked','count')+'）':'',now.collected?'入金は '+money(now.collected):''].filter(Boolean).join('、')+(now.sales?'です。':'でした。'),
+  // One number a line, each a short sentence (the mail is read on a phone; 2026-12-12 本人「改行とか段落…見やすさ」).
+  ...(quiet?[cur+'は、新しい予約・作業の終了・入金はありませんでした。']:[now.sales?cur+'の売上は '+money(now.sales)+' です（'+said('sales','money')+'）。':cur+'は、作業の終了がありませんでした。',
+   now.booked?'新しい予約は '+now.booked+'件です（'+said('booked','count')+'）。':'',now.collected?'入金は '+money(now.collected)+' です。':''].filter(Boolean)),
   ...(now.cancelN||now.refundN?[[now.cancelN?'キャンセルが '+now.cancelN+'件':'',now.refundN?'返金が '+now.refundN+'件（'+money(now.refundSum)+'）':''].filter(Boolean).join('、')+'ありました。']:[]),
   ...ytd.slice(0,1).filter(x=>x.from<x.to).map(x=>'今週ここまでの売上は '+money(x.now.sales)+'（'+x.word+' '+diffText(x.now.sales,x.was.sales,'money')+'）です。'),
-  owedList.length?'未払いは '+owedList.length+'件（'+money(owedSum)+'）あります。':'未払いはありません。',
+  owedList.length?'未払いは '+owedList.length+'件（'+money(owedSum)+'）です。':'未払いはありません。',
   ...(long?['利益は '+money(now.profit)+' です（経費と人件費を引いた額）。']:[])];
  const line=(k,v,c)=>[el('dt',{text:k}),el('dd',{},el('strong',{text:v}),c?el('span',{text:'　'+c}):null)];
  // Main numbers that are 0 now and before (no キャンセル either day) are left to the attachments.
@@ -676,7 +678,7 @@ function reportMail(every,day,to=sendSet().to){
   el('dl',{class:'rough-rep-mailfacts'},...TO_DATE.map(([k,label,kind])=>line(label,valueText(x.now[k],kind),x.word+' '+diffText(x.now[k],x.was[k],kind))))]);
  let plan=[];
  if(every==='day'){const n=nextDayOf(day),wd=WEEKDAY[new Date(n.next+'T12:00:00Z').getUTCDay()];
-  plan=[el('div',{class:'rough-mail-sep',text:'明日（'+slash(n.next+'T12:00').slice(5)+'・'+wd+'）の予定'}),
+  plan=[el('div',{class:'rough-mail-sep',text:'明日 '+slash(n.next+'T12:00').slice(5)+'（'+wd+'）の予定'}),
    el('dl',{class:'rough-rep-mailfacts'},
     line('予約',n.list.length?n.list.length+'件':'なし',n.list.length?'最初は '+n.list[0].at.slice(11,16):''),
     ...(soloStaff()?[]:[line('出勤',n.working+'人')]),
@@ -705,10 +707,10 @@ function reportMail(every,day,to=sendSet().to){
   none?el('div',{class:'rough-mail-links'},el('a',{class:'rough-mail-button',href:'#/reports/?rough=1&tab=ads',text:'予約フォームのリンクを作る'})):[main,...ytdBlocks,...plan,
    el('div',{class:'rough-mail-links'},el('a',{class:'rough-mail-button',href:'#/reports/?rough=1',text:'集計レポートを開く'})),
    el('div',{class:'rough-mail-sep',text:'添付（ほかの数字と、くわしい表）'}),attach],
-  el('div',{class:'rough-rep-aibox'},el('p',{text:'ご不明な点は、管理画面のスキマくんAIにお尋ねください。答えられる範囲で、詳しい内訳をお示しします。'}),
+  el('div',{class:'rough-rep-aibox'},el('p',{text:'ご不明な点は、管理画面のスキマくんAIにお尋ねください。\n答えられる範囲で、詳しい内訳をお示しします。'}),
    el('p',{class:'rough-rep-aiask',text:'聞き方の例：「'+aiAskOf(day)+'」'}),
    el('a',{class:'rough-rep-ailink',href:'#/dashboard/?rough=1&ai=1',text:'スキマくんAIに聞く'})),
-  el('p',{class:'rough-mail-foot',text:'このメールは、集計レポートの定期送信で送っています。送り先・時刻の変更や停止は、集計レポートの「定期送信」からできます。'}));
+  el('p',{class:'rough-mail-foot',text:'このメールは、集計レポートの定期送信で送っています。\n送り先・時刻の変更や停止は、集計レポートの「定期送信」からできます。'}));
 }
 // The example of a mail: any report on any day (a day before the first booking shows a business just started).
 function mailExample(first){
@@ -901,7 +903,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
      button(icon('copy'),()=>copy(tagLink(m.key),m.name),{class:'rough-icon-button','aria-label':m.name+'のリンクをコピー',title:'リンクをコピー'}),
      button(icon('trash'),async()=>{if(!await askDelete(m.name))return;removeMedium(m);paint();toast('媒体を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':m.name+'を削除',title:'媒体を削除'})):null));});
   const chart=bars(rows.map(r=>({label:name(r.k),value:r.jobs.length,n:r.list.length,revenue:r.revenue})),x=>x.n+'件→'+x.value+'件・'+money(x.revenue));
-  return [tiles,el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},'媒体ごと',infoTip('期間に受けた受付を、'+(tag?'お客様が押して来たリンクの印':'お客様の答え（当社を知ったきっかけ）')+'で分けます（受付日で数えます）。\n\n確定した予約：そのうち、予約が確定した数です（キャンセルは除きます）。\n予約の金額：その予約の確定金額です（返金は引きます。作業前の予約も入ります）。\n平均単価＝予約の金額÷確定した予約\n広告費：経費で、種類を「広告」にして媒体を選んだものの合計です（リンクの印だけ）。\nROI＝（予約の金額－広告費）÷広告費\nROAS＝予約の金額÷広告費\n\nリンクを押した後に電話で予約した人や、紹介の人は「'+DIRECT+'」になります。','媒体ごとの説明'),srcTabs),
+  return [tiles,el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},'媒体ごと',infoTip('期間に受けた受付を、'+(tag?'お客様が押して来たリンクの印':'お客様の答え（当社を知ったきっかけ）')+'で分けます（受付日で数えます）。\n\n確定した予約：そのうち、予約が確定した数です（キャンセルは除きます）。\n予約の金額：その予約の確定金額です（返金は引きます。作業前の予約も入ります）。\n平均単価＝予約の金額÷確定した予約\n広告費：経費で、種類を「広告」にして媒体を選んだものの合計です（リンクの印だけ）。\nROI（広告費に対する利益の割合）＝（予約の金額－広告費）÷広告費\nROAS（広告費に対する売上の割合）＝予約の金額÷広告費\n\nリンクを押した後に電話で予約した人や、紹介の人は「'+DIRECT+'」になります。','媒体ごとの説明'),srcTabs),
      el('span',{class:'rough-rep-tools'},el('a',{class:'rough-side',href:'#/expenses/?rough=1'},'経費で広告費を入れる'),button([icon('plus'),' リンクを作る'],()=>linkDialog(paint),{class:'primary'}))),
     el('h4',{class:'rough-rep-sub',text:'受付→確定した予約'}),chart,
     el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table rough-rep-ads'},

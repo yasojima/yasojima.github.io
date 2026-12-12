@@ -26,7 +26,7 @@ function reminderDialog(r){
  const text=el('input',{type:'text'}),due=el('input',{type:'date'}),repeat=el('select',{},REPEATS.map(([v,l])=>el('option',{value:v},l)));
  text.value=r?.text||'';due.value=r?nextReminder(r)||r.due:ymd(new Date(NOW));repeat.value=r?.repeat||'none';
  const fText=field('内容',text,440),fDue=field('期日',due,200);
- roughDialog(r?'リマインダーを編集':'リマインダーを追加',el('div',{class:'rough-form'},fText,fDue,field('繰り返し',repeat,200)),{width:520,saveLabel:'リマインダーを保存',tip:'期日になると、ダッシュボードの「やること」に出ます。\n繰り返しにすると、済んだ後に次の期日で出てきます。',onSave(){
+ roughDialog(r?'リマインダーを編集':'リマインダーを追加',el('div',{class:'rough-form'},fText,fDue,field('繰り返し',repeat,200)),{width:520,saveLabel:'保存',tip:'期日になると、ダッシュボードの「やること」に出ます。\n繰り返しにすると、済んだ後に次の期日で出てきます。',onSave(){
   [fText,fDue].forEach(f=>f.setError(''));
   if(!text.value.trim()){fText.setError('内容を入れてください。');text.focus();return '入力を確認してください。';}
   if(!due.value){fDue.setError('期日を入れてください。');due.focus();return '入力を確認してください。';}
@@ -109,7 +109,7 @@ export function roughTodoView(me='',role='company_admin'){
    button(icon('trash'),async()=>{if(!await askDelete(r.text))return;removeReminder(r);toast('リマインダーを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'リマインダーを削除',title:'リマインダーを削除'}));}));
   if(!reminders().length)remList.append(el('li',{class:'rough-chat-empty',text:'リマインダーはありません。'}));
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：ダッシュボード'})),me?work:null,kpis,
+ node.append(...[el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：ダッシュボード'})),me?work:null,kpis,
   el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('bell'),' 対応が必要'),
    el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳しく',''].map(text=>el('th',{scope:'col',text})))),tbody))),
   !admin?null:el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('credit-card'),' お金の期日'),
@@ -117,7 +117,7 @@ export function roughTodoView(me='',role='company_admin'){
   el('div',{class:'dashboard-two rough-dash-two'+(admin?'':' is-one')},
    el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clipboard-check'),' やること'),tabs),
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),
-   !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList)));
+   !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList))].filter(Boolean));
  paint();
  const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets','rough-chat'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
  return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};

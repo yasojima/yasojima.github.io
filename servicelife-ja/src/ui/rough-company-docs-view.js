@@ -42,7 +42,7 @@ function docDialog(d,draw,{newVersion=false}={}){
  roughDialog(title,el('div',{class:'rough-form'},list,newVersion?null:field('部署',dept,292,null,'候補にない部署名も入れられます。\n登録すると、候補に加わります。'),newVersion?null:fn,
   el('div',{class:'root-setting-row'},field('登録・許可番号など',number,292),field('提出・登録した日',filed,292)),
   el('div',{class:'root-setting-row'},field('更新期限',due,292,null,'期限のない書類は空のままにします。\n期限の6か月前・3か月前・1か月前に、ダッシュボードに出ます。')),field('メモ',memo,600),d&&!newVersion?null:ff),
-  {width:680,saveLabel:newVersion?'新版を保存':'書類を保存',tip:newVersion?'前の版は履歴に残り、あとから取り出せます。':'',onSave(){
+  {width:680,saveLabel:'保存',tip:newVersion?'前の版は履歴に残り、あとから取り出せます。':'',onSave(){
   fn.setError('');ff.setError('');
   if(!d&&!name.value.trim()){fn.setError('書類名を入れてください。');name.focus();return '入力を確認してください。';}
   if((!d||newVersion)&&!pick.done){ff.setError(pick.error||(pick.ready?'写真をPDFにしています。少し待ってから、もう一度押してください。':'控えのPDFか写真を選んでください。'));return '入力を確認してください。';}
@@ -56,7 +56,7 @@ function docDialog(d,draw,{newVersion=false}={}){
 
 function deptDialog(d,draw){
  const dept=el('select',{},assets.depts.map(x=>el('option',{value:x},x)));dept.value=d.dept||'全社共通';
- roughDialog('部署を設定：'+d.name,el('div',{class:'rough-form'},field('部署',dept,292)),{width:520,quietOnTop:true,saveLabel:'部署を保存',tip:'最新版の部署を変えます。\n版の数と添付のファイルはそのままです。',onSave(){d.dept=dept.value;keepAssets();draw();toast('部署を設定しました');}});
+ roughDialog('部署を設定：'+d.name,el('div',{class:'rough-form'},field('部署',dept,292)),{width:520,quietOnTop:true,saveLabel:'保存',tip:'最新版の部署を変えます。\n版の数と添付のファイルはそのままです。',onSave(){d.dept=dept.value;keepAssets();draw();toast('部署を設定しました');}});
 }
 
 function historyDialog(d,draw){

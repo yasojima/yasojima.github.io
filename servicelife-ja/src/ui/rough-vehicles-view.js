@@ -15,7 +15,7 @@ function vehicleDialog(v,redraw){
  const label=input(v?.label,{placeholder:'例：3トン車（NP78QR）'}),maker=input(v?.maker,{placeholder:'例：Toyota'}),model=input(v?.model,{placeholder:'例：HiAce'}),plate=input(v?.plate,{placeholder:'例：NP78QR'}),from=input(v?.from||TODAY,{type:'date'});
  if(v)label.disabled=true;
  const fl=field('呼び名',label,600,null,'予約一覧の「車両」と経費に、この名前で出ます。\n予約や経費とつながるため、登録した後は変えられません。'),fm=field('メーカー',maker,292),fo=field('車種',model,292),fp=field('ナンバー',plate,292),ff=field('対象期間の開始',from,292,null,'この車両を使い始めた日（リースなら契約の開始日）です。');
- roughDialog(v?'車両を編集':'車両を登録',el('div',{class:'rough-form'},fl,el('div',{class:'root-setting-row'},fm,fo),el('div',{class:'root-setting-row'},fp,ff)),{width:680,saveLabel:'車両を保存',tip:v?'':'登録すると車両IDが付きます。\n登録・保険・点検の期限は、登録の後に車両の詳細で入れます。',onSave(){
+ roughDialog(v?'車両を編集':'車両を登録',el('div',{class:'rough-form'},fl,el('div',{class:'root-setting-row'},fm,fo),el('div',{class:'root-setting-row'},fp,ff)),{width:680,saveLabel:'保存',tip:v?'':'登録すると車両IDが付きます。\n登録・保険・点検の期限は、登録の後に車両の詳細で入れます。',onSave(){
   [fl,fm,fo,fp].forEach(f=>f.setError(''));
   const bad=[[!label.value.trim(),fl,label,'呼び名を入れてください。'],[!v&&assets.vehicles.some(x=>x.label===label.value.trim()),fl,label,'同じ呼び名の車両があります。'],[!model.value.trim(),fo,model,'車種を入れてください。'],[!plate.value.trim(),fp,plate,'ナンバーを入れてください。']].filter(([b])=>b);
   bad.forEach(([,f,,m])=>f.setError(m));if(bad.length){bad[0][2].focus();return '入力を確認してください。';}
@@ -30,7 +30,7 @@ function itemDialog(v,it,redraw){
  const state=el('select',{},Object.entries(ITEM_STATES).map(([k,l])=>el('option',{value:k},l)));state.value=it?.state||'todo';
  const fn=field('項目',name,600),fd=field('期限',due,292,null,'期限の6か月前・3か月前・1か月前に、ダッシュボードの「対応が必要」に出ます。');
  roughDialog(it?'期限の項目を編集':'期限の項目を追加',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:v.label}),fn,el('div',{class:'root-setting-row'},field('最終実施日',last,292),fd),
-  field('実施の状態',state,292,null,'未実施：この期間の分がまだ。\n更新済み：更新して、次の期限を入れた。\n完了：点検などを済ませた。\n期限を過ぎたまま「完了」の項目は、期限の更新を確かめるよう知らせます。')),{width:680,quietOnTop:true,saveLabel:'項目を保存',onSave(){
+  field('実施の状態',state,292,null,'・未実施：この期間の分が、まだ済んでいない時。\n・更新済み：更新して、次の期限を入れた時。\n・完了：点検などを済ませた時。\n\n期限を過ぎたまま「完了」の項目は、期限の更新を確かめるよう知らせます。')),{width:680,quietOnTop:true,saveLabel:'保存',onSave(){
   fn.setError('');if(!name.value.trim()){fn.setError('項目を入れてください。');name.focus();return '入力を確認してください。';}
   const next={name:name.value.trim(),last:last.value,due:due.value,state:state.value};
   if(it)Object.assign(it,next);else v.items.push(next);keepAssets();redraw();toast(it?'項目を保存しました':'項目を追加しました');}});

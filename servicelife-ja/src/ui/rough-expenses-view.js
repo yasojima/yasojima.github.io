@@ -195,7 +195,7 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
   if(!solo&&ROUTES.includes(g.route))route.value=g.route;
   sync();follow();aiNote.hidden=false;if(say)toast('AIの下書きを入れました');};
  if(preset.draft)fillDraft(preset.draft,false);
- roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,saveLabel:again?'再提出':x?'経費を保存':solo?'経費を保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
+ roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:680,saveLabel:again?'再提出':x||solo?'保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
   [fKind,fOther,fAd,fDay,fSum,fRoute].forEach(f=>f.setError(''));const v=Number(sum.value);
   const where={kind:[fKind,kind],other:[fOther,other],ad:[fAd,ad],day:[fDay,day],sum:[fSum,sum],route:[fRoute,route]};
   const bad=expenseProblems({kind:kind.value,other:other.value,ad:ad.value,day:day.value,sum:v,route:route.value},solo);
@@ -211,7 +211,7 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
 
 function fixDialog(x,me,redraw){
  const reason=el('textarea',{rows:'4',placeholder:'例：領収書の金額と合いません。'}),f=field('修正の理由',reason,520);
- roughDialog('修正を依頼',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:byName(x)+'：'+x.kind+'（'+money(x.sum)+'）'}),f),{width:600,quietOnTop:true,saveLabel:'修正を依頼',tip:'申請した人との社内チャットに、理由とこの経費のカードが届きます。\n直して再提出されると、また「確認待ち」になります。',onSave(){
+ roughDialog('修正を依頼',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:byName(x)+'：'+x.kind+'（'+money(x.sum)+'）'}),f),{width:600,quietOnTop:true,saveLabel:'依頼',tip:'申請した人との社内チャットに、理由とこの経費のカードが届きます。\n直して再提出されると、また「確認待ち」になります。',onSave(){
   f.setError('');if(!reason.value.trim()){f.setError('修正の理由を入れてください。');reason.focus();return '入力を確認してください。';}
   x.state='fix';x.reason=reason.value.trim();x.changed=NOW;keep();
   // @ goes to the person by number (to), as 社内チャット does: not by the name in the words.

@@ -161,7 +161,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  }
  function editMessage(m){
   const text=el('textarea',{rows:'4'});text.value=m.text;const f=field('メッセージ',text,520);
-  dialog('メッセージを編集',el('div',{class:'rough-form'},f),{width:600,saveLabel:'メッセージを保存',tip:'編集すると、メッセージに「編集済み」と出ます。',onSave(){
+  dialog('メッセージを編集',el('div',{class:'rough-form'},f),{width:600,saveLabel:'保存',tip:'編集すると、メッセージに「編集済み」と出ます。',onSave(){
    f.setError('');if(!text.value.trim()&&!m.ref&&!m.photos&&!m.media&&!m.quote){f.setError('内容を入れてください。');text.focus();return '入力を確認してください。';}
    rewrite(m,text.value.trim());toast('メッセージを変更しました');}});
  }
@@ -173,7 +173,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const time=el('select',{'aria-label':'時刻'},Array.from({length:144},(_,i)=>{const v=pad(i/6|0)+':'+pad(i%6*10);return el('option',{value:v},v);}));time.value=hm(at);
   const more=s?!!(s.ref||s.extra?.photos||s.extra?.quote):!!(attach||pending.length||quoteOf);
   const fText=field('メッセージ',text,520),fWhen=field('送る日時',el('div',{class:'rough-chat-when'},day,time),360);
-  dialog(s?'予約を編集':'予約送信',el('div',{class:'rough-form'},fText,fWhen),{width:600,saveLabel:s?'予約を保存':'予約する',
+  dialog(s?'予約を編集':'予約送信',el('div',{class:'rough-form'},fText,fWhen),{width:600,saveLabel:s?'保存':'予約する',
    tip:'指定した日時に、このチャットへ送ります。\n30分後から60日後まで、10分ごとに選べます。\n送るまでは、このチャットの「予約中」で見る・直す・削除ができます。',onSave(){
     fText.setError('');fWhen.setError('');const t=+new Date(day.value+'T'+time.value);
     if(!text.value.trim()&&!more){fText.setError('内容を入れてください。');text.focus();return '入力を確認してください。';}
