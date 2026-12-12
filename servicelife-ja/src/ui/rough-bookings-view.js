@@ -4,7 +4,8 @@ import {withArrival,messageSheet,replyTemplates,servicePrices,gstPaidSelect,GST_
 import {goneCustomers,readStore,intoOf,customerNotesFor,placeNoteFor} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
-import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,costOn} from './rough-staff.js';
+import {workingAt,workingFor,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,hourlyCostOn,jobTimes,runOf,staffAvatar} from './rough-staff.js';
+import {startFor,stopFor,timerNow,todayOf,elapsed} from './rough-timers.js';
 import {mediumName} from './rough-ads.js';
 import {parseRoute,routeHash} from '../core/router.js';
 import {CARS,lacksFor,vehicleLapsed} from './rough-assets.js';
@@ -2749,14 +2750,9 @@ function historyDialog(b){
 }
 // The people on the staff list now (one removed since is not offered); the signed-in sample person first chosen.
 const ME='Alex Morgan',people=()=>STAFF.filter(x=>x.field).map(x=>x.name),pickPerson=(sel,want)=>{sel.value=[want,ME].find(n=>[...sel.options].some(o=>o.value===n))||sel.options[0]?.value||'';};
-// 人件費 per hour: the person's pay on the day of the work, kept by 勤怠 with the day each pay applies from (rough-staff.js
-// payOn: the staff list, or former[ID] for one taken off), by their number, as the work times are. 日当 and 月給 are worked
-// out per hour at the full-time week of 38 hours over 5 days (Fair Work's National Employment Standards:
-// https://www.fairwork.gov.au/employment-conditions/hours-of-work-breaks-and-rosters/hours-of-work ).
-// The pay per hour with 年金（super）on top (costOn: the business's one % in 設定 › スタッフとチーム), as 集計レポート's 人件費
-// counts it (Jobber's Job costing: labour at the cost per hour).
-const hourlyOn=(who,t)=>{const p=costOn(who,companyDay(t));
- return !p?0:p.how==='hour'?p.cost:p.how==='day'?p.cost/7.6:p.cost*12/52/38;};
+// 人件費 per hour: the person's pay on the day of the work, kept by 勤怠 with the day each pay applies from, with 年金（super）
+// on top, by their number (rough-staff.js hourlyCostOn, the one place the timers also count with).
+const hourlyOn=(who,t)=>hourlyCostOn(who,companyDay(t));
 const round2=n=>Math.round(n*100)/100;
 const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日';};
 // A date in a mail, with its weekday as the mails' times have (12月18日（金）).
@@ -2767,8 +2763,14 @@ const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
 // (who), so a new name, or a new person with the name of one removed, never takes another person's work times. A row keeps
 // the pay per hour it was recorded at (rate), as Jobber's labour costs do: a pay changed later leaves the booking as it was.
 const laborRow=(who,from,to,note)=>({who:idOf(who),from,to,note,rate:hourlyOn(who,from)});
-const laborOf=b=>b.labor??(b.status==='done'&&b.staff?(teamOf(b.staff)||[b.staff]).map(n=>laborRow(n,+new Date(b.at),+new Date(b.at)+72e5,'')):[]);
-const laborCost=x=>round2((x.to-x.from)/36e5*(x.rate??hourlyOn(x.who,x.from)));
+// The time from the timers (and the 勤怠 records corrected), kept with 勤怠 (rough-staff.js jobTimes), as Jobber's timesheet
+// entries for a job show in its Labor: {who, from, to (null while its timer runs), rate, timer:true}.
+const timerRows=b=>jobTimes(b.no).map(x=>({who:x.who,from:+new Date(x.date+'T'+x.from),to:x.to?+new Date(x.date+'T'+x.to):null,note:'',rate:x.rate,timer:true}));
+// The rows written on the booking. A finished sample with none, and no timer on it, shows the two hours of its people.
+const typedLabor=b=>b.labor??(b.status==='done'&&b.staff&&!jobTimes(b.no).length?(teamOf(b.staff)||[b.staff]).map(n=>laborRow(n,+new Date(b.at),+new Date(b.at)+72e5,'')):[]);
+const laborOf=b=>[...typedLabor(b),...timerRows(b)].sort((x,y)=>x.from-y.from);
+// A timer still running has no cost yet (Jobber: labour costs are not counted until the timer has stopped).
+const laborCost=x=>x.to==null?0:round2((x.to-x.from)/36e5*(x.rate??hourlyOn(x.who,x.from)));
 const hours=x=>{const m=Math.round((x.to-x.from)/6e4);return Math.floor(m/60)+':'+pad(m%60);};
 const expensesOf=b=>b.expenses||[];
 // The day a record made on the booking starts on: the booking's day as written on it (its date and time are the company's
@@ -2976,12 +2978,33 @@ function laborDialog(b,r){
   const t=x=>+new Date(day.value+'T'+x.value);
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
   if(!from.value||!to.value||!(t(to)>t(from))){fTo.setError('終えた時刻は、始めた時刻より後にしてください。');to.focus();return '入力を確認してください。';}
-  b.labor=[...laborOf(b),laborRow(who.value,t(from),t(to),memo.value.trim())];note(b,'作業時間（'+who.value+'）を記録しました');r();toast('受付番号 '+b.no+'：作業時間を保存しました');}});
+  b.labor=[...typedLabor(b),laborRow(who.value,t(from),t(to),memo.value.trim())];note(b,'作業時間（'+who.value+'）を記録しました');r();toast('受付番号 '+b.no+'：作業時間を保存しました');}});
 }
 function laborCard(b,r){
- const rows=laborOf(b).map(x=>el('tr',{},el('td',{},whoNode(nameOf(x.who))),el('td',{},x.note?clipText(x.note):el('span',{class:'rough-bk-none',text:'—'})),el('td',{text:md(x.from)}),el('td',{text:hm(x.from)+'〜'+hm(x.to)}),numCell(hours(x)),numCell(money(laborCost(x)))));
- return el('section',{class:'rough-bk-part'},partHead('作業時間',addButton('作業時間を追加',()=>laborDialog(b,r))),
+ // A timer running: from when, the time so far (a running clock, as Jobber's Labor shows it) and no cost yet.
+ const running=x=>{const from=pad(new Date(x.from).getHours())+':'+pad(new Date(x.from).getMinutes());return [el('td',{text:hm(x.from)+'〜'}),el('td',{class:'is-num'},el('span',{class:'rough-timer-live','aria-label':'タイマーが動いています'},icon('clock'),' ',elapsed(from))),numCell('—')];};
+ const rows=laborOf(b).map(x=>el('tr',{},el('td',{},whoNode(nameOf(x.who))),el('td',{},x.note?clipText(x.note):el('span',{class:'rough-bk-none',text:'—'})),el('td',{text:md(x.from)}),...(x.to==null?running(x):[el('td',{text:hm(x.from)+'〜'+hm(x.to)}),numCell(hours(x)),numCell(money(laborCost(x)))])));
+ return el('section',{class:'rough-bk-part'},partHead('作業時間',timerOpen(b)?button([icon('clock'),' タイマー'],()=>timerDialog(b,r),{class:'rough-side rough-timer-btn','aria-label':'作業のタイマー'}):null,addButton('作業時間を追加',()=>laborDialog(b,r))),
   lines([['人'],['メモ'],['日付'],['時間帯'],['時間',1],['人件費',1]],rows.length?rows:[emptyRow(6,'この予約で働いた時間を、ここに記録できます。')]));
+}
+// 作業のタイマー on a booking (Jobber's visit timer; for a crew, the team members assigned to that visit, started and stopped
+// one by one): each person on it, where they are now, and 開始 or 停止. Open while the work is to come, and while a timer on it
+// runs (Jobber: a completed visit's timer is not started again, and completing it does not stop a timer still running).
+const peopleOf=b=>[...new Set(whoOn(b).flatMap(w=>teamOf(w)||[w]))].filter(n=>STAFF.some(p=>p.name===n));
+const timing=b=>b.status!=='cancelled'&&(statusOf(b)==='fixed'&&!!b.at||surveyOpen(b));
+const timerOpen=b=>timing(b)&&peopleOf(b).length>0||jobTimes(b.no).some(x=>!x.to);
+function timerDialog(b,r){
+ const body=el('div',{class:'rough-timer-list'});
+ const paint=()=>{const today=todayOf();
+  body.replaceChildren(el('p',{class:'rough-shift-who'},el('strong',{text:'受付番号 '+b.no}),'　'+b.name+' 様'),el('table',{class:'rough-bk-lines rough-timer-table'},
+   el('thead',{},el('tr',{},['スタッフ','今の時間','時刻',''].map(text=>el('th',{scope:'col',text})))),
+   el('tbody',{},peopleOf(b).map(n=>{const now=timerNow(n,today),here=now.key==='job:'+b.no,can=timing(b);
+    const act=here?button('停止',()=>{stopFor(n,{mine:false});done();},{'aria-label':n+'のタイマーを停止'})
+     :can&&now.state!=='done'?button('開始',async()=>{if(await startFor(n,'job:'+b.no,{mine:false}))done();},{class:'primary','aria-label':n+'のタイマーを開始'}):null;
+    return el('tr',{},el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(n,24),clipText(n))),el('td',{},here?el('strong',{text:now.name}):clipText(now.name)),el('td',{class:'rough-timer-since',text:now.since||'—'}),el('td',{class:'rough-timer-act'},act));}))));};
+ const done=()=>{r();paint();};
+ paint();
+ roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠の実績にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠の実績のその日を押して、勤務の記録を直します。',quietOnTop:true});
 }
 // The same fields as 経費's 申請 (rough-expenses-view.js): 仕入れ先 offers the names entered before (newest first), and the
 // 勘定科目 starts from the kind its 品目 names (設定 › 経費の種類と承認先) until the person picks one.
@@ -3167,7 +3190,7 @@ function staffReception(b,r,me){
   ['所要時間の目安',hoursText(lengthOf(b))],['スタッフ',b.staff?whoNode(b.staff):'—'],['車両',b.car||'なし'],
   ['写真・動画',b.media.length?mediaCounts(b.media,i=>mediaDialog(b.media,i,b.name+' 様の写真・動画')):'送られていません'],
   b.site?['現場の連絡先',el('span',{},clipText(b.site.name),'　',el('a',{href:'tel:'+b.site.phone.replace(/\s/g,''),text:b.site.phone}))]:['お客様の電話',el('a',{href:'tel:'+b.phone.replace(/\s/g,''),text:b.phone})],...noteRows(b)]);
- return el('section',{class:'rough-bk-part'},partHead('予約の内容',omwButton(b,r,me),fieldFinishTool(b,r,me)),el('div',{class:'rough-bk-jobgrid'},client,facts));
+ return el('section',{class:'rough-bk-part'},partHead('予約の内容',omwButton(b,r,me),ownTimerTool(b,r,me),fieldFinishTool(b,r,me)),el('div',{class:'rough-bk-jobgrid'},client,facts));
 }
 // 担当スタッフ: 作業を終了 on a visit they go to (Jobber's Field crew, the lowest preset: "View and complete their own schedule:
 // This allows the user to see and mark work complete on their own schedule", while it cannot see pricing, collect payments or
@@ -3176,6 +3199,15 @@ function staffReception(b,r,me){
 // Requires invoicing. Not for the one who only goes to the 下見.
 const FIELD_DONE_TIP='現場の作業が終わった時に押します。\n必須のチェックリストを埋めてから押します。\n事務所の人（管理者権限以上）に、作業が終わったことが伝わります。\n\n押した後に、事務所の人が金額を確かめて、作業終了の手続き（請求書・領収書の送付）をします。\nお客様へのメールは、この時には届きません。\n\n間違えて押した時は、すぐ後に出る「元に戻す」で戻せます。';
 const fieldWorker=(b,me)=>[b.staff,...(b.extra||[]).filter(x=>x.ok).map(x=>x.staff)].some(w=>w&&(w===me||(teamOf(w)||[]).includes(me)));
+// The person's own timer on a visit they go to (Jobber: Start Visit・Stop timer on the visit in the app). Starting it stops the
+// timer running (勤務, 移動…); stopping it goes back to 勤務.
+function ownTimerTool(b,r,me){
+ if(!me||b.status==='cancelled'||!peopleOf(b).includes(me))return null;
+ const running=runOf(me,todayOf()),here=running?.kind==='job'&&running.no===b.no;
+ if(here)return button([icon('clock'),' タイマー停止（',elapsed(running.from),'）'],()=>{stopFor(me);r();},{'aria-label':'作業のタイマーを停止'});
+ if(!timing(b))return null;
+ return button([icon('clock'),' タイマー開始'],async()=>{if(await startFor(me,'job:'+b.no))r();},{class:'primary','aria-label':'作業のタイマーを開始'});
+}
 const fieldDoneLabel=b=>b.fieldDone?label('現場での終了',b.fieldDone.by+'（'+fmt(b.fieldDone.t)+'）'):null;
 function fieldFinishTool(b,r,me){
  if(statusOf(b)!=='fixed'||!fieldWorker(b,me))return null;

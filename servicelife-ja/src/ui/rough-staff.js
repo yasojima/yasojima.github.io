@@ -36,7 +36,17 @@ export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
 // (https://help.getjobber.com/hc/en-us/articles/14343244961175-Job-Costing ). 集計レポートの人件費 reads costOn.
 export const PAY_EXTRA=roster?.extra||{super:12};
 export const payExtra=()=>Math.max(0,Number(PAY_EXTRA.super)||0);
-const keepStaffQuiet=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS,extra:PAY_EXTRA}));}catch{/* kept until reload */}};
+// Time types inside a day's work (Jobber's time tracking labels: Driving, Office, Supplies, Break, and up to 6 of the business's
+// own, Timesheets › Settings › Timers › Add label; https://help.getjobber.com/en/articles/track-time-categories-and-breaks/ ):
+// [key, name], one after another as Jobber's timers (starting one stops the one running). The rest of the day is 勤務 (General).
+// Break is unpaid, as in Jobber: it is not in the hours worked or the pay. Every other type is paid. Changed in 設定 ›
+// スタッフとチーム; a name changed applies to the time recorded after it (Jobber: "Renaming applies to new entries only"), as
+// each piece keeps the name it was recorded with. A type used in a record cannot be deleted (the records are kept).
+const KINDS_SAMPLE=[['drive','移動'],['office','事務'],['supplies','仕入れ'],['break','休憩']];
+export const PART_KINDS=roster?.kinds||structuredClone(KINDS_SAMPLE);
+export const UNPAID_KIND='break',ADDED_KINDS_MAX=6;
+export const addedKinds=()=>PART_KINDS.filter(([k])=>!KINDS_SAMPLE.some(([v])=>v===k)).length;
+const keepStaffQuiet=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS,extra:PAY_EXTRA,kinds:PART_KINDS}));}catch{/* kept until reload */}};
 export const keepStaff=()=>{keepStaffQuiet();dispatchEvent(new Event('rough-staff'));};
 export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
@@ -111,8 +121,10 @@ if(toIds()&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftStat
 // 「見本を最初に戻す」 (rough-sample-reset): the staff, teams and work times start again as the samples (the colours and photos
 // with them). Changed in place, as the screens hold them.
 addEventListener('rough-sample-reset',()=>{
- try{sessionStorage.removeItem(ROSTER);sessionStorage.removeItem(STORE);}catch{/* nothing kept */}
+ try{sessionStorage.removeItem(ROSTER);sessionStorage.removeItem(STORE);sessionStorage.removeItem(CLOCK);}catch{/* nothing kept */}
+ clockFrom=null;
  STAFF.splice(0,STAFF.length,...structuredClone(STAFF_SAMPLE));
+ PART_KINDS.splice(0,PART_KINDS.length,...structuredClone(KINDS_SAMPLE));
  for(const k of Object.keys(TEAMS))delete TEAMS[k];Object.assign(TEAMS,structuredClone(TEAMS_SAMPLE));
  for(const k of Object.keys(shiftState))delete shiftState[k];Object.assign(shiftState,fresh());
  lastId=highestId();toIds();
@@ -209,13 +221,16 @@ export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
 // correction keeps what it was, who changed it, when and why (edits), and the records of a removed person stay.
 export const punchOf=(who,date)=>(shiftState.punches||{})[dayKey(who,date)]||null;
 export const KEEP_YEARS=7;
-// Time types inside a day's work (Jobber's time categories: Driving, Office, Supplies, Break): parts:[{kind,from,to}],
-// one after another as Jobber's timers (starting one stops the one running). The rest of the day is 勤務 (General).
-// Break is unpaid, as in Jobber: it is not in the hours worked or the pay.
-export const PART_KINDS=[['drive','移動'],['office','事務'],['supplies','仕入れ'],['break','休憩']];
-export const WORK_KIND='勤務';
+// The pieces of a day (parts:[{kind, from, to, name}] by the types above, PART_KINDS) and the time on a booking (kind 'job',
+// with its 受付番号 no and the cost per hour it was recorded at, rate). The rest of the day is 勤務 (General).
+export const WORK_KIND='勤務',JOB_KIND='作業';
+export const kindLabel=k=>k==='work'?WORK_KIND:k==='job'?JOB_KIND:PART_KINDS.find(([v])=>v===k)?.[1]||'';
+// The name a piece shows: the one it was recorded with (a type renamed later keeps the old name on the old time).
+export const partName=x=>x.kind==='job'?JOB_KIND+(x.no?'（'+x.no+'）':''):x.name||kindLabel(x.kind)||'—';
+// The days whose record uses a type (a piece, or its timer running): a type in use is not deleted.
+export const kindUses=k=>Object.values(shiftState.punches||{}).filter(p=>(p.parts||[]).some(x=>x.kind===k)||p.run?.kind===k).length;
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
-export const breakMinutes=p=>(p?.parts||[]).filter(x=>x.kind==='break').reduce((n,x)=>n+mins(x.to)-mins(x.from),0);
+export const breakMinutes=p=>(p?.parts||[]).filter(x=>x.kind===UNPAID_KIND).reduce((n,x)=>n+mins(x.to)-mins(x.from),0);
 export const paidMinutes=p=>p&&p.to?Math.max(0,mins(p.to)-mins(p.from)-breakMinutes(p)):0;
 // The day cut into its pieces in time order, 勤務 filling the gaps: [{kind ('work' or a PART_KINDS key), from, to}].
 export function piecesOf(p){
@@ -232,11 +247,14 @@ export function piecesOf(p){
 // entry by deleting it and entering it again (a new entry, not approved or paid); a record is never deleted here
 // (Fair Work), so the correction does the same in place: the day is no longer approved or paid, the old one in the
 // history (reopen). p.ok / p.paid = {t, by}.
+// A timer running on the day (run) goes on while the day is still open; given an end, it stops there.
 export function fixPunch(who,date,next,why,by,t){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
  const keep=x=>({from:x.from,to:x.to,...(x.parts?.length?{parts:structuredClone(x.parts)}:{})});
  const reopen=!!p?.paid,still=p?.ok&&!reopen?{ok:p.ok}:{};
- shiftState.punches[k]={...keep(next),...still,edits:[...(p?.edits||[]),{t,by,prev:p?keep(p):null,next:keep(next),why,...(reopen?{reopen:'paid'}:p?.ok?{approved:true}:{})}]};
+ const nx={...next,parts:[...(next.parts||[])]},run=p?.run;
+ if(run&&nx.to){const x={run,parts:nx.parts};closeRun(x,who,date,nx.to);nx.parts=x.parts;}
+ shiftState.punches[k]={...keep(nx),...(run&&!nx.to?{run}:{}),...still,edits:[...(p?.edits||[]),{t,by,prev:p?keep(p):null,next:keep(nx),why,...(reopen?{reopen:'paid'}:p?.ok?{approved:true}:{})}]};
  keepShifts();return shiftState.punches[k];
 }
 const mark=(p,t,by,kind,extra={})=>{p.edits=[...(p.edits||[]),{t,by,kind,...extra}];};
@@ -255,9 +273,53 @@ export function removeStaff(p,t){
 export const formerStaff=()=>[...new Set(Object.keys(shiftState.punches||{}).map(k=>k.split('|')[0]))].filter(id=>!STAFF.some(s=>s.id===id));
 export function punch(who,date,time){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
- if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to&&!p.ok)p.to=time;
+ if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to&&!p.ok){closeRun(p,who,date,time);p.to=time<p.from?p.from:time;}
  keepShifts();return shiftState.punches[k];
 }
+// 人件費 per hour on a day ('YYYY-MM-DD'): the person's pay that day with 年金（super）on top (costOn). 日当 and 月給 are worked
+// out per hour at the full-time week of 38 hours over 5 days (Fair Work's National Employment Standards:
+// https://www.fairwork.gov.au/employment-conditions/hours-of-work-breaks-and-rosters/hours-of-work ). 予約の作業時間 and the
+// timers on a booking count with it (Jobber's Job costing: labour at the cost per hour).
+export const hourlyCostOn=(who,day)=>{const p=costOn(who,day);return !p?0:p.how==='hour'?p.cost:p.how==='day'?p.cost/7.6:p.cost*12/52/38;};
+// Timers (Jobber's Timesheets: 勤務開始 starts the General timer; a visit timer started on a booking stops it and counts the
+// time on that booking; stopping it starts General again; only one timer runs at once. 管理者権限以上 starts and stops anyone's
+// from the web. https://help.getjobber.com/en/articles/timesheets/ , https://help.getjobber.com/hc/en-us/articles/7447924360855 ).
+// The timer running now on a day still open: run = {kind ('job' with no, or a type of PART_KINDS with the name it starts with),
+// from}. None: 勤務. A stopped timer becomes a piece of the day (parts), so 勤怠, the CSV and the booking read the same record.
+export const runOf=(who,date)=>{const p=punchOf(who,date);return p&&!p.to?p.run||null:null;};
+function closeRun(p,who,date,at){
+ const x=p.run;if(!x)return;delete p.run;
+ if(at<=x.from)return;
+ p.parts=[...(p.parts||[]),{kind:x.kind,from:x.from,to:at,...(x.kind==='job'?{no:x.no,rate:hourlyCostOn(who,date)}:{name:x.name})}].sort((a,b)=>a.from.localeCompare(b.from));
+}
+// The earliest a new timer may start: after the start of work, the pieces already recorded and the timer running.
+export const timerFloor=(who,date)=>{const p=punchOf(who,date);if(!p)return '00:00';return [p.from,...(p.parts||[]).map(x=>x.to),p.run?.from||''].sort().at(-1);};
+// Starts a timer at at ('HH:MM'): kind 'work' (勤務), 'job' (with the 受付番号 no) or a type. Starts the day's work when it has
+// not started (as a timer started before clocking in does). null when the day's work is over.
+export function startTimer(who,date,kind,no,at){
+ shiftState.punches=shiftState.punches||{};const k=dayKey(who,date);let p=shiftState.punches[k];
+ if(p?.to)return null;
+ if(!p)p=shiftState.punches[k]={from:at,to:''};
+ closeRun(p,who,date,at);
+ if(kind!=='work')p.run={kind,...(kind==='job'?{no}:{name:kindLabel(kind)}),from:at};
+ keepShifts();return p;
+}
+export function stopTimer(who,date,at){const p=punchOf(who,date);if(!p||p.to||!p.run)return null;const x=p.run;closeRun(p,who,date,at<x.from?x.from:at);keepShifts();return x;}
+// The time on a booking (受付番号 no) in the records: [{who (ID), date, from, to ('' while its timer runs), rate}].
+export function jobTimes(no){
+ const out=[];
+ for(const [k,p] of Object.entries(shiftState.punches||{})){const [who,date]=k.split('|');
+  for(const x of p.parts||[])if(x.kind==='job'&&x.no===no)out.push({who,date,from:x.from,to:x.to,rate:x.rate});
+  if(!p.to&&p.run?.kind==='job'&&p.run.no===no)out.push({who,date,from:p.run.from,to:'',rate:null});}
+ return out.sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
+}
+// The sample's clock: the sample's now (base, ms) goes on as real time passes from the first time this tab asked (kept in the
+// tab, so a reload does not turn it back), never past 23:59 of that day. 勤務開始・勤務終了 and the timers read it.
+const CLOCK='sukimakun-preview-clock-1';
+let clockFrom=null;
+const clockStart=()=>{if(clockFrom)return clockFrom;try{clockFrom=Number(sessionStorage.getItem(CLOCK))||0;}catch{/* none kept */}
+ if(!clockFrom){clockFrom=Date.now();if(roughOn())try{sessionStorage.setItem(CLOCK,String(clockFrom));}catch{/* this load only */}}return clockFrom;};
+export const clockHM=base=>{const d=new Date(base),m=Math.min(23*60+59,d.getHours()*60+d.getMinutes()+Math.max(0,Math.floor((Date.now()-clockStart())/6e4)));return pad(Math.floor(m/60))+':'+pad(m%60);};
 // Days and hours worked between two dates ('YYYY-MM-DD'): the pressed times (実績) where there are
 // any (less the unpaid breaks), otherwise the planned shift (予定), up to the sample's today; planned only after it.
 export function workedBetween(who,from,to,today){

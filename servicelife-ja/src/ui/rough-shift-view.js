@@ -1,9 +1,10 @@
 import {el,button,icon,select} from './elements.js';
 import {documentLink} from '../core/local-files.js';
 import {toast,roughDialog,field,clipText,confirmPopup,infoTip,money,withTip} from './rough-settings-view.js';
-import {sampleBookings,teamOf,NOW,heldTimes,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,bookingHref,keepPapers} from './rough-bookings-view.js';
+import {sampleBookings,NOW,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,bookingHref,keepPapers} from './rough-bookings-view.js';
 import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,formerStaff,KEEP_YEARS,nameOf,idOf,dayKey,usualWeek,soloStaff,staffAvatar,staffColor,
- PART_KINDS,WORK_KIND,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,payOn,PAY_HOW} from './rough-staff.js';
+ PART_KINDS,WORK_KIND,JOB_KIND,UNPAID_KIND,kindLabel,partName,hourlyCostOn,timerFloor,punch,runOf,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,payOn,PAY_HOW} from './rough-staff.js';
+import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
 
 // Rough of 勤怠: who works which day and from when to when. Each person has a usual week;
 // a single day can be changed (休み・時間を変える). 予約一覧 offers only the people working at
@@ -24,10 +25,7 @@ const time=s=>s.replace(/^0/,'');
 const toMin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
 const hoursOf=s=>s?Math.max(0,toMin(s.to)-toMin(s.from))/60:0;
 const hoursText=h=>(Math.round(h*10)/10)+'時間';
-const KIND_NAME=Object.fromEntries([['work',WORK_KIND],...PART_KINDS]);
-// The person's times on bookings that day (alone or in a team): the booked date, an added date and a 下見 still to come.
-const bookingsOf=(who,date)=>sampleBookings().flatMap(b=>heldTimes(b).filter(h=>h.who&&ymd(new Date(h.from))===date&&(teamOf(h.who)||[h.who]).includes(nameOf(who)))
- .map(h=>({b,from:h.from,len:h.len||1,kind:b.survey&&!b.survey.done&&+new Date(b.survey.at)===h.from?'（下見）':b.at&&+new Date(b.at)===h.from?'':'（追加）'}))).sort((x,y)=>x.from-y.from);
+const pieceName=x=>x.kind==='work'?WORK_KIND:partName(x);
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
 const mondayOf=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;};
 const timeInput=v=>{const x=el('input',{type:'time',step:'300'});x.value=v;return x;};
@@ -114,7 +112,7 @@ async function dropAsk(a,redraw){
 // 実績: 管理者 corrects a day's start and end (or adds a day not pressed), with the reason; the record is never removed.
 const span=p=>p?time(p.from)+'–'+(p.to?time(p.to):'勤務中'):'記録なし';
 const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
-const partsText=p=>(p?.parts||[]).map(x=>KIND_NAME[x.kind]+' '+time(x.from)+'–'+time(x.to)).join('、');
+const partsText=p=>(p?.parts||[]).map(x=>partName(x)+' '+time(x.from)+'–'+time(x.to)).join('、');
 // One line of the history: a correction (prev → next, why), or the approval taken on or off, or paid.
 function historyLine(e){
  const what=e.kind==='approve'?'承認':e.kind==='paid'?'支払い済み':e.kind==='unapprove'?(e.paid?'承認を外す（支払い済みも外す）':'承認を外す')
@@ -122,27 +120,35 @@ function historyLine(e){
  return el('li',{},el('span',{class:'rough-shift-at',text:stamp(e.t)}),clipText(e.by+'　'+what));
 }
 const historyBox=edits=>edits.length?el('div',{class:'rough-shift-day'},el('h4',{text:'履歴'}),el('ul',{},edits.map(historyLine))):null;
-// The time types of the day (移動・事務・仕入れ・休憩), one row each; the rest of the day is 勤務.
-function partsEditor(parts,startOf){
+// The pieces of the day, one row each: the time types (設定 › スタッフとチーム) and the time on the person's bookings that day
+// (作業, as the timers record it). The rest of the day is 勤務. A row kept as it was keeps the name and the cost per hour it was
+// recorded with; a new 作業 row counts at the pay of that day.
+function partsEditor(parts,startOf,who,date){
  const list=el('div',{class:'rough-shift-parts'}),rows=[];
- // A new row starts where the last one ended (else at the start of work), 30 minutes long, as 移動 (the most common).
+ const keyOf=x=>x.kind==='job'?'job:'+x.no:x.kind;
+ const jobs=[...new Set([...bookingsOf(who,date).map(x=>x.b.no),...(parts||[]).filter(x=>x.kind==='job').map(x=>x.no)])];
+ const options=[...PART_KINDS,...jobs.map(no=>['job:'+no,JOB_KIND+'（'+no+'）'])];
+ // A new row starts where the last one ended (else at the start of work), 30 minutes long, as the first type (移動, the most common).
  const later=t=>{const m=Math.min(toMin(t)+30,23*60+59);return pad(Math.floor(m/60))+':'+pad(m%60);};
  const add=x=>{const at=x?.from||[...rows].sort((a,b)=>a.to.value.localeCompare(b.to.value)).at(-1)?.to.value||startOf()||'09:00';
-  const kind=choice(PART_KINDS,x?.kind||'drive'),from=timeInput(at),to=timeInput(x?.to||later(at));
-  const r={kind,from,to,node:null};r.node=el('div',{class:'rough-shift-part'},kind,from,el('span',{text:'〜'}),to,
+  // A row recorded under a type's old name shows that name (it keeps it while its type stays).
+  const kind=choice(options.map(([v,l])=>x?.name&&keyOf(x)===v?[v,x.name]:[v,l]),x?keyOf(x):options[0]?.[0]||UNPAID_KIND),from=timeInput(at),to=timeInput(x?.to||later(at));
+  const r={kind,from,to,orig:x,node:null};r.node=el('div',{class:'rough-shift-part'},kind,from,el('span',{text:'〜'}),to,
    button('×',()=>{rows.splice(rows.indexOf(r),1);r.node.remove();},{class:'rough-icon-button','aria-label':'この行を外す',title:'この行を外す'}));
   rows.push(r);list.append(r.node);return r;};
  (parts||[]).forEach(add);
  const more=button('＋ 追加',()=>add(null).kind.focus(),{class:'rough-side rough-shift-addpart'});
- return {node:el('div',{},list,more),value:()=>rows.map(r=>({kind:r.kind.value,from:r.from.value,to:r.to.value})).sort((a,b)=>a.from.localeCompare(b.from)),first:()=>rows[0]};
+ const valueOf=r=>{const v=r.kind.value,job=v.startsWith('job:'),k=job?'job':v,o=r.orig&&keyOf(r.orig)===v?r.orig:null;
+  return {kind:k,from:r.from.value,to:r.to.value,...(job?{no:v.slice(4),rate:o?.rate??hourlyCostOn(who,date)}:{name:o?.name||kindLabel(k)})};};
+ return {node:el('div',{},list,more),value:()=>rows.map(valueOf).sort((a,b)=>a.from.localeCompare(b.from)),first:()=>rows[0]};
 }
-const PUNCH_TIP='勤務の記録は、打刻の誤りを正す時だけ直します。\n前の記録・直した人・日時・理由は、履歴に残ります。\n勤務の記録は消せません。\n\n・承認済みの記録：管理者が直せます（承認済みのままです）。\n・支払い済みの記録：直すと、承認と支払い済みが外れます。\nもう一度承認して、支払い済みにしてください。\n\n時間の種類：\n・移動・事務・仕入れ：働いた時間に入ります。\n・休憩：払わない時間です。働いた時間と金額に入りません。\n・どれにも入らない時間は「勤務」です。\n\nオーストラリアでは、勤務の記録を'+KEEP_YEARS+'年残す決まりです（労働の役所 Fair Work）。\nスタッフを削除しても、記録は残ります。';
+const punchTip=()=>'勤務の記録は、打刻の誤りを正す時だけ直します。\n前の記録・直した人・日時・理由は、履歴に残ります。\n勤務の記録は消せません。\n\n・承認済みの記録：管理者が直せます（承認済みのままです）。\n・支払い済みの記録：直すと、承認と支払い済みが外れます。\nもう一度承認して、支払い済みにしてください。\n\n時間の種類：\n・'+PART_KINDS.filter(([k])=>k!==UNPAID_KIND).map(([,l])=>l).join('・')+'：働いた時間に入ります。\n・'+kindLabel(UNPAID_KIND)+'：払わない時間です。働いた時間と金額に入りません。\n・作業（受付番号）：その予約の作業時間にも入ります（予約の作業時間のタイマー）。\n・どれにも入らない時間は「勤務」です。\n・時間の種類は、設定の「スタッフとチーム」で足せます。\n\nオーストラリアでは、勤務の記録を'+KEEP_YEARS+'年残す決まりです（労働の役所 Fair Work）。\nスタッフを削除しても、記録は残ります。';
 function punchDialog(who,date,today,me,redraw){
  const p=punchOf(who,date),s=shiftOf(who,date);
  const from=timeInput(p?.from||s?.from||'09:00'),to=timeInput(p?p.to:s?.to||'18:00'),why=el('textarea',{rows:'3',placeholder:'例：勤務終了を押し忘れたため、本人に確かめて直しました。'});
- const fFrom=field('開始',from,140),fTo=field('終了',to,140),parts=partsEditor(p?.parts,()=>from.value),fParts=field('時間の種類',parts.node,440),fWhy=field('直す理由',why,440);
+ const fFrom=field('開始',from,140),fTo=field('終了',to,140),parts=partsEditor(p?.parts,()=>from.value,who,date),fParts=field('時間の種類',parts.node,520),fWhy=field('直す理由',why,520);
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(who)}),'　'+dayText(date)+'　今の記録：'+span(p)),lockNote(p),el('div',{class:'root-setting-row'},fFrom,fTo),fParts,fWhy,historyBox(p?.edits||[]));
- roughDialog(p?'勤務の記録を直す':'勤務の記録を足す',body,{width:480,saveLabel:'保存',tip:PUNCH_TIP,onSave(){
+ roughDialog(p?'勤務の記録を直す':'勤務の記録を足す',body,{width:580,saveLabel:'保存',tip:punchTip(),onSave(){
   [fFrom,fTo,fParts,fWhy].forEach(f=>f.setError(''));
   if(!from.value){fFrom.setError('開始を入れてください。');from.focus();return '入力を確認してください。';}
   if(to.value&&to.value<=from.value){fTo.setError('終了は開始より後にしてください。');to.focus();return '入力を確認してください。';}
@@ -150,10 +156,34 @@ function punchDialog(who,date,today,me,redraw){
   const list=parts.value(),end=to.value||'23:59';
   const bad=list.findIndex((x,i)=>!(x.from&&x.to&&x.from<x.to)||x.from<from.value||x.to>end||i&&x.from<list[i-1].to);
   if(bad>=0){fParts.setError(list[bad].from&&list[bad].to&&list[bad].from<list[bad].to?'時間の種類は、開始と終了の間に、重ならないように入れてください。':'時間の種類の終了は、開始より後にしてください。');parts.first()?.kind.focus();return '入力を確認してください。';}
+  // A timer still running stays after the pieces; an end given stops it there, so the end comes after its start.
+  const run=runOf(who,date);
+  if(run&&to.value&&to.value<=run.from){fTo.setError('終了は、動いているタイマー（'+partName(run)+'、'+time(run.from)+' から）より後にしてください。');to.focus();return '入力を確認してください。';}
+  if(run&&!to.value&&list.some(x=>x.to>run.from)){fParts.setError('時間の種類は、動いているタイマー（'+partName(run)+'、'+time(run.from)+' から）より前に入れてください。');parts.first()?.kind.focus();return '入力を確認してください。';}
   if(p&&p.from===from.value&&p.to===to.value&&partsText(p)===partsText({parts:list})){fFrom.setError('記録が変わっていません。');from.focus();return '入力を確認してください。';}
   if(!why.value.trim()){fWhy.setError('直す理由を入れてください。');why.focus();return '入力を確認してください。';}
   fixPunch(who,date,{from:from.value,to:to.value,parts:list},why.value.trim(),me,nextStamp(p,NOW));
   redraw();toast(nameOf(who)+'：'+dayText(date)+'の勤務の記録を'+(p?'直しました':'足しました'));}});
+}
+// 今日のタイマー (Jobber's Timesheets on the web: Clock in for any team member, choosing a job or a category, with the start
+// time adjusted; Clock out): each person today, where they are, the next timer, its time, and 勤務終了.
+function timersDialog(me,list){
+ const body=el('div',{class:'rough-timer-list'}),error=el('p',{class:'rough-shift-alert',role:'alert',hidden:true});
+ const fail=(box,text)=>{error.textContent=text;error.hidden=false;box.focus();return '';};
+ const paint=()=>{const today=todayOf(),now=nowHM();error.hidden=true;
+  const rows=list.map(w=>{const st=timerNow(w,today),at=timeInput(now),mine=w===me;at.setAttribute('aria-label',nameOf(w)+'の時刻');
+   // The time chosen: not after now, and not before the start of work, the pieces recorded and the timer running.
+   const read=()=>{const v=at.value,floor=st.state==='off'?'00:00':timerFloor(w,today);
+    if(!v||v>nowHM())return fail(at,nameOf(w)+'：時刻は、今（'+time(nowHM())+'）より前にしてください。');
+    if(v<floor)return fail(at,nameOf(w)+'：時刻は、'+time(floor)+' より後にしてください（今の記録と重ならないように）。');return v;};
+   const end=st.state==='run'||st.state==='work'?button('勤務終了',async()=>{const t=read();if(!t)return;const p=punchOf(w,today),run=runOf(w,today);
+    if(!await confirmPopup('勤務を終了しますか？',[nameOf(w)+'の今日の勤務：'+time(p.from)+' 〜 '+time(t),...(run?['動いている「'+partName(run)+'」のタイマーも止まります。']:[])],{go:true}))return;
+    punch(w,today,t);toast(nameOf(w)+'：勤務を終了しました（'+time(t)+'）');paint();},{class:'rough-work-end','aria-label':nameOf(w)+'の勤務を終了'}):null;
+   return el('tr',{},el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(nameOf(w),24),clipText(nameOf(w)))),el('td',{},clipText(st.name)),el('td',{class:'rough-timer-since',text:st.since||'—'}),
+    el('td',{},st.state==='done'?el('span',{class:'rough-bk-none',text:'—'}):timerControls(w,{date:today,mine,at:read,when:at,done:paint})),el('td',{class:'rough-timer-act'},end));});
+  body.replaceChildren(el('table',{class:'rough-bk-lines rough-timer-table is-wide'},el('thead',{},el('tr',{},['スタッフ','今の時間','時刻','次の時間と時刻',''].map(text=>el('th',{scope:'col',text})))),el('tbody',{},rows)),error);};
+ paint();
+ roughDialog('今日のタイマー',body,{width:960,tip:'スタッフの今日のタイマーを、代わりに始めたり止めたりします。\n\n1. 「次の時間」で、勤務・その人の今日の予約（作業）・時間の種類（移動・休憩など）から選びます。\n2. 「時刻」を確かめて「開始」を押します（押し忘れの時は、時刻を前にできます）。\n\n・開始すると、その人の今のタイマーは止まります（タイマーは1人に1つずつ）。\n・予約のタイマーを止めて「勤務」に戻す時は、「勤務」を選んで「開始」を押します。\n・勤務を開始していない人は、勤務も一緒に始まります。\n・「勤務終了」で、その人の今日の勤務とタイマーを止めます。\n\n終わった日の時刻を直す時は、実績のその日を押して、勤務の記録を直します。'});
 }
 // Jobber's banner on an approved entry: 承認済み (corrected, it stays approved) or 支払い済み (corrected, it is taken off).
 function lockNote(p){
@@ -198,9 +228,9 @@ function exportCsv(list,dates,today,range){
  const heads=['スタッフ番号','スタッフ','日付','種類','開始','終了','時間','払い方','単価','金額','状態','受付番号','受け取り方法'],lines=[heads];
  for(const who of list)for(const d of dates){if(d>today)break;const p=punchOf(who,d);if(!p?.to)continue;
   const pay=payOn(who,d),st=p.paid?'支払い済み':p.ok?'承認済み':'未承認';let dayDone=false;
-  for(const x of piecesOf(p)){const m=toMin(x.to)-toMin(x.from),unpaid=x.kind==='break';
+  for(const x of piecesOf(p)){const m=toMin(x.to)-toMin(x.from),unpaid=x.kind===UNPAID_KIND;
    const amount=!pay||unpaid?(unpaid?'0.00':''):pay.how==='hour'?money2(m/60*pay.rate):pay.how==='day'&&!dayDone?(dayDone=true,money2(pay.rate)):'';
-   lines.push([idOf(who),nameOf(who),d,KIND_NAME[x.kind]+(unpaid?'（払わない）':''),x.from,x.to,(m/60).toFixed(2),pay?PAY_HOW[pay.how]:'',pay?money2(pay.rate):'',amount,st,'','']);}}
+   lines.push([idOf(who),nameOf(who),d,(x.kind==='job'?JOB_KIND:pieceName(x))+(unpaid?'（払わない）':''),x.from,x.to,(m/60).toFixed(2),pay?PAY_HOW[pay.how]:'',pay?money2(pay.rate):'',amount,st,x.kind==='job'?x.no:'','']);}}
  // The tips after the hours, one line for each person's part: 渡す額 (the company's, paid with the wages) apart from
  // 本人の受け取り・申告 (taken by the person themself; not paid by the company, for the payroll's papers).
  for(const who of list)for(const x of tipsFor(who,dates,today))lines.push([idOf(who),nameOf(who),x.day,x.kind==='own'?'チップ（本人の受け取り・申告）':'チップ（渡す額）','','','','','',money2(x.sum),x.kind==='own'?'申告':x.paid?'支払い済み':'未払い',x.no,x.how]);
@@ -233,7 +263,9 @@ export function roughShiftView(name='',role='company_admin'){
   const modes=tabs([['plan','予定'],['done','実績'],['tips','チップ'],...(admin?[['close','承認と締め']]:[])],mode,v=>{mode=v;picked.clear();paint();},'表示');
   const kinds=close?tabs(PERIODS,period,v=>{period=v;picked.clear();paint();},'期間'):null;
   // ‹ 今日 › as on 予約スケジュール: the same buttons in the same place, after the switches.
-  bar.replaceChildren(modes,...(kinds?[kinds]:[]),button(icon('chevron-left'),()=>move(-1),{class:'rough-side rough-shift-step','aria-label':'前へ',title:'前へ'}),button('今日',()=>move(0),{class:'rough-side'}),button(icon('chevron-right'),()=>move(1),{class:'rough-side rough-shift-step','aria-label':'次へ',title:'次へ'}),label);
+  bar.replaceChildren(modes,...(kinds?[kinds]:[]),button(icon('chevron-left'),()=>move(-1),{class:'rough-side rough-shift-step','aria-label':'前へ',title:'前へ'}),button('今日',()=>move(0),{class:'rough-side'}),button(icon('chevron-right'),()=>move(1),{class:'rough-side rough-shift-step','aria-label':'次へ',title:'次へ'}),label,
+   // 管理者権限以上 starts and stops anyone's timer today (Jobber: from Timesheets on the web), at the end of the same row.
+   ...(admin&&mode==='done'?[button([icon('clock'),' 今日のタイマー'],()=>timersDialog(name,people(name)),{class:'rough-side rough-shift-timers'})]:[]));
   below.replaceChildren();
   if(close)return paintClose(today);
   tools.replaceChildren();

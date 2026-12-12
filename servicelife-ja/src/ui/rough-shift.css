@@ -189,6 +189,25 @@
 .rough-shift-lock{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:#1b5e20}
 .rough-shift-lock.is-paid{color:#6b7280}
 .rough-shift-part{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.rough-shift-part select{width:110px}
+.rough-shift-part select{width:200px}
 .rough-shift-part input[type=time]{width:120px}
 .rough-shift-addpart{height:30px;padding:0 12px;font-size:12px}
+/* Timers (rough-timers.js): the choice and 開始 side by side; 今日のタイマー at the end of 勤怠's top row. */
+.rough-timer-pick{display:inline-flex;align-items:center;gap:8px}
+.rough-timer-pick select{width:200px;height:36px}
+.rough-timer-pick .rough-timer-go{margin-left:0}
+.rough-dash-today .rough-dash-work .rough-timer-pick .primary{padding:0 16px}
+.rough-shift .rough-shift-bar>.rough-shift-timers{margin-left:auto}
+.rough-timer-table{width:100%}
+.rough-timer-table td{vertical-align:middle}
+.rough-timer-table .rough-timer-act{text-align:right;white-space:nowrap}
+.rough-timer-table .rough-timer-act button,.rough-timer-table .rough-timer-pick button{height:32px;padding:0 14px}
+.rough-timer-table input[type=time]{width:112px}
+.rough-timer-table.is-wide .rough-timer-pick select{width:180px}
+.rough-timer-list .rough-shift-alert{margin-top:10px}
+.rough-timer-live{white-space:nowrap}
+.rough-timer-live .fa,.rough-timer-live i{color:#1b5e20}
+.rough-timer-table .rough-timer-since{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rough-timer-table .rough-timer-pick input[type=time]{width:112px;height:36px}
+/* 作業時間's タイマー: as tall as the ＋ beside it, so the card keeps its height. */
+.rough-bk-parttools>button.rough-timer-btn{height:36px;padding-top:0;padding-bottom:0;box-sizing:border-box}

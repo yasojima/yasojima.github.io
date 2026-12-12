@@ -1,7 +1,8 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
 import {bookingHref,when,sampleBookings,NOW,money,moneyDues,dueSpan,dueDot,seriesEnds,statusOf,teamOf,placeLink,staffBookingPage,staffOpens,memoCell,lengthOf} from './rough-bookings-view.js';
-import {soloStaff,staffInfo,shiftOf,punchOf,punch} from './rough-staff.js';
+import {soloStaff,staffInfo,shiftOf,punchOf,punch,runOf,partName} from './rough-staff.js';
+import {timerNow,timerControls,nowHM} from './rough-timers.js';
 import {chores,involves,isAdmin,askChatHref,opensBookings,workHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
 import {unreadToMe} from './rough-chat-store.js';
@@ -93,16 +94,17 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  const today=el('article',{class:'dashboard-card rough-dash-today'}),visitBody=el('tbody'),todayBody=el('tbody'),more=el('div',{class:'rough-dash-more'});
  let all=false;
  async function press(){
-  const date=ymd(new Date(NOW)),p=punchOf(me,date),now=new Date(NOW),hm2=pad(now.getHours())+':'+pad(now.getMinutes());
+  const date=ymd(new Date(NOW)),p=punchOf(me,date),hm2=nowHM(),run=runOf(me,date);
   if(!p&&staffInfo(me)?.notify&&!await confirmPopup('スマホの通知がオフです',['このままでは、キャンセルや日時の変更の知らせが届きません。','通知をオンにしてから始めてください（アプリでは、ここから通知の設定を開きます）。'],{go:true}))return;
-  if(p&&!await confirmPopup('勤務を終了しますか？',['今日の勤務：'+p.from+' 〜 '+hm2],{go:true}))return;
+  if(p&&!await confirmPopup('勤務を終了しますか？',['今日の勤務：'+p.from+' 〜 '+hm2,...(run?['動いている「'+partName(run)+'」のタイマーも止まります。']:[])],{go:true}))return;
   punch(me,date,hm2);toast(p?'勤務を終了しました（'+hm2+'）':'勤務を開始しました（'+hm2+'）');
  }
  const workNode=()=>{
   if(!me)return null;
-  const date=ymd(new Date(NOW)),s=shiftOf(me,date),p=punchOf(me,date);
-  return el('div',{class:'rough-dash-work'},el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:'今日の勤務：'+(s?s.from+' 〜 '+s.to:'休み')})),
-   p&&p.to?null:button(p?'勤務終了':'勤務開始',press,{class:p?'rough-work-end':'primary'}));
+  const date=ymd(new Date(NOW)),s=shiftOf(me,date),p=punchOf(me,date),open=p&&!p.to;
+  // While working: the timer running now (勤務, 作業 on a booking, 移動…), and the choice of the next one (Jobber's Track time).
+  return el('div',{class:'rough-dash-work'},el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:open?'今：'+timerNow(me,date).text:'今日の勤務：'+(s?s.from+' 〜 '+s.to:'休み')})),
+   open?timerControls(me,{date}):null,p&&p.to?null:button(p?'勤務終了':'勤務開始',press,{class:p?'rough-work-end':'primary'}));
  };
  const notice=el('div',{class:'rough-myday-noticeslot'});
  const visitHead=['時刻','状態','受付番号',...(admin&&team?['担当']:[]),'お客様',...(admin?['サービス']:[]),'現場',...(admin?[]:['現場の連絡先','電話']),'メモ'];

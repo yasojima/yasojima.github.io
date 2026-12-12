@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,UNPAID_KIND,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
@@ -115,6 +115,32 @@ async function removeTeam(name,draw){
  if(!await askDelete(name,'メンバーのスタッフは残ります。'))return;
  delete TEAMS[name];keepStaff();draw();toast('チームを削除しました');
 }
+// 時間の種類 (Jobber's custom time tracking labels, Timesheets › Settings › Timers › Add label, up to 6 of the business's own;
+// https://help.getjobber.com/en/articles/track-time-categories-and-breaks/ ): the types a day's work is split into on 勤怠 and
+// chosen on the timers. 休憩 stays, unpaid. A name changed applies to the time recorded after it, as in Jobber ("Renaming
+// applies to new entries only"). A type used in a record is not deleted (the records are kept 7 years, Fair Work).
+const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、働いた時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
+function timeKindDialog(item,draw){
+ const box=text(item?.[1]||'',{maxlength:'20',placeholder:'例：機材の積み込み'}),f=field('名前',box,292,null,TIME_KIND_TIP);
+ roughDialog(item?'時間の種類を編集':'時間の種類を追加',el('div',{class:'rough-form'},f),{width:560,saveLabel:'時間の種類を保存',onSave(){
+  f.setError('');const v=box.value.trim();
+  if(!v){f.setError('名前を入れてください。');box.focus();return '入力を確認してください。';}
+  if([WORK_KIND,JOB_KIND].includes(v)||PART_KINDS.some(x=>x!==item&&x[1]===v)){f.setError('同じ名前の時間の種類があります。');box.focus();return '入力を確認してください。';}
+  // The time recorded before keeps the name it had (a piece with no name of its own takes it now).
+  if(item&&item[1]!==v){for(const p of Object.values(shiftState.punches||{}))for(const x of [...(p.parts||[]),...(p.run?[p.run]:[])])if(x.kind===item[0]&&!x.name)x.name=item[1];keepShifts();}
+  if(item)item[1]=v;else PART_KINDS.push(['k'+(Math.max(0,...PART_KINDS.map(([k])=>Number(String(k).slice(1))||0))+1),v]);
+  keepStaff();draw();toast(item?'時間の種類を保存しました':'時間の種類を追加しました');}});
+}
+async function addTimeKind(draw){
+ if(addedKinds()>=ADDED_KINDS_MAX){await confirmPopup('これ以上は足せません',['足せる時間の種類は、'+ADDED_KINDS_MAX+'つまでです。','使っていない種類を削除してから足してください。'],{ok:'閉じる'});return;}
+ timeKindDialog(null,draw);
+}
+async function removeTimeKind(item,draw){
+ const n=kindUses(item[0]);
+ if(n){await confirmPopup('削除できません',['「'+item[1]+'」は削除できません。','勤務の記録で使っています（'+n+'日分）。勤務の記録は'+KEEP_YEARS+'年残すので、使っている種類も残ります。'],{ok:'閉じる'});return;}
+ if(!await askDelete(item[1]))return;
+ PART_KINDS.splice(PART_KINDS.indexOf(item),1);keepStaff();draw();toast('時間の種類を削除しました');
+}
 export function staffPanel(me,permsHref){
  const panel=panelOf('staff');
  const draw=()=>{
@@ -129,7 +155,11 @@ export function staffPanel(me,permsHref){
    el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
    el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
    soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw))),
-   soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]));
+   soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]),
+   subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw))),
+   table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
+    el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),
+   note('勤務の中の時間（移動・休憩など）を分ける種類です。ダッシュボードのタイマーと、勤怠の勤務の記録で選びます。どれにも入らない時間は「勤務」、予約のタイマーの時間は「作業」です。休憩は払わない時間で、変えられません。足せるのは'+ADDED_KINDS_MAX+'つまでです。'));
  };
  draw();return panel;
 }
