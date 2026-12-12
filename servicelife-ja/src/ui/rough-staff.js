@@ -180,6 +180,11 @@ export const soloStaff=()=>vendorSetting('staff')==='solo';
 // The people shown: a one-person business shows only that person (the signed-in one, else the first).
 export const people=(me='')=>{const all=STAFF.map(s=>s.name);return soloStaff()?[all.includes(me)?me:all[0]]:all;};
 export const staffInfo=name=>STAFF.find(s=>s.name===name);
+// No. (勤怠's tables, 2026-12-13 本人): the person's place on the list, which is the order they were registered in (addStaff
+// puts a new person last), 1 first. Counted again when someone is removed, so the numbers stay 1, 2, 3… and the last one is
+// the number of staff (the big ones number no rows; their Employee ID or Payroll ID is typed by hand for the payroll, so it
+// is not this). The person's own ID (U-0003) stays the same apart from it. null: removed.
+export const staffNo=who=>{const i=STAFF.findIndex(p=>p.id===idOf(who));return i<0?null:i+1;};
 
 // The round icon (アバター) of a person, for 社内チャット and any screen that shows who. The photo chosen in
 // 設定 › スタッフとチーム, or the initials on a colour of the name when there is none. Kept in this one place so

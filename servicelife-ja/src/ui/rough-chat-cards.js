@@ -11,6 +11,8 @@ import {assets,dueState,latest,vehicleHref,alerting} from './rough-assets.js';
 import {mediaStrip} from './rough-media.js';
 import {pad} from './rough-chat-parts.js';
 import {pdfMark} from './rough-chat-taskform.js';
+import {askById,askDays,ASK_STATE,ASKS_HREF,listOf,shiftRef,shiftText,WEEK_HREF,periodShort,mdw,askOn} from './rough-shift-submit.js';
+import {idOf,nameOf} from './rough-staff.js';
 
 export const WEEK='日月火水木金土';
 export const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+pad(d.getMinutes());};
@@ -61,6 +63,16 @@ export const CARDS={
  doc:{label:'書類',icon:'file-alt',find:id=>assets.docs.find(d=>d.id===id),see:(d,me,role)=>role==='company_admin',name:d=>d.name,
   state:d=>dot(alerting(latest(d).due)?'is-fix':'is-ok',dueState(latest(d).due).label),
   body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink('#/company-documents/?rough=1','登録書類で開く')]},
+ // 勤怠 (2026-12-13 本人「受け手が聞き直さなくても…この件ね」): a 休みの申請 as it is now (返事待ち・承認・取り消し and the reason),
+ // and a person's shift on a day or a period handed in. Seen by the person and 管理者権限以上, as 勤怠 shows them.
+ leave:{label:'休みの申請',icon:'calendar-alt',find:askById,see:(a,me,role)=>isAdmin(role)||a.who===idOf(me),name:a=>askDays(a)+' '+nameOf(a.who)+'・'+ASK_STATE[a.state][0],
+  state:a=>dot(a.state==='wait'?'is-wait':a.state==='ok'?'is-ok':'is-cancel',ASK_STATE[a.state][0]),
+  body:(a,me,role)=>[el('div',{class:'rough-chat-refmain',text:nameOf(a.who)+'：'+askDays(a)}),a.note?sub('メモ：'+a.note):'',a.state==='no'?sub('取り消しの理由：'+(a.why||'書かれていません'),' is-fix'):'',
+   a.state!=='wait'&&a.by?sub((a.state==='no'?'取り消した人：':a.state==='ok'?'承認した人：':'')+a.by):'',openLink(ASKS_HREF(role,listOf(a),a.id),'勤怠の申請で開く')]},
+ shift:{label:'シフト',icon:'calendar-alt',find:shiftRef,see:(x,me,role)=>isAdmin(role)||x.who===idOf(me),name:x=>x.period?periodShort(x)+' '+nameOf(x.who)+'・シフトの提出':mdw(x.date)+' '+nameOf(x.who)+'・'+shiftText(x.shift),
+  state:x=>x.period?dot(x.sub?'is-ok':'is-wait',x.sub?'提出済み':'未提出'):dot(x.shift?'is-ok':'is-cancel',x.shift?'出勤':'休み'),
+  body:(x,me,role)=>x.period?[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+periodShort(x)+'のシフトの提出'}),x.sub?.note?sub('メモ：'+x.sub.note):'',openLink(ASKS_HREF(role,'missing'),'勤怠の申請で開く')]
+   :[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+mdw(x.date)}),sub('シフト：'+shiftText(x.shift)),askOn(x.who,x.date)?sub('休みの申請：返事待ち',' is-fix'):'',openLink(WEEK_HREF(role,x.who,x.date),'勤怠の予定で開く')]},
  // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
  task:{label:'タスク',icon:'clipboard-check',find:taskById,see:canSeeTask,name:t=>t.text,
   state:t=>t.done?dot('is-ok','完了'):isLate(t)?dot('is-fix','期限切れ'):dot('is-wait','未完了'),

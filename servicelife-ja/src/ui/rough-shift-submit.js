@@ -1,4 +1,4 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf} from './rough-staff.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
 import {routeHash} from '../core/router.js';
@@ -92,5 +92,61 @@ export function shiftBellItems(me,role){
  if(role==='company_admin'){const list=missing(o.from,today).filter(id=>id!==meId);
   if(list.length>3)out.push({kind:'シフトの未提出',text:list.length+'人（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});
   else for(const id of list)out.push({kind:'シフトの未提出',text:nameOf(id)+'さんがシフトをまだ提出していません（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});}
+ return out;
+}
+
+// 休みの申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
+// byId, at, why (取り消しの理由, may be ''), seen (the person has opened the line about it on the bell)}. Kept with the shifts.
+// Deputy's leave and Connecteam's time off (Jobber has none): 管理者 approves or declines (取り消し; Deputy, Homebase and
+// Connecteam: Decline), with a note to the person on the decline (Deputy: the comment goes to the team member; Connecteam: the
+// manager's note); the person takes back their own while it waits (取り下げ; Homebase: Cancel). 勤怠 shows them on its 申請 page.
+export const ASK_STATE={wait:['返事待ち','orange'],ok:['承認','green'],no:['取り消し','grey'],drop:['取り下げ','grey']};
+// The samples (made again after 「見本を最初に戻す」): asks only for the week decided, as the next week is handed in (シフトの提出).
+function seedAsks(){
+ const alex=idOf('Alex Morgan');
+ shiftState.asks=[
+  {id:'K-1',who:idOf('Marcus Bell'),from:'2026-12-11',to:'2026-12-11',note:'子どもの学校の行事のため',t:+new Date(2026,11,4,18,20),state:'ok',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,5,9,10)},
+  {id:'K-2',who:idOf('Kevin Doyle'),from:'2026-12-11',to:'2026-12-11',note:'通院のため',t:+new Date(2026,11,6,20,5),state:'wait'},
+  {id:'K-3',who:idOf('Priya Nair'),from:'2026-12-10',to:'2026-12-11',note:'家族の用事',t:+new Date(2026,11,7,7,40),state:'wait'},
+  {id:'K-4',who:idOf('Jordan Rivera'),from:'2026-12-09',to:'2026-12-09',note:'私用のため',t:+new Date(2026,11,3,12,0),state:'no',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,4,9,30),why:'この日は月末の締めの作業があるため、別の日でお願いします。',seen:false}];
+ const k=dayKey('Marcus Bell','2026-12-11');if(shiftState.days[k]?.off)shiftState.days[k].leave='K-1';
+ return shiftState.asks;
+}
+export const asks=()=>shiftState.asks||seedAsks();
+export const askById=id=>asks().find(a=>a.id===id)||null;
+export const askOn=(who,date)=>asks().find(a=>a.state==='wait'&&a.who===idOf(who)&&a.from<=date&&date<=a.to)||null;
+export const askDays=a=>a.from===a.to?mdw(a.from):mdw(a.from)+'〜'+mdw(a.to);
+// The days of an ask the person was to work (the others are off anyway).
+export const askWork=a=>datesIn(a.from,a.to).filter(d=>shiftOf(a.who,d));
+// 勤怠's 申請 page (show=asks), on a list: wait・ok・no・missing (シフトの提出の状況); id: the ask's row, shown and marked.
+export const ASKS_HREF=(role,list='',id='')=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'asks',...(list?{list}:{}),...(id?{id}:{})}));
+// The list an ask is on (its state; one taken back is on none, so the page opens on 返事待ち).
+export const listOf=a=>['wait','ok','no'].includes(a.state)?a.state:'wait';
+// 「チャットで聞く」 (rough-chores.js leaveChatHref) talks with the other person: 管理者, the person who asked; the person who
+// asked, whoever answered it.
+export const askOther=(a,me)=>idOf(me)===a.who?a.byId||(a.by?idOf(a.by):''):a.who;
+// The person's asks declined and not opened yet: a line each on their bell (お知らせ) until opened.
+export const declinedFor=me=>soloStaff()?[]:asks().filter(a=>a.state==='no'&&a.who===idOf(me)&&!a.seen);
+export const markSeen=a=>{a.seen=true;keepShifts();};
+
+// 社内チャット's cards of 勤怠 (rough-chat-cards.js), so the one reading knows which thing is meant without asking (2026-12-13 本人
+// 「受け手が聞き直さなくても、なるほどね、この件ね」): a day of a person (id 'U-0003|2026-12-08': their shift that day) or a period
+// handed in (id 'U-0003|2026-12-14~2026-12-20'). Opening one shows that day on the week, or the period on the 申請 page.
+const hm=t=>t.replace(/^0/,'');
+export const shiftText=s=>s?hm(s.from)+'–'+hm(s.to):'休み';
+export function shiftRef(id){
+ const [who,when]=String(id).split('|');if(!who||!when||!STAFF.some(p=>p.id===who)&&!shiftState.former?.[who])return null;
+ if(when.includes('~')){const [from,to]=when.split('~');return {who,from,to,period:true,sub:subOf(who,from)};}
+ return {who,date:when,shift:shiftOf(who,when)};
+}
+export const WEEK_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who}));
+// 「用事を貼る」 adds one's own: the asks waiting and the ones answered for days to come, the period to hand in, and the next 7 days.
+export function shiftPicks(me,today=todayNow()){
+ if(soloStaff()||!STAFF.some(p=>p.id===idOf(me)))return [];
+ const id=idOf(me),out=[];
+ for(const a of asks())if(a.who===id&&(a.state==='wait'||['ok','no'].includes(a.state)&&a.to>=today))out.push({kind:'休みの申請',text:askDays(a)+'・'+ASK_STATE[a.state][0],ref:{type:'leave',id:a.id}});
+ const o=submitOn()?openPeriod(today):null;
+ if(o)out.push({kind:'シフトの提出',text:periodShort(o)+'・'+(subOf(id,o.from)?'提出済み':'未提出'),ref:{type:'shift',id:id+'|'+o.from+'~'+o.to}});
+ for(const d of datesIn(dayAdd(today,1),dayAdd(today,7)))out.push({kind:'シフト',text:mdw(d)+' '+shiftText(shiftOf(id,d)),ref:{type:'shift',id:id+'|'+d}});
  return out;
 }

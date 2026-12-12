@@ -4,6 +4,7 @@ import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,assets} from './rough-
 import {soloStaff,idOf} from './rough-staff.js';
 import {dmId,BK} from './rough-chat-store.js';
 import {routeHash} from '../core/router.js';
+import {askOther} from './rough-shift-submit.js';
 
 // 用事: what someone has to do, gathered in one place for the dashboard's 対応が必要 and
 // 社内チャット's 用事を貼る. Each one names the thing it is about (ref {type,id}), so a chat card can
@@ -39,3 +40,5 @@ export function askRoom(ref,me,role){
 }
 // 「チャットで聞く」: 社内チャット in that room, with the thing's card ready to send.
 export const askChatHref=(ref,me,role)=>routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:askRoom(ref,me,role),ref:ref.type+':'+ref.id}));
+// 勤怠's 休みの申請: the 1:1 chat with the other person (管理者 with the person who asked; they with whoever answered), its card ready.
+export const leaveChatHref=(a,me,role)=>routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:dmId(me,askOther(a,me)),ref:'leave:'+a.id}));

@@ -13,6 +13,7 @@ import {taskForm} from './rough-chat-taskform.js';
 import {openTaskBoard} from './rough-chat-taskboard.js';
 import {openFileBoard} from './rough-chat-files.js';
 import {CARDS,cardName,refCard,stamp,dueText,dialog,bookingChip,fileStrip} from './rough-chat-cards.js';
+import {shiftPicks} from './rough-shift-submit.js';
 
 // Rough of 社内チャット. The layout is Chatwork's (本人 2026-12-10「その通りに並べてあげた方がわかりやすい」):
 // on top 更新・検索 and タスク管理・ファイル管理; below it チャット／TO／ブックマーク over the chats, and the
@@ -128,7 +129,8 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   replyRow.replaceChildren(...(r?[line('reply'),el('span',{text:'返信：'+writer(r)+'「'+(r.text||cardName(r.ref)).slice(0,40)+'」'}),button('×',()=>{replyTo=null;paintAttach();},{class:'rough-icon-button','aria-label':'返信をやめる',title:'返信をやめる'})]:[]));
   quoteRow.hidden=!quoteOf;quoteRow.replaceChildren(...(quoteOf?[quoteBlock(quoteOf),button(line('x'),()=>{quoteOf=null;paintAttach();box.focus();},{class:'rough-icon-button','aria-label':'引用をやめる',title:'引用をやめる'})]:[]));
  }
- const paste=tool('chores','用事を貼る',()=>{const items=chores(me,role);
+ // 用事を貼る: what needs the person (chores) and their own 勤怠 (休みの申請・シフトの提出・the next 7 days' shifts).
+ const paste=tool('chores','用事を貼る',()=>{const items=[...chores(me,role),...shiftPicks(me)];
   cards.replaceChildren(...(items.length?items.map(a=>button(a.kind+'：'+(a.b?a.b.name+'　':'')+a.text,()=>{attach=a.ref;paintAttach();cards.hidden=true;box.focus();})):[el('span',{class:'rough-chat-empty',text:'今の用事はありません。'})]));
   only(cards);});
  // 画像を添付 (Chatwork's clip). A chat takes images only (本人: no video); PDFs go on a task. Read as a

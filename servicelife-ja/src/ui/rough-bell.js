@@ -1,9 +1,9 @@
 import {el,button} from './elements.js';
-import {chores,isAdmin} from './rough-chores.js';
+import {chores,isAdmin,leaveChatHref} from './rough-chores.js';
 import {moneyDues,dueSpan,money,bookingHref} from './rough-bookings-view.js';
 import {routeHash} from '../core/router.js';
 import {staffNotices,markRead,noticeHref,noticeTime} from './rough-staff-notices.js';
-import {shiftBellItems} from './rough-shift-submit.js';
+import {shiftBellItems,declinedFor,markSeen,askDays,ASKS_HREF} from './rough-shift-submit.js';
 import {roughDialog} from './rough-settings-view.js';
 
 // 定時レポート sent by mail: a line on 会社管理者's bell too (2026-12-13 本人; the mail stays the report itself). 集計レポート's
@@ -37,6 +37,19 @@ function reportDialog(x,role){
  roughDialog(ok?'定時レポートの送信完了':'定時レポートの送信失敗',body,{width:560,left});
 }
 
+// 休みの申請が取り消されました (2026-12-13 本人): the person who asked sees it, with the reason when one was written, until opened.
+// The window says who declined it and when; 「チャットで聞く」 opens the 1:1 chat with them, the ask's card ready to send, to talk
+// about another day. In production the phone app's notification too (Deputy: the team member is told, with the comment).
+const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+const declinedItems=(me,role)=>declinedFor(me).map(a=>({kind:'休みの申請が取り消されました',text:askDays(a)+(a.why?'　'+a.why:''),color:'grey',open:()=>{markSeen(a);declinedDialog(a,me,role);}}));
+function declinedDialog(a,me,role){
+ const line=(k,v)=>el('p',{class:'rough-bell-mailline'},el('span',{text:k+'：'}),el('strong',{text:v}));
+ const body=el('div',{class:'rough-bell-mail'},line('休む日',askDays(a)),...(a.note?[line('あなたのメモ',a.note)]:[]),line('取り消した人',(a.by||'—')+'（'+stampOf(a.at)+'）'),line('取り消しの理由',a.why||'書かれていません'));
+ const go=href=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=href;};
+ const left=[...(a.byId||a.by?[button('チャットで聞く',()=>go(leaveChatHref(a,me,role)),{class:'rough-side'})]:[]),button('申請を見る',()=>go(ASKS_HREF(role,'no',a.id)),{class:'rough-side'})];
+ roughDialog('休みの申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの休みの申請を取り消しました。\nシフトは今のままです。\n\nほかの日で相談する時は、左下の「チャットで聞く」で、取り消した人との個別のチャットを開きます（この申請のカードが付きます）。\nもう一度休む時は、勤怠の「休みを申請」から申請し直します。'});
+}
+
 // The bell at the top right of the new screens: what the person must deal with (the dashboard's 対応が必要)
 // and, for 管理者権限以上, money whose deadline is within a day. Each line opens the thing; the full lists are on the dashboard.
 function bellItems(me,role){
@@ -50,7 +63,7 @@ function bellItems(me,role){
 // The count: what needs the person, and the changes to their own times they have not read (あなたの予定の変更).
 // お知らせ: シフトの提出 and 定時レポート, a short list of their own above あなたの予定の変更, so the many lines of 対応が必要 never
 // push them out of the bell (it shows 8 of those).
-const newsItems=(me,role)=>{const list=[...shiftBellItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
+const newsItems=(me,role)=>{const list=[...shiftBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
 export const roughBellCount=(me,role)=>bellItems(me,role).length+newsItems(me,role).length+staffNotices(me).filter(n=>!n.read).length;
 const bellLine=(x,close)=>el('li',{},el(x.open?'button':'a',{...(x.open?{type:'button',onclick:()=>{close();x.open();}}:{href:x.href,onclick:()=>close()}),title:x.kind+'：'+x.text},
  el('span',{class:'rough-bk-dot is-'+(x.color||(x.late?'red':'orange'))},x.kind),el('span',{class:'rough-bell-text',text:x.text})));
