@@ -14,6 +14,8 @@ const MEDIA=[
 const fresh=()=>({media:structuredClone(MEDIA),next:1});
 const state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-ads'));};
+// 「見本を最初に戻す」 (rough-sample-reset): the media start again.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}Object.assign(state,fresh());dispatchEvent(new Event('rough-ads'));});
 export const media=()=>state.media;
 export const DIRECT='不明（直接）';
 export const mediumName=key=>key?(state.media.find(m=>m.key===key)?.name||key):DIRECT;

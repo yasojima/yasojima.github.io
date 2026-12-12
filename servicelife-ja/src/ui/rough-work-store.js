@@ -23,6 +23,13 @@ const load=()=>{try{return JSON.parse(sessionStorage.getItem(STORE));}catch{retu
 // A tab kept from before a list was added gets that list from the sample.
 export const work=(()=>{const base=fresh(),kept=load();if(!kept)return base;for(const k of Object.keys(base))if(!(k in kept))kept[k]=base[k];return kept;})();
 export const keepWork=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(work));}catch{/* kept until reload */}dispatchEvent(new Event('rough-work'));};
+// 「見本を最初に戻す」 (rough-sample-reset): the lists start again, in place (経費 holds the kinds and approvers as they are).
+addEventListener('rough-sample-reset',()=>{
+ try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}
+ const base=fresh();for(const k of Object.keys(work))if(!(k in base))delete work[k];
+ for(const [k,v] of Object.entries(base)){if(Array.isArray(work[k])&&Array.isArray(v))work[k].splice(0,work[k].length,...v);else work[k]=v;}
+ dispatchEvent(new Event('rough-work'));
+});
 export const newGroupId=()=>'g'+work.next++;
 // 勘定科目: the code an expense of this kind starts with ('' = none), and how a code is shown (「449 Motor Vehicle
 // Expenses」). A code taken off the list still shows on the expenses that kept it.

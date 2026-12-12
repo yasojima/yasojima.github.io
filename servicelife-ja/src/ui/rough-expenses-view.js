@@ -44,6 +44,9 @@ if(roughOn()&&state.own.some(x=>x.by&&idOf(x.by)!==x.by)){for(const x of state.o
 // Records kept from before 仕入れ先・勘定科目 get them once: the sample's, or the kind's first code.
 if(roughOn()&&state.own.some(x=>!('code' in x))){for(const x of state.own)if(!('code' in x)){const o=OWN.find(o=>o.id===x.id&&o.kind===x.kind);x.vendor=x.vendor??o?.vendor??'';x.code=o?o.code:codeFor(x.kind);}try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}}
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}dispatchEvent(new Event('rough-expenses'));};
+// 「見本を最初に戻す」 (rough-sample-reset): the expenses start again (the staff are the samples again by then: rough-staff.js).
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}receipts.clear();
+ Object.assign(state,fresh());for(const x of state.own)if(x.by)x.by=idOf(x.by);dispatchEvent(new Event('rough-expenses'));});
 // Receipts are kept only while the page is open (an object URL of the chosen file).
 const receipts=new Map();
 const round2=n=>Math.round(n*100)/100;

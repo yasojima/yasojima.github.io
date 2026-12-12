@@ -1,4 +1,4 @@
-import {sampleBookings,monthBills,owedBack,amount,taken,left,marksOf,allTips,tipOwn,keepPapers,NOW} from './rough-bookings-view.js';
+import {sampleBookings,monthBills,owedBack,owedOf,billedOf,amount,taken,left,marksOf,allTips,tipOwn,keepPapers,NOW} from './rough-bookings-view.js';
 import {companyDay} from './rough-settings-view.js';
 import {quoteMarker} from './rough-settings-extra.js';
 import {mediumName} from './rough-ads.js';
@@ -13,9 +13,9 @@ const blankStore=()=>({v:2,people:{},merges:[],imports:[],apart:[]});
 let saved=readStore()||blankStore();
 export const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(saved));}catch{/* kept until reload */}};
 export const own=id=>saved.people[id]||(saved.people[id]={});
-// 「見本を最初に戻す」 (予約一覧's sidebar) calls this: it also tells the other parts of the sample kept in this tab (設定) to start
-// again (rough-sample-reset).
-export const resetStore=()=>{saved=blankStore();try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}dispatchEvent(new Event('rough-sample-reset'));};
+// 「見本を最初に戻す」: 顧客名簿's own button starts 顧客名簿 again, nothing else; 予約一覧's calls this too and then tells the other
+// parts of the sample (rough-sample-reset).
+export const resetStore=()=>{saved=blankStore();try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}};
 export const round2=n=>Math.round(n*100)/100;
 export const norm=s=>(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 export const digits=s=>(s||'').replace(/[^0-9]/g,'');
@@ -90,8 +90,8 @@ function person(id,list,o,imp){
   refunded:round2(list.reduce((n,b)=>n+(b.refunded||0),0)+monthBack.reduce((n,r)=>n+r.sum,0)),
   // 返すお金: what is still to give back (予約一覧's owedBack: paid more than the final amount, or a cancelled booking's refund).
   back:round2(list.reduce((n,b)=>n+owedBack(b),0)),
-  // 未払い (Jobber: current balance, ServiceTitan: Balance Due): finished work whose payment is not recorded yet.
-  owed:round2(list.filter(b=>b.status==='done'&&!b.paid).reduce((n,b)=>n+Math.max(0,amount(b)-taken(b)+(b.refunded||0)),0)),
+  // 未払い (Jobber: current balance): 予約一覧's owedOf, what the bills sent still ask for (the same as the 取引明細書's 残り).
+  owed:round2(list.reduce((n,b)=>n+owedOf(b),0)),
   first:uses[0]?.at||null,latest:uses.at(-1)?.at||null,useDays:uses.map(b=>b.at),next:nextOf(list),
   since:list[0]?.got??imp.t,found:list[0]?mediumName(list[0].via):'CSVの取り込み',
   pay:mainPay(list),pays:[...new Set(list.flatMap(b=>(b.pays||[]).map(p=>p.how).filter(Boolean)))],
@@ -226,8 +226,10 @@ export const SAMPLE_CSV='名前,電話番号,メール,住所\n'+
 // never in the balance) and 残り (Balance: the account after the row). Jobber's three periods: the client's lifetime, since the
 // last zero balance, or from a day picked (what came before is one 繰越 row).
 // A booking is on it once money is asked for it: a paper (invoice, receipt, month bill), money received or given back, the work
-// done, or a cancellation fee. Its amount is 予約一覧's (amount, or the fee once cancelled), and the booking ends at 予約一覧's
-// 残り (left): what the rows do not explain (a refund that lowered the price after the work: the 調整書) is one row of its own.
+// done, or a cancellation fee. Its 請求 is 予約一覧's billedOf: the whole price (or the fee once cancelled) once a bill asks
+// for it, before that only what was received for it (Jobber counts issued invoices only), so the 残り of every booking is
+// 予約一覧's owedOf, the customer's 未払い; money held over it (a deposit of a booking cancelled, paid twice) shows as a minus.
+// What the rows do not explain (a refund that lowered the price after the work: the 調整書) is one row of its own.
 // A write-off (回収不能) and an invoice taken away (請求書なし) close what was left, as Jobber's bad debt leaves the balance.
 export const STATEMENT_PERIODS=[['all','これまでのすべて'],['zero','残りが0になってから'],['from','始める日を選ぶ']];
 const BILLED=['invoice','receipt','month'];
@@ -235,32 +237,32 @@ const onStatement=b=>b.status==='done'||(b.status==='cancelled'&&(b.fee||0)>0.00
 const dayOf=t=>companyDay(t).replaceAll('-','/');
 const noOf=d=>d?.page?.no||'';
 // The paper the booking was asked with, as the customer got it.
-function billText(b,bills){
+function billText(b,bills,part){
  if(b.status==='cancelled')return 'キャンセル料';
  if(b.docs?.invoice)return '請求書 '+noOf(b.docs.invoice);
  if(b.docs?.month)return '請求書（1か月分） '+noOf(b.docs.month);
  if(b.docs?.receipt)return '領収書 '+noOf(b.docs.receipt);
  const rc=bills.find(x=>x.visits.includes(b.no))?.rc;if(rc)return '領収書（1か月分） '+noOf(rc);
- return b.status==='done'?'作業の代金（まだ請求していません）':'ご予約の代金（作業の前）';
+ return part?'ご予約の代金（作業の前に受け取った分）':'ご予約の代金';
 }
 const ORDER={bill:0,pay:1,tip:2,refund:3,adjust:4,bad:5};
 export function statementOf(p,{mode='all',from=''}={}){
  keepPapers();
  const list=p.list.filter(onStatement),series=new Set(p.list.map(b=>b.series).filter(Boolean)),bills=monthBills().filter(x=>series.has(x.series)),rows=[];
  for(const b of list){
-  const pays=b.pays||[],refunds=b.refunds||[],charge=b.status==='cancelled'?b.fee||0:amount(b);
+  const pays=b.pays||[],refunds=b.refunds||[],full=b.status==='cancelled'?b.fee||0:amount(b),charge=billedOf(b);
   // Dated as Jobber dates an invoice: the day the bill was made (the first one, when it was made again). A receipt is made
   // when the money comes (it is the tax invoice of a payment), so it is dated with that payment. Else the work or the cancel.
   const at=xs=>{const v=xs.filter(Boolean);return v.length?Math.min(...v):null;};
   const start=at([b.docs?.invoice?.t,b.docs?.month?.t,...(b.prev||[]).filter(x=>x.k==='invoice').map(x=>x.t)])??at([b.docs?.receipt?.t,...(b.prev||[]).map(x=>x.t),...pays.map(x=>x.t)])
    ??at([b.status==='done'&&b.at?+new Date(b.at):null,b.status==='cancelled'?b.cancelAt:null])??b.got;
-  if(charge>0.004)rows.push({t:start,b,kind:'bill',text:billText(b,bills),bill:charge});
+  if(charge>0.004)rows.push({t:start,b,kind:'bill',text:billText(b,bills,charge<full-0.004),bill:charge});
   for(const x of pays)rows.push({t:x.t,b,kind:'pay',text:'受け取り：'+(x.how||x.label||'—'),pay:x.sum});
   for(const r of refunds)rows.push({t:r.t,b,kind:'refund',text:r.label&&r.label!=='返金'?'返金：'+r.label:'返金',pay:-r.sum});
   const closed=[...(b.bad?[{t:b.bad.t,text:'回収不能として閉じた分',sum:b.bad.sum}]:[]),...(b.voided?[{t:b.voided.t,text:'請求書を取り消した分',sum:b.voided.sum}]:[])];
   for(const c of closed)rows.push({t:c.t,b,kind:'bad',text:c.text,bill:-c.sum});
   const own=round2(charge-pays.reduce((n,x)=>n+x.sum,0)+refunds.reduce((n,x)=>n+x.sum,0)-closed.reduce((n,x)=>n+x.sum,0));
-  const diff=round2(left(b)-closed.reduce((n,x)=>n+x.sum,0)-own);
+  const diff=round2(left(b)-full+charge-closed.reduce((n,x)=>n+x.sum,0)-own);
   if(Math.abs(diff)>0.004){const a=(b.adjusts||[]).filter(x=>x.kind!=='undo').at(-1);
    rows.push({t:a?.t??refunds.at(-1)?.t??start,b,kind:'adjust',text:a?'調整書 '+(a.page?.no||'')+'（減額）':'金額の調整',bill:diff});}
  }

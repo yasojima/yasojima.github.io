@@ -19,8 +19,11 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // The rows run from FIRST:00 to LAST:00 (the last row is LAST-1 o'clock); a visit going past LAST is cut there.
 const FIRST=7,LAST=19,ROW=46;
 const HOURS=[...Array(LAST-FIRST).keys()].map(i=>FIRST+i);
-const full=new Set((()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||['2026-12-12|13','2026-12-12|14','2026-12-12|15','2026-12-12|16','2026-12-12|17','2026-12-12|18'];}catch{return [];}})());
+const FULL_FIRST=['2026-12-12|13','2026-12-12|14','2026-12-12|15','2026-12-12|16','2026-12-12|17','2026-12-12|18'];
+const full=new Set((()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||FULL_FIRST;}catch{return [];}})());
 const keepFull=()=>{try{sessionStorage.setItem(STORE,JSON.stringify([...full]));}catch{/* kept until reload */}};
+// 「見本を最初に戻す」 (rough-sample-reset): 満了 starts again.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}full.clear();for(const k of FULL_FIRST)full.add(k);});
 const STATE_CLASS={offered:'is-waiting',unpaid:'is-waiting',fixed:'is-done',done:'is-finished'};
 const STATE_TEXT={offered:'お客様の返事待ち',unpaid:'お客様の支払い待ち',fixed:'予約確定',done:'作業終了'};
 const involves=(who,me)=>!!who&&(who===me||(teamOf(who)||[]).includes(me));

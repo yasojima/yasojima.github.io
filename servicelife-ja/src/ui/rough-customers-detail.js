@@ -284,7 +284,7 @@ function infoTab(p,admin,redraw,show,role){
   el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:3,text:'今の未払い'}),el('td',{class:'is-num'+(p.owed?' rough-cs-due':''),text:money(p.owed)})))));
  // The right column, as Jobber's: Overview, Last communication, Notes. 利用実績 holds the 仕様's four and the balance.
  const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],...(p.back?[['返すお金',money(p.back),'is-due']]:[]),['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
- const overview=card(['利用実績',infoTip('支払い済みの利用だけを数えます（無料の見積もりだけ・キャンセルは数えません）。\n未払いは、作業が終わってまだ受け取っていない金額です。\n返すお金は、多く受け取った分や取り消した予約の分で、まだ返金していない金額です（ある時だけ出ます）。\n返金すると、返金総額に移ります。','利用実績の説明')],null,
+ const overview=card(['利用実績',infoTip('支払い済みの利用だけを数えます（無料の見積もりだけ・キャンセルは数えません）。\n未払いは、請求したお金のうち、まだ受け取っていない金額です（取引明細書の「残り」と同じです）。\nまだ請求していないお金（作業の前の予約、一部入金の後の残り）と、回収不能として閉じたものは入りません。\n返すお金は、多く受け取った分や取り消した予約の分で、まだ返金していない金額です（ある時だけ出ます）。\n返金すると、返金総額に移ります。','利用実績の説明')],null,
   el('dl',{class:'rough-cs-sums'},sums.map(([k,v,c])=>el('div',{class:c||''},el('dt',{text:k}),el('dd',{text:v})))));
  const last=threadOf(p).filter(x=>x.side!=='form'&&!x.off).at(-1);
  const lastCard=card('最後の連絡',last?button('MSGを開く',()=>show('msg'),{class:'rough-link-button'}):null,

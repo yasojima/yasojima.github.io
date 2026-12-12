@@ -20,6 +20,8 @@ const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+
 const TODAY=dayOf(NOW);
 const state=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||{};}catch{return {};}})();
 const save=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/* kept until reload */}};
+// 「見本を最初に戻す」 (rough-sample-reset): the notices of every set of samples go, as their bookings start again.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}for(const k of Object.keys(state))delete state[k];});
 const evKey=e=>e.t+'|'+e.text;
 const people=who=>who?teamOf(who)||[who]:[];
 // Who goes when: person → sorted 'what|at'. A cancelled booking holds nobody. Added dates only once the customer said yes.

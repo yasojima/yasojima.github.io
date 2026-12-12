@@ -42,6 +42,8 @@ const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch{/
 // again as soon as a tab kept before the numbers has moved to them.
 const keepMoved=()=>{if(!roughOn())return;try{const v=JSON.stringify(state);if(sessionStorage.getItem(STORE)!==v)sessionStorage.setItem(STORE,v);}catch{/* kept until reload */}};
 keepMoved();
+// 「見本を最初に戻す」 (rough-sample-reset): the tasks and reminders start again, kept again as when first read.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}state=fresh();keepMoved();dispatchEvent(new Event('rough-tasks'));});
 export const solo=()=>vendorSetting('staff')==='solo';
 // The tasks of the current pattern (1人 or 複数).
 export const tasks=()=>state.tasks.filter(t=>(t.room==='me')===solo());

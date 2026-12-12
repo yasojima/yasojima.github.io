@@ -76,9 +76,11 @@ export function setPay(p,how,rate,from){
 // A person added in 設定 (the pay applies from the day chosen there).
 export const addStaff=p=>{STAFF.push(withPay(p));return p;};
 const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-let lastId=Math.max(0,...[...STAFF_SAMPLE,...STAFF].map(x=>Number(String(x.id||'').slice(2))||0),...Object.keys(shiftState.former||{}).filter(isId).map(k=>Number(k.slice(2))));
+const highestId=()=>Math.max(0,...[...STAFF_SAMPLE,...STAFF].map(x=>Number(String(x.id||'').slice(2))||0),...Object.keys(shiftState.former||{}).filter(isId).map(k=>Number(k.slice(2))));
+let lastId=highestId();
 export const newStaffId=()=>'U-'+String(++lastId).padStart(4,'0');
-(()=>{
+// Moves what is kept by name to the IDs; true when something moved.
+function toIds(){
  let moved=false;const old=shiftState.former||{},taken=id=>STAFF.some(x=>x.id===id),sampleId=n=>STAFF_SAMPLE.find(x=>x.name===n)?.id;
  // A name removed and then given to someone new (the old form kept both under the name): the sample's ID stays with the
  // person removed, the new person gets a new one, and the days up to the removal stay with the person removed.
@@ -94,8 +96,19 @@ export const newStaffId=()=>'U-'+String(++lastId).padStart(4,'0');
  // A tab opened before the pay history kept one pay: it becomes the pay from the start.
  for(const p of [...STAFF,...Object.values(former)])if(!p.pays){p.pays=p.pay?[{from:null,how:p.pay.how,rate:p.pay.rate}]:[];delete p.pay;moved=true;}
  for(const p of [...STAFF,...Object.values(former)])withPay(p);
- if(moved&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}keepStaffQuiet();}
-})();
+ return moved;
+}
+if(toIds()&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}keepStaffQuiet();}
+// 「見本を最初に戻す」 (rough-sample-reset): the staff, teams and work times start again as the samples (the colours and photos
+// with them). Changed in place, as the screens hold them.
+addEventListener('rough-sample-reset',()=>{
+ try{sessionStorage.removeItem(ROSTER);sessionStorage.removeItem(STORE);}catch{/* nothing kept */}
+ STAFF.splice(0,STAFF.length,...structuredClone(STAFF_SAMPLE));
+ for(const k of Object.keys(TEAMS))delete TEAMS[k];Object.assign(TEAMS,structuredClone(TEAMS_SAMPLE));
+ for(const k of Object.keys(shiftState))delete shiftState[k];Object.assign(shiftState,fresh());
+ lastId=highestId();toIds();
+ dispatchEvent(new Event('rough-staff'));dispatchEvent(new Event('rough-shifts'));
+});
 // A person's ID from their name or ID. A removed person is found by the name they had (the one removed last), unless
 // someone on the staff list now has it.
 export const idOf=who=>STAFF.find(p=>p.id===who)?.id||STAFF.find(p=>p.name===who)?.id||(shiftState.former?.[who]?who:Object.entries(shiftState.former||{}).filter(([,f])=>f.name===who).map(([k])=>k).at(-1))||who;

@@ -60,6 +60,8 @@ export const keepAssets=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(ass
 export const nextId=prefix=>prefix+String(assets.next++).padStart(4,'0');
 // Files chosen in the sample (certificates, documents): only while the page is open.
 export const files=new Map();
+// 「見本を最初に戻す」 (rough-sample-reset): the vehicles, licences, rules and documents start again.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}files.clear();Object.assign(assets,fresh());dispatchEvent(new Event('rough-assets'));});
 
 // The vehicles' names, as 予約一覧 and 経費 choose them (kept in step when a vehicle is added or removed).
 export const CARS=assets.vehicles.map(v=>v.label);

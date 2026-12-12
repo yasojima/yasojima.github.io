@@ -20,6 +20,8 @@ const fresh=()=>({next:20,lists:[
   {id:'i7',label:'リサイクルに回した物',type:'text',required:false}]}]});
 export const checklists=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(checklists));}catch{/* kept until reload */}dispatchEvent(new Event('rough-checklists'));};
+// 「見本を最初に戻す」 (rough-sample-reset): the lists start again.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}Object.assign(checklists,fresh());dispatchEvent(new Event('rough-checklists'));});
 // The lists a booking gets: those for every booking, and those whose services include the booking's service or one of its lines.
 export const listsFor=names=>checklists.lists.filter(k=>k.all||k.services.some(s=>names.includes(s)));
 export const answerText=(type,v)=>v==null||v===''?'':type==='yesno'?(v==='yes'?'はい':'いいえ'):String(v);

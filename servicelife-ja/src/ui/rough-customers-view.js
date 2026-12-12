@@ -121,7 +121,7 @@ function filterDialog(redraw){
   field('利用日',el('div',{class:'rough-cs-range is-date'},from,el('span',{text:'〜'}),to),552,null,'この期間に、支払い済みの利用があったお客様を出します。\n片方だけでも選べます。'),
   field('きっかけ',el('div',{},foundMode,foundWrap),552,null,'お客様が最初に予約した時の広告の媒体です。'),
   field('見積書',radios('quote',YES_NO,f.quote),552,null,'見積書を送った予約があるかどうかです。'),
-  field('未払い',radios('due',YES_NO,f.due),552,null,'作業が終わって、まだ受け取っていない金額があるかどうかです。'),
+  field('未払い',radios('due',YES_NO,f.due),552,null,'請求したお金のうち、まだ受け取っていない金額があるかどうかです。\nまだ請求していないお金と、回収不能として閉じたものは入りません。'),
   field('次の予約',radios('next',YES_NO,f.next),552,null,'これからの予約（日時がまだ決まっていない予約も含みます）があるかどうかです。'),
   field('決済方法',radios('pay',[['','指定しない'],...choices(all,p=>p.pays).map(x=>[x,x])],f.pay),552,null,'その方法で支払ったことがあるお客様を出します。\n方法の名前は、予約一覧で受け取りを記録した時のものです。'),
   field('利用回数',count.node,552,null,'支払い済みの利用を数えます。\n無料の見積もりだけの予約は数えません。\n0〜0にすると、まだ利用のないお客様を探せます。'),

@@ -1,7 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue,companySnapshot} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
-import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,monthBills,adjustNo,moneyDues,allTips,tipShares,gstShare} from './rough-bookings-view.js';
+import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,dueOf,owedOf,monthBills,adjustNo,moneyDues,allTips,tipShares,gstShare} from './rough-bookings-view.js';
 import {countryRule} from './rough-country.js';
 import * as bookings from './rough-bookings-view.js';
 import {isAdmin} from './rough-chores.js';
@@ -49,10 +49,9 @@ const bookedAt=b=>{const fixed=firstMail(b,m=>m.type==='booking-fixed');return b
 const isDone=b=>b.status==='done'&&!!b.at;
 // 売上 of one finished booking: its 確定金額 less what was given back (GST included, as the prices are).
 const earned=b=>round2(amount(b)-(b.refunded||0));
-// 未収金: finished and not yet paid. 回収不能 (Jobber's Bad debt): the rest written off leaves the balance
-// owed and is listed on its own.
-// 未収金＝金額－受け取り済み＋返金 (予約一覧の残り); a booking settled (paid) shows none, even after a refund.
-const owed=b=>isDone(b)&&!b.paid&&!b.bad?Math.max(0,round2(amount(b)-taken(b)+(b.refunded||0))):0;
+// 未収金 (未払い): 予約一覧's owedOf, the same number as 顧客名簿's 未払い and 取引明細書: what the bills sent still ask for
+// (Jobber's client balance: issued invoices only). 回収不能 (Jobber's Bad debt) leaves it and is listed on its own.
+const owed=owedOf;
 // 未払い（未収金）today, for 概要, the reports by mail and スキマくんAI: {n, sum, list:[{no, name, sum, due ('YYYY-MM-DD'|null), b}]},
 // the largest first.
 export function owedNow(){
@@ -63,7 +62,7 @@ export function owedNow(){
 // (as 予約一覧 does); 0 or less is before the due date; null is not billed yet (no due date).
 const dayNo=t=>+new Date(ymd(t)+'T12:00');
 const lateOf=b=>{const due=dueOf(b);return due==null?null:Math.round((dayNo(NOW)-dayNo(due))/DAY);};
-const lateText=b=>{const n=lateOf(b);return n==null?'請求前':n>0?n+'日':'期日の前';};
+const lateText=b=>{const n=lateOf(b);return n==null?'—':n>0?n+'日':'期日の前';};
 const crew=b=>b.staff?(teamOf(b.staff)||[b.staff]):[];
 
 // Money in and out in the period, each payment on its own date; refunds count on theirs.
@@ -461,7 +460,7 @@ const TIP={
   'メールの上の方に短いまとめ、その下に大事な数字と、1つ前の期間との比べ（例：+3件（+12%））があります。','ほかの数字と、くわしい表は、添付のPDFとCSVです。','',
   'この見本では、メールは送りません。','「メールの見本」で、どのレポートも、どの日の分も見られます。'].join('\n'),
  reportMail:'送るメールの見本です（この見本では送りません）。\nレポートと日を選ぶと、その日に送る分になります。\n期間の途中の日を選ぶと、期間の初めからその日までの分です。\n最初の予約より前の日を選ぶと、始めたばかりの業者に届くメールになります。\n\n数字は、集計レポートとスキマくんAIと同じ計算です。\n比べは、1つ前の同じ長さの期間とです（日報は前日比）。\n週間・月間の途中経過は、先週・先月の同じ日数分と比べます。\n前の期間が0の時は、%を出しません。\n未払いと、日報の明日の予定のお金の期日は、今日の時点です。',
- owed:'作業終了して、まだ受け取っていない金額です（期間によらず、今日の時点）。\n回収不能として閉じたものは入りません。\n\n期日から：請求書（1か月ごとの予約は、その月の請求）の支払いの期日を過ぎてからの日数です。期日の日が終わってから数えます。\n請求前：まだ請求書や月の請求を送っていないものです。',
+ owed:'請求したお金のうち、まだ受け取っていない金額です（期間によらず、今日の時点）。\n顧客名簿の「未払い」と、取引明細書の「残り」と同じ数字です。\n\n・入るもの：作業の後の請求書、1か月ごとの請求、キャンセル料の請求書。期日の前のものも入ります。\n・入らないもの：まだ請求していないお金（作業の前の予約、一部入金の後の残り、月の請求を待っている作業）、回収不能として閉じたもの、取り消した請求書。\n\n期日から：請求書（1か月ごとの予約は、その月の請求）の支払いの期日を過ぎてからの日数です。期日の日が終わってから数えます。',
  bad:'回収不能として閉じた予約の、閉じた残りの金額です（期間によらず、今日の時点）。\n未収金には入りません。\n売上はそのままです。\n取り消すと、未収金に戻ります。',
  gstAccrual:()=>'発生主義：請求書を送った日か、お金を受け取った日の、早い方の期で数えます。'+(payTiming()==='after'||payTiming()==='deposit'&&gstAsk('deposit')==='security'?'':'\n'+(payTiming()==='deposit'?'一部入金':'前払い')+'を受け取った時は、その日に予約の金額を全部数えます。')+'\n作業の後に金額が変わった時は、差の分を請求書（または領収書）の日に数えます。\n差額を返した時は、この差で数えたので、返金では減らしません。\n請求書を直した時は、最初の請求書の日のまま、新しい金額で数えます。\n無効にした請求書は数えず、受け取ったお金だけを、受け取った日の期で数えます。'+(payTiming()==='before'?'\n定期の1か月ごとは、その月の分をまとめた請求の日に数えます。':''),
  gstCash:'現金主義：お金を受け取った日の期で数えます。\n受け取っていないお金は数えません。',
@@ -545,6 +544,11 @@ let sendSetting=null;
 const sendSet=()=>sendSetting??=(()=>{try{const kept=JSON.parse(sessionStorage.getItem(SEND_STORE)||'null');if(kept&&Array.isArray(kept.on))return kept;}catch{/* none kept */}
  return {on:['day','week'],to:[companySnapshot().email||''],time:{how:'before',hours:2,at:'18:00'}};})();
 const keepSend=()=>{try{sessionStorage.setItem(SEND_STORE,JSON.stringify(sendSetting));}catch{/* kept until reload */}};
+// 「見本を最初に戻す」 (rough-sample-reset): the GST answers, the BAS recorded (every set of samples) and 定期送信 start again.
+addEventListener('rough-sample-reset',()=>{
+ try{for(const k of Object.keys(sessionStorage))if(k===GST_STORE||k.startsWith(GST_STORE+'-lock-')||k===SEND_STORE)sessionStorage.removeItem(k);}catch{/* nothing kept */}
+ for(const a of GST_ASKS)gstAnswers[a.key]=a.initial;sendSetting=null;
+});
 const minutesOf=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5),hmOf=n=>{n=Math.max(0,Math.min(23*60+59,n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};
 // The time of the day's mails: the end of 営業時間 less the hours chosen, or a set time. 営業時間 is the same on
 // every day, so a closed day sends at the time of the business day before it.
@@ -823,8 +827,8 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const methods=[...new Set(F.pays.map(x=>x.how))].map(how=>{const l=F.pays.filter(x=>x.how===how);return {label:how,value:sum(l,x=>x.sum),n:l.length};}).sort((a,b)=>b.value-a.value);
   const payCard=card('入金（支払方法別）',null,el('div',{},el('p',{class:'rough-rep-big',text:money(F.collected)}),bars(methods,x=>x.n+'件・'+money(x.value)+(x.value>0&&gross?'（'+pct(x.value,gross)+'%）':''))),'期間に受け取ったお金を、支払方法ごとに分けます（受け取った日で数えます）。\n割合は、返金を引く前の受け取った金額に対するものです。');
   // 未収金の経過日数
-  // Housecall Pro's buckets (before due, 1–30, 31–60, over 60 days past due); 請求前 last, so the rows above stay put.
-  const buckets=[['期日の前',b=>lateOf(b)!=null&&lateOf(b)<=0],['1〜30日',b=>lateOf(b)>0&&lateOf(b)<=30],['31〜60日',b=>lateOf(b)>30&&lateOf(b)<=60],['61日以上',b=>lateOf(b)>60],['請求前',b=>lateOf(b)==null]].map(([label,ok])=>{const l=owedList.filter(ok);return {label,value:sum(l,owed),n:l.length};});
+  // Housecall Pro's buckets (before due, 1–30, 31–60, over 60 days past due). Every 未収金 is on a bill, so it has a due date.
+  const buckets=[['期日の前',b=>lateOf(b)<=0],['1〜30日',b=>lateOf(b)>0&&lateOf(b)<=30],['31〜60日',b=>lateOf(b)>30&&lateOf(b)<=60],['61日以上',b=>lateOf(b)>60]].map(([label,ok])=>{const l=owedList.filter(ok);return {label,value:sum(l,owed),n:l.length};});
   // 回収不能 (Jobber's Bad debt report: every invoice in bad debt status).
   const badList=F.all.filter(b=>b.bad).sort((x,y)=>y.bad.t-x.bad.t),badTotal=sum(badList,b=>b.bad.sum);
   const badLine=badList.length?opener(money(badTotal)+'（'+badList.length+'件）',()=>drill('回収不能',TIP.bad,badList,[...BK,['閉じた日',b=>slash(b.bad.t)],['確定金額',b=>money(amount(b)),'is-num'],['受け取り済み',b=>money(round2(taken(b))),'is-num'],['回収不能',b=>money(b.bad.sum),'is-num']])):money(0);

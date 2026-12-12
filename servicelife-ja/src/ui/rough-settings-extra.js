@@ -18,6 +18,8 @@ const FLAGS=[{key:'new',name:'新規',why:'支払い済みの利用がまだな�
 const fresh=()=>({markers:structuredClone(MARKERS),flags:structuredClone(FLAGS)});
 const status=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(status));}catch{/* kept until reload */}dispatchEvent(new Event('rough-status'));};
+// 「見本を最初に戻す」 (rough-sample-reset): the markers and flags start again.
+addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}Object.assign(status,fresh());dispatchEvent(new Event('rough-status'));});
 const quoteOn=()=>vendorSetting('quote')==='on';
 // The automatic 見積のみ marker exists only while the vendor gives quotes.
 export const markers=()=>status.markers.filter(m=>m.key!=='quote'||quoteOn());

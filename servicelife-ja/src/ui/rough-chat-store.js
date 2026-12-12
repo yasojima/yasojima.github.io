@@ -106,6 +106,12 @@ prune();
 // A tab kept before the numbers is kept again as soon as its names have moved to the numbers.
 const keepMoved=()=>{if(!roughOn())return;try{if(sessionStorage.getItem(STORE)!==JSON.stringify(chat))keepChat(true);}catch{/* kept until reload */}};
 keepMoved();
+// 「見本を最初に戻す」 (rough-sample-reset): the messages start again, kept again as when first read (設定's groups are the
+// samples again by then: rough-work-store.js).
+addEventListener('rough-sample-reset',()=>{
+ try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}photos.clear();
+ const first=byIds(fresh());for(const k of Object.keys(chat))delete chat[k];Object.assign(chat,first);prune();keepMoved();dispatchEvent(new Event('rough-chat'));
+});
 // Pinned chats, per person, in the order they were pinned (Chatwork's pins, without its limit of 5:
 // 本人「無制限でいい」「ピン止めした順番から上に並んでいく」).
 export const pinsOf=who=>chat.pins?.[pid(who)]||[];

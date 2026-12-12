@@ -3128,11 +3128,25 @@ const wayText=u=>{const r=recurringRule(),ahead=before()&&!deposit();
 // A bill made in this tab takes the customer's terms (x0 below); the samples' bills were made with the company's.
 const monthDue=(b,k,t,terms=invoiceRule().terms)=>monthAhead(b)?Math.max(+new Date(k+'-01T00:00'),dayEnd(t)):termsDue(t,terms);
 const monthOf=y=>monthAfter(y)?y.docs?.month?.key:y.at?keyOf(y.at):null;
-// The due date of the bill this booking is waiting on: its invoice's, or its month's bill (1か月ごと). null when nothing is
-// owed on a bill yet, or it is paid, cancelled or closed as 回収不能. For reports' aging (before due, 1–30 days past, …).
-export const dueOf=b=>{if(!b||b.paid||b.bad||b.voided||b.status==='cancelled')return null;
+// The due date of the bill this booking is waiting on: its invoice's (a cancellation fee's too), or its month's bill
+// (1か月ごと). null when nothing is owed on a bill yet, or it is paid or closed (回収不能・請求書の取り消し). For reports' aging.
+export const dueOf=b=>{if(!b||b.bad||b.voided)return null;
+ if(b.status==='cancelled')return feeOwed(b)?invDue(b):null;
+ if(b.paid)return null;
  if(monthly(b)){const k=monthOf(b),x=k&&seriesOf(b).bills[k];return x&&!x.paid?x.due??monthDue(b,k,x.t):null;}
  return b.docs?.invoice?invDue(b):null;};
+// 請求した金額 (Jobber's client balance counts the invoices issued, https://help.getjobber.com/en/articles/client-billing-history/):
+// the whole price once a bill asks for it (an invoice, the month's bill, the work done and settled, a cancellation fee, or
+// a bill closed as 回収不能・取り消し); before that, only the money already received for it (全額前払い or a deposit, made
+// with its receipt), so a payment before the bill is not owed again and the rest is not owed until it is billed.
+export const billedOf=b=>b.status==='cancelled'||b.bad||b.voided||dueOf(b)!=null||(b.status==='done'&&b.paid)||b.docs?.invoice?charge(b)
+ :Math.min(charge(b),Math.max(0,round2(taken(b)-(b.refunded||0))));
+// 未払い of one booking (Jobber: the client's balance; https://help.getjobber.com/en/articles/bad-debt/ leaves out the bad
+// debt): what a bill sent still asks for, before or after its due date — the invoice after the work, the month's bill of
+// 1か月ごと, an unpaid cancellation fee. Not billed yet (the rest after a deposit, work waiting for its month's bill) and
+// closed (回収不能・取り消し) are none. 予約一覧's 残り (left) is the same once the whole price is billed. 顧客名簿 (the
+// customer's 未払い and its 取引明細書) and 集計レポート (未収金, the reports by mail, スキマくんAI) all read this.
+export const owedOf=b=>b.bad||b.voided?0:Math.max(0,round2(left(b)-charge(b)+billedOf(b)));
 // A month late or whose automatic payment failed marks its visits; 全額前払い holds them back until it is paid (no money, no visit).
 function monthLate(s,k,flag){for(const y of seriesBookings(s.id).filter(y=>y.status!=='cancelled'&&!y.paid&&visitN(y)>1&&monthOf(y)===k)){y[flag]=true;if(monthAhead(y)&&y.status==='fixed')y.status='unpaid';}}
 function monthSettled(s,k){const x=s.bills[k];if(x){x.overdue=false;x.failed=false;}for(const y of seriesBookings(s.id).filter(y=>visitN(y)>1&&monthOf(y)===k)){y.overdue=false;y.failed=false;if(monthAhead(y)&&y.status==='unpaid')y.status='fixed';}}
@@ -3679,9 +3693,12 @@ const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
    el('label',{},'1ページの表示件数 ',select('1ページの表示件数',PAGE_SIZES.map(value=>({value,label:String(value)})),state.size,v=>{state.size=Number(v);savePageSize(state.size);change('page',1);}))]:[]));
  }
  ui.render=render;
- // The customers deleted on 顧客名簿 come back too, as their bookings are part of the samples (imported when pressed: 顧客名簿 reads 予約一覧).
- const reset=button('見本を最初に戻す',async()=>{try{for(const k of [storeKey(),seriesKey(),madeKey(),...Object.keys(sessionStorage).filter(k=>k.startsWith(photoKey('')))])sessionStorage.removeItem(k);}catch{/* nothing kept */}loadAll();
-  (await import('./rough-customers-data.js')).resetStore();render();toast('見本を最初の状態に戻しました');});
+ // Every part of the sample kept in this tab starts again, for every set of samples (支払いの時期・見積もり): the bookings here,
+ // 顧客名簿 (imported when pressed: it reads 予約一覧), and the rest when they hear rough-sample-reset, sent here once (設定,
+ // スタッフと勤怠, 経費, 社内チャット…; 顧客名簿's own button resets 顧客名簿 only). The rest go first, so the samples' mails
+ // and papers are made again with the settings as they start.
+ const reset=button('見本を最初に戻す',async()=>{try{for(const k of Object.keys(sessionStorage).filter(k=>k.startsWith(STORE+'-')))sessionStorage.removeItem(k);}catch{/* nothing kept */}
+  (await import('./rough-customers-data.js')).resetStore();dispatchEvent(new Event('rough-sample-reset'));loadAll();render();toast('見本を最初の状態に戻しました');});
  const planSelect=select('見比べる案',PLANS.map(([value,label])=>({value,label})),ui.plan,v=>{ui.plan=v;ui.sel=only;try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}render();});
  const mailRow=mailTestAvailable?el('div',{class:'sidebar-vendor-row'},el('span',{text:'メールの試験送信'}),select('メールの試験送信',[{value:'off',label:'なし'},{value:'on',label:'あり（試験用の受信アドレスへ）'}],mailTestOn()?'on':'off',v=>{setMailTest(v==='on');toast(v==='on'?'見本の操作で出たメールを、試験用の受信アドレスに送ります':'メールの試験送信を止めました');})):null;
  // The review-only controls live in the sidebar, under 業者の設定（確認用）, so the page itself shows as it really will.
