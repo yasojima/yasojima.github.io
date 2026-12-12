@@ -87,7 +87,7 @@ a.rough-chat-refopen{display:inline-flex;align-items:center;text-decoration:none
 .rough-chat-taskroom span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rough-chat-whoboxes{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .rough-chat-about .rough-chat-ref{margin-top:0;max-width:none}
-/* ダッシュボードの「対応が必要」：「チャットで聞く」を足した分、詳しくの欄を詰める。 */
+/* ダッシュボードの「対応が必要」：「チャットで相談」を足した分、詳しくの欄を詰める。 */
 .rough-todo-card .rough-todo-table .rough-clip{max-width:130px}
 /* ダッシュボードの数字のタイル：「自分宛ての未読」を足しても1列に並べる（人数・役割でタイルの数が変わる）。 */
 @media(min-width:1101px){.rough-todo .rough-dash-kpis.dashboard-kpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
@@ -347,3 +347,21 @@ a.rough-chat-setlink{display:inline-flex;align-items:center;height:32px;padding:
 .rough-chat-memberlist small{font-size:11px;color:var(--subtle)}
 /* 長押しでピン止めを聞くので、指の端末で文字の選択やメニューを出さない */
 .rough-chat-roomrow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* 返信・引用に付いて回る元の件（元のメッセージのカード）。返信の帯とカードを同じ灰色の枠にまとめる */
+.rough-chat-replyof{display:grid;justify-items:start;margin-top:4px;max-width:520px;padding:0 8px 8px 0;border-left:3px solid #b0bec5;border-radius:0 4px 4px 0;background:#f5f7f8}
+.rough-chat-replyof .rough-chat-quote{margin-top:0;border-left:0;background:none}
+.rough-chat-replyof .rough-chat-ref{margin:2px 0 0 8px}
+.rough-chat-qt .rough-chat-ref{margin-top:6px}
+.rough-chat-replycard{display:inline-flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;padding:1px 6px;border:1px solid var(--border);border-radius:3px;background:#fff;font-size:12px;color:#37474f}
+.rough-chat-replycard span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-chat-qt .rough-chat-replycard{margin-top:4px;max-width:100%}
+/* 文の中の日付（「明日」「来週の土曜日」）：言葉に点線を引き、横に実際の日付（Gmail・Outlook の日付の下線、Todoist の日付の印）。
+   書いた曜日が日付と合わない時は赤。送る欄の下にも同じものを1行で出し、長い時は「…」で切る */
+.rough-chat-dateword{text-decoration:underline dotted #90a4ae;text-underline-offset:3px}
+.rough-chat-datetag{display:inline-block;margin:0 2px 0 4px;padding:0 5px;border-radius:3px;background:#eceff1;color:#546e7a;font-size:11px;font-weight:400;line-height:17px;white-space:nowrap;vertical-align:1px}
+.rough-chat-datetag.is-warn,.rough-chat-datehint.is-warn{background:#ffebee;color:#c62828;font-weight:600}
+.rough-chat-dates{display:flex;align-items:center;gap:10px;height:18px;margin-top:4px;overflow:hidden;white-space:nowrap;font-size:12px;line-height:18px;color:#546e7a}
+.rough-chat-dates[hidden]{display:none}
+.rough-chat-dates .rough-chat-line{width:14px;height:14px;flex:none}
+.rough-chat-datehint{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rough-chat-datehint.is-warn{padding:0 5px;border-radius:3px}

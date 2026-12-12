@@ -152,10 +152,10 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  function paint(){
   paintToday();
   // 用事 (rough-chores.js): bookings, expenses, and the due dates of vehicles, licences and papers.
-  // Each row opens the thing, and 「チャットで聞く」 opens 社内チャット with its card attached.
+  // Each row opens the thing, and 「チャットで相談」 opens 社内チャット with its card attached.
   const list=chores(me,role),money2=list.filter(x=>x.ref.type==='expense');
   tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:x.b?(x.b.at?when(x.b.at):'候補 '+x.b.slots.length+'件'):'—'}),el('td',{},clipText(x.text)),
-   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label}),soloStaff()?null:el('a',{class:'rough-todo-open',href:askChatHref(x.ref,me,role),text:'チャットで聞く'}))))));
+   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label}),soloStaff()?null:el('a',{class:'rough-todo-open',href:askChatHref(x.ref,me,role),text:'チャットで相談'}))))));
   // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).
   // 集計レポートの duesNow: 請求書 as the 請求書 tab counts them (late the day after the due day), 支払い (asked before the work) apart.
   const due=admin?duesNow():{all:[],late:[],payLate:[]},dues=due.all;

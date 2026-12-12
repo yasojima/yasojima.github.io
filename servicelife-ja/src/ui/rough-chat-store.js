@@ -4,7 +4,7 @@ import {work,keepWork} from './rough-work-store.js';
 import {roughOn} from './rough-mode.js';
 
 // The messages of 社内チャット, kept in one place so other screens can post into a chat
-// (経費の修正依頼 and 「チャットで聞く」 put the thing's card there). Sample rows only, kept
+// (経費の修正依頼 and 「チャットで相談」 put the thing's card there). Sample rows only, kept
 // in this browser tab; nothing is sent. A message may carry ref {type,id}: a card that always
 // shows the thing's current state, not a copy (rough-chores.js).
 // seen: how far each person has read each chat ({person:{room:time}}), so unread counts and

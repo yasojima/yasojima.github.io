@@ -175,14 +175,14 @@ async function approveAsk(a,me,redraw){
  toast(nameOf(a.who)+'：'+askDays(a)+'の休みの申請を承認しました');
 }
 // 取り消し (Deputy, Homebase, Connecteam: Decline): the reason may be left empty (Connecteam's manager note; Deputy asks for
-// one). The person sees it on the bell. 「チャットで聞く」 (the side step at the bottom left) opens the 1:1 chat without declining:
+// one). The person sees it on the bell. 「チャットで相談」 (the side step at the bottom left) opens the 1:1 chat without declining:
 // choosing to talk and declining are two things (2026-12-08 本人「選択は選択、保存は保存」).
-const DECLINE_TIP='休みの申請を断ります。\nシフトは今のままです。\n\n理由は空欄のままでも取り消せます。\n書いた理由は、申請した人の通知（ベル）に届きます。\n\nほかの日で相談したい時は、左下の「チャットで聞く」で、本人との個別のチャットを開きます（申請は返事待ちのまま残ります）。';
+const DECLINE_TIP='休みの申請を断ります。\nシフトは今のままです。\n\n理由は空欄のままでも取り消せます。\n書いた理由は、申請した人の通知（ベル）に届きます。\n\nほかの日で相談したい時は、左下の「チャットで相談」で、本人との個別のチャットを開きます（申請は返事待ちのまま残ります）。';
 function declineDialog(a,me,role,redraw){
  const why=el('textarea',{rows:'3',placeholder:'例：この日は月末の締めの作業があるため、別の日でお願いします。'});
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(a.who)}),'　'+askDays(a)),
   a.note?el('p',{class:'rough-shift-note',text:'メモ：'+a.note}):null,field('取り消しの理由（任意）',why,600));
- const chat=button('チャットで聞く',async()=>{
+ const chat=button('チャットで相談',async()=>{
   if(why.value.trim()&&!await confirmPopup('取り消さずにチャットを開きますか？',['入力した理由は残りません。','休みの申請は、返事待ちのままです。']))return;
   node.close();location.hash=leaveChatHref(a,me,role);},{class:'rough-side'});
  const node=roughDialog('休みの申請の取り消し',body,{width:480,left:chat,saveLabel:'取り消す',tip:DECLINE_TIP,onSave(){
@@ -524,15 +524,15 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
      return el('tr',{},noCell(w),el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{text:s?stamp(s.t):'—'}),el('td',{},clipText(changed(w))),...(admin?[el('td',{},clipText(nameOf(w)))]:[]),el('td',{},clipText(s?.note||'—')),...(admin?[el('td',{class:'rough-shift-actcol'},act(w))]:[]));}):[noneRow(cols)]))));
  }
  // 休みの申請 on the 申請 page, one state at a time (the card chosen), in the week shown: 管理者 approves or declines (Deputy,
- // Homebase, Connecteam: Approve・Decline); a person takes back their own while it waits (Homebase: Cancel). 「チャットで聞く」
+ // Homebase, Connecteam: Approve・Decline); a person takes back their own while it waits (Homebase: Cancel). 「チャットで相談」
  // opens the 1:1 chat with the other person, the ask's card ready to send.
  const LIST_TITLE={wait:'休みの申請（返事待ち）',ok:'承認した休み',no:'取り消した休み'};
  function listTip(){
-  if(list==='wait')return admin?'スタッフが申請した休みのうち、まだ返事をしていないものです。\n\n・承認：勤務の日が休み（休暇）になり、予約一覧の割り当ての候補から外れます。\n・取り消し：シフトは今のままです。理由を書くと、申請した人の通知（ベル）に届きます。\n・チャットで聞く：本人との個別のチャットを、この申請のカードを付けて開きます。\n\n予約が入っている日は、承認の後に予約一覧で割り当てを変えてください。\n上の数字とこの一覧は、表示している週の分です。'
+  if(list==='wait')return admin?'スタッフが申請した休みのうち、まだ返事をしていないものです。\n\n・承認：勤務の日が休み（休暇）になり、予約一覧の割り当ての候補から外れます。\n・取り消し：シフトは今のままです。理由を書くと、申請した人の通知（ベル）に届きます。\n・チャットで相談：本人との個別のチャットを、この申請のカードを付けて開きます。\n\n予約が入っている日は、承認の後に予約一覧で割り当てを変えてください。\n上の数字とこの一覧は、表示している週の分です。'
    :'あなたが申請した休みのうち、まだ返事がないものです。\n返事待ちの間は「取り下げ」で取り下げられます。\n\n休みたい日は、右上の「休みを申請」から申請します。\n上の数字とこの一覧は、表示している週の分です。';
   if(list==='ok')return '承認した休みです。その日は休み（休暇）になっています。\n戻す時は、予定の表のその日を押して「出勤」にします。\n\n予約の数は、その日に今も割り当てられている予約です。\n上の数字とこの一覧は、表示している週の分です。';
   return admin?'取り消した休みの申請です。取り消した人・日時・理由が残ります。\nシフトは変わっていません。\n\n上の数字とこの一覧は、表示している週の分です。'
-   :'あなたの申請のうち、取り消されたものです。\n理由が書いてある時は、ここと通知（ベル）に出ます。\nほかの日で相談する時は「チャットで聞く」を押します。';
+   :'あなたの申請のうち、取り消されたものです。\n理由が書いてある時は、ここと通知（ベル）に出ます。\nほかの日で相談する時は「チャットで相談」を押します。';
  }
  function paintRequests(days,today,o){
   if(list==='missing'){grid.replaceChildren(paintSubmit(today)||el('p',{class:'rough-shift-none',text:'今、提出を受け付けている期間はありません。'}));return;}
@@ -541,7 +541,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const cols=[['休む日','is-days'],['予約','is-num is-books'],...(admin?[['スタッフ','is-who']]:[]),['メモ',''],[list==='wait'?'申請した日時':list==='ok'?'承認した人':'取り消した人','is-reply'],...(list==='no'?[['取り消しの理由','']]:[]),['','rough-shift-actcol'+(admin&&list==='wait'?'':' is-one')]];
   const reply=a=>list==='wait'?stamp(a.t):(a.by||'—')+'（'+stamp(a.at)+'）';
   const acts=a=>{const other=askOther(a,name),out=[];
-   if(other&&other!==me)out.push(button('チャットで聞く',()=>{location.hash=leaveChatHref(a,name,role);},{class:'rough-side','aria-label':nameOf(other)+'とチャットで聞く'}));
+   if(other&&other!==me)out.push(button('チャットで相談',()=>{location.hash=leaveChatHref(a,name,role);},{class:'rough-side','aria-label':nameOf(other)+'とチャットで相談'}));
    if(list==='wait'&&admin)out.push(button('取り消し',()=>declineDialog(a,name,role,paint)),button('承認',()=>approveAsk(a,name,paint),{class:'primary'}));
    else if(list==='wait'&&a.who===me)out.push(button('取り下げ',()=>dropAsk(a,paint)));
    return el('span',{class:'rough-shift-acts'},out);};

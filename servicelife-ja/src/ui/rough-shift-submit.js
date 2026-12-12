@@ -122,7 +122,7 @@ export const askWork=a=>datesIn(a.from,a.to).filter(d=>shiftOf(a.who,d));
 export const ASKS_HREF=(role,list='',id='')=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'asks',...(list?{list}:{}),...(id?{id}:{})}));
 // The list an ask is on (its state; one taken back is on none, so the page opens on 返事待ち).
 export const listOf=a=>['wait','ok','no'].includes(a.state)?a.state:'wait';
-// 「チャットで聞く」 (rough-chores.js leaveChatHref) talks with the other person: 管理者, the person who asked; the person who
+// 「チャットで相談」 (rough-chores.js leaveChatHref) talks with the other person: 管理者, the person who asked; the person who
 // asked, whoever answered it.
 export const askOther=(a,me)=>idOf(me)===a.who?a.byId||(a.by?idOf(a.by):''):a.who;
 // The person's asks declined and not opened yet: a line each on their bell (お知らせ) until opened.

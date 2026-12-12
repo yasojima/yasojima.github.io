@@ -228,7 +228,7 @@ function detailDialog(x,me,role,redraw){
  const again=x.state==='fix'&&mine(x,me),left=[];
  if(canEdit(x,me,role)&&!again)left.push(button('編集',()=>{d.close();applyDialog(x,me,redraw);},{class:'rough-side'}));
  if(admin&&x.state==='wait')left.push(button('修正を依頼',()=>fixDialog(x,me,redraw),{class:'rough-side'}));
- if(!soloStaff()&&((admin&&x.state==='wait')||(mine(x,me)&&x.state==='fix')))left.push(button('チャットで聞く',()=>{d.close();location.hash=askHref(x,me,role);},{class:'rough-side'}));
+ if(!soloStaff()&&((admin&&x.state==='wait')||(mine(x,me)&&x.state==='fix')))left.push(button('チャットで相談',()=>{d.close();location.hash=askHref(x,me,role);},{class:'rough-side'}));
  const d=roughDialog('経費の明細',body,{width:600,left:left.length?left:null});
  d.classList.add('rough-exp-detail');
  const foot=d.querySelector('footer'),act=(label,cls,run)=>foot.append(button(label,run,{class:cls}));

@@ -1,7 +1,8 @@
 // Values that differ by country, in one place (仕様書/国別の接続方法.md): the first day of the week
-// (0 = Sunday, 1 = Monday) and the month the financial year begins (0 = January). The business's country
+// (0 = Sunday, 1 = Monday), the month the financial year begins (0 = January), and the order of a date written in
+// numbers only (dateOrder: 'dm' = 5/12 is 5 December, as Australia writes it, 「日・月・年の順」 7. 書き方; 'md' = 12/5, as Japan). The business's country
 // comes from 設定「会社情報」 (its currency, until the company has a country of its own).
 import {companySnapshot} from './rough-settings-view.js';
-const RULES={AU:{weekStart:1,fyStart:6}};
-const COUNTRY_OF_CURRENCY={AUD:'AU'};
+const RULES={AU:{weekStart:1,fyStart:6,dateOrder:'dm'},JP:{weekStart:1,fyStart:3,dateOrder:'md'}};
+const COUNTRY_OF_CURRENCY={AUD:'AU',JPY:'JP'};
 export const countryRule=key=>(RULES[COUNTRY_OF_CURRENCY[companySnapshot().currency]]||RULES.AU)[key];
