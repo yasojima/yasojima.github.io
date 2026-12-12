@@ -124,6 +124,8 @@ export function staffColor(who){
  if(members){const idx=members.map(n=>STAFF.findIndex(p=>p.name===n)).filter(i=>i>=0);return idx.length?staffColor(STAFF[Math.max(...idx)].name):'';}
  const i=STAFF.findIndex(p=>p.name===who||p.id===who);if(i<0)return '';const c=STAFF[i].color;return STAFF_COLORS.some(([v])=>v===c)?c:colorAt(i);
 }
+// 「見本を最初に戻す」: each person back to the colour of their place on the list.
+export const resetStaffColors=()=>{if(!STAFF.some(p=>p.color))return;for(const p of STAFF)delete p.color;keepStaff();};
 export const colorName=c=>STAFF_COLORS.find(([v])=>v===c)?.[1]||'';
 // The control that picks a colour (設定 › スタッフとチーム): {node, read() → '#rrggbb'}. A colour already used by another
 // person is marked, not refused (two people may share one, as in Jobber).

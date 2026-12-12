@@ -85,56 +85,39 @@ function statementData(p,opt){
   billed:s.billed,paid:s.paid,tips:s.tips,balance:s.balance,fromDay:s.fromDay,toDay:s.toDay};
 }
 const fileOf=d=>'取引明細書_'+d.id+'_'+dayOf(d.t).replaceAll('/','')+'.pdf';
-const cell=(n,cls='')=>el('td',{class:cls,text:n==null?'':money(n)});
-// The same A4 page and parts as 予約一覧's papers (bookingDocument): title, numbers, the customer and the issuer, the table,
-// the totals and the closing line. Its table has the statement's own columns.
+// The statement's own table (Jobber: Date, Description, Amount, Payment, Tip, Balance), the same as the template in 設定 › 署名・書類.
+const STATEMENT_COLUMNS=[['日付'],['受付番号'],['内容'],['請求','is-num'],['受け取り','is-num'],['チップ','is-num'],['残り','is-num']];
+const cellOf=n=>n==null?'':money(n);
+// The paper itself: 予約一覧's A4 paper (bookingDocument) with the statement's table, from the copy kept (d), so a statement
+// sent keeps the company and the rows of then.
 function statementPage(d){
- const c=d.issuer,gst=settings.gstIncluded(c),lines=(...x)=>x.filter(Boolean);
- const to=el('div',{class:'rough-doc-to'},el('strong',{class:'rough-doc-toname',text:d.to.company?d.to.company+' 御中':d.to.name+' 様'}),...lines(d.to.abn&&el('div',{text:'ABN '+d.to.abn}),d.to.company&&el('div',{text:'ご担当：'+d.to.name+' 様'}),d.to.address&&el('div',{text:d.to.address}),d.to.phone&&el('div',{text:d.to.phone})));
- const issuer=el('div',{class:'rough-doc-issuer2'},el('strong',{class:'rough-doc-coname',text:c.name}),...lines(c.abn&&el('div',{text:'ABN '+c.abn}),c.address&&el('div',{text:c.address}),c.phone&&el('div',{text:c.phone}),c.email&&el('div',{text:c.email}),c.url&&el('div',{text:c.url})));
- const owe=d.balance>0.004;
- const body=[...(d.showOpening?[el('tr',{class:'is-opening'},el('td',{text:d.fromDay}),el('td',{}),el('td',{text:'前の期間からの繰越'}),el('td',{}),el('td',{}),el('td',{}),cell(d.opening))]:[]),
-  ...d.rows.map(r=>el('tr',{},el('td',{text:dayOf(r.t)}),el('td',{text:r.no}),el('td',{text:r.text}),cell(r.bill),cell(r.pay),cell(r.tip),cell(r.balance)))];
- return el('div',{class:'rough-doc rough-doc-page rough-doc-a4 rough-cs-stmt'},
-  el('div',{class:'rough-doc-title-big'},'取引明細書',el('small',{class:'rough-doc-title-sub',text:'Statement'})),
-  el('table',{class:'rough-doc-nos'},el('tbody',{},el('tr',{},el('th',{text:'顧客ID'}),el('td',{text:d.id}),el('th',{text:'発行日'}),el('td',{text:dayOf(d.t)})),el('tr',{},el('th',{text:'期間'}),el('td',{colspan:3,text:d.period})))),
-  el('div',{class:'rough-doc-top'},to,issuer),
-  el('div',{class:'rough-doc-sum'+(owe?' is-owed':'')},el('span',{text:'残りの金額（'+(c.currency||'AUD')+(gst?'・GST込み）':'）')}),el('strong',{text:money(d.balance)})),
-  el('p',{class:'rough-doc-intro rough-pre',text:'いつもご利用いただき、誠にありがとうございます。\n期間中のご請求とお支払いは、次のとおりです。'}),
-  el('table',{class:'rough-doc-table rough-cs-stmttable'},el('thead',{},el('tr',{},['日付','受付番号','内容','請求','受け取り','チップ','残り'].map(x=>el('th',{scope:'col',text:x})))),
-   el('tbody',{},body.length?body:el('tr',{},el('td',{colspan:7,class:'is-none',text:'この期間の取引はありません。'})))),
-  el('div',{class:'rough-doc-totals'},...(d.showOpening?[el('div',{},el('span',{text:'繰越'}),el('span',{text:money(d.opening)}))]:[]),
-   el('div',{},el('span',{text:'請求の合計'}),el('span',{text:money(d.billed)})),el('div',{},el('span',{text:'受け取りの合計（返金を引いた額）'}),el('span',{text:money(d.paid)})),
-   ...(d.tips?[el('div',{},el('span',{text:'チップ（残りに含みません）'}),el('span',{text:money(d.tips)}))]:[]),
-   el('div',{class:'rough-doc-grand'+(owe?' is-owed':'')},el('span',{text:'残りの金額'}),el('span',{text:money(d.balance)}))),
-  el('div',{class:'rough-doc-notes'},['この明細書は、お取引の記録のご案内です。この明細書からはお支払いできません。','お支払いは、それぞれの請求書の「お支払いへ進む」からお願いします。',
-   ...(d.balance<-0.004?['残りの金額のマイナスは、お預かりしている金額です。']:[])].map(x=>el('p',{text:x}))),
-  el('p',{class:'rough-doc-ask',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}),
-  el('div',{class:'rough-doc-foot'},el('span',{text:'取引明細書・'+d.id+'・残り '+money(d.balance)}),el('span',{text:'1 / 1 ページ'})));
+ const opening=d.showOpening?[Object.assign([d.fromDay,'','前の期間からの繰越','','','',cellOf(d.opening)],{cls:'is-opening'})]:[];
+ return settings.bookingDocument('statement',{issuer:d.issuer,no:d.id,idLabel:'顧客ID',period:d.period,date:dayOf(d.t),
+  name:d.to.name,company:d.to.company,abn:d.to.abn,address:d.to.address,phone:d.to.phone,
+  columns:STATEMENT_COLUMNS,cells:[...opening,...d.rows.map(r=>[dayOf(r.t),r.no,r.text,cellOf(r.bill),cellOf(r.pay),cellOf(r.tip),cellOf(r.balance)])],empty:'この期間の取引はありません。',
+  totals:[...(d.showOpening?[['繰越',money(d.opening)]]:[]),['請求の合計',money(d.billed)],['受け取りの合計（返金を引いた額）',money(d.paid)],...(d.tips?[['チップ（残りに含みません）',money(d.tips)]]:[])],
+  total:money(d.balance),owed:d.balance>0.004,notes:d.balance<-0.004?['残りの金額のマイナスは、お預かりしている金額です。']:[]});
 }
-// The mail with the statement attached. 差出人 and the signature are those of 請求書のメール (設定 › メールテンプレート).
+const openStatement=(d,tip='')=>booking.docLightbox(statementPage(d),fileOf(d),{print:true,tip});
+// The mail with the statement attached: 設定 › メールテンプレート's 「取引明細書の送付」, as the customer gets it.
 function statementMail(p,d,to){
- const base=settings.mailExample('invoice-mail',{}),from=base.querySelector('.rough-mail-head')?.firstElementChild?.cloneNode(true),sig=base.querySelector('.rough-signature')?.cloneNode(true);
- const text=[p.name+' 様','いつもご利用いただき、ありがとうございます。\n'+d.period+'の取引明細書を、添付でお送りします。',
-  d.balance>0.004?'残りの金額：'+money(d.balance):d.balance<-0.004?'お預かりしている金額：'+money(-d.balance):'残りの金額はありません。',
-  'この明細書からはお支払いできません。お支払いは、それぞれの請求書のメールの「お支払いへ進む」からお願いします。','ご不明な点は、このメールにご返信ください。'];
- return el('div',{class:'rough-mail'},el('div',{class:'rough-mail-head'},from,el('div',{},'宛先：'+p.name+' <'+to+'>'+(billOf(p).mail?'（請求書を送るメール）':'')),
-   el('div',{class:'rough-mail-subject'},'件名：取引明細書（'+d.period+'）｜'+d.issuer.name),el('div',{class:'rough-mail-attach'},icon('paperclip'),'添付：'+fileOf(d))),
-  ...text.map(x=>el('div',{class:'rough-mail-text rough-pre',text:x})),el('div',{class:'rough-mail-sep',text:'――'}),sig);
+ const left=d.balance>0.004?money(d.balance):d.balance<-0.004?'−'+money(-d.balance)+'（お預かりしている金額）':money(0);
+ const sheet=settings.mailExample('statement-mail',{'お客様の名前':p.name,'お客様のメールアドレス':p.mail,'期間':d.period,'残りの金額':left}),head=sheet.querySelector('.rough-mail-head');
+ if(to!==p.mail)head?.append(el('div',{class:'rough-mail-billto',text:'宛先：'+to+'（請求書を送るメール）'}));
+ head?.append(el('div',{class:'rough-mail-attach'},icon('paperclip'),'添付：',button(fileOf(d),()=>openStatement(d),{class:'rough-link-button'})));
+ return sheet;
 }
-const printButton=get=>button([icon('print'),' 印刷・PDFで保存'],()=>settings.printDocument(get()));
-// A statement sent: its copy, as it was.
-function viewStatement(s){
- const page=statementPage(s.data);
- plainDialog('取引明細書',s.off?'このお客様は「支払いの催促」を止めているため、送っていません。':'送った時の内容です。後で取引があっても、この明細書は変わりません。',el('div',{class:'rough-cs-stmtview'},settings.fitPage(page)),close=>[el('span',{class:'rough-foot-left'},printButton(()=>page)),button('閉じる',close)],760);
-}
+// A statement sent: its copy, as it was, in the PDF viewer.
+const viewStatement=s=>openStatement(s.data,s.off?'このお客様は「支払いの催促」を止めているため、送っていません。':'送った時の内容です。\n後で取引があっても、この明細書は変わりません。');
 function statementDialog(p,redraw){
  const mode=el('select',{'aria-label':'期間'},STATEMENT_PERIODS.map(([v,l])=>el('option',{value:v},l)));
  const n=new Date(NOW),from=el('input',{type:'date','aria-label':'始める日',value:n.getFullYear()+'-'+pad2(n.getMonth()+1)+'-01'});
- const fromField=field('始める日',from,220),docSlot=el('div',{class:'rough-docsplit-doc'}),mailSlot=el('div',{});
+ const fromField=field('始める日',from,220),mailSlot=el('div',{});
+ // The small A4 beside the form opens in the PDF viewer (印刷 there), as 予約一覧's papers do.
+ const docSlot=el('div',{class:'rough-docsplit-doc rough-doc-zoom',role:'button',tabindex:'0','aria-label':'書類を大きく見る',onclick:()=>openStatement(d),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openStatement(d);}}});
  const off=commsOf(p).chase===false,to=billOf(p).mail||p.mail;
- let d=null,page=null;
- const draw=()=>{fromField.hidden=mode.value!=='from';d=statementData(p,{mode:mode.value,from:from.value});page=statementPage(d);docSlot.replaceChildren(settings.fitPage(page));
+ let d=null;
+ const draw=()=>{fromField.hidden=mode.value!=='from';d=statementData(p,{mode:mode.value,from:from.value});docSlot.replaceChildren(settings.fitPage(statementPage(d)));
   mailSlot.replaceChildren(off?el('p',{class:'rough-cs-warn',text:'！ このお客様は、連絡の設定で「支払いの催促」を止めています。送っても、メールは届きません（MSGに「'+booking.OFF_WORD+'」と残ります）。'}):statementMail(p,d,to));};
  mode.addEventListener('change',draw);from.addEventListener('change',draw);
  const body=el('div',{class:'rough-docsplit is-wide rough-cs-stmtsplit'},el('div',{class:'rough-docsplit-main rough-form'},field('期間',mode,292),fromField,el('h4',{class:'rough-cs-subhead',text:off?'メール':'送るメール'}),mailSlot),docSlot);
@@ -146,7 +129,7 @@ function statementDialog(p,redraw){
   const x={id:'s'+Math.random().toString(36).slice(2,9),t:d.t,to,off,data:d},o=own(p.id);o.statements=[...(o.statements||[]),x];keep();close();redraw();
   undoToast(off?'取引明細書を送りませんでした（お客様の設定）':'取引明細書を送りました（見本のため、実際には送っていません）',{onUndo(){const y=own(p.id);y.statements=(y.statements||[]).filter(s=>s.id!==x.id);keep();redraw();}});
  };
- plainDialog('取引明細書',STATEMENT_TIP,body,close=>[el('span',{class:'rough-foot-left'},printButton(()=>page)),button('閉じる',close),button([icon('paper-plane'),' 送る'],()=>send(close),{class:'primary'})],960);
+ plainDialog('取引明細書',STATEMENT_TIP,body,close=>[button('閉じる',close),button([icon('paper-plane'),' 送る'],()=>send(close),{class:'primary'})],960);
 }
 
 // ---- アーカイブと削除（Jobber「Archive」「Delete」。管理者権限以上） ----
@@ -228,6 +211,39 @@ function noteCard(p,redraw){
   pick,all.length?el('ol',{class:'rough-bk-notelist rough-cs-notelist'},all.map(item)):el('p',{class:'rough-cs-empty',text:'メモはありません。'}));
 }
 
+// ---- 保存したカード（Jobber の Payment methods: the client's saved cards under the billing history; clicking one gives Delete.
+// https://help.getjobber.com/hc/en-us/articles/115009611087-Saving-and-Charging-Payment-Methods-with-Jobber-Payments） ----
+// The payment company keeps the card; here are its brand, last 4 digits, when the customer agreed and on which booking. Taking it
+// off (請求・入金管理 の 削除まで) leaves the bookings' records, and the next payment is by a link or on site.
+const CARD_TIP='お客様が支払いの時に、保存に同意したカードです。\nカードの番号は決済会社だけが持ち、スキマくんには会社名と末尾の4桁だけが残ります。\n\n予約のページの「保存したカードで請求」で、事業所が押した時に引き落とします。\n定期で自動の引き落としに同意したお客様は、このカードから自動で引き落とします。\n\n削除すると、このカードからは引き落とせなくなります。\n次からは、決済の案内のリンクか、その場で受け取ります。';
+function savedCardCard(p,redraw,canDelete){
+ const c=booking.cardOnFile(p.id);
+ const drop=async()=>{if(!await confirmPopup('保存したカードの削除',['「'+booking.cardName(c)+'」を削除しますか？','このカードからは、引き落とせなくなります。'],{tip:'決済会社に保存したカードを外します。\n元に戻すには、お客様にもう一度カードを保存してもらいます。\n\nこれまでの支払いの記録は、そのまま残ります。'}))return;
+  booking.forgetCard(p.id,ME);redraw();toast('保存したカードを削除しました');};
+ return card(['保存したカード',infoTip(CARD_TIP,'保存したカードの説明')],null,
+  el('dl',{class:'rough-cs-facts'},[['カード',c?el('span',{text:booking.cardName(c)}):none()],['同意した日時',c?el('span',{text:stamp(c.t)}):none()],['同意した予約',c?.no?el('a',{href:bookingHref(c.no),text:c.no}):none()]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
+  c&&canDelete?el('div',{class:'rough-cs-cardfoot'},button([icon('trash'),' 削除'],drop,{class:'rough-cs-delete','aria-label':'保存したカードを削除'})):null);
+}
+// ---- 自由な欄（Jobber の Custom fields on a client: https://help.getjobber.com/en/articles/custom-fields/） ----
+// The fields of 顧客 set in 設定 › 自由な欄, in that order; a field put away there stays on the customers registered before.
+// A field never filled shows its first value. One pencil changes them all (as on a booking's page). 管理者権限以上.
+const customerValue=(p,f)=>{const v=own(p.id).fields;return v&&f.id in v?v[f.id]:f.value;};
+function customFieldsCard(p,redraw,canEdit){
+ const list=settings.fieldsFor('customer',p.since);if(!list.length)return null;
+ return card(['自由な欄',infoTip('設定の「自由な欄」で決めた、このお客様の欄です。\n社内の人だけが見ます（お客様には届きません）。\n欄を足す・名前を変える時は、設定の「自由な欄」から行います。','自由な欄の説明')],
+  canEdit?button(icon('edit'),()=>customFieldsDialog(p,redraw,list),{class:'rough-icon-button rough-cs-fieldsedit','aria-label':'自由な欄を直す',title:'自由な欄を直す'}):null,
+  el('dl',{class:'rough-cs-facts'},list.map(f=>el('div',{},el('dt',{},clipText(f.name)),el('dd',{},clipText(settings.fieldText(f,customerValue(p,f))||'—'))))));
+}
+function customFieldsDialog(p,redraw,list){
+ const ctls=list.map(f=>({f,c:settings.fieldControl(f,customerValue(p,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,600));
+ roughDialog('自由な欄',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:p.id+'　'+p.name+' 様'}),...fs),{saveLabel:'保存',tip:'設定の「自由な欄」で決めた、この業者だけの欄です。\n社内の人だけが見ます（お客様には届きません）。\n欄を足す・名前を変える時は、設定の「自由な欄」から行います。',onSave(){
+  let bad=null;ctls.forEach(({c},i)=>{const e=c.check();fs[i].setError(e);if(e&&!bad)bad=fs[i];});
+  if(bad){bad.querySelector('input,select')?.focus();return '入力を確認してください。';}
+  const was=Object.fromEntries(list.map(f=>[f.id,customerValue(p,f)])),now=Object.fromEntries(ctls.map(({f,c})=>[f.id,c.read()]));
+  if(!list.some(f=>settings.fieldText(f,was[f.id])!==settings.fieldText(f,now[f.id])))return;
+  const o=own(p.id);o.fields={...o.fields,...now};keep();redraw();toast('自由な欄を保存しました');}});
+}
+
 // ---- 概要 ----
 const dur=ms=>{if(ms==null)return '—';const m=Math.round(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?d+'日'+(h?h+'時間':''):h?h+'時間'+(mm?mm+'分':''):mm+'分';};
 const signed=n=>n>0?'+'+money(n):n<0?'−'+money(-n):money(0);
@@ -242,7 +258,8 @@ function kpiBand(p){
 }
 const PLACE_KIND={now:'現住所',new:'新住所',old:'旧住所',home:'お客様の住所',site:'ご利用場所'};
 const FROM=c=>c.from==='merge'?el('span',{text:'統合'}):c.from==='edit'?el('span',{text:'編集'}):c.from==='csv'?el('span',{text:'CSVの取り込み'}):el('a',{href:bookingHref(c.from),text:c.from});
-function infoTab(p,admin,redraw,show){
+function infoTab(p,admin,redraw,show,role){
+ const billing=settings.accessOf(role,'billing');
  // 連絡先 (Jobber の Contact Info). The phone and mail here are plain text; the phone to call is in the header (仕様).
  const merged=mergesInto(p.id);
  const facts=[['電話番号',clipText(p.phone)],['メール',clipText(p.mail)],['登録の住所',p.home?placeLink(p.home,'登録の住所'):none()],['識別番号',el('span',{text:'未設定'})],
@@ -262,8 +279,8 @@ function infoTab(p,admin,redraw,show){
  const upcoming=p.list.filter(b=>b.status!=='cancelled'&&b.status!=='done'&&(!b.at||+new Date(b.at)>=NOW)).sort((x,y)=>(x.at||'9').localeCompare(y.at||'9'));
  const nextCard=card('これからの予約',null,rows([['予約日時'],['受付番号'],['サービス内容'],['対応状況']],upcoming.map(b=>el('tr',openRow(bookingHref(b.no)),el('td',{},b.at?whenCell(b.at):el('span',{text:'日時未選択'})),el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{},clipText(b.service)),el('td',{},stateCell(b)))),'これからの予約はありません。','rough-cs-next'));
  // 支払いの履歴 (Jobber の Billing history): payments and refunds, with the current balance under them.
- // 明細書 sits on the billing history, as Jobber's Billing 「+」 › Statement does (管理者権限以上: money and papers).
- const payCard=card('支払いの履歴',admin?button([icon('file-pdf'),' 明細書'],()=>statementDialog(p,redraw),{class:'rough-cs-stmtbutton','aria-label':'取引明細書を作る'}):null,rows([['日時'],['受付番号'],['内容'],['金額','is-num']],p.money.map(x=>el('tr',{},el('td',{},whenCell(x.t)),el('td',{},el('a',{href:bookingHref(x.b.no),text:x.b.no})),el('td',{},clipText(x.text)),el('td',{class:'is-num'+(x.sum<0?' rough-cs-minus':''),text:(x.sum<0?'−':'')+money(Math.abs(x.sum))}))),'受け取りの記録はまだありません。','rough-cs-pay',
+ // 明細書 sits on the billing history, as Jobber's Billing 「+」 › Statement does (請求・入金管理 の 登録・変更 以上: money and papers).
+ const payCard=card('支払いの履歴',admin||['edit','full'].includes(billing)?button([icon('file-pdf'),' 明細書'],()=>statementDialog(p,redraw),{class:'rough-cs-stmtbutton','aria-label':'取引明細書を作る'}):null,rows([['日時'],['受付番号'],['内容'],['金額','is-num']],p.money.map(x=>el('tr',{},el('td',{},whenCell(x.t)),el('td',{},el('a',{href:bookingHref(x.b.no),text:x.b.no})),el('td',{},clipText(x.text)),el('td',{class:'is-num'+(x.sum<0?' rough-cs-minus':''),text:(x.sum<0?'−':'')+money(Math.abs(x.sum))}))),'受け取りの記録はまだありません。','rough-cs-pay',
   el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:3,text:'今の未払い'}),el('td',{class:'is-num'+(p.owed?' rough-cs-due':''),text:money(p.owed)})))));
  // The right column, as Jobber's: Overview, Last communication, Notes. 利用実績 holds the 仕様's four and the balance.
  const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],...(p.back?[['返すお金',money(p.back),'is-due']]:[]),['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
@@ -281,7 +298,10 @@ function infoTab(p,admin,redraw,show){
  const cm=commsOf(p),commsCard=card(['連絡の設定',infoTip(COMMS_TIP,'連絡の設定の説明')],null,
   el('dl',{class:'rough-cs-sums rough-cs-comms'},booking.CLIENT_MAILS.map(x=>el('div',{class:cm[x.k]===false?'is-off':''},el('dt',{text:x.name}),el('dd',{text:cm[x.k]===false?'送らない':'送る'})))),
   admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>commsDialog(p,redraw),{'aria-label':'連絡の設定を編集'})):null);
- return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,placeCard,nextCard,billCard,payCard),el('aside',{class:'rough-cs-side'},overview,lastCard,commsCard,noteCard(p,redraw))));
+ // 保存したカード sits under the billing history (Jobber: Payment methods, under the client's billing history); 自由な欄 under
+ // 連絡先 (Jobber: the client's custom fields in its details). Both always in the same place.
+ const cardsCard=billing==='none'&&!admin?null:savedCardCard(p,redraw,admin||billing==='full');
+ return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,customFieldsCard(p,redraw,admin),placeCard,nextCard,billCard,payCard,cardsCard),el('aside',{class:'rough-cs-side'},overview,lastCard,commsCard,noteCard(p,redraw))));
 }
 
 // ---- MSG：お客様とのやり取りをチャットの形で（Jobber の Communication・Housecall Pro の Activity feed） ----
@@ -365,7 +385,7 @@ export function detailView(id,role,query=new URLSearchParams()){
      button('確認する',()=>reviewDialog(draw,p.id),{class:'rough-side'}));}):[])));
   const msgN=threadOf(p).length;
   nav.replaceChildren(...TABS.map(([k,label])=>button(label+(k==='msg'?'（'+msgN+'）':k==='bookings'?'（'+p.list.length+'）':''),()=>show(k),{role:'tab','data-tab':k,class:k===tab?'active':'','aria-selected':String(k===tab)})));
-  body.replaceChildren(tab==='msg'?msgTab(p,draw):tab==='bookings'?bookingsTab(p):infoTab(p,admin,draw,show));
+  body.replaceChildren(tab==='msg'?msgTab(p,draw):tab==='bookings'?bookingsTab(p):infoTab(p,admin,draw,show,role));
  }
  draw();
  node.append(head,nav,body);

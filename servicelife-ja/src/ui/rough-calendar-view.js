@@ -1,7 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {toast,clipText,confirmPopup,closedOn} from './rough-settings-view.js';
 import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
-import {STAFF,TEAMS,shiftOf,soloStaff,staffAvatar} from './rough-staff.js';
+import {STAFF,TEAMS,shiftOf,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
 // Rough of 予約スケジュール: the same bookings as 予約一覧, by month, by week (days side by side) or by day (one column per
@@ -28,19 +28,16 @@ const areaOf=a=>(a||'').split(',')[1]?.trim()||'';
 const STEP=30;
 const DRAGGABLE=new Set(['offered','unpaid','fixed']);
 const monday=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;};
-// A person's colour, by their place in the staff list (in production each vendor picks it in 設定 › スタッフとチーム). A team,
-// like a visit with several people in Jobber, takes the colour of the member lowest in the list. Green and red are left out:
-// they are the state and warning colours.
-const COLORS=['#1565c0','#7b1fa2','#00838f','#e65100','#ad1457','#5d4037','#283593','#827717'];
-const colorOf=who=>{if(!who)return '';const idx=(teamOf(who)||[who]).map(n=>STAFF.findIndex(s=>s.name===n)).filter(i=>i>=0);return idx.length?COLORS[Math.max(...idx)%COLORS.length]:'';};
+// A person's colour comes from the staff list (設定 › スタッフとチーム, rough-staff.js staffColor); a team takes the colour of
+// its member last on the list. Green and red are never offered: they are the state and warning colours.
 // 日時を決める予約 folded or open, kept on this device like the left menu.
 const SIDE_STORE='sukimakun-cal-side-folded';
 const sideFolded=()=>{try{return localStorage.getItem(SIDE_STORE)==='1';}catch{return false;}};
 const keepSide=folded=>{try{folded?localStorage.setItem(SIDE_STORE,'1'):localStorage.removeItem(SIDE_STORE);}catch{/* kept until reload */}};
 // In the month view a day shows its first few visits, then 「ほか ○件」.
 const MONTH_SHOWN=3;
-// The round icon in the day's heads takes the person's calendar colour (unless it is a photo), so the head and the edges match.
-const face=who=>{const a=staffAvatar(who,22);if(!a.classList.contains('has-photo'))a.style.background=colorOf(who);return a;};
+// The round icon in the day's heads: the person's face (their colour, unless it is a photo), so the head and the edges match.
+const face=who=>staffAvatar(who,22);
 
 export function roughCalendarView(me='',role='company_admin',query=new URLSearchParams()){
  const office=role!=='technician'||soloStaff();
@@ -108,7 +105,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const b=v.b,s=statusOf(b),top=Math.max(0,(from-FIRST)*ROW);
   // A 下見 is told apart by its 「下見」 tag and dashed edge; its state reads as in 予約一覧.
   const kind=v.survey?'is-survey '+(b.survey.done?'is-finished':'is-waiting'):STATE_CLASS[s]||'',state=v.survey?(b.survey.done?'下見の終了':'下見の予定'):STATE_TEXT[s]||'';
-  const drag=office&&!v.survey&&v.first&&DRAGGABLE.has(s),who=colorOf(v.staff);
+  const drag=office&&!v.survey&&v.first&&DRAGGABLE.has(s),who=staffColor(v.staff);
   const node=el('div',{class:'rough-cal-event '+kind+(drag?' is-drag':''),style:`top:${top}px;height:${ROW*Math.min(v.len,LAST-from)-4}px;left:calc(${lane}*100%/${lanes} + 2px);width:calc(100%/${lanes} - 4px)`+(who?';--who:'+who:''),draggable:drag?'true':'false',title:drag?'ドラッグで日時'+(view==='day'?'・担当':'')+'を変えられます':''},
    need.has(b.no)&&office?el('span',{class:'rough-cal-need',role:'note',text:'対応が必要です'}):null,
    el('div',{class:'rough-cal-line'},el('i',{class:'rough-cal-dot','aria-hidden':'true'}),el('span',{text:v.at.slice(11,16).replace(/^0/,'')+(v.first?'':'（追加）')}),v.survey?el('span',{class:'rough-cal-tag',text:'下見'}):null,el('a',{href:bookingHref(b.no),text:b.no,draggable:'false'})),
@@ -131,7 +128,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>shiftOf(n,date)||mine.some(v=>v.staff===n));
   const cols=[...(office?['']:[]),...teams,...people];
   const head=who=>{const sh=who&&!teamOf(who)?shiftOf(who,date):null;
-   return el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(colorOf(who)?{style:'--who:'+colorOf(who)}:{})},
+   return el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
     el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
     el('div',{class:'rough-cal-meta'},el('span',{text:!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:'休み'})));};
   const col=who=>{const sh=who&&!teamOf(who)?shiftOf(who,date):null;
@@ -167,7 +164,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  }
  // One visit in a month's day: its time and customer, coloured like its block, the 受付番号 behind the name.
  function monthItem(v,need){
-  const b=v.b,s=statusOf(b),drag=office&&!v.survey&&v.first&&DRAGGABLE.has(s),who=colorOf(v.staff);
+  const b=v.b,s=statusOf(b),drag=office&&!v.survey&&v.first&&DRAGGABLE.has(s),who=staffColor(v.staff);
   const kind=v.survey?(b.survey.done?'is-finished':'is-waiting')+' is-survey':STATE_CLASS[s]||'';
   const time=v.at.slice(11,16).replace(/^0/,'')+(v.survey?'（下見）':v.first?'':'（追加）');
   const li=el('li',{class:'rough-cal-mitem '+kind+(drag?' is-drag':''),draggable:drag?'true':'false',...(who?{style:'--who:'+who}:{}),
@@ -196,7 +193,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  function paintLegend(all){
   const staff=office&&!soloStaff()?STAFF.filter(s=>s.field||all.some(v=>v.staff===s.name)).map(s=>s.name):[];
   legend.replaceChildren(...[['is-waiting','お客様の返事待ち・支払い待ち'],['is-done','予約確定'],['is-finished','作業終了'],['is-survey','下見'],['is-full','満了']].map(([c,t])=>el('span',{class:'rough-cal-key '+c},el('i',{'aria-hidden':'true'}),t)),
-   ...staff.length?[el('span',{class:'rough-cal-keys',role:'group','aria-label':'担当の色'},el('span',{class:'rough-cal-keyhead',text:'担当：'}),...staff.map(n=>el('span',{class:'rough-cal-key is-who',style:'--who:'+colorOf(n)},el('i',{'aria-hidden':'true'}),n)))]:[]);
+   ...staff.length?[el('span',{class:'rough-cal-keys',role:'group','aria-label':'担当の色'},el('span',{class:'rough-cal-keyhead',text:'担当：'}),...staff.map(n=>el('span',{class:'rough-cal-key is-who',style:'--who:'+staffColor(n)},el('i',{'aria-hidden':'true'}),n)))]:[]);
  }
  // 日時を決める予約: the bookings with no date yet, oldest request first; each is dragged onto a time.
  // The button above the list (its heading) folds it away, so the days get the width; the count stays on the button.

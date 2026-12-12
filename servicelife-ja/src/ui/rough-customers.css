@@ -204,18 +204,9 @@
 .rough-cs-hidden .rough-link-button{margin-left:8px}
 .rough-cs-warn{color:#c62828;font-weight:600}
 .rough-cs-delextra p{text-align:center}
-/* 取引明細書（Jobber の Client statements）：予約一覧の書類と同じA4の部品に、日付・受付番号・内容・請求・受け取り・チップ・残りの表 */
+/* 取引明細書（Jobber の Client statements）：書類は予約一覧と同じ bookingDocument。ここは顧客名簿の小窓と、繰越の行だけ */
 .rough-cs-stmtbutton{height:32px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable{font-size:11px;table-layout:fixed}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable th:nth-child(1),.rough-cs-stmt .rough-doc-table.rough-cs-stmttable td:nth-child(1){width:70px;white-space:nowrap}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable th:nth-child(2),.rough-cs-stmt .rough-doc-table.rough-cs-stmttable td:nth-child(2){width:96px;text-align:left;padding-left:6px}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable th:nth-child(3),.rough-cs-stmt .rough-doc-table.rough-cs-stmttable td:nth-child(3){width:auto;text-align:left;white-space:normal;padding-left:6px;overflow-wrap:anywhere}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable th:nth-child(n+4),.rough-cs-stmt .rough-doc-table.rough-cs-stmttable td:nth-child(n+4){width:74px}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable th:nth-child(6),.rough-cs-stmt .rough-doc-table.rough-cs-stmttable td:nth-child(6){width:56px}
-.rough-cs-stmt .rough-doc-table.rough-cs-stmttable td.is-none{text-align:center;color:#666}
-.rough-cs-stmt .rough-cs-stmttable .is-opening td{color:#555}
-.rough-cs-stmt .rough-doc-sum.is-owed strong,.rough-cs-stmt .rough-doc-grand.is-owed span:last-child{color:#c62828}
+.rough-doc-own tr.is-opening td{color:#555}
 .rough-cs-stmtsplit .rough-mail{font-size:12px;line-height:19px}
 .rough-cs-stmtsplit .rough-cs-subhead{margin:16px 0 8px}
-.rough-cs-stmtview .rough-doc-fit{margin:0}
 .rough-cs-stmtfile{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:0;font-size:12px}

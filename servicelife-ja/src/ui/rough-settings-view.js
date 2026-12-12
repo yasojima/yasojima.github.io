@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
 import {staffPanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
 import {checklistsPanel} from './rough-checklists.js';
-import {STAFF} from './rough-staff.js';
+import {STAFF,resetStaffColors} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {routeHash} from '../core/router.js';
 import {vendorSetting} from '../core/vendor-settings.js';
@@ -289,6 +289,7 @@ export function toast(text){
  toastNode?.remove();
  const node=el('div',{class:'local-toast',role:'status'},el('span',{text}),button('×',()=>node.remove(),{'aria-label':'通知を閉じる'}));
  toastNode=node;document.body.append(node);setTimeout(()=>node.remove(),4000);
+ keepSettings();
 }
 
 // A step that sends mail can be taken back for a while, as Gmail holds a sent mail.
@@ -301,10 +302,11 @@ export function undoToast(text,{seconds=15,onUndo,onDone}){
  const count=el('span',{class:'local-toast-count','aria-hidden':'true',text:String(left)});
  const end=ok=>{if(over)return;over=true;clearInterval(timer);removeEventListener('pagehide',settle);node.remove();if(undoNode===node){undoNode=null;document.body.classList.remove('has-undo');document.body.style.removeProperty('--undo-room');}if(ok)onDone?.();};
  const settle=()=>end(true);
- const node=el('div',{class:'local-toast is-undo',role:'status'},el('span',{text}),button('元に戻す',()=>{end(false);onUndo();},{class:'local-toast-undo'}),count);
+ const node=el('div',{class:'local-toast is-undo',role:'status'},el('span',{text}),button('元に戻す',()=>{end(false);onUndo();keepSettings();},{class:'local-toast-undo'}),count);
  const timer=setInterval(()=>{left--;count.textContent=String(left);if(left<=0)settle();},1000);
  node.settle=settle;addEventListener('pagehide',settle);
  undoNode=node;document.body.classList.add('has-undo');document.body.append(node);
+ keepSettings();
  // While it shows, the page gets that much room at its bottom, so the last row's 「…」 can be scrolled out from under it.
  document.body.style.setProperty('--undo-room',Math.ceil(node.getBoundingClientRect().height)+32+'px');
 }
@@ -1486,3 +1488,26 @@ function requirementsDialog(section){
   el('ul',{class:'rough-pending'},PENDING[key].map(t=>el('li',{text:t}))),
   help('管理者権限以上だけが開ける画面です（顧客対応・担当スタッフの権限では開けません）。')),{width:900});
 }
+
+// The settings of this sample tab (sessionStorage), kept as 予約一覧 keeps its bookings: only the parts that differ from the
+// settings as they start (each top-level part of state, compared as JSON). Written when a step is told done (toast・undoToast:
+// every save in 設定 tells it, 保存の動き) and when the tab is left or reloaded. 「見本を最初に戻す」 takes them away
+// (rough-sample-reset), the staff colours (rough-staff.js) with them. In production the server keeps the vendor's settings.
+const SETTINGS_STORE='sukimakun-preview-settings-1';
+const settingsBase=Object.fromEntries(Object.keys(state).map(k=>[k,JSON.stringify(state[k])]));
+let toldSettingsFull=false;
+function keepSettings(){
+ const changed=Object.fromEntries(Object.keys(state).filter(k=>JSON.stringify(state[k])!==settingsBase[k]).map(k=>[k,state[k]]));
+ try{if(Object.keys(changed).length)sessionStorage.setItem(SETTINGS_STORE,JSON.stringify(changed));else sessionStorage.removeItem(SETTINGS_STORE);}
+ catch{if(toldSettingsFull||!document.body)return;toldSettingsFull=true;
+  confirmPopup('この設定は、再読み込みで消えます',['この見本のタブに残せる量を超えたため、設定をブラウザに残せませんでした。','画面はこのまま使えますが、再読み込みすると、残せた所まで戻ります。'],{ok:'閉じる',tip:'見本の設定と予約は、このタブの中（ブラウザ）にだけ残しています。\n写真をたくさん付けると、残せる量を超えることがあります。\n\n左のメニューの「見本を最初に戻す」で、空きを作れます。'});}
+}
+addEventListener('pagehide',()=>{toldSettingsFull=true;keepSettings();});
+try{const kept=JSON.parse(sessionStorage.getItem(SETTINGS_STORE)||'{}');
+ for(const k of Object.keys(kept))if(k in state){state[k]=kept[k];if(k==='services')for(const x of state.services)issuedServiceIds.add(x.id);}}catch{/* storage is off: the settings start fresh */}
+addEventListener('rough-sample-reset',()=>{
+ try{sessionStorage.removeItem(SETTINGS_STORE);}catch{/* nothing kept */}
+ for(const k of Object.keys(state))if(k in settingsBase)state[k]=JSON.parse(settingsBase[k]);
+ for(const k of Object.keys(state))if(!(k in settingsBase))delete state[k];
+ resetStaffColors();
+});

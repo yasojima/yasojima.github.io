@@ -13,7 +13,9 @@ const blankStore=()=>({v:2,people:{},merges:[],imports:[],apart:[]});
 let saved=readStore()||blankStore();
 export const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(saved));}catch{/* kept until reload */}};
 export const own=id=>saved.people[id]||(saved.people[id]={});
-export const resetStore=()=>{saved=blankStore();try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}};
+// 「見本を最初に戻す」 (予約一覧's sidebar) calls this: it also tells the other parts of the sample kept in this tab (設定) to start
+// again (rough-sample-reset).
+export const resetStore=()=>{saved=blankStore();try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}dispatchEvent(new Event('rough-sample-reset'));};
 export const round2=n=>Math.round(n*100)/100;
 export const norm=s=>(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 export const digits=s=>(s||'').replace(/[^0-9]/g,'');
