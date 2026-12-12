@@ -647,8 +647,8 @@ function lockDialog(redraw){
  const now=gstLock()?.date||'',ends=periodEnds();
  const pick=el('select',{'aria-label':'申告した期の最後の日'},el('option',{value:''},'記録しない'),...[...new Set([...(now&&!ends.includes(now)?[now]:[]),...ends])].map(d=>el('option',{value:d},slash(d+'T12:00')+' まで')));
  pick.value=now||ends[0];
- const fp=field('申告した期の最後の日',pick,292);
- roughDialog('申告した期を記録',el('div',{class:'rough-form'},fp),{width:560,saveLabel:'記録',tip:TIP.gstLock,async onSave(){
+ const fp=field('申告した期の最後の日',pick,600);
+ roughDialog('申告した期を記録',el('div',{class:'rough-form'},fp),{width:440,saveLabel:'記録',tip:TIP.gstLock,async onSave(){
   const v=pick.value;fp.setError('');
   if(v===now){fp.setError('変更がありません。');pick.focus();return '入力を確認してください。';}
   const back=now&&(!v||v<now);
@@ -1048,8 +1048,8 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const colOf=c=>({key:c[0],head:c[1],cell:c[2],cls:(typeof c[3]==='string'?c[3]+' ':'')+'rough-rep-w-'+c[0],text:typeof c[3]==='function'?c[3]:c[4]||(x=>{const v=c[2](x);return typeof v==='string'?v:v?.textContent??'';})});
  function columnsDialog(){
   const boxes=BILL_COLS.map(c=>{const x=el('input',{type:'checkbox',value:c[0]});x.checked=c[0]==='no'||shown.includes(c[0]);if(c[0]==='no')x.disabled=true;return el('label',{class:'rough-check'},x,c[1]);});
-  const f=field('表に出す列',el('div',{class:'rough-rep-sendlist'},boxes),440,null,'表とCSVに出す列を選びます。\n請求書番号は、いつも出します。\n選んだ列は、保存すると次に開いた時も同じです。');
-  roughDialog('列',el('div',{class:'rough-form'},f),{width:560,saveLabel:'保存',onSave(){
+  const f=field('表に出す列',el('div',{class:'rough-rep-sendlist'},boxes),600,null,'表とCSVに出す列を選びます。\n請求書番号は、いつも出します。\n選んだ列は、保存すると次に開いた時も同じです。');
+  roughDialog('列',el('div',{class:'rough-form'},f),{width:440,saveLabel:'保存',onSave(){
    const next=['no',...boxes.map(b=>b.querySelector('input')).filter(x=>x.checked&&x.value!=='no').map(x=>x.value)];
    if(next.join()===shown.join()){f.setError('変更がありません。');return '入力を確認してください。';}
    shown=next;try{sessionStorage.setItem(COL_STORE,JSON.stringify(shown));}catch{/* kept until reload */}paint();toast('列を保存しました');}});

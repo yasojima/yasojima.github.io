@@ -36,7 +36,7 @@ function ruleDialog(r,draw){
  const lic=el('select',{},el('option',{value:''},'選んでください'),names.map(n=>el('option',{value:n},n)),el('option',{value:'other'},'自分で入力'));lic.value=r?r.licence:'';
  const other=el('input',{type:'text',placeholder:'例：電気工事士の免許'}),fs=field('サービス',service,600,null,'サービス名にこの言葉を含む予約に使います（例：「不用品回収」なら軽トラも2トン車も）。'),fl=field('必要な資格',lic,292),fo=field('資格の名前',other,292);
  const sync=()=>{fo.hidden=lic.value!=='other';};lic.addEventListener('change',sync);sync();
- roughDialog(r?'条件を編集':'条件を追加',el('div',{class:'rough-form'},fs,el('div',{class:'root-setting-row'},fl,fo)),{width:680,saveLabel:'条件を保存',
+ roughDialog(r?'条件を編集':'条件を追加',el('div',{class:'rough-form'},fs,el('div',{class:'root-setting-row'},fl,fo)),{width:600,saveLabel:'条件を保存',
   tip:'予約一覧で割り当てる時、この資格がない人・期限が切れている人に「！」の印が付きます。\n割り当てを止めるかどうかは、まだ決めていません（今は印だけ）。',onSave(){
   [fs,fl,fo].forEach(f=>f.setError(''));const name=lic.value==='other'?other.value.trim():lic.value;
   if(!service.value.trim()){fs.setError('サービスを入れてください。');service.focus();return '入力を確認してください。';}
@@ -60,7 +60,7 @@ function markerDialog(m,draw){
  const name=el('input',{type:'text',placeholder:'例：駐車場なし'});name.value=m?.name||'';
  const color=el('select',{},COLORS.map(([v,l])=>el('option',{value:v},l)));color.value=m?.color||'red';
  const fn=field('マーカー',name,292),fc=field('文字の色',color,292,null,'赤は注意の色です。\n色は4つまでに絞っています。');
- roughDialog(m?'マーカーを編集':'マーカーを追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fn,fc)),{width:680,saveLabel:'マーカーを保存',onSave(){
+ roughDialog(m?'マーカーを編集':'マーカーを追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fn,fc)),{width:600,saveLabel:'マーカーを保存',onSave(){
   fn.setError('');const v=name.value.trim();
   if(!v){fn.setError('マーカーを入れてください。');name.focus();return '入力を確認してください。';}
   if(status.markers.some(x=>x!==m&&x.name===v)){fn.setError('同じ名前のマーカーがあります。');name.focus();return '入力を確認してください。';}
@@ -68,8 +68,8 @@ function markerDialog(m,draw){
 }
 function flagDialog(f,draw){
  const name=el('input',{type:'text',placeholder:'例：会員'});name.value=f?.name||'';
- const fn=field('フラグ',name,292,null,f?.why?'付く条件：'+f.why+'\n名前だけを変えられます。':'足したフラグは、顧客名簿でお客様に付けます。');
- roughDialog(f?'フラグを編集':'フラグを追加',el('div',{class:'rough-form'},fn),{width:680,saveLabel:'フラグを保存',onSave(){
+ const fn=field('フラグ',name,600,null,f?.why?'付く条件：'+f.why+'\n名前だけを変えられます。':'足したフラグは、顧客名簿でお客様に付けます。');
+ roughDialog(f?'フラグを編集':'フラグを追加',el('div',{class:'rough-form'},fn),{width:440,saveLabel:'フラグを保存',onSave(){
   fn.setError('');const v=name.value.trim();
   if(!v){fn.setError('フラグを入れてください。');name.focus();return '入力を確認してください。';}
   if(status.flags.some(x=>x!==f&&x.name===v)){fn.setError('同じ名前のフラグがあります。');name.focus();return '入力を確認してください。';}

@@ -167,19 +167,19 @@ function filterDialog(redraw){
  const body=el('div',{class:'rough-form rough-cs-filter'},
   // 「アーカイブも表示」 is one of the conditions (Gmail's 「Include archived」): kept by 絞り込む, gone with 条件をクリア or when unticked.
   field(WORD.flag,el('div',{},el('div',{class:'rough-cs-checks'},[...flags(),ARCHIVED].map(x=>box('flag',x.key,x.name,f.flags.includes(x.key)))),
-   el('div',{class:'rough-cs-checks'},box('withArchived','on','アーカイブも表示',!!f.withArchived))),552,null,'アーカイブしたお客様は、次の時だけ出ます。\n・「'+ARCHIVED.name+'」を選んだ時：アーカイブしたお客様だけ\n・「アーカイブも表示」を付けた時：ほかのお客様と一緒に'),
-  field(WORD.tag,el('div',{},markMode,markWrap),552,null,'「すべて付いている」は、選んだ'+WORD.tag+'が全部付いているお客様を出します。\n「どれも付いていない」は、選んだ'+WORD.tag+'が1つも付いていないお客様を出します。'),
-  field('種類',kindMode,552,null,'お客様の詳細の「編集」で決めた、個人か会社かです。'),
-  field('地域',el('div',{},placeMode,placeWrap),552,null,'州・準州を選ぶと、その中の地域が頭文字ごとに出ます。\n州・準州だけを選ぶと、その中のすべての地域のお客様を出します。\n地域も選ぶと、選んだ地域のお客様だけを出します。'),
-  field('利用日',el('div',{class:'rough-cs-range is-date'},from,el('span',{text:'〜'}),to),552,null,'この期間に、支払い済みの利用があったお客様を出します。\n片方だけでも選べます。'),
-  field('きっかけ',el('div',{},foundMode,foundWrap),552,null,'お客様が最初に予約した時の広告の媒体です。'),
-  field('見積書',radios('quote',YES_NO,f.quote),552,null,'見積書を送った予約があるかどうかです。'),
-  field('未払い',radios('due',YES_NO,f.due),552,null,'請求したお金のうち、まだ受け取っていない金額があるかどうかです。\nまだ請求していないお金と、回収不能として閉じたものは入りません。'),
-  field('次の予約',radios('next',YES_NO,f.next),552,null,'これからの予約（日時がまだ決まっていない予約も含みます）があるかどうかです。'),
-  field('決済方法',radios('pay',[['','指定しない'],...choices(all,p=>p.pays).map(x=>[x,x])],f.pay),552,null,'その方法で支払ったことがあるお客様を出します。\n方法の名前は、予約一覧で受け取りを記録した時のものです。'),
-  field('利用回数',count.node,552,null,'支払い済みの利用を数えます。\n無料の見積もりだけの予約は数えません。\n0〜0にすると、まだ利用のないお客様を探せます。'),
-  field('累計売上',total.node,552,null,'支払い済みの利用で受け取った金額の合計（返金を引いた額）です。'),
-  field('返金額',refund.node,552,null,'このお客様のすべての予約の返金の合計です。'));
+   el('div',{class:'rough-cs-checks'},box('withArchived','on','アーカイブも表示',!!f.withArchived))),600,null,'アーカイブしたお客様は、次の時だけ出ます。\n・「'+ARCHIVED.name+'」を選んだ時：アーカイブしたお客様だけ\n・「アーカイブも表示」を付けた時：ほかのお客様と一緒に'),
+  field(WORD.tag,el('div',{},markMode,markWrap),600,null,'「すべて付いている」は、選んだ'+WORD.tag+'が全部付いているお客様を出します。\n「どれも付いていない」は、選んだ'+WORD.tag+'が1つも付いていないお客様を出します。'),
+  field('種類',kindMode,600,null,'お客様の詳細の「編集」で決めた、個人か会社かです。'),
+  field('地域',el('div',{},placeMode,placeWrap),600,null,'州・準州を選ぶと、その中の地域が頭文字ごとに出ます。\n州・準州だけを選ぶと、その中のすべての地域のお客様を出します。\n地域も選ぶと、選んだ地域のお客様だけを出します。'),
+  field('利用日',el('div',{class:'rough-cs-range is-date'},from,el('span',{text:'〜'}),to),600,null,'この期間に、支払い済みの利用があったお客様を出します。\n片方だけでも選べます。'),
+  field('きっかけ',el('div',{},foundMode,foundWrap),600,null,'お客様が最初に予約した時の広告の媒体です。'),
+  field('見積書',radios('quote',YES_NO,f.quote),600,null,'見積書を送った予約があるかどうかです。'),
+  field('未払い',radios('due',YES_NO,f.due),600,null,'請求したお金のうち、まだ受け取っていない金額があるかどうかです。\nまだ請求していないお金と、回収不能として閉じたものは入りません。'),
+  field('次の予約',radios('next',YES_NO,f.next),600,null,'これからの予約（日時がまだ決まっていない予約も含みます）があるかどうかです。'),
+  field('決済方法',radios('pay',[['','指定しない'],...choices(all,p=>p.pays).map(x=>[x,x])],f.pay),600,null,'その方法で支払ったことがあるお客様を出します。\n方法の名前は、予約一覧で受け取りを記録した時のものです。'),
+  field('利用回数',count.node,600,null,'支払い済みの利用を数えます。\n無料の見積もりだけの予約は数えません。\n0〜0にすると、まだ利用のないお客様を探せます。'),
+  field('累計売上',total.node,600,null,'支払い済みの利用で受け取った金額の合計（返金を引いた額）です。'),
+  field('返金額',refund.node,600,null,'このお客様のすべての予約の返金の合計です。'));
  const sync=()=>{const v=n=>body.querySelector('input[name="'+n+'"]:checked')?.value;markWrap.hidden=!v('markMode');placeWrap.hidden=v('placeMode')!=='on';foundWrap.hidden=v('foundMode')!=='on';};
  body.addEventListener('change',sync);sync();
  const got=name=>[...body.querySelectorAll('input[name="'+name+'"]:checked')].map(x=>x.value);

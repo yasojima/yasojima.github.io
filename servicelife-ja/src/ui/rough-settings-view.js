@@ -515,7 +515,7 @@ async function disconnectProvider(p,redraw){
 // The vendor pastes the IDs copied from the payment company here. A change
 // makes the connection test start over.
 function payValueDialog(p,label,control,check,save,redraw,note){
- const f=field(label,control,460,help(note));
+ const f=field(label,control,600,help(note));
  roughDialog(label+'を編集',el('div',{class:'rough-form'},f,help('見本です。本物のIDは入れないでください。入れた文字は送信しません。')),{width:520,onSave(){
   const wrong=check(control.value.trim());f.setError(wrong);if(wrong){control.focus();return '入力内容を確認してください。';}
   save(control.value.trim());delete payLink(p).tested;redraw();toast(label+'を変更しました（見本）');}});
@@ -929,7 +929,7 @@ function roleDialog(role,redraw){
 }
 function departmentDialog(dept,redraw){
  const name=input(dept?.name||'',{maxlength:'40',placeholder:'例：営業部'});
- roughDialog(dept?'部署を編集':'部署を追加',el('div',{class:'rough-form'},field('部署名',name,292)),{onSave(){const v=name.value.trim();if(!v)return '部署名を入力してください。';if(state.departments.some(d=>d!==dept&&d.name===v))return '同じ名前の部署があります。';if(dept)dept.name=v;else state.departments.push({id:'d'+state.nextId++,name:v});redraw();toast(dept?'部署を変更しました':'部署を追加しました');}});
+ roughDialog(dept?'部署を編集':'部署を追加',el('div',{class:'rough-form'},field('部署名',name,600)),{width:440,onSave(){const v=name.value.trim();if(!v)return '部署名を入力してください。';if(state.departments.some(d=>d!==dept&&d.name===v))return '同じ名前の部署があります。';if(dept)dept.name=v;else state.departments.push({id:'d'+state.nextId++,name:v});redraw();toast(dept?'部署を変更しました':'部署を追加しました');}});
 }
 async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属しているスタッフは「部署なし」になります。'))return;state.departments=state.departments.filter(x=>x!==d);redraw();toast('部署を削除しました');}
 
@@ -1132,10 +1132,10 @@ function regularDialog(rule,redraw){
  const mode=choice([['weekly','毎週'],['biweekly','隔週（基準日の週から2週間ごと）'],['monthly','毎月の第○曜日']],r.mode);
  const days=checks(WEEK.map((w,i)=>[i,w]),r.days,'day'),weeks=checks([1,2,3,4,5].map(n=>[n,'第'+n]),r.weeks,'week');
  const base=input(r.base||ymd(new Date()),{type:'date'});
- const weeksBox=field('第何週',weeks,552,help('複数選べます。例：第1と第3を選ぶと、毎月の第1・第3の曜日が休みになります。'));
- const baseBox=field('基準日',base,220,help('この日を含む週を1週目として、2週間ごとに休みにします。'));
+ const weeksBox=field('第何週',weeks,600,help('複数選べます。例：第1と第3を選ぶと、毎月の第1・第3の曜日が休みになります。'));
+ const baseBox=field('基準日',base,292,help('この日を含む週を1週目として、2週間ごとに休みにします。'));
  const preview=el('p',{class:'rough-rule-preview'});
- const body=el('div',{class:'rough-form'},field('繰り返し',mode,292),field('曜日',days,552,help('複数選べます。')),weeksBox,baseBox,preview);
+ const body=el('div',{class:'rough-form'},field('繰り返し',mode,292),field('曜日',days,600,help('複数選べます。')),weeksBox,baseBox,preview);
  const current=()=>({mode:mode.value,days:checked(body,'day'),weeks:checked(body,'week'),base:base.value});
  const sync=()=>{weeksBox.hidden=mode.value!=='monthly';baseBox.hidden=mode.value!=='biweekly';const x=current();preview.textContent=x.days.length&&(x.mode!=='monthly'||x.weeks.length)&&(x.mode!=='biweekly'||x.base)?'表示：'+ruleText(x):'表示：曜日を選んでください';};
  body.addEventListener('change',sync);sync();
@@ -1146,7 +1146,7 @@ async function deleteClosure(c,redraw){if(!await askDelete(closureText(c)))retur
 function closureDialog(item,redraw){
  const from=input(item?.from||'',{type:'date'}),to=input(item?.to||'',{type:'date'});
  from.addEventListener('change',()=>{if(!to.value||to.value<from.value)to.value=from.value;});
- const body=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},field('開始日',from,220),field('終了日',to,220)),help('1日だけ休む場合は、開始日と終了日に同じ日を選びます。休業の理由は入力しません。'));
+ const body=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},field('開始日',from,600),field('終了日',to,600)),help('1日だけ休む場合は、開始日と終了日に同じ日を選びます。休業の理由は入力しません。'));
  roughDialog(item?'臨時休業を編集':'休業日を追加',body,{onSave(){if(!from.value||!to.value)return '開始日と終了日を選んでください。';if(to.value<from.value)return '終了日は開始日と同じ日か、それより後にしてください。';const x={from:from.value,to:to.value};const clash=state.closures.find(c=>c!==item&&c.from<=x.to&&x.from<=c.to);if(clash)return '登録済みの臨時休業（'+closureText(clash)+'）と期間が重なっています。1つにまとめて登録してください。';if(item)Object.assign(item,x);else state.closures.push({id:state.nextId++,...x});redraw();toast(item?'臨時休業を変更しました':'臨時休業を追加しました');}});
 }
 
@@ -1162,9 +1162,9 @@ function signatureDialog(sig,redraw){
  const preview=el('div',{class:'rough-preview-slot'});
  const sync=()=>preview.replaceChildren(renderSignature(body.value));body.addEventListener('input',sync);sync();
  const chips=tokenChips([...COMPANY_FIELDS.map(([,l])=>l),STAFF_TOKEN],()=>body,sync);
- const form=el('div',{class:'rough-form'},field('署名の名前',name,400),field('本文',body,552,help('差し込み項目を押すと、カーソルの位置に入ります。会社情報の項目は、会社情報を変更すると自動で変わります。')),chips,el('h3',{text:'表示の例'}),preview,help('緑の下線＝会社情報（またはログイン中のスタッフ）から自動で入る部分。'));
+ const form=el('div',{class:'rough-form'},field('署名の名前',name,600),field('本文',body,600,help('差し込み項目を押すと、カーソルの位置に入ります。会社情報の項目は、会社情報を変更すると自動で変わります。')),chips,el('h3',{text:'表示の例'}),preview,help('緑の下線＝会社情報（またはログイン中のスタッフ）から自動で入る部分。'));
  if(sig?.standard)form.append(help('「標準の署名」は削除できません。新しいメールの種類には、この署名が入ります。'));
- roughDialog(sig?'署名を編集':'署名を追加',form,{width:680,onSave(){
+ roughDialog(sig?'署名を編集':'署名を追加',form,{width:600,onSave(){
   if(!name.value.trim())return '署名の名前を入力してください。';
   if(state.signatures.some(s=>s!==sig&&s.name===name.value.trim()))return '同じ名前の署名があります。';
   if(!body.value.trim())return '本文を入力してください。';
@@ -1218,8 +1218,8 @@ function autoMailDialog(type,context,redraw){
  const texts=cases.map((_,i)=>mailText(type,ctxOf(i))),allowed=mailTokens(type,c);let at=0;
  const subject=input(texts[0].subject,{maxlength:'100'}),body=el('textarea',{rows:'12'}),notes=texts.map(x=>{const t=el('textarea',{rows:'6'});t.value=x.note;return t;});body.value=texts[0].body;
  let target=body;for(const box of [subject,body,...notes])box.addEventListener('focus',()=>{target=box;});
- const noteFields=notes.map((t,i)=>{const x=field('メールの最後の案内'+(cases.length>1?'（'+cases[i][0]+'）':''),t,632,help('ボタンの下に入る文です。次にしていただくこと・次に届くメールと、締めのあいさつを書きます。話が変わる所は、空の行で区切ります。'));x.hidden=i!==0;return x;});
- const f={subject:field('件名',subject,632),body:field('本文',body,632)};
+ const noteFields=notes.map((t,i)=>{const x=field('メールの最後の案内'+(cases.length>1?'（'+cases[i][0]+'）':''),t,640,help('ボタンの下に入る文です。次にしていただくこと・次に届くメールと、締めのあいさつを書きます。話が変わる所は、空の行で区切ります。'));x.hidden=i!==0;return x;});
+ const f={subject:field('件名',subject,640),body:field('本文',body,640)};
  const preview=el('div',{class:'rough-preview-slot'}),text=(i=at)=>({subject:subject.value,body:body.value,note:notes[i].value});
  const sync=()=>{preview.replaceChildren(autoMailSheet(type,text(),ctxOf(at)));for(const x of [...Object.values(f),...noteFields])x.setError('');};for(const box of [subject,body,...notes])box.addEventListener('input',sync);
  const nav=cases.length>1?el('nav',{class:'policy-tabs rough-tabs',role:'tablist','aria-label':'見本'}):null;
@@ -1228,7 +1228,7 @@ function autoMailDialog(type,context,redraw){
  const restore=button('最初の文に戻す',async()=>{if(!await confirmPopup('文章を戻す前の確認',['件名・本文・案内を、最初に入っていた文に戻しますか？','この後に「保存」を押すと、戻した文で決まります。']))return;cases.forEach((_,i)=>{const first=mailText(type,ctxOf(i),true);if(i===0){subject.value=first.subject;body.value=first.body;}notes[i].value=first.note;});sync();});
  roughDialog(mailLabel(type)+'の文章を編集',el('div',{class:'rough-form'},f.subject,f.body,...noteFields,
   help('差し込み項目を押すと、カーソルの位置に入ります。日時や金額は、予約ごとに自動で変わります。'),tokenChips(allowed,()=>target,sync),el('div',{class:'rough-toolbar'},restore),
-  el('h3',{text:m.to?'会社に届くメール':'お客様に届くメール'}),nav,preview,help((m.links.length?'リンクのボタンは、予約ごとに自動で付きます。':'')+'緑の下線の部分は自動で入ります。')),{width:760,onSave(){
+  el('h3',{text:m.to?'会社に届くメール':'お客様に届くメール'}),nav,preview,help((m.links.length?'リンクのボタンは、予約ごとに自動で付きます。':'')+'緑の下線の部分は自動で入ります。')),{width:672,onSave(){
    let first=null,firstCase=null,firstText='';const fail=(box,node,message,i=null)=>{node.setError(message);if(!first){first=box;firstCase=i;firstText=message;}};
    for(const [box,node,name,i] of [[subject,f.subject,'件名',null],[body,f.body,'本文',null],...notes.map((t,i)=>[t,noteFields[i],'案内',i])]){
     const bad=unknownTokens(box.value,allowed);
@@ -1245,9 +1245,9 @@ function autoMailDialog(type,context,redraw){
 }
 function replyDialog(item,redraw){
  const title=input(item?.title||'',{maxlength:'40',placeholder:'例：到着の遅れ'}),body=el('textarea',{rows:'6'});body.value=item?.body||'{お客様の名前} 様\n\n';
- const preview=el('div',{class:'rough-preview-slot'}),f={title:field('タイトル',title,400),body:field('本文',body,552,help('差し込み項目を押すと、カーソルの位置に入ります。'))};
+ const preview=el('div',{class:'rough-preview-slot'}),f={title:field('タイトル',title,600),body:field('本文',body,600,help('差し込み項目を押すと、カーソルの位置に入ります。'))};
  const sync=()=>{preview.replaceChildren(mailSheet('message',el('div',{text:'件名：（返信する時に入ります）'}),el('div',{class:'rough-mail-text'},filled(body.value,mailContext().values))));for(const x of Object.values(f))x.setError('');};body.addEventListener('input',sync);title.addEventListener('input',()=>f.title.setError(''));sync();
- roughDialog(item?'返信テンプレートを編集':'返信テンプレートを追加',el('div',{class:'rough-form'},f.title,f.body,tokenChips(REPLY_TOKENS,()=>body,sync),el('h3',{text:'表示の例'}),preview,help('緑の下線の部分は自動で入ります。')),{width:680,onSave(){
+ roughDialog(item?'返信テンプレートを編集':'返信テンプレートを追加',el('div',{class:'rough-form'},f.title,f.body,tokenChips(REPLY_TOKENS,()=>body,sync),el('h3',{text:'表示の例'}),preview,help('緑の下線の部分は自動で入ります。')),{width:600,onSave(){
   const name=title.value.trim(),bad=unknownTokens(body.value,REPLY_TOKENS);let first=null;
   if(!name){f.title.setError('タイトルを入力してください。');first=title;}
   else if(state.replies.some(r=>r!==item&&r.title===name)){f.title.setError('同じタイトルがあります。');first=title;}
@@ -1266,7 +1266,7 @@ function arrivalBlock(redraw){
 function arrivalDialog(redraw){
  const x=choice(ARRIVAL_CHOICES,String(arrivalMins()));x.setAttribute('aria-label','到着の時間帯');
  const sample=el('p',{class:'root-setting-help'}),sync=()=>{const m=Number(x.value);sample.textContent='メールの例：12月14日（月）9:00'+(m?'〜'+(new Date(2026,11,14,9,m).getHours())+':'+String(new Date(2026,11,14,9,m).getMinutes()).padStart(2,'0')+' のあいだに伺います':'');};x.addEventListener('change',sync);sync();
- roughDialog('到着の時間帯',el('div',{class:'rough-form'},field('時間帯',x,292,sample)),{tip:ARRIVAL_TIP,onSave(){state.arrival={mins:x.value};redraw();toast('到着の時間帯を保存しました');}});
+ roughDialog('到着の時間帯',el('div',{class:'rough-form'},field('時間帯',x,600,sample)),{width:440,tip:ARRIVAL_TIP,onSave(){state.arrival={mins:x.value};redraw();toast('到着の時間帯を保存しました');}});
 }
 // 予約日時の前のお知らせ: Jobber's reminder rows in Emails and Text Messages, each edited in one window (Status, Schedule, At this time).
 function remindBlock(redraw){
@@ -1281,11 +1281,11 @@ function remindDialog(type,redraw){
  const days=x=>choice(REMIND_DAYS.map(n=>[String(n),dayWord(n)]),String(x?.days??1)),time=x=>choice([['same',(type==='survey-remind'?'下見':'予約')+'と同じ時刻'],...REMIND_HOURS.map(h=>[h,h.replace(/^0/,'')])],x?.time||'same');
  const d1=days(a),t1=time(a),d2=days(b||{days:2}),t2=time(b);
  for(const [x,name] of [[on,'お知らせ'],[d1,'1回目の日'],[t1,'1回目の時刻'],[second,'2回目のお知らせ'],[d2,'2回目の日'],[t2,'2回目の時刻']])x.setAttribute('aria-label',name);
- const fOn=field('お知らせ',on,292),f1d=field('1回目',d1,200),f1t=field('時刻',t1,200),fSec=field('2回目のお知らせ',second,292),f2d=field('2回目',d2,200),f2t=field('時刻',t2,200);
+ const fOn=field('お知らせ',on,600),f1d=field('1回目',d1,600),f1t=field('時刻',t1,600),fSec=field('2回目のお知らせ',second,600),f2d=field('2回目',d2,600),f2t=field('時刻',t2,600);
  const row2=el('div',{class:'root-setting-row'},f2d,f2t),row1=el('div',{class:'root-setting-row'},f1d,f1t);
  const sync=()=>{const off=on.value==='off';row1.hidden=off;fSec.hidden=off;row2.hidden=off||second.value==='off';for(const x of [f1d,f1t,f2d,f2t])x.setError('');};
  for(const x of [on,second])x.addEventListener('change',sync);sync();
- roughDialog(mailLabel(type),el('div',{class:'rough-form'},fOn,row1,fSec,row2),{tip:'お客様に、'+(type==='survey-remind'?'下見':'予約日時')+'の前に自動で届くお知らせの、送る時を決めます。\n1回目と2回目の2回まで送れます。\n\n・同じ時刻：'+(type==='survey-remind'?'下見':'予約')+'の時刻と同じ時刻に送ります（前日なら24時間前）。\n・時刻を選んだ時：その日のその時刻に送ります。\n\n夜'+MAIL_UNTIL+'時から朝'+MAIL_FROM+'時の間に当たる時は、朝'+MAIL_FROM+'時に送ります。\n日時を変えた時は、新しい日時で送り直し、前の日時のお知らせは送りません。',onSave(){
+ roughDialog(mailLabel(type),el('div',{class:'rough-form'},fOn,row1,fSec,row2),{width:440,tip:'お客様に、'+(type==='survey-remind'?'下見':'予約日時')+'の前に自動で届くお知らせの、送る時を決めます。\n1回目と2回目の2回まで送れます。\n\n・同じ時刻：'+(type==='survey-remind'?'下見':'予約')+'の時刻と同じ時刻に送ります（前日なら24時間前）。\n・時刻を選んだ時：その日のその時刻に送ります。\n\n夜'+MAIL_UNTIL+'時から朝'+MAIL_FROM+'時の間に当たる時は、朝'+MAIL_FROM+'時に送ります。\n日時を変えた時は、新しい日時で送り直し、前の日時のお知らせは送りません。',onSave(){
   const one=(d,t)=>({days:Number(d.value),time:t.value}),x1=one(d1,t1),x2=second.value==='on'?one(d2,t2):null;
   const bad=[[x1.days===0&&x1.time==='same',f1t,t1,'当日は、時刻を選んでください。'],[!!x2&&x2.days===0&&x2.time==='same',f2t,t2,'当日は、時刻を選んでください。'],[!!x2&&x2.days===x1.days&&x2.time===x1.time,f2d,d2,'1回目と違う時を選んでください。']].filter(e=>e[0]);
   if(on.value==='on'&&bad.length){for(const [,f,,msg] of bad)f.setError(msg);bad[0][2].focus();return '入力を確認してください。';}

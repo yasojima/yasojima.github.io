@@ -21,7 +21,7 @@ function licenceDialog(l,me,admin,redraw){
  const fw=field('スタッフ',who,292),fn=field('資格・免許',name,292),fo=field('名前',other,292),fd=field('期限',due,292,null,'期限のない資格は空のままにします。\n期限の6か月前・3か月前・1か月前に、本人と管理者のダッシュボードに出ます。');
  const sync=()=>{fo.hidden=name.value!=='other';};name.addEventListener('change',sync);sync();
  roughDialog(l?'資格・免許を更新':'資格・免許を登録',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fw,fn),fo,el('div',{class:'root-setting-row'},field('番号',number,292),fd),
-  field('証書（PDF・JPEG・PNG）',el('div',{},file,el('small',{class:'root-setting-help',text:had?'添付済み：'+had.name+'（選び直すと差し替えます）':l?.file?'添付済み：'+l.file+'（見本のため中身はありません）':''})),600)),{width:680,saveLabel:'保存',
+  field('証書（PDF・JPEG・PNG）',el('div',{},file,el('small',{class:'root-setting-help',text:had?'添付済み：'+had.name+'（選び直すと差し替えます）':l?.file?'添付済み：'+l.file+'（見本のため中身はありません）':''})),600)),{width:600,saveLabel:'保存',
   tip:'更新した時は、新しい期限と証書に入れ替えます。\n画面に登録しただけで、資格が有効と確かめたことにはなりません。',onSave(){
   [fn,fo].forEach(f=>f.setError(''));
   const label=name.value==='other'?other.value.trim():name.value;
@@ -55,8 +55,8 @@ export function roughLicensesView(me='',role='company_admin',query=new URLSearch
   count.textContent='全'+shown.length+'件';
   // 準備状況: for each rule of 資格による割り当て, who can be assigned today.
   const today='2026-12-07',field_=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>people(me).includes(n));
-  ready.replaceChildren(!admin?'':el('article',{class:'dashboard-card rough-lic-ready'},el('div',{class:'rough-sub-inline'},el('h3',{text:'資格による割り当ての準備状況'}),el('a',{class:'rough-side',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'qualifications'}))},icon('cog'),' 条件を設定で変える')),
-   el('table',{class:'booking-table'},el('thead',{},el('tr',{},['サービス','必要な資格','割り当てられる人','足りない人'].map(t=>el('th',{scope:'col',text:t})))),
+  ready.replaceChildren(!admin?'':el('article',{class:'dashboard-card rough-lic-ready rough-subsection'},el('div',{class:'rough-sub-inline'},el('h3',{text:'資格による割り当ての準備状況'}),el('a',{class:'rough-side',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'qualifications'}))},icon('cog'),' 条件を設定で変える')),
+   el('table',{class:'booking-table rough-subtable'},el('thead',{},el('tr',{},['サービス','必要な資格','割り当てられる人','足りない人'].map(t=>el('th',{scope:'col',text:t})))),
     el('tbody',{},assets.rules.map(r=>{const ok=field_.filter(n=>assets.licences.some(l=>l.who===n&&l.name===r.licence&&(!l.due||l.due>=today)));
      return el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},clipText(ok.join('・')||'—')),el('td',{},clipText(field_.filter(n=>!ok.includes(n)).join('・')||'—')));})))));
  }

@@ -160,7 +160,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
    open?el('div',{class:'rough-chat-receiptlist'},el('div',{},el('strong',{text:'既読：'}),read.map(nameOf).join('、')||'なし'),el('div',{},el('strong',{text:'未読：'}),unread.map(nameOf).join('、')||'なし')):'');
  }
  function editMessage(m){
-  const text=el('textarea',{rows:'4'});text.value=m.text;const f=field('メッセージ',text,520);
+  const text=el('textarea',{rows:'4'});text.value=m.text;const f=field('メッセージ',text,600);
   dialog('メッセージを編集',el('div',{class:'rough-form'},f),{width:600,saveLabel:'保存',tip:'編集すると、メッセージに「編集済み」と出ます。',onSave(){
    f.setError('');if(!text.value.trim()&&!m.ref&&!m.photos&&!m.media&&!m.quote){f.setError('内容を入れてください。');text.focus();return '入力を確認してください。';}
    rewrite(m,text.value.trim());toast('メッセージを変更しました');}});
@@ -172,7 +172,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const day=el('input',{type:'date',min:dayOf(schedFirst()),max:dayOf(lastTime()+SCHED_MAX)});day.value=dayOf(at);
   const time=el('select',{'aria-label':'時刻'},Array.from({length:144},(_,i)=>{const v=pad(i/6|0)+':'+pad(i%6*10);return el('option',{value:v},v);}));time.value=hm(at);
   const more=s?!!(s.ref||s.extra?.photos||s.extra?.quote):!!(attach||pending.length||quoteOf);
-  const fText=field('メッセージ',text,520),fWhen=field('送る日時',el('div',{class:'rough-chat-when'},day,time),360);
+  const fText=field('メッセージ',text,600),fWhen=field('送る日時',el('div',{class:'rough-chat-when'},day,time),600);
   dialog(s?'予約を編集':'予約送信',el('div',{class:'rough-form'},fText,fWhen),{width:600,saveLabel:s?'保存':'予約する',
    tip:'指定した日時に、このチャットへ送ります。\n30分後から60日後まで、10分ごとに選べます。\n送るまでは、このチャットの「予約中」で見る・直す・削除ができます。',onSave(){
     fText.setError('');fWhen.setError('');const t=+new Date(day.value+'T'+time.value);
@@ -292,7 +292,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const inside=roomMembers(r),out=names().filter(n=>!inside.includes(n));
   if(!out.length){dialog('招待',el('div',{class:'rough-chat-roomset'},el('p',{text:'全員が入っています。'})),{width:440});return;}
   const boxes=out.map(n=>{const c=el('input',{type:'checkbox',value:n});return el('label',{class:'rough-check rough-chat-inviterow'},c,face(n,22),el('span',{text:nameOf(n)}));});
-  const f=field(g?'グループに入れる人':'会話に呼ぶ人',el('div',{class:'rough-chat-invitelist'},...boxes),360);
+  const f=field(g?'グループに入れる人':'会話に呼ぶ人',el('div',{class:'rough-chat-invitelist'},...boxes),600);
   dialog('招待',el('div',{class:'rough-form'},f),{width:440,saveLabel:'招待する',
    tip:g?'このグループに入れる人を選びます。\n設定の「社内チャットのグループ」と同じメンバーです。':'この予約の会話に呼ぶ人を選びます。\n会話に「@名前」で書き込み、その人に届きます。',onSave(){
     f.setError('');const chosen=boxes.map(b=>b.querySelector('input')).filter(c=>c.checked).map(c=>c.value);
@@ -373,8 +373,8 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  // 予約の会話を始める: choose the booking, then open its conversation (ServiceTitan: the talk starts from the job).
  function startBooking(){
   const visible=sampleBookings().filter(b=>opensBookings(role)||involves(b,me));
-  const bk=el('select',{},el('option',{value:''},'選んでください'),visible.map(b=>el('option',{value:b.no},b.no+'　'+b.name+' 様')));const f=field('予約',bk,440);
-  dialog('予約の会話を始める',el('div',{class:'rough-form'},f),{width:540,saveLabel:'会話を開く',tip:'予約ごとの会話です。\n行く人（担当）は、最初から入っています。\nほかの人は、@で呼ぶと会話に入ります。\n事務所の人（会社管理者・顧客対応）は、すべての予約の会話を見られます。',onSave(){
+  const bk=el('select',{},el('option',{value:''},'選んでください'),visible.map(b=>el('option',{value:b.no},b.no+'　'+b.name+' 様')));const f=field('予約',bk,600);
+  dialog('予約の会話を始める',el('div',{class:'rough-form'},f),{width:440,saveLabel:'会話を開く',tip:'予約ごとの会話です。\n行く人（担当）は、最初から入っています。\nほかの人は、@で呼ぶと会話に入ります。\n事務所の人（会社管理者・顧客対応）は、すべての予約の会話を見られます。',onSave(){
    f.setError('');if(!bk.value){f.setError('予約を選んでください。');return '入力を確認してください。';}open(BK+bk.value);}});
  }
  function paint(){

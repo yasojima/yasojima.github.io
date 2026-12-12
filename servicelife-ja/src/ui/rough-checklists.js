@@ -51,12 +51,12 @@ function listDialog(k,draw){
   return el('div',{class:'rough-cl-item'},label,pick(Object.entries(CHECK_TYPES),x.type,'項目'+(i+1)+'の答えの形'),el('label',{class:'rough-check rough-cl-req'},req),
    actions(iconBtn('arrow-up','上へ',()=>move(-1)),iconBtn('arrow-down','下へ',()=>move(1)),rows.length>1?iconBtn('times','この項目を外す',()=>{read();rows.splice(i,1);paint();},'rough-icon-delete'):null));}));
  paint();
- const fName=field('名前',name,440),fAttach=field('付ける予約',attach,292,null,'・すべての予約：作業を始める前の予約に、いつも付きます。\n・選んだサービスの予約：サービス、または明細の品目が、選んだサービスの予約に付きます。\n\n作業が終わった予約には付きません（終わった時のチェックリストのまま残ります）。'),fSvc=field('サービス',svc,440);
- const fCustomer=field('お客様に送る',customer,292,null,'・送る：作業を終了した後の領収書（または請求書）のメールに、「作業の報告」のPDFとして添付します。お客様に見せるにした写真も載ります。\n・送らない：社内の記録として、予約の中だけに残ります。');
+ const fName=field('名前',name,680),fAttach=field('付ける予約',attach,600,null,'・すべての予約：作業を始める前の予約に、いつも付きます。\n・選んだサービスの予約：サービス、または明細の品目が、選んだサービスの予約に付きます。\n\n作業が終わった予約には付きません（終わった時のチェックリストのまま残ります）。'),fSvc=field('サービス',svc,680);
+ const fCustomer=field('お客様に送る',customer,600,null,'・送る：作業を終了した後の領収書（または請求書）のメールに、「作業の報告」のPDFとして添付します。お客様に見せるにした写真も載ります。\n・送らない：社内の記録として、予約の中だけに残ります。');
  const sync=()=>{fSvc.hidden=attach.value!=='services';};attach.addEventListener('change',sync);sync();
  roughDialog(k?'チェックリストを編集':'チェックリストを追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fAttach,fCustomer),fSvc,
   el('div',{class:'root-setting-field rough-cl-field'},list,button([icon('plus'),' 項目を追加'],()=>{read();rows.push({id:'',label:'',type:'yesno',required:false});paint();list.querySelector('.rough-cl-item:last-child input')?.focus();},{class:'rough-link-button'}),itemsError)),
- {width:720,saveLabel:'保存',onSave(){
+ {width:672,saveLabel:'保存',onSave(){
   read();[fName,fSvc].forEach(f=>f.setError(''));itemsError.hidden=true;
   const v=name.value.trim();
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
