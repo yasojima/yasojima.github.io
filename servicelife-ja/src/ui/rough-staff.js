@@ -7,6 +7,7 @@ import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
 const STORE='sukimakun-preview-shifts-3';
 const pad=n=>String(n).padStart(2,'0');
+const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
 // notifications, as of the last time the app was opened (null = on).
 // pays: how the person is paid (時給 hour・日当 day・月給 month) and the amount, each with the day it applies from (from:
@@ -52,12 +53,29 @@ export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
 // The usual week, Sunday first (getDay order). null = 休み. The samples name the person; they are kept by ID (below).
 const USUAL={
- 'Alex Morgan':[null,S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),null],
+ 'Alex Morgan':[null,S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','12:00')],
  'Priya Nair':[null,S('08:00','17:00'),S('08:00','17:00'),null,S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00')],
  'Marcus Bell':[null,null,S('07:30','16:30'),S('07:30','16:30'),S('07:30','16:30'),S('07:30','16:30'),S('07:30','16:30')],
  'Kevin Doyle':[null,S('09:00','15:00'),null,S('09:00','15:00'),null,S('09:00','15:00'),null],
  'Jordan Rivera':[null,S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),null],
 };
+// 初期設定 (each person's default shift: the staff set their own, 管理者権限以上 anyone's). Three ways to say the days off, as
+// the big ones do: by weekday (the usual week above, Jobber's and Homebase's working hours by day), a run of days on and off
+// from a start day (Deputy's "Repeat for set pattern", e.g. 4 on 2 off; https://whatsnew.deputy.com/build-basic-shift-patterns-in-the-schedule-1Bdmso ),
+// and set days of the month on top of either (Connecteam's monthly repeat by date; https://help.connecteam.com/en/articles/5839157-recurring-unavailability ).
+// A day the month does not have (31 in a 30-day month) is no day off that month, as the calendar rule RFC 5545 3.3.10 skips
+// a date that does not exist (https://datatracker.ietf.org/doc/html/rfc5545 ). The rest is put in by hand on a day.
+// pattern[id] = {how:'week'|'cycle', on, off (days), start ('YYYY-MM-DD'), from, to (the cycle's working hours), monthly:[days]}.
+// The samples: Alex off on Sundays only, Priya on Sundays and Wednesdays, Marcus on Sundays, Mondays and the 15th, Jordan 3 on 1 off.
+const PATTERN={'Marcus Bell':{how:'week',monthly:[15]},'Jordan Rivera':{how:'cycle',on:3,off:1,start:'2026-11-23',from:'09:00',to:'17:00',monthly:[]}};
+const dayGap=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+// The default shift of a day from a pattern and a usual week (Sunday first): {from,to} or null (off).
+export function planOn(p,week,date){
+ const d=new Date(date+'T12:00');
+ if((p?.monthly||[]).includes(d.getDate()))return null;
+ if(p?.how==='cycle'&&p.start){const n=p.on+p.off,k=((dayGap(p.start,date)%n)+n)%n;return k<p.on?{from:p.from,to:p.to}:null;}
+ return week?.[d.getDay()]||null;
+}
 // A day off asked for after the bookings were assigned, so the screens show what that looks like.
 const DAYS={'Marcus Bell|2026-12-11':{off:true}};
 // Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen). The two weeks before the
@@ -66,14 +84,26 @@ const PUNCHES=(()=>{
  const out={},nudge=(t,n)=>{const m=+t.slice(0,2)*60+ +t.slice(3,5)+n;return pad(Math.floor(m/60))+':'+pad(m%60);};
  const paid={t:+new Date(2026,11,1,10,0),by:'Alex Morgan'},ok={t:+new Date(2026,11,7,9,0),by:'Alex Morgan'};
  for(const d=new Date(2026,10,23,12);d<new Date(2026,11,7);d.setDate(d.getDate()+1)){const date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  Object.entries(USUAL).forEach(([n,week],i)=>{const s=week[d.getDay()];if(!s)return;const j=(d.getDate()*7+i*3)%11-5;
+  Object.entries(USUAL).forEach(([n,week],i)=>{const s=planOn(PATTERN[n],week,date);if(!s)return;const j=(d.getDate()*7+i*3)%11-5;
    const p={from:nudge(s.from,j),to:nudge(s.to,(j*3)%13),parts:[{kind:'break',from:'12:00',to:'12:30'}]};
    if(date<'2026-11-30'){p.ok={t:paid.t-36e5,by:paid.by};p.paid={...paid};p.edits=[{t:p.ok.t,by:p.ok.by,kind:'approve'},{t:paid.t,by:paid.by,kind:'paid'}];}
    else if(n==='Alex Morgan'||n==='Priya Nair'){p.ok={...ok};p.edits=[{...ok,kind:'approve'}];}
    out[n+'|'+date]=p;});}
  return {...out,'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08',parts:[{kind:'drive',from:'07:56',to:'08:30'},{kind:'break',from:'12:00',to:'12:30'}]},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}};
 })();
-const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),punches:structuredClone(PUNCHES)});
+// シフトの提出 (rough-shift-submit.js): the business's setting, the wishes handed in per period (subs[from][id]) and the periods
+// decided (decided: [{from, to, at, by, days:{id:{date: shift|null}}}]; days null = to be filled from the defaults once, the
+// sample's week decided before). The sample: every week from Monday, handed in by the Tuesday before; the week of the sample's
+// today was decided on 4 December; for the next one Alex, Priya and Jordan have handed in, Kevin and Marcus not yet.
+const SAMPLE_ID=Object.fromEntries(STAFF_SAMPLE.map(p=>[p.name,p.id]));
+const SUBMIT={on:true,every:'week',weekday:1,first:null,before:6};
+const DECIDED=[{from:'2026-12-07',to:'2026-12-13',at:+new Date(2026,11,4,17,0),by:'Alex Morgan',days:null}];
+const SUBS=(()=>{const week=n=>Object.fromEntries([...Array(7)].map((_,i)=>{const d=new Date(2026,11,14+i,12),k=ymdOf(d);return [k,planOn(PATTERN[n],USUAL[n],k)];}));
+ const priya=week('Priya Nair');priya['2026-12-19']=null;
+ return {'2026-12-14':{[SAMPLE_ID['Alex Morgan']]:{t:+new Date(2026,11,5,10,12),by:SAMPLE_ID['Alex Morgan'],late:false,days:week('Alex Morgan'),note:''},
+  [SAMPLE_ID['Priya Nair']]:{t:+new Date(2026,11,6,21,40),by:SAMPLE_ID['Priya Nair'],late:false,days:priya,note:'19日は家族の用事のため休みたいです'},
+  [SAMPLE_ID['Jordan Rivera']]:{t:+new Date(2026,11,7,8,30),by:SAMPLE_ID['Jordan Rivera'],late:false,days:week('Jordan Rivera'),note:''}}};})();
+const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),punches:structuredClone(PUNCHES),pattern:structuredClone(PATTERN),submit:structuredClone(SUBMIT),decided:structuredClone(DECIDED),subs:structuredClone(SUBS)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};
 // Records kept by name (the samples, and a tab opened before the IDs) move to the person's ID once. A removed person
@@ -110,12 +140,19 @@ function toIds(){
  // The usual week (no date) stays with the person removed: the new person with that name starts with an empty week.
  const idFor=(n,date)=>{const g=gone.get(n);if(g&&(!ids.has(n)||date==null||g.until==null||date<=g.until))return g.id;if(!ids.has(n)){const id=newStaffId();ids.set(n,id);former[id]={name:n,pays:[],at:null};}return ids.get(n);};
  const rekey=(list,byDay)=>Object.fromEntries(Object.entries(list||{}).map(([k,v])=>{const cut=k.indexOf('|'),who=byDay?k.slice(0,cut):k;if(isId(who))return [k,v];moved=true;return [idFor(who,byDay?k.slice(cut+1):null)+(byDay?k.slice(cut):''),v];}));
- Object.assign(shiftState,{usual:rekey(shiftState.usual),days:rekey(shiftState.days,true),punches:rekey(shiftState.punches,true)});
+ Object.assign(shiftState,{usual:rekey(shiftState.usual),days:rekey(shiftState.days,true),punches:rekey(shiftState.punches,true),pattern:rekey(shiftState.pattern)});
  shiftState.former=former;
  // A tab opened before the pay history kept one pay: it becomes the pay from the start.
  for(const p of [...STAFF,...Object.values(former)])if(!p.pays){p.pays=p.pay?[{from:null,how:p.pay.how,rate:p.pay.rate}]:[];delete p.pay;moved=true;}
  for(const p of [...STAFF,...Object.values(former)])withPay(p);
  return moved;
+}
+// A tab kept from before シフトの提出 and the 初期設定 gets the samples of them (the staff by their sample IDs).
+function addMissing(){
+ let added=false;const byId=o=>Object.fromEntries(Object.entries(o).map(([n,v])=>[idOf(n),v]));
+ if(!shiftState.pattern){shiftState.pattern=byId(structuredClone(PATTERN));added=true;}
+ for(const k of ['submit','decided','subs'])if(!shiftState[k]){shiftState[k]=structuredClone({submit:SUBMIT,decided:DECIDED,subs:SUBS}[k]);added=true;}
+ return added;
 }
 if(toIds()&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}keepStaffQuiet();}
 // 「見本を最初に戻す」 (rough-sample-reset): the staff, teams and work times start again as the samples (the colours and photos
@@ -127,7 +164,7 @@ addEventListener('rough-sample-reset',()=>{
  PART_KINDS.splice(0,PART_KINDS.length,...structuredClone(KINDS_SAMPLE));
  for(const k of Object.keys(TEAMS))delete TEAMS[k];Object.assign(TEAMS,structuredClone(TEAMS_SAMPLE));
  for(const k of Object.keys(shiftState))delete shiftState[k];Object.assign(shiftState,fresh());
- lastId=highestId();toIds();
+ lastId=highestId();toIds();fillDecided();
  dispatchEvent(new Event('rough-staff'));dispatchEvent(new Event('rough-shifts'));
 });
 // A person's ID from their name or ID. A removed person is found by the name they had (the one removed last), unless
@@ -198,8 +235,24 @@ export function photoFromFile(file){
  });
 }
 export const PHOTO_ERRORS={type:'画像のファイルを選んでください。',size:'20MBまでの画像を選んでください。',read:'この画像は読み込めませんでした。JPEG・PNGの画像を選んでください。'};
-// The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the usual week.
-export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return shiftState.usual[idOf(who)]?.[new Date(date+'T12:00').getDay()]||null;};
+// A person's 初期設定 (a person with none has the usual week only) and the shift it gives on a day.
+export const patternOf=who=>shiftState.pattern?.[idOf(who)]||{how:'week',monthly:[]};
+export const defaultShift=(who,date)=>planOn(patternOf(who),shiftState.usual[idOf(who)],date);
+// A decided period keeps the shifts it was decided with, so a 初期設定 changed later changes only the days not decided yet.
+export const decidedOn=date=>(shiftState.decided||[]).find(d=>d.from<=date&&date<=d.to)||null;
+export function baseShift(who,date){
+ const d=decidedOn(date),k=idOf(who),kept=d?.days?.[k];
+ return kept&&date in kept?kept[date]:defaultShift(who,date);
+}
+// The decided periods filled from the defaults (the sample's, read once on opening).
+export function fillDecided(){
+ let filled=false;
+ for(const d of shiftState.decided||[])if(!d.days){d.days={};for(const p of STAFF){const out=d.days[p.id]={};for(const x=new Date(d.from+'T12:00');ymdOf(x)<=d.to;x.setDate(x.getDate()+1))out[ymdOf(x)]=defaultShift(p.id,ymdOf(x));}filled=true;}
+ return filled;
+}
+if((addMissing()|fillDecided())&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}}
+// The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the decided period's, else the 初期設定.
+export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return baseShift(who,date);};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];

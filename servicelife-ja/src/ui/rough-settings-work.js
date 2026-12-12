@@ -5,6 +5,7 @@ import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
+import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT} from './rough-shift-submit.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
 // - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
@@ -141,6 +142,35 @@ async function removeTimeKind(item,draw){
  if(!await askDelete(item[1]))return;
  PART_KINDS.splice(PART_KINDS.indexOf(item),1);keepStaff();draw();toast('時間の種類を削除しました');
 }
+// シフトの提出 (rough-shift-submit.js): whether the staff hand in their shifts, for which periods and by when. One setting for the
+// business, not by the kind of employment (2026-12-13 本人). Not for a one-person business.
+const WEEKDAYS='日月火水木金土';
+const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymdOf(d);};
+const jp=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEKDAYS[d.getDay()]+'）';};
+const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+(x.every==='month'?'（1日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは始まりの'+x.before+'日前';
+// The next period from tomorrow, its deadline and the reminder, as the setting x would make them.
+function submitNext(x){
+ const today=ymdOf(new Date(NOW));let [f,t]=periodOf(plus(today,1),x);if(f<=today)[f,t]=periodOf(plus(t,1),x);
+ const due=plus(f,-x.before);return '次の期間：'+jp(f)+'〜'+jp(t)+'\n締め切り：'+jp(due)+'\n未提出の通知：'+jp(plus(due,-1))+' '+REMIND_AT.replace(/^0/,'');
+}
+function submitDialog(draw){
+ const now=submitSetting(),on=pick([['off','なし'],['on','あり']],now.on?'on':'off'),every=pick(EVERY.map(([k,l])=>[k,l]),now.every);
+ const weekday=pick([1,2,3,4,5,6,0].map(i=>[String(i),WEEKDAYS[i]+'曜日']),String(now.weekday)),first=el('input',{type:'date'});first.value=now.first||'';
+ const before=pick([...Array(BEFORE_MAX)].map((_,i)=>[String(i+1),'始まりの'+(i+1)+'日前']),String(now.before));
+ const fOn=field('シフトの提出',on,292,null,'「あり」にすると、スタッフが期間ごとに、働ける日と時間を出します。\n最初は、その人のシフトの初期設定の形で埋まっています。\n\n締め切りの前の日の朝9時に、まだ出していない人と管理者の通知（ベル）に出ます。\nメールでは送りません。\n\n「なし」の時は、初期設定の形がそのまま予定になります。');
+ const fEvery=field('区切り',every,292),fDay=field('起点の曜日',weekday,292),fFirst=field('最初の期間の始まり',first,292,null,'2週間ごと・3週間ごとの時に、どの週から数えるかを決めます。\n起点の曜日の日を選びます。'),fBefore=field('締め切り',before,292,null,'期間の始まりの何日前までに出すかです。\nその日の終わりまでに出します。\n締め切りを過ぎても出せますが、「遅れて提出」の印が付きます。');
+ const next=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
+ const read=()=>({on:on.value==='on',every:every.value,weekday:Number(weekday.value),first:['2week','3week'].includes(every.value)?first.value||null:null,before:Number(before.value)});
+ const sync=()=>{const x=read();[fEvery,fDay,fFirst,fBefore].forEach(f=>f.hidden=!x.on);fDay.hidden||=x.every==='month';fFirst.hidden||=!['2week','3week'].includes(x.every);
+  before.querySelectorAll('option').forEach(o=>{o.textContent='始まりの'+o.value+'日前'+(x.every==='month'?'':'（'+WEEKDAYS[(x.weekday-Number(o.value)%7+7)%7]+'曜日）');});
+  next.textContent=x.on?submitNext(x):'';};
+ const body=el('div',{class:'rough-form'},fOn,fEvery,fDay,fFirst,fBefore,next);body.addEventListener('change',sync);sync();
+ roughDialog('シフトの提出',body,{width:560,saveLabel:'保存',onSave(){
+  fFirst.setError('');const x=read();
+  if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('起点の曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}
+  Object.assign(submitSetting(),x);keepShifts();draw();toast('シフトの提出を保存しました');}});
+}
 export function staffPanel(me,permsHref){
  const panel=panelOf('staff');
  const draw=()=>{
@@ -154,6 +184,7 @@ export function staffPanel(me,permsHref){
    table(['役割','現場','給与','部署','名前',''],people,'スタッフは未登録です。',[104,56,112,96,0,72]),
    el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
    el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
+   soloStaff()?'':el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'シフトの提出：'+submitText(submitSetting())}),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
    soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw))),
    soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw))),

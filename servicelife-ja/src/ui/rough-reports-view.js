@@ -766,6 +766,18 @@ function sendDay(every,next){
  for(let i=0;i<800;i++){const day=cal(y,m,d+(next?i:-i));if(sendsOn(every,day)&&(day!==today||(next?time>clock:time<=clock)))return day;}
  return today;
 }
+// The last send by now (the bell's 定時レポートの送信完了・送信失敗, rough-bell.js): {id, day, time, kinds:[[key, name, from, to]], to,
+// failed}. The reports sent at the same time make one notice. The demo sends nothing (CLAUDE.md 7項): it reads the setting as
+// if sent, and an address on the reserved name .invalid (RFC 2606: never a real address) stands for one the mail bounced from.
+export function lastReportSend(){
+ const s=sendSet();if(!s.on.length||!s.to.length)return null;
+ const time=sendTime(),today=ymd(NOW),clock=companyClock(NOW),[y,m,d]=partsOf(today);
+ for(let i=0;i<800;i++){const day=cal(y,m,d-i);if(day===today&&time>clock)continue;const on=s.on.filter(k=>sendsOn(k,day));
+  if(on.length){const kinds=on.map(k=>[k,everyOf(k)[1],...coveredBy(k,day)]),failed=s.to.filter(x=>/\.invalid$/i.test(x));
+   return {id:day+' '+time+' '+on.join(',')+' '+s.to.join(','),day,time,kinds,to:[...s.to],failed};}}
+ return null;
+}
+export const showSentMail=kind=>mailExample(kind);
 const dayTime=(day,time)=>slash(day+'T12:00')+' '+time;
 const coverText=(from,to)=>from===to?slash(from+'T12:00'):slash(from+'T12:00')+'〜'+slash(to+'T12:00');
 // Every number of a period for the reports by mail, from the parts of this screen and of スキマくんAI

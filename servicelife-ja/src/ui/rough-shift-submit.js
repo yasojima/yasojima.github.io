@@ -1,0 +1,96 @@
+import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn} from './rough-staff.js';
+import {NOW} from './rough-bookings-view.js';
+import {nowHM} from './rough-timers.js';
+import {routeHash} from '../core/router.js';
+
+// シフトの提出 (2026-12-13 本人): a business that turns it on in 設定 › スタッフとチーム has its staff hand in their shifts for each
+// period (1・2・3週間 from a weekday, or a calendar month) by a deadline some days before it starts (ダイニー's 作成周期 and
+// 締め切り「シフトの始まりの何日前」, Eitje's and Shiftbase's days before the period; 運用記録/20261213_シフトの提出の調査).
+// The form starts filled with the person's 初期設定, so a person with nothing to change hands it in as it is. Late is still
+// handed in, marked (Airシフト: handing in after the deadline is allowed); 管理者権限以上 puts one in for anyone and corrects it
+// (弥生勤怠 Next: 管理者 enters the wishes of those who have not). Until 管理者 decides the period (予定を決める, the big ones'
+// publish), the shifts follow the 初期設定 and 予約一覧 offers people by those; after it, changes go through 休みの申請.
+// A one-person business has none of this (the one handing in is the one deciding).
+export const EVERY=[['week','1週間ごと',1],['2week','2週間ごと',2],['3week','3週間ごと',3],['month','1か月ごと',0]];
+const WEEK='日月火水木金土';
+export const BEFORE_MAX=14;
+const dayAdd=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d);};
+const gap=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+export const submitSetting=()=>shiftState.submit||(shiftState.submit={on:false,every:'week',weekday:1,first:null,before:3});
+export const submitOn=()=>!soloStaff()&&!!submitSetting().on;
+export const todayNow=()=>ymd(new Date(NOW));
+// Periods of 2 or 3 weeks count from a first day (chosen in 設定; until then the Monday 2026-01-05 moved to the weekday chosen).
+const anchorOf=s=>s.first||dayAdd('2026-01-05',((s.weekday-1)%7+7)%7);
+// The period holding a day: [from, to] ('YYYY-MM-DD').
+export function periodOf(date,s=submitSetting()){
+ if(s.every==='month'){const d=new Date(date+'T12:00');return [ymd(new Date(d.getFullYear(),d.getMonth(),1,12)),ymd(new Date(d.getFullYear(),d.getMonth()+1,0,12))];}
+ const weeks=EVERY.find(([k])=>k===s.every)?.[2]||1,dow=new Date(date+'T12:00').getDay();
+ let from=dayAdd(date,-((dow-s.weekday+7)%7));
+ if(weeks>1){const n=Math.floor(gap(anchorOf(s),from)/7),off=((n%weeks)+weeks)%weeks;from=dayAdd(from,-7*off);}
+ return [from,dayAdd(from,weeks*7-1)];
+}
+export const datesIn=(from,to)=>{const out=[];for(let d=from;d<=to;d=dayAdd(d,1))out.push(d);return out;};
+// The deadline: the end of the day so many days before the period starts. The reminder: the day before it, at 9:00 (ダイニー:
+// the morning of the day before; Quinyx: 9:00).
+export const deadlineOf=(from,s=submitSetting())=>dayAdd(from,-s.before);
+export const remindOf=from=>dayAdd(deadlineOf(from),-1);
+export const REMIND_AT='09:00';
+export const decidedPeriod=from=>(shiftState.decided||[]).find(d=>d.from===from)||null;
+// The period handed in now: the first one starting after today that is not decided yet (late ones stay until decided).
+export function openPeriod(today=todayNow()){
+ let [f,t]=periodOf(dayAdd(today,1));if(f<=today)[f,t]=periodOf(dayAdd(t,1));
+ for(let i=0;i<60;i++){if(!decidedPeriod(f))return {from:f,to:t};[f,t]=periodOf(dayAdd(t,1));}
+ return null;
+}
+// A day still in the open period (the days 休みの申請 leaves to シフトの提出, so a day has one way to ask, not two).
+export const inOpen=(date,today=todayNow())=>{if(!submitOn())return false;const o=openPeriod(today);return !!o&&o.from<=date&&date<=o.to;};
+// A day of a period not decided yet (shown as a draft on 勤怠).
+export const undecided=(date,today=todayNow())=>submitOn()&&date>today&&!decidedOn(date)&&periodOf(date)[0]>today;
+export const subOf=(who,from)=>shiftState.subs?.[from]?.[idOf(who)]||null;
+// What a person wished for a day of the open period: a shift, null (休み希望), or undefined (nothing handed in).
+export function wishOf(who,date){
+ if(!submitOn())return undefined;const o=openPeriod();if(!o||date<o.from||date>o.to)return undefined;
+ const s=subOf(who,o.from);return s&&date in s.days?s.days[date]:undefined;
+}
+const late=(from,today)=>today>deadlineOf(from);
+export const isLate=(from,today=todayNow())=>late(from,today);
+// The state of a person's period: done (handed in), late (handed in after the deadline), proxy (put in by 管理者), wait (not yet,
+// before the deadline), over (not yet, the deadline gone).
+export function stateOf(who,from,today=todayNow()){
+ const s=subOf(who,from);if(s)return s.by!==idOf(who)?'proxy':s.late?'late':'done';
+ return late(from,today)?'over':'wait';
+}
+export const STATE={done:['提出済み','green'],late:['遅れて提出','orange'],proxy:['代わりに入力','grey'],wait:['未提出','orange'],over:['未提出','red']};
+// Hands in (or corrects) one person's period. by: who did it (the person, or 管理者 for them).
+export function handIn(who,from,days,note,by,t,today=todayNow()){
+ const id=idOf(who),list=(shiftState.subs||={})[from]||={},was=list[id];
+ list[id]=was?{...was,days,note,fixes:[...(was.fixes||[]),{t,by:idOf(by)}],...(idOf(by)===id?{late:was.late||late(from,today)}:{})}:{t,by:idOf(by),late:late(from,today),days,note};
+ keepShifts();return list[id];
+}
+// 予定を決める: every person's days of the period as handed in, the others' as their 初期設定; kept, so a 初期設定 changed later
+// leaves them as they are.
+export function decide(from,to,by,t){
+ const days={};for(const p of STAFF){const s=subOf(p.id,from),out=days[p.id]={};for(const d of datesIn(from,to))out[d]=s&&d in s.days?s.days[d]:defaultShift(p.id,d);}
+ (shiftState.decided||=[]).push({from,to,at:t,by,days});keepShifts();
+}
+export const people=()=>STAFF.map(p=>p.id);
+export const missing=(from,today=todayNow())=>people().filter(id=>['wait','over'].includes(stateOf(id,from,today)));
+// The reminder is on from 9:00 the day before the deadline until the period is decided.
+export const reminding=(from,today=todayNow(),clock=nowHM())=>today>remindOf(from)||today===remindOf(from)&&clock>=REMIND_AT;
+const md=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate();};
+export const mdw=s=>md(s)+'（'+WEEK[new Date(s+'T12:00').getDay()]+'）';
+export const periodShort=o=>md(o.from)+'〜'+md(o.to);
+export const SUBMIT_HREF=(role,open)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'submit',...(open?{open:'1'}:{})}));
+// The bell's lines (no mail: the bell only; the phone app's notifications later). For the person who has not handed in: the
+// owner's words. For 管理者権限以上: who has not, one line each up to 3, else one line with the count. Orange until the
+// deadline, red after it (the bell's rule: late in red first).
+export function shiftBellItems(me,role){
+ if(!submitOn())return [];
+ const today=todayNow(),o=openPeriod(today);if(!o||!reminding(o.from,today))return [];
+ const over=late(o.from,today),out=[],meId=idOf(me);
+ if(STAFF.some(p=>p.id===meId)&&!subOf(meId,o.from))out.push({kind:over?'シフトの提出期限切れ':'シフトが未提出です',text:over?'提出期限（'+mdw(deadlineOf(o.from))+'）を過ぎています。早めにご提出ください。':'提出期限間近となっているため、期日（'+mdw(deadlineOf(o.from))+'）までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),late:over});
+ if(role==='company_admin'){const list=missing(o.from,today).filter(id=>id!==meId);
+  if(list.length>3)out.push({kind:'シフトの未提出',text:list.length+'人（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});
+  else for(const id of list)out.push({kind:'シフトの未提出',text:nameOf(id)+'さんがシフトをまだ提出していません（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});}
+ return out;
+}
