@@ -221,7 +221,8 @@ function declineDialog(a,me,role,redraw){
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(a.who)}),'　'+askDays(a)),
   a.note?el('p',{class:'rough-shift-note',text:'メモ：'+a.note}):null,field('取り消しの理由（任意）',why,600));
  const chat=button('チャットで相談',async()=>{
-  const say=why.value.trim();node.close();location.hash=leaveChatHref(a,me,role,say);},{class:'rough-side'});
+  // The reason goes on to the chat, so the window is let go at once (its close event would come after the hash change and ask).
+  const say=why.value.trim();node.dispatchEvent(new Event('close'));location.hash=leaveChatHref(a,me,role,say);},{class:'rough-side'});
  const node=roughDialog('休みの申請の取り消し',body,{width:480,left:chat,saveLabel:'取り消す',tip:DECLINE_TIP,onSave(){
   Object.assign(a,{state:'no',by:nameOf(me),byId:idOf(me),at:NOW,why:why.value.trim(),seen:false});keepShifts();redraw();
   toast(nameOf(a.who)+'：'+askDays(a)+'の休みの申請を取り消しました');}});
