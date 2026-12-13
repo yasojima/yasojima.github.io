@@ -275,7 +275,7 @@
 /* 初期設定: a grey gear, a little darker under the cursor. */
 .rough-shift .rough-icon-button.rough-shift-gear{color:#6b7280;min-width:32px;min-height:32px}
 .rough-shift .rough-icon-button.rough-shift-gear:hover{opacity:1;color:#4b5563}
-.rough-shift .rough-icon-button.rough-shift-gear i{font-size:17px}
+.rough-shift .rough-icon-button.rough-shift-gear .rough-chat-line{width:19px;height:19px;stroke-width:1.7}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. */
 .rough-shift .rough-shift-asklist th.is-days{width:204px}
 .rough-shift .rough-shift-asklist th.is-books{width:64px}

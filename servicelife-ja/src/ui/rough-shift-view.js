@@ -9,6 +9,7 @@ import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,needSetting,fixAsks,fixAskOn} from './rough-shift-submit.js';
 import {leaveChatHref} from './rough-chores.js';
+import {line} from './rough-chat-parts.js';
 
 // Rough of 勤怠: who works which day and from when to when. Each person has a usual week;
 // a single day can be changed (休み・時間を変える). 予約一覧 offers only the people working at
@@ -508,7 +509,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const noHead=()=>numbered()?el('th',{scope:'col',class:'rough-shift-no',text:'No.'}):null;
  const NONE='該当するスタッフはいません。';
  const noneRow=n=>el('tr',{},el('td',{colspan:String(n),class:'rough-bk-linesempty',text:NONE}));
- const usualBtn=who=>button(icon('cog'),()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint),{class:'rough-icon-button rough-shift-gear','aria-label':nameOf(who)+'のシフトの設定',title:'設定'});
+ const usualBtn=who=>button(line('gear'),()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint),{class:'rough-icon-button rough-shift-gear','aria-label':nameOf(who)+'のシフトの設定',title:'設定'});
  // The people of the week: those on the list (管理者: everyone; the others: themself), and in 実績 those removed who
  // worked that week. Grouped as 現場 (assigned to bookings), 事務 and 削除したスタッフ, as Deputy groups by area.
  function groupsOf(days){
