@@ -69,8 +69,9 @@ export function roughAssistant(){
   top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
   el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
- const launcher=button(face(),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
- // The launcher sits in the sidebar footer, beside ログアウト (2026-12-10 本人: the round button over the page was in the way).
+ const launcher=button([el('img',{src:ART('peek'),alt:'',draggable:'false'}),el('span',{text:'スキマくんAI'})],()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
+ // The launcher is the top row of the sidebar footer, above the name and ログアウト (2026-12-10 本人: the round button over the page
+ // was in the way; 2026-12-13 本人「二段表示」: the face alone was too small to read).
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
  // The wall of the picture sits on the window's edge; he is only a picture and never takes a click.
  const peek=el('img',{class:'rough-ai-peek',src:ART('peek'),alt:'','aria-hidden':'true',draggable:'false'});
@@ -383,7 +384,7 @@ export function roughAssistant(){
   root.hidden=!next;
   if(!next){setOpen(false);launcher.remove();return;}
   // The sidebar is drawn right after this call, so the launcher goes in once it is on the page.
-  requestAnimationFrame(()=>{const out=document.querySelector('.sidebar footer .logout');if(out&&out.previousSibling!==launcher)out.before(launcher);});
+  requestAnimationFrame(()=>{const foot=document.querySelector('.sidebar footer');if(foot&&foot.firstChild!==launcher)foot.prepend(launcher);});
   who=next;if(open)paint();
   // ?ai=1 (the 「スキマくんAIに聞く」 link of a report mail) opens the window once; the flag is then taken off the
   // address, so closing it, reloading or moving on does not open it again.

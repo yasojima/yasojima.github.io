@@ -1156,15 +1156,19 @@ body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu a>span,body.sidebar-mi
 .rough-ai[hidden]{display:none}
 body.sidebar-mini .rough-ai{left:80px}
 @media(max-width:768px){.rough-ai{left:16px}}
-.sidebar footer .rough-ai-launcher{margin-left:auto;flex:0 0 36px;width:36px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:#fff;font-size:22px;display:grid;place-items:center;cursor:pointer}
-.sidebar footer:has(.rough-ai-launcher){gap:8px}.sidebar footer .rough-ai-launcher+.logout{margin-left:-6px}
+/* The menu's foot in two rows (2026-12-13 本人「二段表示」「隙間くんAIが上」「壁の部分まで映るように」): スキマくん peeking
+   from his wall with his name on the top row, the signed-in name and ログアウト under it. Folded, the picture alone sits over ログアウト. */
+.sidebar footer:has(.rough-ai-launcher){height:auto;flex-wrap:wrap;gap:0 16px;padding:6px 20px}
+.sidebar footer .rough-ai-launcher{flex:0 0 calc(100% + 16px);margin:0 -8px;height:56px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:#e7efe7;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;line-height:18px;text-align:left;cursor:pointer}
 .sidebar footer .rough-ai-launcher:hover,.sidebar footer .rough-ai-launcher.is-open{background:#ffffff1c}
-/* The robot's artwork is already trimmed, so it needs no offset to sit in the middle. */.rough-ai-launcher .fas.fa-robot,.rough-ai-mark .fas.fa-robot{--sk-icon-x:0em;--sk-icon-y:0em}
-body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .sidebar footer{flex-direction:column;justify-content:center;gap:2px}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher{margin-left:0}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher+.logout,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher+.logout{margin-left:0}
-.rough-ai-launcher img{width:32px;height:32px}.rough-ai-mark img{width:26px;height:26px}
+.rough-ai-launcher img{width:56px;height:56px;flex-shrink:0}.rough-ai-mark img{width:26px;height:26px}
+body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .sidebar footer{flex-direction:column;justify-content:center;gap:2px;padding:6px 10px}
+body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher{flex:0 0 auto;margin:0;width:44px;height:48px;padding:0;justify-content:center}
+body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher img,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher img{width:44px;height:44px}
+body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher>span,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher>span{display:none}
 /* スキマくん peeking from behind the window's left edge: the wall of the picture (at 1074/1254 of its width) lies on the edge,
-   and he stays above the menu's foot so the button under him is never covered. */
-.rough-ai-peek{position:absolute;width:112px;height:112px;left:-96px;bottom:54px;z-index:-1;pointer-events:none;user-select:none}
+   and he stays above the menu's two-row foot so the button under him is never covered. */
+.rough-ai-peek{position:absolute;width:112px;height:112px;left:-96px;bottom:100px;z-index:-1;pointer-events:none;user-select:none}
 .rough-ai-panel[hidden]~.rough-ai-peek,.rough-ai.no-peek .rough-ai-peek{display:none}
 .rough-ai-panel{position:relative;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px #0003;overflow:hidden}
 .rough-ai-panel[hidden]{display:none}
