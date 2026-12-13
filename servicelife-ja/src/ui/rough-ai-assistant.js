@@ -86,7 +86,7 @@ export function roughAssistant(){
  const menuEdge=()=>matchMedia('(max-width:768px)').matches?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,innerHeight-SIZE-8)];
  const xFor=side=>side==='right'?innerWidth-WALL*SIZE:menuEdge()-(1-WALL)*SIZE;
- function settle(){const [lo,hi]=topRange(),side=spot?.side||'right',y=spot?lo+(hi-lo)*spot.y:innerHeight-SIZE-88;
+ function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'right',y=spot?lo+(hi-lo)*spot.y:innerHeight-SIZE-88;
   launcher.classList.toggle('is-left',side==='left');
   Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
   // Only placed moves slide (not his first showing).
@@ -105,8 +105,9 @@ export function roughAssistant(){
   addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
  });
  addEventListener('resize',settle);
- // Folding the menu moves its edge; he follows.
- new MutationObserver(settle).observe(document.body,{attributes:true,attributeFilter:['class']});
+ // Folding the menu moves its edge and he follows. Other screens rewrite body's class often (even with the same value),
+ // so he moves only when the edge really changed — never in the middle of a drag.
+ let edgeSeen=menuEdge();new MutationObserver(()=>{const e=menuEdge();if(e!==edgeSeen){edgeSeen=e;settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
  // The wall of the picture sits on the window's edge; he is only a picture and never takes a click.
  const peek=el('img',{class:'rough-ai-peek',src:ART('peek'),alt:'','aria-hidden':'true',draggable:'false'});
