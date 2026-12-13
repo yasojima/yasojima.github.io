@@ -124,6 +124,8 @@ export function roughAssistant(){
  // Folding the menu moves its edge and he follows. Other screens rewrite body's class often (even with the same value),
  // so he moves only when the edge really changed — never in the middle of a drag.
  let edgeSeen=menuEdge();new MutationObserver(()=>{const e=menuEdge();if(e!==edgeSeen){edgeSeen=e;settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ // The menu widens and narrows with a slide: his place is measured again once it has stopped.
+ document.addEventListener('transitionend',e=>{if(e.target?.classList?.contains('sidebar'))settle();});
  // Choosing a size in the screen-size preview changes the page he lives on.
  new MutationObserver(()=>{edgeSeen=menuEdge();settle();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
  // A page's scroll bar comes and goes with no resize of the window (a longer page once it has loaded): he moves with it.
