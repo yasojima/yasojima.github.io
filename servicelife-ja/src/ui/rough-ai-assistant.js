@@ -75,11 +75,11 @@ export function roughAssistant(){
  // The launcher floats over the page (2026-12-13 本人「アイコンだけ、マウスで自由に移動できるように…画面上で浮かせてる状態に」
  // 「クリックしたら、そのチャットの画面が開く」): スキマくん peeks from behind an edge, as in his picture. He can be dragged
  // anywhere (the move cursor shows it: 本人「上下左右斜め方向に動かせられますよっていう…カーソルの形が変わるやつ」); let go,
- // he slides to the nearer side, like iPhone's AssistiveTouch, so he is always behind a wall: on the left he goes home to the
- // foot of the menu, peeking from behind the window's left edge (the picture turned round) in a space of his own above the
- // name, so he covers nothing of the work (2026-12-13 本人「本文の方に侵入してきてしまうと…作業するときに邪魔」「サイドバーの
- // どっかに基本的には置かれているようにする…プラス今の磁石の感じも維持」「自動で反転される感じも…すごいいい」); that is
- // where he starts. On the right he stays at the height he was let go, behind the window's right edge. A press without moving
+ // he slides to the nearer side, like iPhone's AssistiveTouch, so he is always behind a wall: on the left he goes home to his
+ // place at the foot of the menu, right of the name (app.js .sidebar-ai-slot), peeking from behind the menu's green edge, so he
+ // covers nothing of the work (2026-12-13 本人「本文の方に侵入してきてしまうと…作業するときに邪魔」「サイドバーのどっかに基本的には
+ // 置かれているように…プラス今の磁石の感じも維持」, and the name and Log out laid out round him: 本人「こっちの方が絶対いい」); that
+ // is where he starts. On the right he stays at the height he was let go, behind the window's right edge. A press without moving
  // opens the window.
  // His side and height are kept on this device. While the window is open he is in it (the peek), so the launcher steps away.
  let dragged=false;
@@ -95,12 +95,15 @@ export function roughAssistant(){
  const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
  const xFor=side=>side==='right'?page().w-WALL*SIZE:-(1-WALL)*SIZE;
- // His home in the menu: just above the menu's foot (the name), in the space the menu leaves him (app.css .rough-ai-docked).
- const homeY=()=>{const f=document.querySelector('.sidebar>footer'),p=page();return f?(f.getBoundingClientRect().top-p.y)/p.s-SIZE-4:p.h-SIZE-97;};
- function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'left',home=side==='left'&&menuEdge()>0;
-  document.documentElement.classList.toggle('rough-ai-docked',home);
-  const y=home?homeY():spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
-  launcher.classList.toggle('is-left',side==='left');
+ // His home in the menu: the place left for him at its foot, in the page's own pixels.
+ const homeAt=()=>{const s=document.querySelector('.sidebar-ai-slot'),p=page();if(!s||menuEdge()===0)return null;const r=s.getBoundingClientRect();return{x:(r.left-p.x)/p.s,y:(r.top-p.y)/p.s};};
+ let waits=0;
+ function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'left',home=side==='left'?homeAt():null;
+  // The menu is drawn just after him on a new screen: he waits a frame or two for his place.
+  if(side==='left'&&!home&&menuEdge()>0&&launcher.isConnected&&waits<30){waits++;requestAnimationFrame(settle);return;}waits=0;
+  const y=home?home.y:spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
+  launcher.classList.toggle('is-left',side==='left'&&!home);
+  if(home){Object.assign(launcher.style,{left:home.x+'px',top:home.y+'px'});requestAnimationFrame(()=>launcher.classList.add('is-ready'));return;}
   Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
   // Only placed moves slide (not his first showing).
   requestAnimationFrame(()=>launcher.classList.add('is-ready'));}
