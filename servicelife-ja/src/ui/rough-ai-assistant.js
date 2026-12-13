@@ -95,15 +95,15 @@ export function roughAssistant(){
  const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
  const xFor=side=>side==='right'?page().w-WALL*SIZE:-(1-WALL)*SIZE;
- // His home in the menu: the place left for him at its foot, in the page's own pixels. The place is always against the
- // menu's right edge, so he goes there at once from the edge's final width, not the one the menu is sliding through.
- const homeAt=()=>{const s=document.querySelector('.sidebar-ai-slot'),p=page();if(!s||menuEdge()===0)return null;const r=s.getBoundingClientRect();return{x:menuEdge()-SIZE,y:(r.top-p.y)/p.s};};
+ // His home in the menu: the place left for him at its foot, in the page's own pixels. The picture's wall lies on the
+ // menu's right edge (the clear strip beyond it is cut off by .is-home, so it never covers the page), so he goes there at once from the edge's final width, not the one the menu is sliding through.
+ const homeAt=()=>{const s=document.querySelector('.sidebar-ai-slot'),p=page();if(!s||menuEdge()===0)return null;const r=s.getBoundingClientRect();return{x:menuEdge()-WALL*SIZE,y:(r.top-p.y)/p.s};};
  let waits=0;
  function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'left',home=side==='left'?homeAt():null;
   // The menu is drawn just after him on a new screen: he waits a frame or two for his place.
   if(side==='left'&&!home&&menuEdge()>0&&launcher.isConnected&&waits<30){waits++;requestAnimationFrame(settle);return;}waits=0;
   const y=home?home.y:spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
-  launcher.classList.toggle('is-left',side==='left'&&!home);
+  launcher.classList.toggle('is-left',side==='left'&&!home);launcher.classList.toggle('is-home',!!home);
   if(home){Object.assign(launcher.style,{left:home.x+'px',top:home.y+'px'});requestAnimationFrame(()=>launcher.classList.add('is-ready'));return;}
   Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
   // Only placed moves slide (not his first showing).
