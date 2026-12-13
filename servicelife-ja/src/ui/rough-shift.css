@@ -357,6 +357,10 @@
 .rough-shift .rough-shift-needof{margin-left:8px;font-weight:400;color:var(--subtle)}
 .rough-shift .rough-shift-table tfoot tr.rough-shift-countrow+tr.rough-shift-countrow>*{padding-top:2px}
 .rough-shift .rough-shift-table tfoot td.is-short{background:#fdecea}
+/* With many people (15〜20) the count rows would sit far below; they stay at the bottom of the screen while the list scrolls,
+   so a day short of 必要な人数 is always in sight (as the date row stays at the top). */
+.rough-shift .rough-shift-table tfoot{position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--border),0 -4px 10px rgba(0,0,0,.06)}
+.rough-shift .rough-shift-table tfoot th,.rough-shift .rough-shift-table tfoot td:not(.is-short):not(.is-today){background:#fff}
 .rough-shift .rough-shift-short{margin-left:6px;padding:0 7px;border-radius:9px;background:#c62828;color:#fff;font-weight:700;font-size:12px;line-height:18px;display:inline-block}
 /* 出退勤: a record fixed (修正, 2026-12-13 本人「編集済みみたいなさ…背景色とは少し色味が変わった感じで目立つ」; freee・ダイニー
    mark the days changed the same way), the tag top left (the ✓ of 承認済み stays top right); a request waiting is the orange 申請中. */
