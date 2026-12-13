@@ -1125,7 +1125,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 /* The button is a white handle on the menu's edge, round only on its outer side (2026-12-14 本人「丸じゃなくて…チープさがある」
    「色は…白っぽいやつ」). It sits beside the menu (app.js), so resting on it never opens the folded menu; its reach is wider
    than it looks. While スキマくんAI is beside the page, it is not shown: it would lie over his column. */
-.sidebar-mini-toggle{display:grid;place-items:center;position:fixed;top:82px;left:240px;width:22px;height:46px;padding:0;border:1px solid var(--border);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:#33463c;box-shadow:2px 2px 8px #0000001f;z-index:6;cursor:pointer;transition:left var(--menu-move)}
+.sidebar-mini-toggle{display:grid;place-items:center;position:fixed;top:82px;left:240px;width:22px;height:46px;padding:0;border:1px solid var(--border);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:#33463c;box-shadow:2px 2px 8px #0000001f;z-index:6;cursor:pointer;transition:left var(--menu-move),opacity .15s cubic-bezier(.4,0,.2,1)}
 .sidebar-mini-toggle::before{content:"";position:absolute;inset:-8px -10px -8px 0}
 .sidebar-mini-toggle:hover,.sidebar-mini-toggle:focus-visible{background:#f1f3f4;color:#1b5e20}
 .sidebar-mini-chev{width:7px;height:7px;margin-left:2px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;border-radius:0 0 0 1px;transform:rotate(45deg)}
@@ -1147,7 +1147,7 @@ body.sidebar-mini .sidebar-ai-dock{right:auto;left:14px;top:50%;transform:transl
 :root{--menu-move:.34s cubic-bezier(.22,.9,.24,1);--menu-out:.24s cubic-bezier(.3,0,.8,.15)}
 /* The page itself is not re-laid out on every frame: it takes its new place at once and is slid there as a picture
    (app.js and rough-ai-assistant.js), so a heavy screen does not stutter. */
-.sidebar{transition:width var(--menu-move)}
+.sidebar{transition:width var(--menu-move),box-shadow var(--menu-move)}
 /* The menu opens like a curtain (2026-12-14 本人「開く瞬間が…テキストの重なってるのが一気に広がっちゃう…すごい雑」): what is in
    it is laid out at its open width from the start and only uncovered, never re-laid out at the widths it slides through, so no
    word breaks onto a new line and the logo does not move (as Gmail's menu). */
@@ -1158,7 +1158,8 @@ body:not(.sidebar-mini) .sidebar>*{min-width:240px;box-sizing:border-box}
 .rough-ai-launcher.is-ready.with-menu{transition:left var(--menu-move),top var(--menu-move)}
 /* Opening over the page and shutting again go as Gmail's: 0.15s, Google's standard easing. While it shuts, the open menu is
    only covered up; the button beside it comes back when it has shut. */
-body.sidebar-fly .sidebar,body.sidebar-quick .sidebar{transition:width .15s cubic-bezier(.4,0,.2,1)}
+/* Its shadow over the page and the button beside it come and go softly with it, never at once. */
+body.sidebar-fly .sidebar,body.sidebar-quick .sidebar{transition:width .15s cubic-bezier(.4,0,.2,1),box-shadow .15s cubic-bezier(.4,0,.2,1)}
 body.sidebar-fly .rough-ai-launcher.is-ready.with-menu,body.sidebar-quick .rough-ai-launcher.is-ready.with-menu{transition:left .15s cubic-bezier(.4,0,.2,1),top .15s cubic-bezier(.4,0,.2,1)}
 body.sidebar-quick .sidebar-mini-toggle{opacity:0;pointer-events:none}
 body.sidebar-folding .sidebar .sidebar-vendor{display:none}
