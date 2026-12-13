@@ -95,8 +95,9 @@ export function roughAssistant(){
  const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
  const xFor=side=>side==='right'?page().w-WALL*SIZE:-(1-WALL)*SIZE;
- // His home in the menu: the place left for him at its foot, in the page's own pixels.
- const homeAt=()=>{const s=document.querySelector('.sidebar-ai-slot'),p=page();if(!s||menuEdge()===0)return null;const r=s.getBoundingClientRect();return{x:(r.left-p.x)/p.s,y:(r.top-p.y)/p.s};};
+ // His home in the menu: the place left for him at its foot, in the page's own pixels. The place is always against the
+ // menu's right edge, so he goes there at once from the edge's final width, not the one the menu is sliding through.
+ const homeAt=()=>{const s=document.querySelector('.sidebar-ai-slot'),p=page();if(!s||menuEdge()===0)return null;const r=s.getBoundingClientRect();return{x:menuEdge()-SIZE,y:(r.top-p.y)/p.s};};
  let waits=0;
  function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'left',home=side==='left'?homeAt():null;
   // The menu is drawn just after him on a new screen: he waits a frame or two for his place.
