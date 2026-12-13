@@ -1161,12 +1161,16 @@ body.sidebar-mini .rough-ai{left:80px}
 .sidebar footer .rough-ai-launcher:hover,.sidebar footer .rough-ai-launcher.is-open{background:#ffffff1c}
 /* The robot's artwork is already trimmed, so it needs no offset to sit in the middle. */.rough-ai-launcher .fas.fa-robot,.rough-ai-mark .fas.fa-robot{--sk-icon-x:0em;--sk-icon-y:0em}
 body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .sidebar footer{flex-direction:column;justify-content:center;gap:2px}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher{margin-left:0}body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher+.logout,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher+.logout{margin-left:0}
-.rough-ai-launcher img,.rough-ai-mark img{filter:brightness(0) invert(1);width:24px;height:24px}
+.rough-ai-launcher img{width:32px;height:32px}.rough-ai-mark img{width:26px;height:26px}
+/* スキマくん peeking from behind the window's left edge: the wall of the picture (at 1074/1254 of its width) lies on the edge,
+   and he stays above the menu's foot so the button under him is never covered. */
+.rough-ai-peek{position:absolute;width:112px;height:112px;left:-96px;bottom:54px;z-index:-1;pointer-events:none;user-select:none}
+.rough-ai-panel[hidden]~.rough-ai-peek,.rough-ai.no-peek .rough-ai-peek{display:none}
 .rough-ai-panel{position:relative;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px #0003;overflow:hidden}
 .rough-ai-panel[hidden]{display:none}
 .rough-ai-head{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:6px;padding:5px 8px;background:var(--sidebar);color:#fff;cursor:move;user-select:none;touch-action:none}
 .rough-ai-head strong{display:block;text-align:center;font-size:14px;line-height:20px}
-.rough-ai-mark{width:26px;height:26px;border-radius:50%;background:#ffffff22;display:grid;place-items:center;font-size:15px}
+.rough-ai-mark{width:26px;height:26px;display:grid;place-items:center}
 .rough-ai-close{width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:#fff;font-size:18px;cursor:pointer}.rough-ai-close:hover{background:#ffffff1c}
 /* The edges and corners that resize the window (2026-12-13 本人「上下左右斜めの方向で拡大縮小」). */
 .rough-ai-grip{position:absolute;z-index:3}

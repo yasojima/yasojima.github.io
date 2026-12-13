@@ -18,6 +18,11 @@ import {bars} from './rough-reports-view.js';
 // here from the app's own data (the agent gives only which ones), looking like 社内チャット's cards;
 // a draft is changed in the talk (どこを直しますか？) and still saved by the person.
 const STORE='sukimakun-preview-ai-2';
+// スキマくん's pictures (2026-12-13 本人が選んだ、隙間からのぞく猫): the face for the button and the header, the whole for the peek.
+const ART=n=>new URL('./icons/sukimakun-ai-'+n+'.png',import.meta.url).href;
+const face=()=>el('img',{src:ART('face'),alt:'',draggable:'false'});
+// How far left of the window the peeking picture reaches (its width up to the wall, in CSS px).
+const PEEK_ROOM=96;
 const talks=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||{};}catch{return {};}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(talks));}catch{/* kept until reload */}};
 const pad=n=>String(n).padStart(2,'0');
@@ -59,23 +64,28 @@ export function roughAssistant(){
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
  const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
  // The header: the mark, the name in the middle, ×; it is where the window is taken to move it.
- const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},icon('robot')),el('strong',{text:'スキマくんAI'}),close);
+ const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},face()),el('strong',{text:'スキマくんAI'}),close);
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
   top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
   el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
- const launcher=button(icon('robot'),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
+ const launcher=button(face(),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
  // The launcher sits in the sidebar footer, beside ログアウト (2026-12-10 本人: the round button over the page was in the way).
- const root=el('div',{class:'rough-ai',hidden:true},panel);
+ // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
+ // The wall of the picture sits on the window's edge; he is only a picture and never takes a click.
+ const peek=el('img',{class:'rough-ai-peek',src:ART('peek'),alt:'','aria-hidden':'true',draggable:'false'});
+ const root=el('div',{class:'rough-ai',hidden:true},panel,peek);
  document.body.append(root);
  // Moving and resizing (2026-12-13 本人「ヘッダーの部分を、つまんで移動できるように」「上下左右斜めの方向で拡大縮小」), as the chat
  // windows of Intercom and Claude's own apps: the header drags the window, its edges and corners resize it, always kept inside
  // the screen. The place and size are kept in this tab; until moved it sits at the foot of the menu as before.
+ // He shows only where there is room for him to the left of the window.
+ const roomForPeek=()=>root.classList.toggle('no-peek',panel.getBoundingClientRect().left<PEEK_ROOM);
  const BOX_KEY='sukimakun-ai-box',MIN_W=320,MIN_H=360;
  const boxNow=()=>{const r=panel.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};};
  const placeBox=b=>{const W=innerWidth,H=innerHeight,w=Math.min(Math.max(b.w,MIN_W),W-16),h=Math.min(Math.max(b.h,MIN_H),H-16);
   const x=Math.min(Math.max(b.x,8),W-w-8),y=Math.min(Math.max(b.y,8),H-h-8);
-  Object.assign(root.style,{left:x+'px',top:y+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});};
+  Object.assign(root.style,{left:x+'px',top:y+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});roomForPeek();};
  try{const b=JSON.parse(sessionStorage.getItem(BOX_KEY)||'null');if(b)placeBox(b);}catch{}
  function grab(e,edge){
   if(e.button!==0)return;e.preventDefault();const s=boxNow(),x0=e.clientX,y0=e.clientY;
@@ -98,7 +108,7 @@ export function roughAssistant(){
  // Esc closes it wherever the focus is, unless a dialog is open (that Esc belongs to the dialog).
  document.addEventListener('keydown',e=>{if(!open||e.key!=='Escape'||e.isComposing||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
  const talk=()=>talks[who.me]||(talks[who.me]=[]);
- function setOpen(v){open=v;panel.hidden=!v;launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
+ function setOpen(v){open=v;panel.hidden=!v;if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const card=m=>{const a=m.answer;return a?answer(a,m):'';};
