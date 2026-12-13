@@ -46,17 +46,17 @@ function reportDialog(x,role){
  roughDialog(ok?'定時レポートの送信完了':'定時レポートの送信失敗',body,{width:560,left});
 }
 
-// 休みの申請が取り消されました (2026-12-13 本人): the person who asked sees it, with the reason when one was written, until opened.
+// 休暇の申請が取り消されました (2026-12-13 本人): the person who asked sees it, with the reason when one was written, until opened.
 // The window says who declined it and when; 「チャットで相談」 opens the 1:1 chat with them, the ask's card ready to send, to talk
 // about another day. In production the phone app's notification too (Deputy: the team member is told, with the comment).
 const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
-const declinedItems=(me,role)=>declinedFor(me).map(a=>({kind:'休みの申請が取り消されました',text:askDays(a)+(a.why?'　'+a.why:''),color:'grey',open:()=>{markSeen(a);declinedDialog(a,me,role);}}));
+const declinedItems=(me,role)=>declinedFor(me).map(a=>({kind:'休暇の申請が取り消されました',text:askDays(a)+(a.why?'　'+a.why:''),color:'grey',open:()=>{markSeen(a);declinedDialog(a,me,role);}}));
 function declinedDialog(a,me,role){
  const line=(k,v)=>el('p',{class:'rough-bell-mailline'},el('span',{text:k+'：'}),el('strong',{text:v}));
  const body=el('div',{class:'rough-bell-mail'},line('休む日',askDays(a)),...(a.note?[line('あなたのメモ',a.note)]:[]),line('取り消した人',(a.by||'—')+'（'+stampOf(a.at)+'）'),line('取り消しの理由',a.why||'書かれていません'));
  const go=href=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=href;};
  const left=[...(a.byId||a.by?[button('チャットで相談',()=>go(leaveChatHref(a,me,role)),{class:'rough-side'})]:[]),button('申請を見る',()=>go(ASKS_HREF(role,'no',a.id)),{class:'rough-side'})];
- roughDialog('休みの申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの休みの申請を取り消しました。\nシフトは今のままです。\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（この申請のカードが付きます）。\nもう一度休む時は、勤怠の「休みを申請」から申請し直します。'});
+ roughDialog('休暇の申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの休暇の申請を取り消しました。\nシフトは今のままです。\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（この申請のカードが付きます）。\nもう一度休む時は、勤怠の「休暇を申請」から申請し直します。'});
 }
 
 // The bell at the top right of the new screens: what the person must deal with (the dashboard's 対応が必要)

@@ -9,7 +9,7 @@ import {routeHash} from '../core/router.js';
 // The form starts filled with the person's 初期設定, so a person with nothing to change hands it in as it is. Late is still
 // handed in, marked (Airシフト: handing in after the deadline is allowed); 管理者権限以上 puts one in for anyone and corrects it
 // (弥生勤怠 Next: 管理者 enters the wishes of those who have not). Until 管理者 decides the period (予定を決める, the big ones'
-// publish), the shifts follow the 初期設定 and 予約一覧 offers people by those; after it, changes go through 休みの申請.
+// publish), the shifts follow the 初期設定 and 予約一覧 offers people by those; after it, changes go through 休暇の申請.
 // A one-person business has none of this (the one handing in is the one deciding).
 export const EVERY=[['week','1週間ごと',1],['2week','2週間ごと',2],['3week','3週間ごと',3],['month','1か月ごと',0]];
 const WEEK='日月火水木金土';
@@ -42,7 +42,7 @@ export function openPeriod(today=todayNow()){
  for(let i=0;i<60;i++){if(!decidedPeriod(f))return {from:f,to:t};[f,t]=periodOf(dayAdd(t,1));}
  return null;
 }
-// A day still in the open period (the days 休みの申請 leaves to シフトの提出, so a day has one way to ask, not two).
+// A day still in the open period (the days 休暇の申請 leaves to シフトの提出, so a day has one way to ask, not two).
 export const inOpen=(date,today=todayNow())=>{if(!submitOn())return false;const o=openPeriod(today);return !!o&&o.from<=date&&date<=o.to;};
 // A day of a period not decided yet (shown as a draft on 勤怠).
 export const undecided=(date,today=todayNow())=>submitOn()&&date>today&&!decidedOn(date)&&periodOf(date)[0]>today;
@@ -95,20 +95,24 @@ export function shiftBellItems(me,role){
  return out;
 }
 
-// 休みの申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
+// 休暇の申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
 // byId, at, why (取り消しの理由, may be ''), seen (the person has opened the line about it on the bell)}. Kept with the shifts.
 // Deputy's leave and Connecteam's time off (Jobber has none): 管理者 approves or declines (取り消し; Deputy, Homebase and
 // Connecteam: Decline), with a note to the person on the decline (Deputy: the comment goes to the team member; Connecteam: the
 // manager's note); the person takes back their own while it waits (取り下げ; Homebase: Cancel). 勤怠 shows them on its 申請 page.
+// The kinds of 休暇 (Deputy's leave types; Homebase's time off types), the ones Australia's National Employment Standards name
+// (https://www.fairwork.gov.au/leave ): a day off of the shift is not asked for (シフトの提出・初期設定・定休日, 2026-12-13 本人).
+export const LEAVE_KINDS=[['annual','有給休暇'],['personal','病気・介護の休暇'],['compassionate','忌引きの休暇'],['long','長期勤続休暇'],['unpaid','無給の休暇']];
+export const leaveKind=a=>(LEAVE_KINDS.find(([k])=>k===a?.kind)||LEAVE_KINDS[0])[1];
 export const ASK_STATE={wait:['返事待ち','orange'],ok:['承認','green'],no:['取り消し','grey'],drop:['取り下げ','grey']};
 // The samples (made again after 「見本を最初に戻す」): asks only for the week decided, as the next week is handed in (シフトの提出).
 function seedAsks(){
  const alex=idOf('Alex Morgan');
  shiftState.asks=[
-  {id:'K-1',who:idOf('Marcus Bell'),from:'2026-12-11',to:'2026-12-11',note:'子どもの学校の行事のため',t:+new Date(2026,11,4,18,20),state:'ok',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,5,9,10)},
-  {id:'K-2',who:idOf('Kevin Doyle'),from:'2026-12-11',to:'2026-12-11',note:'通院のため',t:+new Date(2026,11,6,20,5),state:'wait'},
-  {id:'K-3',who:idOf('Priya Nair'),from:'2026-12-10',to:'2026-12-11',note:'家族の用事',t:+new Date(2026,11,7,7,40),state:'wait'},
-  {id:'K-4',who:idOf('Jordan Rivera'),from:'2026-12-09',to:'2026-12-09',note:'私用のため',t:+new Date(2026,11,3,12,0),state:'no',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,4,9,30),why:'この日は月末の締めの作業があるため、別の日でお願いします。',seen:false}];
+  {id:'K-1',who:idOf('Marcus Bell'),from:'2026-12-11',to:'2026-12-11',kind:'annual',note:'子どもの学校の行事のため',t:+new Date(2026,11,4,18,20),state:'ok',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,5,9,10)},
+  {id:'K-2',who:idOf('Kevin Doyle'),from:'2026-12-11',to:'2026-12-11',kind:'personal',note:'通院のため',t:+new Date(2026,11,6,20,5),state:'wait'},
+  {id:'K-3',who:idOf('Priya Nair'),from:'2026-12-10',to:'2026-12-11',kind:'annual',note:'家族の用事',t:+new Date(2026,11,7,7,40),state:'wait'},
+  {id:'K-4',who:idOf('Jordan Rivera'),from:'2026-12-09',to:'2026-12-09',kind:'annual',note:'私用のため',t:+new Date(2026,11,3,12,0),state:'no',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,4,9,30),why:'この日は月末の締めの作業があるため、別の日でお願いします。',seen:false}];
  const k=dayKey('Marcus Bell','2026-12-11');if(shiftState.days[k]?.off)shiftState.days[k].leave='K-1';
  return shiftState.asks;
 }
@@ -144,7 +148,7 @@ export const WEEK_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSear
 export function shiftPicks(me,today=todayNow()){
  if(soloStaff()||!STAFF.some(p=>p.id===idOf(me)))return [];
  const id=idOf(me),out=[];
- for(const a of asks())if(a.who===id&&(a.state==='wait'||['ok','no'].includes(a.state)&&a.to>=today))out.push({kind:'休みの申請',text:askDays(a)+'・'+ASK_STATE[a.state][0],ref:{type:'leave',id:a.id}});
+ for(const a of asks())if(a.who===id&&(a.state==='wait'||['ok','no'].includes(a.state)&&a.to>=today))out.push({kind:'休暇の申請',text:askDays(a)+'・'+ASK_STATE[a.state][0],ref:{type:'leave',id:a.id}});
  const o=submitOn()?openPeriod(today):null;
  if(o)out.push({kind:'シフトの提出',text:periodShort(o)+'・'+(subOf(id,o.from)?'提出済み':'未提出'),ref:{type:'shift',id:id+'|'+o.from+'~'+o.to}});
  for(const d of datesIn(dayAdd(today,1),dayAdd(today,7)))out.push({kind:'シフト',text:mdw(d)+' '+shiftText(shiftOf(id,d)),ref:{type:'shift',id:id+'|'+d}});

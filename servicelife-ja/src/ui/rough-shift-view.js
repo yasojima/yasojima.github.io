@@ -5,15 +5,15 @@ import {sampleBookings,NOW,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,booki
 import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,formerStaff,KEEP_YEARS,nameOf,idOf,dayKey,usualWeek,soloStaff,staffAvatar,staffColor,
  PART_KINDS,WORK_KIND,JOB_KIND,UNPAID_KIND,kindLabel,partName,hourlyCostOn,timerFloor,punch,runOf,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,payOn,PAY_HOW,staffNo} from './rough-staff.js';
 import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
-import {defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,markEdits,setMark,MARK_NAME} from './rough-staff.js';
+import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,markEdits,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
- asks,askOn,askDays,askWork} from './rough-shift-submit.js';
+ asks,askOn,askDays,askWork,LEAVE_KINDS,leaveKind} from './rough-shift-submit.js';
 import {leaveChatHref} from './rough-chores.js';
 
 // Rough of 勤怠: who works which day and from when to when. Each person has a usual week;
 // a single day can be changed (休み・時間を変える). 予約一覧 offers only the people working at
 // the booked time (rough-staff.js). 管理者権限以上 edits everyone; other staff see only their own row.
-// 休みの申請 follows Deputy's leave and Connecteam's time off (Jobber has none): a person asks for days off, 管理者 approves
+// 休暇の申請 follows Deputy's leave and Connecteam's time off (Jobber has none): a person asks for days off, 管理者 approves
 // or declines (取り消し); an approved day is off (休み), so 予約一覧 no longer offers the person then. The asks and シフトの提出
 // are on a page of their own (申請, as When I Work's Time Off Requests and Homebase's Team › Time Off › Requests), reached from
 // the tab or from the numbers above the week (2026-12-13 本人: the week stays as tall as the staff list).
@@ -54,7 +54,7 @@ const AWAY_TIP='予約一覧で割り当てた予約がある日を、休み・�
 const okAway=(n,period=false,extra=[])=>!n?Promise.resolve(true):confirmPopup('割り当ての予約があります',[...extra,(period?'この期間':'この日')+'に割り当ての予約が'+n+'件あります。',soloStaff()?'予約一覧で予約日時を変えてください。':'予約一覧で担当を替えてください。'],{go:true,tip:AWAY_TIP});
 // 遅刻・当日欠勤・無断欠勤 (2026-12-13 本人): on a day with a shift, up to tomorrow (When I Work: an absence is reported within the
 // 24 hours before the shift, or after it). 遅刻 in minutes, 15 at first, up and down by 15, any number typed.
-const MARK_TIP='その日の勤怠の様子を記録します。\nシフト（予定）はそのまま残ります。\n\n・遅刻：遅れた時間（分）を入れます。予約一覧の割り当ては、着く時間からになります。\n・当日欠勤：休むと連絡があった日です。\n・無断欠勤：連絡がなく来なかった日です。\n\n欠勤・無断欠勤の日は、働いていない日として数えます（実績・承認と締め・CSV・集計レポートの人件費）。\n勤務の記録（打刻）がある日は、欠勤にできません。\n\n付けられるのは、今日より前の日と、今日・明日です。\n直した記録は、理由と一緒に履歴に残ります。';
+const MARK_TIP='その日の勤怠の様子を記録します。\nシフト（予定）はそのまま残ります。\n\n・遅刻：遅れた時間（分）を入れます。予約一覧の割り当ては、着く時間からになります。\n・当日欠勤：休むと連絡があった日です。\n・無断欠勤：連絡がなく来なかった日です。\n\n欠勤・無断欠勤の日は、働いていない日として数えます（出退勤・給与・CSV・集計レポートの人件費）。\n勤務の記録（打刻）がある日は、欠勤にできません。\n\n付けられるのは、今日より前の日と、今日・明日です。\n直した記録は、理由と一緒に履歴に残ります。';
 const STEP_MIN=15,MAX_MIN=480;
 
 function dayDialog(who,date,redraw,today,me){
@@ -77,8 +77,8 @@ function dayDialog(who,date,redraw,today,me){
  const sync=()=>{times.hidden=work.value==='off';markRows.hidden=work.value==='off'||!markable;fMin.hidden=mark.value!=='late';fWhy.hidden=!markChanged();};
  work.addEventListener('change',sync);mark.addEventListener('change',sync);min.addEventListener('input',sync);
  const sub=wish!==undefined?subOf(who,openPeriod().from):null;
- const note=ask?el('p',{class:'rough-shift-note is-ask'},'休みの申請（'+askDays(ask)+(ask.note?'・'+ask.note:'')+'）があります。上のタブの「申請」で承認します。')
-  :own?.leave?el('p',{class:'rough-shift-note'},'休みの申請を承認した休みです。')
+ const note=ask?el('p',{class:'rough-shift-note is-ask'},'休暇の申請（'+askDays(ask)+(ask.note?'・'+ask.note:'')+'）があります。上のタブの「提出・休暇」で承認します。')
+  :own?.leave?el('p',{class:'rough-shift-note'},'休暇の申請を承認した休暇です。')
   :wish!==undefined?el('p',{class:'rough-shift-note is-ask'},'シフトの提出：'+(wish?time(wish.from)+'–'+time(wish.to):'休み希望')+(sub?.note?'（'+sub.note+'）':'')):null;
  const history=markEdits(who,date);
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(who)}),'　'+dayText(date)),note,field('出勤',work,600),times,markRows,
@@ -102,7 +102,7 @@ function dayDialog(who,date,redraw,today,me){
 // 初期設定 (the person's default shift; the staff set their own, 管理者権限以上 anyone's). The days off said one of two ways, by
 // weekday (each with its hours, as Jobber's and Homebase's working hours by day) or as a run of days on and off from a start
 // day (Deputy's set pattern), and set days of the month on top (Connecteam). Kept in rough-staff.js with the usual week.
-const PATTERN_TIP='毎週・くり返しのシフトの形です。\n予定の表と、シフトの提出の最初の形になります。\n\n休みの決め方：\n・曜日で決める：チェックを外した曜日が休みです（1つでも、いくつでも）。\n・勤務と休みのくり返し：「3日働いて1日休む」のように、始める日から順にくり返します。曜日はずれていきます。\n・毎月休む日：毎月の決まった日にち（例：5日と20日）を休みにします。上のどちらとも一緒に使えます。\n\n29日・30日・31日がない月は、その日の休みはありません（Googleカレンダーなどのくり返しと同じ決まりです）。\nこのほかの休みは、表のその日を押して入れます。\n\n予定が決まった期間（シフトの提出の「予定を決める」の後）は、初期設定を変えても変わりません。';
+const PATTERN_TIP='毎週・くり返しのシフトの形です。\nシフトの表と、シフトの提出の最初の形になります。\n\n休みの決め方：\n・曜日で決める：チェックを外した曜日が休みです（1つでも、いくつでも）。\n・勤務と休みのくり返し：「3日働いて1日休む」のように、始める日から順にくり返します。曜日はずれていきます。\n・毎月休む日：毎月の決まった日にち（例：5日と20日）を休みにします。上のどちらとも一緒に使えます。\n\n29日・30日・31日がない月は、その日の休みはありません（Googleカレンダーなどのくり返しと同じ決まりです）。\nこのほかの休みは、表のその日を押して入れます。\n\n予定が決まった期間（シフトの提出の「予定を決める」の後）は、初期設定を変えても変わりません。';
 const numBox=(v,label)=>{const x=el('input',{type:'number',min:'1',max:'14',step:'1',inputmode:'numeric','aria-label':label});x.value=String(v);return x;};
 function patternDialog(who,me,admin,today,redraw){
  const p=patternOf(who);
@@ -151,7 +151,7 @@ function patternDialog(who,me,admin,today,redraw){
 }
 // シフトの提出 (rough-shift-submit.js): the period's days, one row each, filled with what was handed in, else the 初期設定. A person
 // with nothing to change hands it in as it is (初期設定で提出). 管理者 puts one in for someone, or corrects one (handIn by).
-const SUBMIT_TIP='次の期間に働ける日と時間を、管理者に伝えます。\n最初は、初期設定の形で埋まっています。\n変えない時は、そのまま「初期設定で提出」を押します。\n\n・休みたい日は「休み希望」にします。\n・締め切りまでは、何度でも直して出し直せます。\n・締め切りを過ぎても出せますが、「遅れて提出」の印が付きます。\n\n管理者が「予定を決める」を押すと、その期間の予定が決まります。\n決まった後に休みたい日は、「休みの申請」で申請します。';
+const SUBMIT_TIP='次の期間に働ける日と時間を、管理者に伝えます。\n最初は、初期設定の形で埋まっています。\n変えない時は、そのまま「初期設定で提出」を押します。\n\n・休みたい日は「休み希望」にします。\n・締め切りまでは、何度でも直して出し直せます。\n・締め切りを過ぎても出せますが、「遅れて提出」の印が付きます。\n\n管理者が「予定を決める」を押すと、その期間の予定が決まります。\n決まった後に休みたい時は、管理者に相談します。\n有給休暇や長い休みは、「休暇の申請」で申請します。';
 function submitDialog(who,o,me,today,redraw){
  const sub=subOf(who,o.from),self=idOf(who)===idOf(me),dates=datesIn(o.from,o.to),late=isLate(o.from,today);
  const rows=dates.map(d=>{const def=defaultShift(who,d),v=sub&&d in sub.days?sub.days[d]:def;
@@ -182,15 +182,15 @@ function submitDialog(who,o,me,today,redraw){
 async function decidePeriod(o,me,today,redraw){
  const left=missing(o.from,today).length,before=!isLate(o.from,today);
  if(!await confirmPopup('予定を決める',[dayText(o.from)+'〜'+dayText(o.to)+'の予定を決めます。',left?'まだ提出していない'+left+'人は、初期設定の形で決めます。':'全員の提出した形で決めます。',...(before?['！ まだ締め切り（'+dayText(deadlineOf(o.from))+'）の前です。']:[])],
-  {go:true,tip:'提出した人は提出した形、まだの人は初期設定の形で、その期間の予定を決めます。\n予約一覧の割り当ての候補も、決めた予定から出します。\n\n決めた後に1日だけ変える時は、表のその日を押します。\nスタッフが休みたい時は「休みの申請」になります。\n初期設定を変えても、決めた期間の予定は変わりません。'}))return;
+  {go:true,tip:'提出した人は提出した形、まだの人は初期設定の形で、その期間の予定を決めます。\n予約一覧の割り当ての候補も、決めた予定から出します。\n\n決めた後に1日だけ変える時は、表のその日を押します。\n有給休暇や長い休みは、スタッフが「休暇の申請」で申請します。\n初期設定を変えても、決めた期間の予定は変わりません。'}))return;
  decide(o.from,o.to,me,NOW);redraw();toast(dayText(o.from)+'〜'+dayText(o.to)+'の予定を決めました');
 }
 // A person asks for days off (Deputy: Request leave; Connecteam: Request time off, with a note for the manager).
 function askDialog(me,today,redraw){
- const from=el('input',{type:'date',min:today}),to=el('input',{type:'date',min:today}),note=el('textarea',{rows:'3',placeholder:'例：通院のため'});
+ const kind=choice(LEAVE_KINDS,'annual'),from=el('input',{type:'date',min:today}),to=el('input',{type:'date',min:today}),note=el('textarea',{rows:'3',placeholder:'例：家族の旅行のため'});
  from.value=to.value='';from.addEventListener('change',()=>{if(from.value&&(!to.value||to.value<from.value))to.value=from.value;});
- const fFrom=field('最初の日',from,600),fTo=field('最後の日',to,600),fNote=field('メモ（任意）',note,600);
- roughDialog('休みを申請',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'申請',tip:'管理者が承認すると、その日は休みになります。\n承認されるまでは、今のシフトのままです。\n\n返事待ちの間は、上のタブの「申請」から取り下げられます。\n1日だけの時は、最初の日と最後の日に同じ日を入れます。'+(submitOn()?'\n\nシフトの提出をしている期間（まだ予定が決まっていない期間）の休みは、ここではなく「シフトの提出」で休み希望にします。':''),onSave(){
+ const fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',from,600),fTo=field('最後の日',to,600),fNote=field('メモ（任意）',note,600);
+ roughDialog('休暇を申請',el('div',{class:'rough-form'},fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'申請',tip:'有給休暇や長い休暇を申請します。\nふだんの休みは、シフトの提出と初期設定で決まるので、申請はいりません。\n\n管理者が承認すると、その日は休暇になります。\n承認されるまでは、今のシフトのままです。\n\n返事待ちの間は、上のタブの「提出・休暇」から取り下げられます。\n1日だけの時は、最初の日と最後の日に同じ日を入れます。'+(submitOn()?'\n\nシフトの提出をしている期間（まだ予定が決まっていない期間）の休みは、ここではなく「シフトの提出」で休み希望にします。':''),onSave(){
   [fFrom,fTo].forEach(f=>f.setError(''));
   if(!from.value||from.value<today){fFrom.setError(from.value?'今日より前の日は申請できません。':'最初の日を選んでください。');from.focus();return '入力を確認してください。';}
   if(!to.value||to.value<from.value){fTo.setError('最後の日は、最初の日と同じか後にしてください。');to.focus();return '入力を確認してください。';}
@@ -198,24 +198,24 @@ function askDialog(me,today,redraw){
   // A day of the period handed in now is asked through シフトの提出 (休み希望), so a day has one way, not two.
   const open=between(from.value,to.value).filter(d=>inOpen(d,today));
   if(open.length){fFrom.setError(head(open[0])+(open.length>1?'〜'+head(open.at(-1)):'')+'は、まだ予定が決まっていません。「シフトを提出」で休み希望にしてください。');from.focus();return '入力を確認してください。';}
-  const a={id:'K-'+(Math.max(0,...asks().map(x=>+String(x.id).slice(2)||0))+1),who:idOf(me),from:from.value,to:to.value,note:note.value.trim(),t:NOW,state:'wait'};
+  const a={id:'K-'+(Math.max(0,...asks().map(x=>+String(x.id).slice(2)||0))+1),who:idOf(me),kind:kind.value,from:from.value,to:to.value,note:note.value.trim(),t:NOW,state:'wait'};
   if(!askWork(a).length){fFrom.setError('この期間は、もともと休みです。');from.focus();return '入力を確認してください。';}
-  if(asks().some(x=>x.state==='wait'&&x.who===a.who&&x.from<=a.to&&a.from<=x.to)){fFrom.setError('この期間には、申請中の休みがあります。');from.focus();return '入力を確認してください。';}
-  asks().push(a);keepShifts();redraw();toast('休みを申請しました（'+askDays(a)+'）');}});
+  if(asks().some(x=>x.state==='wait'&&x.who===a.who&&x.from<=a.to&&a.from<=x.to)){fFrom.setError('この期間には、申請中の休暇があります。');from.focus();return '入力を確認してください。';}
+  asks().push(a);keepShifts();redraw();toast(leaveKind(a)+'を申請しました（'+askDays(a)+'）');}});
 }
 async function approveAsk(a,me,redraw){
  const days=askWork(a),off=()=>{for(const d of days)shiftState.days[dayKey(a.who,d)]={off:true,leave:a.id};},n=newAway(off);
- if(!await confirmPopup('承認の確認',[nameOf(a.who)+'の'+askDays(a)+'を休みにします（勤務の日'+days.length+'日分）。',...(n?['この期間に割り当ての予約が'+n+'件あります。',soloStaff()?'予約一覧で予約日時を変えてください。':'予約一覧で担当を替えてください。']:[])],
-  {go:true,tip:'承認すると、勤務の日が休みになります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n割り当ての予約がある時は、管理者の通知（ベル）とダッシュボードの「対応が必要」に「担当の替えが必要」が出ます。\n予約一覧で割り当てを替えると、消えます。\n\n戻す時は、表のその日を押して「出勤」にします。'}))return;
+ if(!await confirmPopup('承認の確認',[nameOf(a.who)+'の'+askDays(a)+'を'+leaveKind(a)+'にします（勤務の日'+days.length+'日分）。',...(n?['この期間に割り当ての予約が'+n+'件あります。',soloStaff()?'予約一覧で予約日時を変えてください。':'予約一覧で担当を替えてください。']:[])],
+  {go:true,tip:'承認すると、勤務の日が休暇になります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n割り当ての予約がある時は、管理者の通知（ベル）とダッシュボードの「対応が必要」に「担当の替えが必要」が出ます。\n予約一覧で割り当てを替えると、消えます。\n\n戻す時は、表のその日を押して「出勤」にします。'}))return;
  off();
  Object.assign(a,{state:'ok',by:nameOf(me),byId:idOf(me),at:NOW});keepShifts();redraw();
- toast(nameOf(a.who)+'：'+askDays(a)+'の休みの申請を承認しました');
+ toast(nameOf(a.who)+'：'+askDays(a)+'の休暇の申請を承認しました');
 }
 // 取り消し (Deputy, Homebase, Connecteam: Decline): the reason may be left empty (Connecteam's manager note; Deputy asks for
 // one). The person sees it on the bell. 「チャットで相談」 (the side step at the bottom left) opens the 1:1 chat without declining,
 // the reason written so far in the box to send, so it can be talked over first (2026-12-13 本人):
 // choosing to talk and declining are two things (2026-12-08 本人「選択は選択、保存は保存」).
-const DECLINE_TIP='休みの申請を断ります。\nシフトは今のままです。\n\n理由は空欄のままでも取り消せます。\n書いた理由は、申請した人の通知（ベル）に届きます。\n\nほかの日で相談したい時は、左下の「チャットで相談」を押します。\n本人との個別のチャットが、この申請のカードを付けて開きます。\n書いた理由は、送る欄に入った状態で開きます。\n申請は、返事待ちのまま残ります。';
+const DECLINE_TIP='休暇の申請を断ります。\nシフトは今のままです。\n\n理由は空欄のままでも取り消せます。\n書いた理由は、申請した人の通知（ベル）に届きます。\n\nほかの日で相談したい時は、左下の「チャットで相談」を押します。\n本人との個別のチャットが、この申請のカードを付けて開きます。\n書いた理由は、送る欄に入った状態で開きます。\n申請は、返事待ちのまま残ります。';
 function declineDialog(a,me,role,redraw){
  const why=el('textarea',{rows:'3',placeholder:'例：この日は月末の締めの作業があるため、別の日でお願いします。'});
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(a.who)}),'　'+askDays(a)),
@@ -223,14 +223,14 @@ function declineDialog(a,me,role,redraw){
  const chat=button('チャットで相談',async()=>{
   // The reason goes on to the chat, so the window is let go at once (its close event would come after the hash change and ask).
   const say=why.value.trim();node.dispatchEvent(new Event('close'));location.hash=leaveChatHref(a,me,role,say);},{class:'rough-side'});
- const node=roughDialog('休みの申請の取り消し',body,{width:480,left:chat,saveLabel:'取り消す',tip:DECLINE_TIP,onSave(){
+ const node=roughDialog('休暇の申請の取り消し',body,{width:480,left:chat,saveLabel:'取り消す',tip:DECLINE_TIP,onSave(){
   Object.assign(a,{state:'no',by:nameOf(me),byId:idOf(me),at:NOW,why:why.value.trim(),seen:false});keepShifts();redraw();
-  toast(nameOf(a.who)+'：'+askDays(a)+'の休みの申請を取り消しました');}});
+  toast(nameOf(a.who)+'：'+askDays(a)+'の休暇の申請を取り消しました');}});
  node.querySelector('footer button.primary').replaceChildren('取り消す');
 }
 async function dropAsk(a,redraw){
- if(!await confirmPopup('取り下げの確認',[askDays(a)+'の休みの申請を取り下げます。','もう一度休む時は、申請し直します。']))return;
- Object.assign(a,{state:'drop',at:NOW});keepShifts();redraw();toast('休みの申請を取り下げました（'+askDays(a)+'）');
+ if(!await confirmPopup('取り下げの確認',[askDays(a)+'の休暇の申請を取り下げます。','もう一度休む時は、申請し直します。']))return;
+ Object.assign(a,{state:'drop',at:NOW});keepShifts();redraw();toast('休暇の申請を取り下げました（'+askDays(a)+'）');
 }
 // 実績: 管理者 corrects a day's start and end (or adds a day not pressed), with the reason; the record is never removed.
 const span=p=>p?time(p.from)+'–'+(p.to?time(p.to):'勤務中'):'記録なし';
@@ -306,7 +306,7 @@ function timersDialog(me,list){
     el('td',{},st.state==='done'?el('span',{class:'rough-bk-none',text:'—'}):timerControls(w,{date:today,mine,at:read,when:at,done:paint})),el('td',{class:'rough-timer-act'},end));});
   body.replaceChildren(el('table',{class:'rough-bk-lines rough-timer-table is-wide'},el('thead',{},el('tr',{},['スタッフ','今の時間','時刻','次の時間と時刻',''].map(text=>el('th',{scope:'col',text})))),el('tbody',{},rows)),error);};
  paint();
- roughDialog('今日のタイマー',body,{width:960,tip:'スタッフの今日のタイマーを、代わりに始めたり止めたりします。\n\n1. 「次の時間」で、勤務・その人の今日の予約（作業）・時間の種類（移動・休憩など）から選びます。\n2. 「時刻」を確かめて「開始」を押します（押し忘れの時は、時刻を前にできます）。\n\n・開始すると、その人の今のタイマーは止まります（タイマーは1人に1つずつ）。\n・予約のタイマーを止めて「勤務」に戻す時は、「勤務」を選んで「開始」を押します。\n・勤務を開始していない人は、勤務も一緒に始まります。\n・「勤務終了」で、その人の今日の勤務とタイマーを止めます。\n\n終わった日の時刻を直す時は、実績のその日を押して、勤務の記録を直します。'});
+ roughDialog('今日のタイマー',body,{width:960,tip:'スタッフの今日のタイマーを、代わりに始めたり止めたりします。\n\n1. 「次の時間」で、勤務・その人の今日の予約（作業）・時間の種類（移動・休憩など）から選びます。\n2. 「時刻」を確かめて「開始」を押します（押し忘れの時は、時刻を前にできます）。\n\n・開始すると、その人の今のタイマーは止まります（タイマーは1人に1つずつ）。\n・予約のタイマーを止めて「勤務」に戻す時は、「勤務」を選んで「開始」を押します。\n・勤務を開始していない人は、勤務も一緒に始まります。\n・「勤務終了」で、その人の今日の勤務とタイマーを止めます。\n\n終わった日の時刻を直す時は、出退勤のその日を押して、勤務の記録を直します。'});
 }
 // Jobber's banner on an approved entry: 承認済み (corrected, it stays approved) or 支払い済み (corrected, it is taken off).
 function lockNote(p){
@@ -394,7 +394,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const hits=who=>{const q=find.trim().toLowerCase();return !q||nameOf(who).toLowerCase().includes(q);};
  const move=n=>{if(mode==='close'){picked.clear();if(n===0)base=new Date(NOW);else if(period==='month')base=new Date(base.getFullYear(),base.getMonth()+n,1,12);else base.setDate(base.getDate()+n*(period==='week'?7:14));}
   else if(n===0)monday=mondayOf(NOW);else monday.setDate(monday.getDate()+7*n);mark=markDay='';paint();};
- // 予定 (the shifts), 実績 (勤務開始・勤務終了 pressed on the dashboard), チップ, 申請 (休みの申請 and シフトの提出), or 承認と締め
+ // 予定 (the shifts), 実績 (勤務開始・勤務終了 pressed on the dashboard), チップ, 申請 (休暇の申請 and シフトの提出), or 承認と締め
  // (管理者 only), one at a time.
  const tabs=(list,now,set,aria)=>el('div',{class:'rough-shift-modes',role:'tablist','aria-label':aria},list.map(([v,l])=>button(l,()=>set(v),{class:'rough-shift-mode'+(v===now?' is-on':''),role:'tab','aria-selected':String(v===now)})));
  // Staff other than 管理者 see only their own row and cannot change it.
@@ -404,10 +404,10 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const close=admin&&mode==='close',o=submitOn()?openPeriod(today):null;
   if(list==='missing'&&!o)list='wait';
   node.className='dashboard-content rough-tool rough-shift is-plan-'+plan+' is-'+mode;
-  const modes=tabs([['plan','予定'],['done','実績'],['tips','チップ'],...(solo?[]:[['asks','申請']]),...(admin?[['close','承認と締め']]:[])],mode,v=>{mode=v;picked.clear();mark='';paint();},'表示');
+  const modes=tabs([['plan','シフト'],['done','出退勤'],['tips','チップ'],...(solo?[]:[['asks','提出・休暇']]),...(admin?[['close','給与']]:[])],mode,v=>{mode=v;picked.clear();mark='';paint();},'表示');
   const kinds=close?tabs(PERIODS,period,v=>{period=v;picked.clear();paint();},'期間'):null;
   // The person's own steps (担当スタッフ): ask for days off, and hand in the next period, at the end of the row.
-  const own=!admin&&!solo&&(mode==='plan'||mode==='asks')?[button([icon('plus'),' 休みを申請'],()=>askDialog(name,today,paint),{class:'primary rough-shift-own'}),
+  const own=!admin&&!solo&&(mode==='plan'||mode==='asks')?[button([icon('plus'),' 休暇を申請'],()=>askDialog(name,today,paint),{class:'primary rough-shift-own'}),
    ...(o?[button([icon('paper-plane'),' '+(subOf(name,o.from)?'提出を直す':'シフトを提出')],()=>submitDialog(name,o,name,today,paint),{class:'primary'})]:[])]:[];
   // ‹ 今日 › as on 予約スケジュール: the same buttons in the same place, after the switches.
   bar.replaceChildren(modes,...(kinds?[kinds]:[]),button(icon('chevron-left'),()=>move(-1),{class:'rough-side rough-shift-step','aria-label':'前へ',title:'前へ'}),button('今日',()=>move(0),{class:'rough-side'}),button(icon('chevron-right'),()=>move(1),{class:'rough-side rough-shift-step','aria-label':'次へ',title:'次へ'}),label,
@@ -426,13 +426,13 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   if(mode==='asks')return paintRequests(days,today,o);
   paintWeek(days,today);
  }
- // The cards: the week's 休みの申請 by state, and the people who have not handed in the period open now (シフトの提出; the
+ // The cards: the week's 休暇の申請 by state, and the people who have not handed in the period open now (シフトの提出; the
  // period is said under it, as it is not the week shown). 担当スタッフ: their own. A card at 0 keeps its place (the grid has
  // four columns, so the cards never move).
  function cards(days,today,o){
   const from=days[0],to=days[6],week=periodShort({from,to});
   const shown=asks().filter(a=>a.from<=to&&from<=a.to&&(admin||a.who===idOf(name))),n=st=>shown.filter(a=>a.state===st).length+'件';
-  const items=[['wait','休みの申請（返事待ち）',n('wait'),week],['ok','承認した休み',n('ok'),week],['no','取り消した休み',n('no'),week],
+  const items=[['wait','休暇の申請（返事待ち）',n('wait'),week],['ok','承認した休暇',n('ok'),week],['no','取り消した休暇',n('no'),week],
    ...(o?[admin?['missing','シフトの未提出',missing(o.from,today).length+'人',periodShort(o)+'の提出']:['missing','シフトの提出',subOf(name,o.from)?'提出済み':'未提出',periodShort(o)+'の提出']]:[])];
   return items.map(([k,l,v,sub])=>{const on=mode==='asks'&&list===k;
    return button([el('small',{text:l}),el('strong',{text:v}),el('p',{text:sub})],()=>{mode='asks';list=k;mark='';paint();},{class:'dashboard-kpi rough-dash-kpi rough-rep-kpi rough-shift-kpi'+(on?' is-on':''),'aria-pressed':String(on)});});
@@ -440,7 +440,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // マスの見方: one short line of the kinds of a day (the words and a small box drawn as the day is).
  function legendOf(){
   const items=mode==='done'?[['','記録'],[' is-off is-missing','記録なし'],[' is-absent','欠勤・無断欠勤'],[' is-approved','承認済み'],[' is-paid','支払い済み'],[' is-changed','直した記録']]
-   :[['','出勤'],[' is-off','休み'],[' is-ask','休みの申請中'],[' is-late','遅刻'],[' is-absent','欠勤・無断欠勤'],[' is-changed','この日だけ変更'],...(submitOn()?[[' is-draft','未決定']]:[])];
+   :[['','出勤'],[' is-off','休み'],[' is-leave','休暇'],[' is-ask','休暇の申請中'],[' is-late','遅刻'],[' is-absent','欠勤・無断欠勤'],[' is-changed','この日だけ変更'],...(submitOn()?[[' is-draft','未決定']]:[])];
   return items.map(([c,t])=>el('span',{class:'rough-shift-legenditem',role:'listitem'},el('span',{class:'rough-shift-cell rough-shift-key'+c,'aria-hidden':'true'}),t));
  }
  // What one person's day shows (予定 or 実績), the same in every look: its state, words and what pressing it opens.
@@ -452,15 +452,15 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const own=shiftState.days[dayKey(who,date)],draft=!own&&undecided(date,today),wish=draft?wishOf(who,date):undefined;
   // 勤怠 says only how the person was (2026-12-13 本人): a day off is 休み whatever was booked on it (予約一覧 asks for the
   // change, 担当の替えが必要), and 遅刻・欠勤・無断欠勤 show over the shift, which stays as it was.
-  const s=shownShift(who,date,today),books=bookingsOf(who,date),ask=askOn(who,date),mk=s?markOf(who,date):null;
+  const s=shownShift(who,date,today),books=bookingsOf(who,date),ask=askOn(who,date),mk=s?markOf(who,date):null,shut=!own&&closedDay(date);
   const state=s?(mk?(mk.kind==='late'?'late':'absent'):ask?'ask':'work'):own?.leave?'leave':'off';
-  const text={work:s&&time(s.from)+'–'+time(s.to),late:markText(mk),absent:markText(mk),ask:'休みの申請',leave:'休み',off:wish===null?'休み希望':'休み'}[state];
+  const text={work:s&&time(s.from)+'–'+time(s.to),late:markText(mk),absent:markText(mk),ask:'申請中',leave:'休暇',off:shut||(wish===null?'休み希望':'休み')}[state];
   const lateFrom=mk?.kind==='late'&&s?(m=>pad(Math.floor(m/60))+':'+pad(m%60))(Math.min(toMin(s.to),toMin(s.from)+mk.min)):null;
-  return {who,date,state,text,from:lateFrom||s?.from,to:s?.to,books,changed:!!own,draft,
-   aria:nameOf(who)+' '+dayText(date)+'：'+(s?time(s.from)+'–'+time(s.to)+(mk?'（'+(mk.kind==='late'?'遅刻'+mk.min+'分':MARK_NAME[mk.kind])+'）':'')+(ask?'（休みの申請あり）':''):own?.leave?'休み':wish===null?'休み希望':'休み')+(draft?(wish===undefined?'（まだ決まっていません）':'（提出した希望）'):''),open:admin?()=>dayDialog(who,date,paint,today,name):null};
+  return {who,date,state,text,from:lateFrom||s?.from,to:s?.to,books,changed:!!own,draft,closed:!!shut,
+   aria:nameOf(who)+' '+dayText(date)+'：'+(s?time(s.from)+'–'+time(s.to)+(mk?'（'+(mk.kind==='late'?'遅刻'+mk.min+'分':MARK_NAME[mk.kind])+'）':'')+(ask?'（休暇の申請あり）':''):own?.leave?'休暇':wish===null?'休み希望':'休み')+(draft?(wish===undefined?'（まだ決まっていません）':'（提出した希望）'):''),open:admin?()=>dayDialog(who,date,paint,today,name):null};
  }
  const CELL_CLASS={work:'',ask:' is-ask',late:' is-late',absent:' is-absent',leave:' is-off',off:' is-off',open:'',missing:' is-off is-missing',none:' is-off'};
- const cellClass=m=>'rough-shift-cell'+CELL_CLASS[m.state]+(m.changed?' is-changed':'')+(m.draft?' is-draft':'')+(m.paid?' is-paid':m.ok?' is-approved':'');
+ const cellClass=m=>'rough-shift-cell'+CELL_CLASS[m.state]+(m.closed?' is-closed':'')+(m.changed?' is-changed':'')+(m.draft?' is-draft':'')+(m.paid?' is-paid':m.ok?' is-approved':'');
  // 予定 of a day not decided yet (シフトの提出): what the person handed in, else their 初期設定 (shiftOf). The day's own change first.
  const shownShift=(who,date,today)=>{if(!shiftState.days[dayKey(who,date)]&&undecided(date,today)){const w=wishOf(who,date);if(w!==undefined)return w;}return shiftOf(who,date);};
  // A day as a pressable box (管理者) or as text (the others); inner: what goes inside (default: the words).
@@ -505,10 +505,13 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const total=who=>el('td',{class:'is-num rough-shift-total',text:hoursText(weekHours(who,days))});
    const cols=[...(numbered()?['rough-shift-col-no']:[]),'rough-shift-col-name',...(first?['rough-shift-col-total']:[]),...days.map(()=>'rough-shift-col-day'),...(first?[]:['rough-shift-col-total']),...(edit?['rough-shift-col-edit']:[])];
    const span=cols.length;
-   const row=who=>el('tr',{style:'--who:'+(staffColor(nameOf(who))||'#90a4ae')},noCell(who),el('th',{scope:'row'},face(who,g.gone.includes(who)&&plan!=='a')),...(first?[total(who)]:[]),...days.map(d=>cell(who,d)),...(first?[]:[total(who)]),
+   // k: the group the row is in (案A), its colour bar on the left as Deputy's areas.
+   const row=(who,k='')=>el('tr',{class:k?'rough-shift-in '+k:'',style:'--who:'+(staffColor(nameOf(who))||'#90a4ae')},noCell(who),el('th',{scope:'row'},face(who,g.gone.includes(who)&&plan!=='a')),...(first?[total(who)]:[]),...days.map(d=>cell(who,d)),...(first?[]:[total(who)]),
     ...(edit?[el('td',{class:'rough-shift-edit'},g.gone.includes(who)?null:usualBtn(who))]:[]));
    // 案A groups the rows; 案B and 案D list everyone together, as Homebase does.
-   const body=plan==='a'?g.groups.flatMap(([t,l])=>[...(t?[el('tr',{class:'rough-shift-group'},el('th',{scope:'rowgroup',colspan:String(span),text:t}))]:[]),...l.map(row)]):g.ordered.map(row);
+   // 案A: 現場・事務・削除したスタッフ, each with its colour (a dot and a bar), as Deputy's areas (2026-12-13 本人「色分けして分かりやすく…仕切り」).
+   const GROUP_CLASS={'現場':'is-site','事務':'is-office','削除したスタッフ':'is-gone'};
+   const body=plan==='a'?g.groups.flatMap(([t,l])=>{const k=t?GROUP_CLASS[t]||'':'';return [...(t?[el('tr',{class:'rough-shift-group '+k},el('th',{scope:'rowgroup',colspan:String(span)},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'})))]:[]),...l.map(w=>row(w,k))];}):g.ordered.map(w=>row(w));
    const foot=g.rows.length<2?[]:[el('tr',{},el('th',{scope:'row',colspan:numbered()?'2':'1',text:'出勤の人数'}),...(first?[el('td',{})]:[]),...days.map(d=>el('td',{class:d===today?'is-today':'',text:workingOn(g.rows,d)+'人'})),...(first?[]:[el('td',{})]),...(edit?[el('td',{})]:[])),
     ...(first?[el('tr',{},el('th',{scope:'row',colspan:numbered()?'2':'1',text:mode==='done'?'働いた時間':'予定の時間'}),el('td',{class:'is-num',text:hoursText(g.rows.reduce((n,w)=>n+weekHours(w,days),0))}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:hoursText(g.rows.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0))})),...(edit?[el('td',{})]:[]))]:[])];
    const headRow=el('tr',{},noHead(),el('th',{scope:'col',text:'スタッフ'}),...(first?[el('th',{scope:'col',class:'is-num',text:'週の合計'})]:[]),...days.map(d=>axis?axisHead(d,today,range):dayHead(d)),
@@ -569,22 +572,22 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
     el('tbody',{},list.length?list.map(w=>{const st=stateOf(w,o.from,today),[t,c]=STATE[st],s=subOf(w,o.from);
      return el('tr',{},noCell(w),el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{text:s?stamp(s.t):'—'}),el('td',{},clipText(changed(w))),...(admin?[el('td',{},clipText(nameOf(w)))]:[]),el('td',{},clipText(s?.note||'—')),...(admin?[el('td',{class:'rough-shift-actcol'},act(w))]:[]));}):[noneRow(cols)]))));
  }
- // 休みの申請 on the 申請 page, one state at a time (the card chosen), in the week shown: 管理者 approves or declines (Deputy,
+ // 休暇の申請 on the 申請 page, one state at a time (the card chosen), in the week shown: 管理者 approves or declines (Deputy,
  // Homebase, Connecteam: Approve・Decline); a person takes back their own while it waits (Homebase: Cancel). 「チャットで相談」
  // opens the 1:1 chat with the other person, the ask's card ready to send.
- const LIST_TITLE={wait:'休みの申請（返事待ち）',ok:'承認した休み',no:'取り消した休み'};
+ const LIST_TITLE={wait:'休暇の申請（返事待ち）',ok:'承認した休暇',no:'取り消した休暇'};
  function listTip(){
-  if(list==='wait')return admin?'スタッフが申請した休みのうち、まだ返事をしていないものです。\n\n・承認：勤務の日が休みになり、予約一覧の割り当ての候補から外れます。\n・取り消し：シフトは今のままです。理由を書くと、申請した人の通知（ベル）に届きます。\n・チャットで相談：本人との個別のチャットを、この申請のカードを付けて開きます。\n\n予約が入っている日は、承認の後に予約一覧で割り当てを変えてください。\n上の数字とこの一覧は、表示している週の分です。'
-   :'あなたが申請した休みのうち、まだ返事がないものです。\n返事待ちの間は「取り下げ」で取り下げられます。\n\n休みたい日は、右上の「休みを申請」から申請します。\n上の数字とこの一覧は、表示している週の分です。';
-  if(list==='ok')return '承認した休みです。その日は休みになっています。\n戻す時は、予定の表のその日を押して「出勤」にします。\n\n予約の数は、その日に今も割り当てられている予約です。\n上の数字とこの一覧は、表示している週の分です。';
-  return admin?'取り消した休みの申請です。取り消した人・日時・理由が残ります。\nシフトは変わっていません。\n\n上の数字とこの一覧は、表示している週の分です。'
+  if(list==='wait')return admin?'スタッフが申請した休暇のうち、まだ返事をしていないものです。\n\n・承認：勤務の日が休暇になり、予約一覧の割り当ての候補から外れます。\n・取り消し：シフトは今のままです。理由を書くと、申請した人の通知（ベル）に届きます。\n・チャットで相談：本人との個別のチャットを、この申請のカードを付けて開きます。\n\n予約が入っている日は、承認の後に予約一覧で割り当てを変えてください。\n上の数字とこの一覧は、表示している週の分です。'
+   :'あなたが申請した休暇のうち、まだ返事がないものです。\n返事待ちの間は「取り下げ」で取り下げられます。\n\n有給休暇や長い休みは、右上の「休暇を申請」から申請します。\n上の数字とこの一覧は、表示している週の分です。';
+  if(list==='ok')return '承認した休暇です。その日は休暇になっています。\n戻す時は、シフトの表のその日を押して「出勤」にします。\n\n予約の数は、その日に今も割り当てられている予約です。\n上の数字とこの一覧は、表示している週の分です。';
+  return admin?'取り消した休暇の申請です。取り消した人・日時・理由が残ります。\nシフトは変わっていません。\n\n上の数字とこの一覧は、表示している週の分です。'
    :'あなたの申請のうち、取り消されたものです。\n理由が書いてある時は、ここと通知（ベル）に出ます。\nほかの日で相談する時は、通知（ベル）の知らせの「チャットで相談」を押します。';
  }
  function paintRequests(days,today,o){
   if(list==='missing'){grid.replaceChildren(paintSubmit(today)||el('p',{class:'rough-shift-none',text:'今、提出を受け付けている期間はありません。'}));return;}
   const from=days[0],to=days[6],me=idOf(name);
   const rows=asks().filter(a=>a.state===list&&a.from<=to&&from<=a.to&&(admin||a.who===me)&&hits(a.who)).sort((x,y)=>x.from.localeCompare(y.from)||x.t-y.t);
-  const cols=[['休む日','is-days'],['予約','is-num is-books'],...(admin?[['スタッフ','is-who']]:[]),['メモ',''],[list==='wait'?'申請した日時':list==='ok'?'承認した人':'取り消した人','is-reply'],...(list==='no'?[['取り消しの理由','']]:[]),['','rough-shift-actcol'+(admin&&list==='wait'?'':' is-one')]];
+  const cols=[['休む日','is-days'],['種類','is-kind'],['予約','is-num is-books'],...(admin?[['スタッフ','is-who']]:[]),['メモ',''],[list==='wait'?'申請した日時':list==='ok'?'承認した人':'取り消した人','is-reply'],...(list==='no'?[['取り消しの理由','']]:[]),['','rough-shift-actcol'+(admin&&list==='wait'?'':' is-one')]];
   const reply=a=>list==='wait'?stamp(a.t):(a.by||'—')+'（'+stamp(a.at)+'）';
   const acts=a=>{const out=[];
    if(list==='wait'&&admin)out.push(button('取り消し',()=>declineDialog(a,name,role,paint)),button('承認',()=>approveAsk(a,name,paint),{class:'primary'}));
@@ -595,7 +598,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-asklist is-'+list+(admin?'':' is-mine')},
     el('thead',{},el('tr',{},cols.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),
     el('tbody',{},rows.length?rows.map(a=>{const n=askBooked(a);
-     return el('tr',{class:a.id===mark?'is-marked':'','data-ask':a.id},el('td',{text:askDays(a)}),el('td',{class:'is-num'+(n&&a.state!=='no'?' is-alert':''),text:n?n+'件':'—'}),...(admin?[el('td',{},clipText(nameOf(a.who)))]:[]),
+     return el('tr',{class:a.id===mark?'is-marked':'','data-ask':a.id},el('td',{text:askDays(a)}),el('td',{},clipText(leaveKind(a))),el('td',{class:'is-num'+(n&&a.state!=='no'?' is-alert':''),text:n?n+'件':'—'}),...(admin?[el('td',{},clipText(nameOf(a.who)))]:[]),
       el('td',{},clipText(a.note||'—')),el('td',{},clipText(reply(a))),...(list==='no'?[el('td',{},clipText(a.why||'—'))]:[]),el('td',{class:'rough-shift-actcol'},acts(a)));})
      :[el('tr',{},el('td',{colspan:String(cols.length),class:'rough-bk-linesempty',text:find.trim()?NONE:'この週に、'+LIST_TITLE[list]+'はありません。'}))])))));
  }
@@ -606,7 +609,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const list=sampleBookings().filter(b=>tipOpen(b)&&days.includes(b.at.slice(0,10))&&(admin||staffOpens(b,name))&&named(b)).sort((x,y)=>+new Date(x.at)-+new Date(y.at));
   const parts=tipPayouts().filter(x=>admin||x.who===name),partOf=(b,kind)=>parts.reduce((n,x)=>n+(x.b===b&&x.kind===kind?x.sum:0),0);
   const done=()=>{keepPapers();paint();};
-  tools.replaceChildren(el('span',{class:'rough-shift-picked',text:'受け取ったチップは、その予約の＋から記録します。'}),infoTip('お客様から受け取ったチップです。\n売上とは分けて数えます。\n\n・渡すチップ：業者が受け取ったチップ（決済リンク・店頭のカード・業者が預かった現金）を、担当のスタッフに分けた額です。給料と一緒に渡します。\n・申告チップ：スタッフが直接受け取ったチップです。本人のもので、記録は任意です。\n\n'+(admin?'金額は、その予約のチップの合計です。\n分け方は、予約の「受け取り」のチップの鉛筆から直せます。\n':'金額は、あなたの分です。\n')+'「承認と締め」の表とCSVに、スタッフごとに分けて出ます。','チップの説明'));
+  tools.replaceChildren(el('span',{class:'rough-shift-picked',text:'受け取ったチップは、その予約の＋から記録します。'}),infoTip('お客様から受け取ったチップです。\n売上とは分けて数えます。\n\n・渡すチップ：業者が受け取ったチップ（決済リンク・店頭のカード・業者が預かった現金）を、担当のスタッフに分けた額です。給料と一緒に渡します。\n・申告チップ：スタッフが直接受け取ったチップです。本人のもので、記録は任意です。\n\n'+(admin?'金額は、その予約のチップの合計です。\n分け方は、予約の「受け取り」のチップの鉛筆から直せます。\n':'金額は、あなたの分です。\n')+'「給与」の表とCSVに、スタッフごとに分けて出ます。','チップの説明'));
   const sumOf=kind=>list.reduce((n,b)=>n+partOf(b,kind),0),cash=v=>v>0.004?money(v):'—';
   grid.replaceChildren(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-close rough-shift-tips'},
    el('thead',{},el('tr',{},el('th',{scope:'col',text:'予約日時'}),el('th',{scope:'col',text:'受付番号'}),el('th',{scope:'col',class:'is-num',text:'渡すチップ'}),el('th',{scope:'col',class:'is-num',text:'申告チップ'}),el('th',{scope:'col',class:'is-pick'}),el('th',{scope:'col',text:'担当'}),el('th',{scope:'col',text:'お客様'}))),
@@ -628,19 +631,19 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const rangeText=dayText(ends[0])+'〜'+dayText(ends[1]);
   const approve=button('承認',async()=>{const rs=chosen().filter(r=>r.wait),n=rs.reduce((a,r)=>a+r.wait,0),open=chosen().some(r=>r.open);
    if(!await confirmPopup('承認の確認',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務の記録（'+n+'日分）を承認します。','承認した記録は、管理者だけが直せます。',...(open?['勤務中の記録は、勤務が終わってから承認します。']:[])],
-    {go:true,tip:'記録が正しいことを確かめてから承認します。\n承認した記録は、スタッフは直せません。\n管理者は、実績のその日を押して直せます（承認済みのまま、直したことが履歴に残ります）。'}))return;
+    {go:true,tip:'記録が正しいことを確かめてから承認します。\n承認した記録は、スタッフは直せません。\n管理者は、出退勤のその日を押して直せます（承認済みのまま、直したことが履歴に残ります）。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)approvePunch(r.who,d,name,nextStamp(p,NOW));}
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分の勤務の記録を承認しました');},{class:'primary'});
   const pay=button('支払い済みにする',async()=>{const rs=chosen().filter(r=>r.wait||r.ok||r.tipDue),n=rs.reduce((a,r)=>a+r.wait+r.ok,0),wait=rs.reduce((a,r)=>a+r.wait,0),tip=rs.reduce((a,r)=>a+(r.tipDue?r.tipPay:0),0);
    if(!await confirmPopup('支払い済みの確認',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の'+(n?'勤務（'+n+'日分）':'')+(n&&tip?'と':'')+(tip?'チップ（渡す額 '+money(tip)+'）':'')+'を支払い済みにします。',...(wait?['未承認の'+wait+'日分も、承認してから支払い済みにします。']:[]),...(tip?['チップの分け方は、この後は変えられません。']:[]),'まとめて元に戻すことはできません。'],
-    {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n1. 実績のその日を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n2. もう一度承認して、支払い済みにします。'}))return;
+    {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n1. 出退勤のその日を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n2. もう一度承認して、支払い済みにします。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)payPunch(r.who,d,name,nextStamp(p,NOW));}
    payTips(rs.map(r=>nameOf(r.who)),ends[0],ends[1]<today?ends[1]:today,name,NOW);
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+(n?n+'日分':'チップ')+'を支払い済みにしました');},{class:'primary'});
   approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok||r.tipDue);
   const csv=button('CSVを出力',()=>exportCsv(list,dates,today,ends),{class:'rough-side'});
   tools.replaceChildren(el('span',{class:'rough-shift-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,csv,
-   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSVを出力」を押します。\n\n働いた時間に、休憩（払わない時間）は入りません。\n欠勤・無断欠勤の日は、働いた日に入りません（CSVには、勤怠の記録と0時間の行で出ます）。\n金額は、時給は時間×時給、日当は勤務した日の数です。月給は、日ごとには数えません（—）。\n期間の途中で給与を変えた時は、その日からの給与で数えます。\n\nCSVは、1日を時間の種類ごとの行に分けて出します（期間の全員）。\n\nチップは2つに分けます。\n・渡すチップ：業者が受け取ったチップを分けた額です。支払い済みにすると、分け方が固まります。\n・申告チップ：スタッフが直接受け取ったチップです。業者は払いません。給与の書類で使う時のために出します。','承認と締めの説明'));
+   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSVを出力」を押します。\n\n働いた時間に、休憩（払わない時間）は入りません。\n欠勤・無断欠勤の日は、働いた日に入りません（CSVには、勤怠の記録と0時間の行で出ます）。\n金額は、時給は時間×時給、日当は勤務した日の数です。月給は、日ごとには数えません（—）。\n期間の途中で給与を変えた時は、その日からの給与で数えます。\n\nCSVは、1日を時間の種類ごとの行に分けて出します（期間の全員）。\n\nチップは2つに分けます。\n・渡すチップ：業者が受け取ったチップを分けた額です。支払い済みにすると、分け方が固まります。\n・申告チップ：スタッフが直接受け取ったチップです。業者は払いません。給与の書類で使う時のために出します。','給与の説明'));
   const pick=r=>{const box=el('input',{type:'checkbox','aria-label':nameOf(r.who)+'を選ぶ'});box.checked=picked.has(r.who);box.disabled=!can(r);box.addEventListener('change',()=>{box.checked?picked.add(r.who):picked.delete(r.who);paint();});return box;};
   const gone=w=>!people(name).includes(w);
   grid.replaceChildren(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-close'},

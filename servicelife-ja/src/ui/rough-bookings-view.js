@@ -2026,7 +2026,7 @@ export function payTips(names,from,to,by,t){
 export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
 const TIP_HOW=['現金','カード（店頭の端末）','その他'];
 const TIP_TAKEN=[['company','業者が受け取った'],['own','本人が受け取った']];
-const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠の「承認と締め」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、勤怠に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
+const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠の「給与」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、勤怠に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
 // When a tip is kept: today's at the moment it is recorded; an earlier day's at noon. The sample's clock is the page's own (NOW
 // and every time shown are read in it, as the company's), so the day typed is placed on that clock, not converted from Sydney.
 const tipAt=v=>v===companyDay(NOW)?NOW:+new Date(v+'T12:00');
@@ -3052,7 +3052,7 @@ function timerDialog(b,r){
     return el('tr',{},el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(n,24),clipText(n))),el('td',{},here?el('strong',{text:now.name}):clipText(now.name)),el('td',{class:'rough-timer-since',text:now.since||'—'}),el('td',{class:'rough-timer-act'},act));}))));};
  const done=()=>{r();paint();};
  paint();
- roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠の実績にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠の実績のその日を押して、勤務の記録を直します。',quietOnTop:true});
+ roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠の実績にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠の出退勤のその日を押して、勤務の記録を直します。',quietOnTop:true});
 }
 // The same fields as 経費's 申請 (rough-expenses-view.js): 仕入れ先 offers the names entered before (newest first), and the
 // 勘定科目 starts from the kind its 品目 names (設定 › 経費の種類と承認先) until the person picks one.

@@ -158,7 +158,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   replyRow.replaceChildren(...(r?[line('reply'),el('span',{text:'返信：'+writer(r)+'「'+(r.text||cardName(r.ref)).slice(0,40)+'」'}),r.text?refChip(caseOf(r)):'',button('×',()=>{replyTo=null;paintAttach();},{class:'rough-icon-button','aria-label':'返信をやめる',title:'返信をやめる'})]:[]));
   quoteRow.hidden=!quoteOf;quoteRow.replaceChildren(...(quoteOf?[quoteBlock(quoteOf,refChip(quoteOf.ref)),button(line('x'),()=>{quoteOf=null;paintAttach();box.focus();},{class:'rough-icon-button','aria-label':'引用をやめる',title:'引用をやめる'})]:[]));
  }
- // 用事を貼る: what needs the person (chores) and their own 勤怠 (休みの申請・シフトの提出・the next 7 days' shifts).
+ // 用事を貼る: what needs the person (chores) and their own 勤怠 (休暇の申請・シフトの提出・the next 7 days' shifts).
  const paste=tool('chores','用事を貼る',()=>{const items=[...chores(me,role),...shiftPicks(me)];
   cards.replaceChildren(...(items.length?items.map(a=>button(a.kind+'：'+(a.b?a.b.name+'　':'')+a.text,()=>{attach=a.ref;paintAttach();cards.hidden=true;box.focus();})):[el('span',{class:'rough-chat-empty',text:'今の用事はありません。'})]));
   only(cards);});

@@ -258,10 +258,16 @@ export function photoFromFile(file){
 export const PHOTO_ERRORS={type:'画像のファイルを選んでください。',size:'20MBまでの画像を選んでください。',read:'この画像は読み込めませんでした。JPEG・PNGの画像を選んでください。'};
 // A person's 初期設定 (a person with none has the usual week only) and the shift it gives on a day.
 export const patternOf=who=>shiftState.pattern?.[idOf(who)]||{how:'week',monthly:[]};
-export const defaultShift=(who,date)=>planOn(patternOf(who),shiftState.usual[idOf(who)],date);
+// The company's day off (定休日・臨時休業 in 設定 › 会社情報): everyone is off without asking (2026-12-13 本人), as a closed day
+// on Deputy and Homebase. 設定 hands its rule in (it reads this file, so it cannot be read from here); '' when open.
+let closedRule=()=>'';
+export const setClosedRule=f=>{closedRule=f;};
+export const closedDay=date=>closedRule(new Date(date+'T12:00'));
+export const defaultShift=(who,date)=>closedDay(date)?null:planOn(patternOf(who),shiftState.usual[idOf(who)],date);
 // A decided period keeps the shifts it was decided with, so a 初期設定 changed later changes only the days not decided yet.
 export const decidedOn=date=>(shiftState.decided||[]).find(d=>d.from<=date&&date<=d.to)||null;
 export function baseShift(who,date){
+ if(closedDay(date))return null;
  const d=decidedOn(date),k=idOf(who),kept=d?.days?.[k];
  return kept&&date in kept?kept[date]:defaultShift(who,date);
 }
@@ -293,7 +299,7 @@ export function workShift(who,date){
  const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;
 }
 // Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・noshow・
-// leave (休みの申請を承認した休み)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
+// leave (休暇の申請を承認した休暇)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
 // Late only when they come after the start. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
 export function awayAt(who,date,time){
  const s=shiftOf(who,date),m=markOf(who,date);
@@ -302,7 +308,7 @@ export function awayAt(who,date,time){
  if(m){const at=addMin(s.from,m.min);if(time&&at>time)return {kind:'late',min:m.min,at};}
  return null;
 }
-export const AWAY_WORD={absent:'当日欠勤',noshow:'無断欠勤',leave:'休み',off:'休み',late:'遅刻'};
+export const AWAY_WORD={absent:'当日欠勤',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];
