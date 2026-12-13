@@ -2026,7 +2026,7 @@ export function payTips(names,from,to,by,t){
 export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
 const TIP_HOW=['現金','カード（店頭の端末）','その他'];
 const TIP_TAKEN=[['company','業者が受け取った'],['own','本人が受け取った']];
-const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠管理の「給与」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、勤怠管理に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
+const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠管理の「締め」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、勤怠管理に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
 // When a tip is kept: today's at the moment it is recorded; an earlier day's at noon. The sample's clock is the page's own (NOW
 // and every time shown are read in it, as the company's), so the day typed is placed on that clock, not converted from Sydney.
 const tipAt=v=>v===companyDay(NOW)?NOW:+new Date(v+'T12:00');
@@ -3021,7 +3021,7 @@ function laborDialog(b,r){
  const base=b.at?new Date(b.at):new Date(NOW),day=el('input',{type:'date'}),from=el('input',{type:'time'}),to=el('input',{type:'time'}),memo=el('input',{type:'text'});
  day.value=base.getFullYear()+'-'+pad(base.getMonth()+1)+'-'+pad(base.getDate());from.value=pad(base.getHours())+':'+pad(base.getMinutes());to.value=pad(base.getHours()+2)+':'+pad(base.getMinutes());
  const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,140),fTo=field('終えた時刻',to,140),fMemo=field('メモ',memo,600);
- roughDialog('作業時間を追加',el('div',{class:'rough-form'},fWho,fDay,el('div',{class:'rough-bk-pair'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、勤怠管理の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
+ roughDialog('作業時間を追加',el('div',{class:'rough-form'},fWho,fDay,el('div',{class:'rough-bk-pair'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、設定の「スタッフとチーム」の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
   [fDay,fFrom,fTo].forEach(f=>f.setError(''));
   const t=x=>+new Date(day.value+'T'+x.value);
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}

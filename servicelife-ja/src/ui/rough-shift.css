@@ -152,10 +152,7 @@
 .rough-shift .rough-shift-close .is-pick{width:44px;text-align:center}
 .rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(4){width:96px}
 .rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(n+5):nth-child(-n+7){width:76px}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(8){width:64px}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(9){width:84px}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(10){width:92px}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(n+11){width:84px}
+.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(n+8){width:104px}
 .rough-shift .booking-table.rough-shift-tips th:nth-child(1){width:140px}
 .rough-shift .booking-table.rough-shift-tips th:nth-child(2){width:150px}
 .rough-shift .booking-table.rough-shift-tips th:nth-child(3),.rough-shift .booking-table.rough-shift-tips th:nth-child(4){width:112px}
@@ -359,3 +356,10 @@
 .rough-shift .rough-shift-table tfoot tr.rough-shift-countrow+tr.rough-shift-countrow>*{padding-top:2px}
 .rough-shift .rough-shift-table tfoot td.is-short{background:#fdecea}
 .rough-shift .rough-shift-short{margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-weight:700;font-size:11px;line-height:16px;display:inline-block}
+/* 出退勤: a record fixed (修正, 2026-12-13 本人「編集済みみたいなさ…背景色とは少し色味が変わった感じで目立つ」; freee・ダイニー
+   mark the days changed the same way), the tag top left (the ✓ of 承認済み stays top right); a request waiting is the orange 申請中. */
+.rough-shift .rough-shift-cell.is-fixed{background:#e3f0fd;color:#0d47a1;position:relative}
+.rough-shift .rough-shift-cell.is-fixed:not(.is-ask)::before{content:'修正';position:absolute;top:2px;left:3px;width:auto;height:auto;margin:0;border-radius:3px;background:#1565c0;color:#fff;font-size:9px;font-weight:700;line-height:12px;padding:0 3px}
+.rough-shift .rough-shift-cell.rough-shift-key.is-fixed::before{content:'';top:2px;left:2px;width:5px;height:5px;padding:0;border-radius:50%}
+.rough-shift-fixask{display:grid;gap:4px;margin:0;padding:10px 12px;border-radius:6px;background:#fff6ec;font-size:13px}
+.rough-shift-fixask strong{color:#c25700}

@@ -94,6 +94,16 @@ export function shiftBellItems(me,role){
   else for(const id of list)out.push({kind:'シフトの未提出',text:nameOf(id)+'さんがシフトをまだ提出していません（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});}
  return out;
 }
+// 打刻の修正の申請 (2026-12-13 本人「打刻忘れの場合に関しては、申請できるようにした方がいい」「管理者権限以上の人がして、で、
+// 時間だけ…直す」; freee勤怠管理Plus・ダイニー: the person asks with the times and a message, the manager approves or declines).
+// {id, who, date, from, to, why, t, state: wait・ok・no・drop, by, byId, at, note}. Approving puts the times on the record by
+// fixPunch, the reason going into its history; the person's own record is never changed by the person.
+export const fixAsks=()=>shiftState.fixes||(shiftState.fixes=[{id:'P-1',who:idOf('Kevin Doyle'),date:'2026-12-04',from:'08:00',to:'17:05',
+ why:'勤務開始を押し忘れて、現場に着いてから押しました。8時には倉庫に来ていました（Marcusさんと一緒）。',t:+new Date(2026,11,7,8,15),state:'wait'}]);
+export const fixAskOn=(who,date)=>fixAsks().find(f=>f.state==='wait'&&f.who===idOf(who)&&f.date===date)||null;
+export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who,view:'done'}));
+export const fixBellItems=role=>role==='company_admin'?fixAsks().filter(f=>f.state==='wait').map(f=>({kind:'打刻の修正の申請',
+ text:nameOf(f.who)+'さん：'+mdw(f.date)+' '+hm(f.from)+'–'+hm(f.to),href:FIX_HREF(role,f.who,f.date)})):[];
 // 出勤の人数が足りません (管理者権限以上, red): each day short within the days set, opening its week.
 export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'出勤の人数が足りません',text:mdw(x.date)+'：'+x.label+' '+x.count+'人（必要 '+x.min+'人・あと'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true})):[];
 
