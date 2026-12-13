@@ -82,24 +82,28 @@ export function roughAssistant(){
  const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>{if(dragged){dragged=false;return;}setOpen(!open);},{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:NAME,'aria-expanded':'false'});
  const SPOT_KEY='sukimakun-ai-spot',SIZE=64,WALL=220/256;
  let spot=(()=>{try{const v=JSON.parse(localStorage.getItem(SPOT_KEY)||'null');if(v&&(v.side==='left'||v.side==='right')&&v.y>=0&&v.y<=1)return v;}catch{}return null;})();
+ // The page he lives on: the window, or the shrunken box of the screen-size preview (viewport-preview.js scales body,
+ // so his fixed position counts from the box, in the box's own pixels).
+ const page=()=>{const b=document.body;if(!document.documentElement.classList.contains('vp-sim'))return{w:innerWidth,h:innerHeight,x:0,y:0,s:1};
+  const r=b.getBoundingClientRect();return{w:b.offsetWidth,h:b.offsetHeight,x:r.left,y:r.top,s:r.width/b.offsetWidth||1};};
  // The menu's green right edge (none on a phone, where the menu slides over the page).
- const menuEdge=()=>matchMedia('(max-width:768px)').matches?0:document.body.classList.contains('sidebar-mini')?64:240;
- const topRange=()=>[8,Math.max(8,innerHeight-SIZE-8)];
- const xFor=side=>side==='right'?innerWidth-WALL*SIZE:menuEdge()-(1-WALL)*SIZE;
- function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'right',y=spot?lo+(hi-lo)*spot.y:innerHeight-SIZE-88;
+ const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
+ const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
+ const xFor=side=>side==='right'?page().w-WALL*SIZE:menuEdge()-(1-WALL)*SIZE;
+ function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'right',y=spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
   launcher.classList.toggle('is-left',side==='left');
   Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
   // Only placed moves slide (not his first showing).
   requestAnimationFrame(()=>launcher.classList.add('is-ready'));}
  launcher.addEventListener('pointerdown',e=>{
-  if(e.button!==0)return;const r=launcher.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,x0=e.clientX,y0=e.clientY;let moving=false;
+  if(e.button!==0)return;const p=page(),r=launcher.getBoundingClientRect(),dx=(e.clientX-r.left)/p.s,dy=(e.clientY-r.top)/p.s,x0=e.clientX,y0=e.clientY;let moving=false;
   const move=ev=>{if(!moving&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;
    if(!moving){moving=true;launcher.classList.add('is-moving');}
-   ev.preventDefault();Object.assign(launcher.style,{left:(ev.clientX-dx)+'px',top:(ev.clientY-dy)+'px'});};
+   ev.preventDefault();Object.assign(launcher.style,{left:((ev.clientX-p.x)/p.s-dx)+'px',top:((ev.clientY-p.y)/p.s-dy)+'px'});};
   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
    if(!moving)return;dragged=true;setTimeout(()=>{dragged=false;},0);launcher.classList.remove('is-moving');
-   const b=launcher.getBoundingClientRect(),[lo,hi]=topRange();
-   spot={side:b.left+b.width/2<(menuEdge()+innerWidth)/2?'left':'right',y:hi>lo?Math.min(Math.max((b.top-lo)/(hi-lo),0),1):1};
+   const bx=parseFloat(launcher.style.left)||0,by=parseFloat(launcher.style.top)||0,[lo,hi]=topRange();
+   spot={side:bx+SIZE/2<(menuEdge()+p.w)/2?'left':'right',y:hi>lo?Math.min(Math.max((by-lo)/(hi-lo),0),1):1};
    try{localStorage.setItem(SPOT_KEY,JSON.stringify(spot));}catch{/* kept until reload */}
    settle();};
   addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
@@ -108,6 +112,8 @@ export function roughAssistant(){
  // Folding the menu moves its edge and he follows. Other screens rewrite body's class often (even with the same value),
  // so he moves only when the edge really changed — never in the middle of a drag.
  let edgeSeen=menuEdge();new MutationObserver(()=>{const e=menuEdge();if(e!==edgeSeen){edgeSeen=e;settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ // Choosing a size in the screen-size preview changes the page he lives on.
+ new MutationObserver(()=>{edgeSeen=menuEdge();settle();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
  // The wall of the picture sits on the window's edge; he is only a picture and never takes a click.
  const peek=el('img',{class:'rough-ai-peek',src:ART('peek'),alt:'','aria-hidden':'true',draggable:'false'});
@@ -120,7 +126,7 @@ export function roughAssistant(){
  const roomForPeek=()=>root.classList.toggle('no-peek',panel.getBoundingClientRect().left<PEEK_ROOM);
  const BOX_KEY='sukimakun-ai-box',MIN_W=320,MIN_H=360;
  const boxNow=()=>{const r=panel.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};};
- const placeBox=b=>{const W=innerWidth,H=innerHeight,w=Math.min(Math.max(b.w,MIN_W),W-16),h=Math.min(Math.max(b.h,MIN_H),H-16);
+ const placeBox=b=>{const {w:W,h:H}=page(),w=Math.min(Math.max(b.w,MIN_W),W-16),h=Math.min(Math.max(b.h,MIN_H),H-16);
   const x=Math.min(Math.max(b.x,8),W-w-8),y=Math.min(Math.max(b.y,8),H-h-8);
   Object.assign(root.style,{left:x+'px',top:y+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});roomForPeek();};
  try{const b=JSON.parse(sessionStorage.getItem(BOX_KEY)||'null');if(b)placeBox(b);}catch{}
@@ -140,8 +146,8 @@ export function roughAssistant(){
  addEventListener('resize',()=>{if(root.style.top&&!panel.hidden)placeBox(boxNow());});
  // Until the person moves the window, it opens in the bottom corner on スキマくん's side.
  function nearHim(){if((spot?.side||'right')==='left'){root.removeAttribute('style');panel.removeAttribute('style');return;}
-  const w=Math.min(380,innerWidth-32),h=Math.min(520,innerHeight-110);
-  Object.assign(root.style,{left:(innerWidth-w-16)+'px',top:(innerHeight-h-12)+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});}
+  const {w:W,h:H}=page(),w=Math.min(380,W-32),h=Math.min(520,H-110);
+  Object.assign(root.style,{left:(W-w-16)+'px',top:(H-h-12)+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});}
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey)return;e.preventDefault();submit();});
  // A card's link (予約一覧で開く) goes to that screen; the window closes so the screen is seen.
