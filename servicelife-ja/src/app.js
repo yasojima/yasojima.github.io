@@ -90,7 +90,9 @@ const keepMenuScroll = top => { const nav = document.querySelector('.sidebar nav
 const MINI_STORE = 'sukimakun-sidebar-mini';
 const miniOn = () => { try { return localStorage.getItem(MINI_STORE) === '1'; } catch { return false; } };
 // Written only when the button is pressed (opening a page stores nothing); unfolding removes it.
-const applyMini = on => { document.body.classList.toggle('sidebar-mini', on); try { if (on) localStorage.setItem(MINI_STORE, '1'); else localStorage.removeItem(MINI_STORE); } catch { /* kept until reload */ } };
+// The page takes its new place at once and is slid there as a picture (no new layout on every frame), in the menu's movement.
+const slidePage = change => { const main = document.querySelector('main'); const x0 = main?.getBoundingClientRect().left; change(); if (!main || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const dx = x0 - main.getBoundingClientRect().left; if (dx) main.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,.9,.24,1)' }); };
+const applyMini = on => { slidePage(() => document.body.classList.toggle('sidebar-mini', on)); try { if (on) localStorage.setItem(MINI_STORE, '1'); else localStorage.removeItem(MINI_STORE); } catch { /* kept until reload */ } };
 document.body.classList.toggle('sidebar-mini', miniOn());
 // Folding with the button leaves the cursor on the strip; the menu stays folded until the cursor
 // leaves it, or it would open again over the page at once.
@@ -107,7 +109,7 @@ const endFly = () => { clearTimeout(flyTimer); flyTimer = 0; if (document.body.c
 document.addEventListener('mouseover', e => {
   const body = document.body;
   if (!e.target.closest?.('.sidebar')) { body.classList.remove('sidebar-rest'); endFly(); return; }
-  if (!FLY.matches || flyTimer || !body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || e.target.closest('.sidebar-ai-dock')) return;
+  if (!FLY.matches || flyTimer || !body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || body.classList.contains('ai-dock-drag') || e.target.closest('.sidebar-ai-dock')) return;
   flyTimer = setTimeout(() => { flyTimer = 0; if (!body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || document.querySelector('.sidebar-ai-dock:hover') || !document.querySelector('.sidebar:hover')) return; body.classList.remove('sidebar-mini'); body.classList.add('sidebar-fly'); }, 120);
 });
 document.documentElement.addEventListener('mouseleave', endFly);

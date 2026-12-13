@@ -1125,7 +1125,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 /* The button is a white handle on the menu's edge, round only on its outer side (2026-12-14 本人「丸じゃなくて…チープさがある」
    「色は…白っぽいやつ」). It sits beside the menu (app.js), so resting on it never opens the folded menu; its reach is wider
    than it looks. While スキマくんAI is beside the page, it is not shown: it would lie over his column. */
-.sidebar-mini-toggle{display:grid;place-items:center;position:fixed;top:82px;left:240px;width:22px;height:46px;padding:0;border:1px solid var(--border);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:#33463c;box-shadow:2px 2px 8px #0000001f;z-index:6;cursor:pointer;transition:left .15s ease}
+.sidebar-mini-toggle{display:grid;place-items:center;position:fixed;top:82px;left:240px;width:22px;height:46px;padding:0;border:1px solid var(--border);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:#33463c;box-shadow:2px 2px 8px #0000001f;z-index:6;cursor:pointer;transition:left var(--menu-move)}
 .sidebar-mini-toggle::before{content:"";position:absolute;inset:-8px -10px -8px 0}
 .sidebar-mini-toggle:hover,.sidebar-mini-toggle:focus-visible{background:#f1f3f4;color:#1b5e20}
 .sidebar-mini-chev{width:7px;height:7px;margin-left:2px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;border-radius:0 0 0 1px;transform:rotate(45deg)}
@@ -1142,7 +1142,11 @@ body.ai-dock .sidebar-ai-dock{background:#ffffff2e}
 body.sidebar-mini .sidebar-ai-dock{right:auto;left:14px;top:50%;transform:translateY(-50%);width:36px;height:36px}
 .sidebar-panel-ico{position:relative;width:20px;height:17px;border:2px solid currentColor;border-radius:5px;box-sizing:border-box}
 .sidebar-panel-ico::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:currentColor}
-.sidebar,main{transition:width .15s ease,margin-left .15s ease}
+/* One movement for the menu, the column and the page: soft, slow at the end (2026-12-14 本人「もっと滑らかな…すり足で」). */
+:root{--menu-move:.34s cubic-bezier(.22,.9,.24,1);--menu-out:.24s cubic-bezier(.3,0,.8,.15)}
+/* The page itself is not re-laid out on every frame: it takes its new place at once and is slid there as a picture
+   (app.js and rough-ai-assistant.js), so a heavy screen does not stutter. */
+.sidebar{transition:width var(--menu-move)}
 body.sidebar-mini .sidebar{width:64px}
 body.sidebar-mini main{margin-left:64px}
 body.sidebar-mini .settings-header{left:64px}
@@ -1191,17 +1195,39 @@ body.sidebar-mini .rough-ai{left:80px}
    The page keeps the width it has with the menu folded (--ai-page-w, set by rough-ai-assistant.js), so no screen changes its
    layout; what does not fit is scrolled sideways under the column (本人「左右にスクロールすれば何も問題ない…ワイヤーフレームは
    崩さないで」). The menu still opens over it when the cursor rests on it. */
+/* The column comes out from behind the menu and goes back the same way, in one soft movement with the menu and the
+   page (2026-12-14 本人「もっと滑らかな…すり足で…後ろから近づかれてもわかんないぐらい」): the widths are animated
+   lengths, so the menu, the column and the page move as one, slow at the end. Its width is the person's own (dragged at
+   its right edge, kept on this device), 264px at first (本人「3分の1いかないぐらい…縮めて」「左右に自分で自由に大きく」). */
+@property --ai-dock-w{syntax:'<length>';inherits:true;initial-value:0px}
+@property --ai-menu-w{syntax:'<length>';inherits:true;initial-value:240px}
 @media(min-width:769px){
-body.ai-dock{--ai-dock-w:360px;--ai-menu-w:64px}
-body.ai-dock:not(.sidebar-mini):not(.sidebar-fly){--ai-menu-w:240px}
-body.ai-dock main{margin-left:calc(var(--ai-menu-w) + var(--ai-dock-w));min-width:var(--ai-page-w,auto)}
-body.ai-dock .settings-header{left:calc(var(--ai-menu-w) + var(--ai-dock-w))}
+body{--ai-menu-w:240px;--ai-menu-t:240px;transition:--ai-dock-w var(--menu-move),--ai-menu-w var(--menu-move)}
+body.sidebar-mini,body.sidebar-fly{--ai-menu-w:64px;--ai-menu-t:64px}
+body.ai-dock{--ai-dock-w:var(--ai-dock-full,264px);--ai-dock-t:var(--ai-dock-full,264px)}
+/* Going back is a little quicker than coming out, as Google's panels do (2026-12-14). */
+body.ai-dock.ai-dock-out{--ai-dock-w:0px;--ai-dock-t:0px;transition:--ai-dock-w var(--menu-out),--ai-menu-w var(--menu-out)}
+body.ai-dock-out .sidebar{transition:width var(--menu-out)}
+body.ai-dock-drag{transition:none}
+body.ai-dock main{margin-left:calc(var(--ai-menu-t) + var(--ai-dock-t));min-width:var(--ai-page-w,auto);transition:none}
+body.ai-dock .settings-header{left:calc(var(--ai-menu-t) + var(--ai-dock-t))}
 /* The page's header (its name, the bell) stays in view at the width that is seen, only the page under it moves sideways
    (2026-12-14 本人「ヘッダーのところはさ…固定できないかな。あくまでも本編だけ」). */
-body.ai-dock main>.page-header:not(.settings-header){position:sticky;left:calc(var(--ai-menu-w) + var(--ai-dock-w));z-index:3;box-sizing:border-box;width:calc(var(--ai-view-w,100vw) - var(--ai-menu-w) - var(--ai-dock-w))}
-.rough-ai.is-docked{left:var(--ai-menu-w)!important;top:0!important;bottom:0!important;right:auto!important;width:var(--ai-dock-w);z-index:4;display:block;transition:left .15s ease}
-.rough-ai.is-docked .rough-ai-panel{width:100%!important;height:100%!important;border:0;border-right:1px solid var(--border);border-radius:0;box-shadow:2px 0 8px #0000000f}
+body.ai-dock main>.page-header:not(.settings-header){position:sticky;left:calc(var(--ai-menu-t) + var(--ai-dock-t));z-index:3;box-sizing:border-box;width:calc(var(--ai-view-w,100vw) - var(--ai-menu-t) - var(--ai-dock-t))}
+/* What he says comes softly a moment after the column, so the words do not slide across (2026-12-14). */
+@keyframes rough-ai-dock-in{from{opacity:0}}
+body.ai-dock:not(.ai-dock-out) .rough-ai.is-docked .rough-ai-panel>:not(.rough-ai-head){animation:rough-ai-dock-in .26s ease .1s both}
+body.ai-dock-out .rough-ai.is-docked .rough-ai-panel>:not(.rough-ai-head){opacity:0;transition:opacity .1s ease}
+.rough-ai.is-docked{left:var(--ai-menu-w)!important;top:0!important;bottom:0!important;right:auto!important;width:var(--ai-dock-w);z-index:4;display:block;overflow:hidden}
+.rough-ai.is-docked .rough-ai-panel{width:var(--ai-dock-full,264px)!important;height:100%!important;border:0;border-right:1px solid var(--border);border-radius:0;box-shadow:2px 0 8px #0000000f;transform:translateX(calc(var(--ai-dock-w) - var(--ai-dock-full,264px)))}
+.rough-ai-edge{display:none}
+.rough-ai.is-docked .rough-ai-edge{display:block;position:absolute;top:0;bottom:0;right:0;width:7px;cursor:col-resize;z-index:2;touch-action:none}
+.rough-ai.is-docked .rough-ai-edge:hover,body.ai-dock-drag .rough-ai-edge{background:linear-gradient(to right,transparent 3px,#1b5e2059 3px,#1b5e2059 5px,transparent 5px)}
+body.ai-dock-drag{cursor:col-resize;user-select:none}
 .rough-ai.is-docked .rough-ai-head{cursor:default}
+/* Beside the page he is put away with the same button that brought him (under the logo), so the column has no × of its own
+   (2026-12-14 本人「開閉ボタンに…そこで…操作できるから、右上の×いらない」); the name stays in the middle. */
+.rough-ai.is-docked .rough-ai-close{visibility:hidden}
 .rough-ai.is-docked .rough-ai-grip,.rough-ai.is-docked .rough-ai-peek{display:none}
 }
 /* スキマくんAI's button floats over the page (2026-12-13 本人「画面上で浮かせてる状態に」): 64px, his wall on an edge
@@ -1290,7 +1316,7 @@ body.rough-ai-moving{user-select:none}
 .rough-attach.is-new{animation:rough-attach-pop .45s cubic-bezier(.2,.9,.3,1.3) both}@keyframes rough-attach-nudge{0%,60%,100%{transform:none}12%{transform:translateY(-9px)}24%{transform:none}36%{transform:translateY(-5px)}48%{transform:none}}.rough-attach.is-nudge{animation:rough-attach-nudge 1.1s ease-in-out .2s 5}.rough-attach.is-new .rough-bk-pdfbadge{animation:rough-attach-badge .35s cubic-bezier(.2,.9,.3,1.4) .35s both}.rough-attach-row .rough-attach-said.is-new{animation:rough-attach-said .4s ease-out .45s both}
 @keyframes rough-attach-badge{from{transform:scale(0)}to{transform:none}}
 @keyframes rough-attach-pop{0%{transform:translateY(-14px) scale(.55);opacity:0}70%{transform:translateY(0) scale(1.05);opacity:1}100%{transform:none}}@keyframes rough-attach-said{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.rough-attach.is-new .rough-ok-ring,.rough-attach.is-new .rough-ok-fill,.rough-attach.is-new .rough-ok-tick,.rough-attach.is-nudge,.rough-attach.is-new,.rough-attach.is-new .rough-bk-pdfbadge,.rough-attach-row .rough-attach-said{animation:none}}
+@media(prefers-reduced-motion:reduce){body,.sidebar,main{transition:none}.rough-attach.is-new .rough-ok-ring,.rough-attach.is-new .rough-ok-fill,.rough-attach.is-new .rough-ok-tick,.rough-attach.is-nudge,.rough-attach.is-new,.rough-attach.is-new .rough-bk-pdfbadge,.rough-attach-row .rough-attach-said{animation:none}}
 .rough-taglabel{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;vertical-align:middle}.rough-taglabel>.fas{flex:none;font-size:10px;color:var(--subtle)}.rough-marker.rough-taglabel{justify-content:center}.rough-marker.rough-taglabel>.fas{color:inherit}
 /* The customer ID sits in the label column and フラグ・マーカー in the value column, on the same line as the addresses below. */.rough-bookings .rough-bk-clientid{flex-wrap:wrap;column-gap:16px;row-gap:6px}@container bkclient (min-width:400px){.rough-bk-widepage .rough-bk-jobmain .rough-bk-clientid{display:contents}}.rough-bookings .rough-bk-clientid .rough-bk-idlink{justify-self:start;align-self:center;flex:none;min-width:72px;text-align:left}.rough-bookings .rough-bk-clientid .rough-bk-clienttags{margin:-6px 0;min-height:0;align-self:center;justify-self:start;max-width:100%}
 .rough-tagmark{flex:none;font-size:12px;line-height:1}

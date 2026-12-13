@@ -191,15 +191,38 @@ export function roughAssistant(){
  const DOCK_KEY='sukimakun-ai-dock';
  let docked=false;
  const menuKept=()=>{try{return localStorage.getItem('sukimakun-sidebar-mini')==='1';}catch{return false;}};
+ // The column's width is the person's own: dragged at its right edge, kept on this device (2026-12-14 本人「左右に自分で
+ // 自由に大きく」「デフォルトは…狭い状態」).
+ const DOCK_W_KEY='sukimakun-ai-dock-w',DOCK_MIN=240,DOCK_MAX=560,DOCK_FIRST=264,DOCK_MOVE=260;
+ // The page takes its new place at once and is slid there as a picture, with the column (app.css: in .34s, back in .24s).
+ const slidePage=(change,out)=>{const main=document.querySelector('main'),x0=main?.getBoundingClientRect().left;change();
+  if(!main||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const dx=x0-main.getBoundingClientRect().left;
+  if(dx)main.animate([{transform:`translateX(${dx}px)`},{transform:'none'}],out?{duration:240,easing:'cubic-bezier(.3,0,.8,.15)'}:{duration:340,easing:'cubic-bezier(.22,.9,.24,1)'});};
+ const dockWidth=w=>{w=Math.round(Math.min(DOCK_MAX,Math.max(DOCK_MIN,w)));document.body.style.setProperty('--ai-dock-full',w+'px');return w;};
+ try{const w=+localStorage.getItem(DOCK_W_KEY);if(w)dockWidth(w);}catch{}
+ let outTimer=0;
  const pageWidth=()=>{const w=page().w;document.body.style.setProperty('--ai-page-w',Math.max(0,w-64)+'px');document.body.style.setProperty('--ai-view-w',w+'px');};
- function setDock(v){docked=v;root.classList.toggle('is-docked',v);document.body.classList.toggle('ai-dock',v);
-  if(v){pageWidth();document.body.classList.add('sidebar-mini');}else{document.body.style.removeProperty('--ai-page-w');document.body.style.removeProperty('--ai-view-w');document.body.classList.toggle('sidebar-mini',menuKept());}
-  top.title=v?'':'ドラッグで動かせます';
-  try{v?sessionStorage.setItem(DOCK_KEY,'1'):sessionStorage.removeItem(DOCK_KEY);}catch{}}
+ // Taking him away first slides the column back behind the menu, with the menu and the page; then he is put away.
+ function setDock(v,done){clearTimeout(outTimer);document.body.classList.remove('ai-dock-out');docked=v;
+  try{v?sessionStorage.setItem(DOCK_KEY,'1'):sessionStorage.removeItem(DOCK_KEY);}catch{}
+  if(v){root.classList.add('is-docked');slidePage(()=>{document.body.classList.add('ai-dock');pageWidth();document.body.classList.add('sidebar-mini');});top.title='';return;}
+  slidePage(()=>{document.body.classList.add('ai-dock-out');document.body.classList.toggle('sidebar-mini',menuKept());},true);
+  outTimer=setTimeout(()=>{root.classList.remove('is-docked');document.body.classList.remove('ai-dock','ai-dock-out');
+   document.body.style.removeProperty('--ai-page-w');document.body.style.removeProperty('--ai-view-w');top.title='ドラッグで動かせます';done?.();},DOCK_MOVE);}
+ const edge=el('div',{class:'rough-ai-edge',title:'ドラッグで幅を変えられます','aria-hidden':'true'});
+ edge.addEventListener('pointerdown',e=>{if(!docked||e.button!==0)return;e.preventDefault();edge.setPointerCapture(e.pointerId);
+  const x0=e.clientX,k=page().s,w0=panel.getBoundingClientRect().width/k;let w=w0;document.body.classList.add('ai-dock-drag');
+  const move=ev=>{w=dockWidth(w0+(ev.clientX-x0)/k);};
+  const up=()=>{edge.removeEventListener('pointermove',move);edge.removeEventListener('pointerup',up);edge.removeEventListener('pointercancel',up);
+   document.body.classList.remove('ai-dock-drag');document.body.classList.add('sidebar-rest');try{localStorage.setItem(DOCK_W_KEY,String(w));}catch{}};
+  edge.addEventListener('pointermove',move);edge.addEventListener('pointerup',up);edge.addEventListener('pointercancel',up);});
+ // A double click on the edge gives back the first width.
+ edge.addEventListener('dblclick',()=>{dockWidth(DOCK_FIRST);try{localStorage.removeItem(DOCK_W_KEY);}catch{}});
+ root.append(edge);
  document.addEventListener('sukimakun-ai-dock',()=>{if(root.hidden)return;if(docked){setOpen(false,true);return;}setDock(true);setOpen(true);});
  addEventListener('resize',()=>{if(docked)pageWidth();});
- // A link in the talk (open a booking, a screen) leaves the column open beside the new screen; × closes it.
- function setOpen(v,force){if(!v&&docked&&!force)return;if(!v&&docked)setDock(false);open=v;panel.hidden=!v;launcher.hidden=v;if(v&&!sessionStorage.getItem(BOX_KEY))nearHim();if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
+ // A link in the talk (open a booking, a screen) leaves the column open beside the new screen; the button under the logo closes it.
+ function setOpen(v,force){if(!v&&docked&&!force)return;if(!v&&docked){setDock(false,()=>setOpen(false,true));return;}open=v;panel.hidden=!v;launcher.hidden=v;if(v&&!sessionStorage.getItem(BOX_KEY))nearHim();if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const card=m=>{const a=m.answer;return a?answer(a,m):'';};
