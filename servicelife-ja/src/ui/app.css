@@ -1168,7 +1168,7 @@ body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mi
 body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher img,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher img{width:44px;height:44px}
 /* スキマくん peeking from behind the window's left edge: the wall of the picture (at 1074/1254 of its width) lies on the edge,
    and he stays above the menu's two-row foot so the button under him is never covered. */
-.rough-ai-peek{position:absolute;width:112px;height:112px;left:-96px;bottom:100px;z-index:-1;pointer-events:none;user-select:none}
+.rough-ai-peek{position:absolute;width:112px;height:112px;left:-96px;bottom:103px;z-index:-1;pointer-events:none;user-select:none}
 .rough-ai-panel[hidden]~.rough-ai-peek,.rough-ai.no-peek .rough-ai-peek{display:none}
 .rough-ai-panel{position:relative;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px #0003;overflow:hidden}
 .rough-ai-panel[hidden]{display:none}
