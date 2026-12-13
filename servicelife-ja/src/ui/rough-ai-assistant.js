@@ -138,18 +138,21 @@ export function roughAssistant(){
  document.body.append(root);
  // Moving and resizing (2026-12-13 本人「ヘッダーの部分を、つまんで移動できるように」「上下左右斜めの方向で拡大縮小」), as the chat
  // windows of Intercom and Claude's own apps: the header drags the window, its edges and corners resize it, always kept inside
- // the screen. The place and size are kept in this tab; until moved it sits at the foot of the menu as before.
+ // the screen. Like a window on the desktop, only its header has to stay on the screen: the rest may go past the edges, so a
+// tall window on a 13-inch screen is not stopped by invisible walls (2026-12-14 本人「突っかかってる感じがする」). Positions are
+// in the page's own pixels (the shrunken box of the screen-size preview counts too). The place and size are kept in this tab;
+// until moved it sits at the foot of the menu as before.
  // He shows only where there is room for him to the left of the window.
  const roomForPeek=()=>root.classList.toggle('no-peek',panel.getBoundingClientRect().left<PEEK_ROOM);
- const BOX_KEY='sukimakun-ai-box',MIN_W=320,MIN_H=360;
- const boxNow=()=>{const r=panel.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};};
+ const BOX_KEY='sukimakun-ai-box',MIN_W=320,MIN_H=360,KEEP=120;
+ const boxNow=()=>{const r=panel.getBoundingClientRect(),p=page();return {x:(r.left-p.x)/p.s,y:(r.top-p.y)/p.s,w:r.width/p.s,h:r.height/p.s};};
  const placeBox=b=>{const {w:W,h:H}=page(),w=Math.min(Math.max(b.w,MIN_W),W-16),h=Math.min(Math.max(b.h,MIN_H),H-16);
-  const x=Math.min(Math.max(b.x,8),W-w-8),y=Math.min(Math.max(b.y,8),H-h-8);
+  const x=Math.min(Math.max(b.x,KEEP-w),W-KEEP),y=Math.min(Math.max(b.y,0),H-top.offsetHeight);
   Object.assign(root.style,{left:x+'px',top:y+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});roomForPeek();};
  try{const b=JSON.parse(sessionStorage.getItem(BOX_KEY)||'null');if(b)placeBox(b);}catch{}
  function grab(e,edge){
-  if(e.button!==0)return;e.preventDefault();const s=boxNow(),x0=e.clientX,y0=e.clientY;
-  const move=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;let {x,y,w,h}=s;
+  if(e.button!==0)return;e.preventDefault();const s=boxNow(),k=page().s,x0=e.clientX,y0=e.clientY;
+  const move=ev=>{const dx=(ev.clientX-x0)/k,dy=(ev.clientY-y0)/k;let {x,y,w,h}=s;
    if(!edge){x+=dx;y+=dy;}
    else{if(edge.includes('e'))w=s.w+dx;if(edge.includes('s'))h=s.h+dy;
     if(edge.includes('w')){w=Math.max(MIN_W,s.w-dx);x=s.x+s.w-w;}if(edge.includes('n')){h=Math.max(MIN_H,s.h-dy);y=s.y+s.h-h;}}
