@@ -43,6 +43,8 @@ export function roughAssistant(){
  // One line, so the empty box is as tall as the two buttons beside it (2026-12-13 本人「3つ並んでるの…バランスが悪い」);
  // a topic outside スキマくん still gets the fixed answer, so the box need not say so.
  const ASK='やりたいことを書いてください';
+ // The name as it is shown: in English, as the product is sold in English (2026-12-13 本人「どっちみち英語表記にすんだから」).
+ const NAME='SUKIMAKUN AI';
  const box=el('textarea',{rows:'1','aria-label':'スキマくんAIへの依頼',placeholder:ASK});
  // The input grows with what is written, or with the placeholder while it is empty (up to the CSS max).
  const fit=()=>{box.style.height='auto';box.style.height=box.scrollHeight+2+'px';};
@@ -65,12 +67,12 @@ export function roughAssistant(){
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
  const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
  // The header: the name in the middle and × (no picture: 2026-12-13 本人「ヘッダーの部分のアイコンはいらない」); it is where the window is taken to move it.
- const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('strong',{text:'スキマくんAI'}),close);
+ const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('strong',{text:NAME}),close);
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
   top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
   el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
- const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
+ const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:NAME,'aria-expanded':'false'});
  // The launcher is the top row of the sidebar footer, above the name and ログアウト (2026-12-10 本人: the round button over the page
  // was in the way; 2026-12-13 本人「二段表示」: the face alone was too small to read).
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
