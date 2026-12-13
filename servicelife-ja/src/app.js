@@ -85,7 +85,7 @@ let dispose = () => {}, generation = 0;
 const menuScroll = () => document.querySelector('.sidebar nav')?.scrollTop || 0;
 const keepMenuScroll = top => { const nav = document.querySelector('.sidebar nav'); if (nav) nav.scrollTop = top; };
 // The left menu can be folded to a thin strip of icons (remembered on this computer). With a mouse,
-// resting on the strip opens the full menu over the page for that moment (CSS); on a touch screen
+// resting on the strip opens the full menu over the page for that moment (sidebar-fly, below); on a touch screen
 // only the button opens and folds it.
 const MINI_STORE = 'sukimakun-sidebar-mini';
 const miniOn = () => { try { return localStorage.getItem(MINI_STORE) === '1'; } catch { return false; } };
@@ -96,18 +96,32 @@ document.body.classList.toggle('sidebar-mini', miniOn());
 // leaves it, or it would open again over the page at once.
 // The button sits beside the menu, not in it: resting on it never opens the folded menu, so it does not run away
 // from the cursor and the menu does not flicker open and shut (2026-12-14 本人「カーソルを合わせた瞬間に…閉じたり開いたり」).
-document.addEventListener('mouseover', e => { if (!e.target.closest?.('.sidebar')) document.body.classList.remove('sidebar-rest'); });
+// While the folded menu opens over the page, it is the open menu for that time (sidebar-mini is taken off and
+// sidebar-fly keeps the page at the folded width): the same logo, buttons, names and bottom row as when it is open
+// (2026-12-14 本人「一時的とはいえど、全文が表示されているのであれば、開いているときと同じ状態に」). Resting on the
+// スキマくんAI button in the strip does not open it, so the button does not run away; once open, the menu stays open
+// while the cursor is anywhere on it. Only with a mouse: on a touch screen the button alone folds and opens it.
+const FLY = matchMedia('(min-width:769px) and (hover:hover) and (pointer:fine)');
+let flyTimer = 0;
+const endFly = () => { clearTimeout(flyTimer); flyTimer = 0; if (document.body.classList.contains('sidebar-fly')) { document.body.classList.remove('sidebar-fly'); document.body.classList.add('sidebar-mini'); } };
+document.addEventListener('mouseover', e => {
+  const body = document.body;
+  if (!e.target.closest?.('.sidebar')) { body.classList.remove('sidebar-rest'); endFly(); return; }
+  if (!FLY.matches || flyTimer || !body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || e.target.closest('.sidebar-ai-dock')) return;
+  flyTimer = setTimeout(() => { flyTimer = 0; if (!body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || document.querySelector('.sidebar-ai-dock:hover') || !document.querySelector('.sidebar:hover')) return; body.classList.remove('sidebar-mini'); body.classList.add('sidebar-fly'); }, 120);
+});
+document.documentElement.addEventListener('mouseleave', endFly);
 function miniToggle() {
-  const on = document.body.classList.contains('sidebar-mini');
+  const on = miniOn();
   const label = on ? 'メニューを広げる' : 'メニューを畳む';
-  const toggle = button(el('span', { class: 'sidebar-mini-chev', 'aria-hidden': 'true' }), () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
+  const toggle = button(el('span', { class: 'sidebar-mini-chev', 'aria-hidden': 'true' }), () => { endFly(); applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
   return toggle;
 }
 // The panel icon under the logo puts スキマくんAI beside the page (rough-ai-assistant.js), as Lovart's and Claude's apps do;
 // only on the new screens, where he lives.
 function aiDockToggle() {
   const label = 'スキマくんAIを横に並べる';
-  return button(el('span', { class: 'sidebar-panel-ico', 'aria-hidden': 'true' }), e => { document.dispatchEvent(new CustomEvent('sukimakun-ai-dock')); e.currentTarget.blur(); }, { class: 'sidebar-ai-dock', title: label, 'aria-label': label });
+  return button(el('span', { class: 'sidebar-panel-ico', 'aria-hidden': 'true' }), e => { endFly(); document.dispatchEvent(new CustomEvent('sukimakun-ai-dock')); e.currentTarget.blur(); }, { class: 'sidebar-ai-dock', title: label, 'aria-label': label });
 }
 async function render() {
   const current = ++generation;
