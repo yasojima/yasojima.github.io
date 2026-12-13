@@ -1165,6 +1165,8 @@ body.sidebar-mini .rough-ai{left:80px}
 .rough-ai-launcher.is-moving{transition:none}
 .rough-ai-launcher img{width:64px;height:64px;pointer-events:none;transition:transform .2s}
 .rough-ai-launcher.is-left img{transform:scaleX(-1)}
+/* スキマくんAI at home at the foot of the menu: the menu's list stops above him, so he covers none of it. */
+html.rough-ai-docked .sidebar .menu{margin-bottom:72px}
 .rough-ai-launcher:hover img{filter:brightness(.95)}
 /* スキマくん peeking from behind the window's left edge: the wall of the picture (at 1074/1254 of its width) lies on the edge,
    and he stays above the menu's two-row foot so the button under him is never covered. */

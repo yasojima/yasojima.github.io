@@ -75,12 +75,16 @@ export function roughAssistant(){
  // The launcher floats over the page (2026-12-13 本人「アイコンだけ、マウスで自由に移動できるように…画面上で浮かせてる状態に」
  // 「クリックしたら、そのチャットの画面が開く」): スキマくん peeks from behind an edge, as in his picture. He can be dragged
  // anywhere (the move cursor shows it: 本人「上下左右斜め方向に動かせられますよっていう…カーソルの形が変わるやつ」); let go,
- // he slides to the nearer edge — the window's right edge, or the menu's green right edge (the picture turned round so the
- // wall is on the edge) — like iPhone's AssistiveTouch, so he is always behind a wall. A press without moving opens the window.
+ // he slides to the nearer side, like iPhone's AssistiveTouch, so he is always behind a wall: on the left he goes home to the
+ // foot of the menu, peeking from behind the window's left edge (the picture turned round) in a space of his own above the
+ // name, so he covers nothing of the work (2026-12-13 本人「本文の方に侵入してきてしまうと…作業するときに邪魔」「サイドバーの
+ // どっかに基本的には置かれているようにする…プラス今の磁石の感じも維持」「自動で反転される感じも…すごいいい」); that is
+ // where he starts. On the right he stays at the height he was let go, behind the window's right edge. A press without moving
+ // opens the window.
  // His side and height are kept on this device. While the window is open he is in it (the peek), so the launcher steps away.
  let dragged=false;
  const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>{if(dragged){dragged=false;return;}setOpen(!open);},{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:NAME,'aria-expanded':'false'});
- const SPOT_KEY='sukimakun-ai-spot',SIZE=64,WALL=220/256;
+ const SPOT_KEY='sukimakun-ai-spot-2',SIZE=64,WALL=220/256;
  let spot=(()=>{try{const v=JSON.parse(localStorage.getItem(SPOT_KEY)||'null');if(v&&(v.side==='left'||v.side==='right')&&v.y>=0&&v.y<=1)return v;}catch{}return null;})();
  // The page he lives on: the window, or the shrunken box of the screen-size preview (viewport-preview.js scales body,
  // so his fixed position counts from the box, in the box's own pixels).
@@ -90,8 +94,12 @@ export function roughAssistant(){
  // The menu's green right edge (none on a phone, where the menu slides over the page).
  const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
- const xFor=side=>side==='right'?page().w-WALL*SIZE:menuEdge()-(1-WALL)*SIZE;
- function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'right',y=spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
+ const xFor=side=>side==='right'?page().w-WALL*SIZE:-(1-WALL)*SIZE;
+ // His home in the menu: just above the menu's foot (the name), in the space the menu leaves him (app.css .rough-ai-docked).
+ const homeY=()=>{const f=document.querySelector('.sidebar>footer'),p=page();return f?(f.getBoundingClientRect().top-p.y)/p.s-SIZE-4:p.h-SIZE-97;};
+ function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'left',home=side==='left'&&menuEdge()>0;
+  document.documentElement.classList.toggle('rough-ai-docked',home);
+  const y=home?homeY():spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
   launcher.classList.toggle('is-left',side==='left');
   Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
   // Only placed moves slide (not his first showing).
@@ -115,6 +123,8 @@ export function roughAssistant(){
  let edgeSeen=menuEdge();new MutationObserver(()=>{const e=menuEdge();if(e!==edgeSeen){edgeSeen=e;settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
  // Choosing a size in the screen-size preview changes the page he lives on.
  new MutationObserver(()=>{edgeSeen=menuEdge();settle();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
+ // A page's scroll bar comes and goes with no resize of the window (a longer page once it has loaded): he moves with it.
+ {let wSeen=page().w;const ro=new ResizeObserver(()=>{const w=page().w;if(w!==wSeen){wSeen=w;settle();}});ro.observe(document.documentElement);const app=document.getElementById('app');if(app)ro.observe(app);}
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
  // The wall of the picture sits on the window's edge; he is only a picture and never takes a click.
  const peek=el('img',{class:'rough-ai-peek',src:ART('peek'),alt:'','aria-hidden':'true',draggable:'false'});
@@ -146,7 +156,7 @@ export function roughAssistant(){
  for(const k of ['n','s','e','w','ne','nw','se','sw']){const g=el('div',{class:'rough-ai-grip is-'+k,'aria-hidden':'true'});g.addEventListener('pointerdown',e=>grab(e,k));panel.append(g);}
  addEventListener('resize',()=>{if(root.style.top&&!panel.hidden)placeBox(boxNow());});
  // Until the person moves the window, it opens in the bottom corner on スキマくん's side.
- function nearHim(){if((spot?.side||'right')==='left'){root.removeAttribute('style');panel.removeAttribute('style');return;}
+ function nearHim(){if((spot?.side||'left')==='left'){root.removeAttribute('style');panel.removeAttribute('style');return;}
   const {w:W,h:H}=page(),w=Math.min(380,W-32),h=Math.min(520,H-110);
   Object.assign(root.style,{left:(W-w-16)+'px',top:(H-h-12)+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});}
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.
