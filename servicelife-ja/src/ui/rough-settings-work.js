@@ -5,7 +5,7 @@ import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
-import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT} from './rough-shift-submit.js';
+import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT,needSetting,NEED_DAYS} from './rough-shift-submit.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
 // - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
@@ -49,7 +49,7 @@ function personDialog(p,draw,me){
  const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'}),since=el('input',{type:'date'});since.value=TODAY;
  const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',dept,292);
  const fField=field('現場',el('label',{class:'rough-check'},fieldBox,'現場に出る（予約に割り当てられる）'),292);
- const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
+ const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠管理の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
  // A pay changed applies from a day: the days worked before it keep the pay they had (rough-staff.js setPay).
  // A person added has one pay from the start (no day to choose), so no day they worked is counted at $0.
  const fSince=field('給与を適用する日',since,292,null,'給与を変えた時に、新しい給与を使い始める日です。\nこの日から後に働いた日は、新しい給与で数えます。\nこの日より前に働いた日は、前の給与のままです。\n予約の作業時間の人件費も、作業した日の給与で数えます。');
@@ -120,7 +120,7 @@ async function removeTeam(name,draw){
 // https://help.getjobber.com/en/articles/track-time-categories-and-breaks/ ): the types a day's work is split into on 勤怠 and
 // chosen on the timers. 休憩 stays, unpaid. A name changed applies to the time recorded after it, as in Jobber ("Renaming
 // applies to new entries only"). A type used in a record is not deleted (the records are kept 7 years, Fair Work).
-const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、働いた時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
+const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠管理の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、働いた時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
 function timeKindDialog(item,draw){
  const box=text(item?.[1]||'',{maxlength:'20',placeholder:'例：機材の積み込み'}),f=field('名前',box,600,null,TIME_KIND_TIP);
  roughDialog(item?'時間の種類を編集':'時間の種類を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'時間の種類を保存',onSave(){
@@ -171,6 +171,17 @@ function submitDialog(draw){
   if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('起点の曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}
   Object.assign(submitSetting(),x);keepShifts();draw();toast('シフトの提出を保存しました');}});
 }
+// 必要な人数 (rough-shift-submit.js): the field staff a day needs, and how many days ahead the bell warns of a day short.
+const needText=x=>!x.min&&!x.office?'決めていない':'1日に'+[x.min?'現場 '+x.min+'人':'',x.office?'事務 '+x.office+'人':''].filter(Boolean).join('・')+'・'+(x.before===1?'前日':x.before+'日前')+'から知らせる';
+function needDialog(draw){
+ const now=needSetting(),count=v=>pick([['0','決めない'],...[...Array(20)].map((_,i)=>[String(i+1),(i+1)+'人'])],String(v));
+ const site=count(now.min),office=count(now.office),before=pick(NEED_DAYS.map(n=>[String(n),n===1?'前日から':n+'日前から']),String(now.before));
+ const fSite=field('現場',site,292,null,'その日に、最低でも出勤している必要がある現場のスタッフの人数です。\n遅刻の人は数え、当日欠勤・無断欠勤の人は数えません。'),fOffice=field('事務',office,292,null,'その日に、最低でも出勤している必要がある事務のスタッフの人数です。\n予約に割り当てない、裏方のスタッフです。');
+ const fBefore=field('知らせ始める日',before,600,null,'何日前から、足りない日を知らせるかです。\n・前日から：今日と明日の分\n・3日前から：今日から3日後までの分\n\n足りない日は、管理者の通知（ベル）に赤で出ます。\nシフトの表の一番下にも、足りない人数が「−1」のように赤で出ます。\n定休日・臨時休業の日は知らせません。');
+ const sync=()=>{fBefore.hidden=site.value==='0'&&office.value==='0';};[site,office].forEach(x=>x.addEventListener('change',sync));sync();
+ roughDialog('1日に必要な人数',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fSite,fOffice),fBefore),{width:480,saveLabel:'保存',tip:'1日に、最低でも出勤している必要がある人数を、現場と事務に分けて決めます。',onSave(){
+  Object.assign(needSetting(),{min:Number(site.value),office:Number(office.value),before:Number(before.value)});keepShifts();draw();toast('必要な人数を保存しました');}});
+}
 export function staffPanel(me,permsHref){
  const panel=panelOf('staff');
  const draw=()=>{
@@ -179,18 +190,32 @@ export function staffPanel(me,permsHref){
    el('td',{},actions(iconBtn('edit',p.name+'を編集',()=>personDialog(p,draw,me)),iconBtn('trash',p.name+'を削除',()=>removePerson(p,draw,me),'rough-icon-delete')))));
   const teams=Object.keys(TEAMS).map(t=>el('tr',{},el('td',{text:TEAMS[t].length+'人'}),el('td',{},el('strong',{class:'rough-strong'},clipText(t))),el('td',{},clipText(TEAMS[t].join('・'))),
    el('td',{},actions(iconBtn('edit',t+'を編集',()=>teamDialog(t,draw)),iconBtn('trash',t+'を削除',()=>removeTeam(t,draw),'rough-icon-delete')))));
-  panel.replaceChildren(...head('スタッフとチーム','スタッフ一人ひとりの役割・部署・給与と、一緒に現場へ出るチームを登録します。勤怠・予約一覧の割り当て・社内チャット・経費・集計レポートの人件費に使います。',null),
+  panel.replaceChildren(...head('スタッフとチーム','スタッフ一人ひとりの役割・部署・給与と、一緒に現場へ出るチームを登録します。勤怠管理・予約一覧の割り当て・社内チャット・経費・集計レポートの人件費に使います。',null),
    subHead('スタッフ',addBtn('スタッフを追加',()=>personDialog(null,draw,me))),
    table(['役割','現場','給与','部署','名前',''],people,'スタッフは未登録です。',[104,56,112,96,0,72]),
    el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
    el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
-   soloStaff()?'':el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'シフトの提出：'+submitText(submitSetting())}),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
    soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw))),
-   soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]),
+   soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]));
+ };
+ draw();return panel;
+}
+// 勤怠管理 (2026-12-13 本人「設定のセクションからその根本の部分で」): the rules of the business for the 勤怠管理 page, apart from
+// the people (スタッフとチーム). A person's own shift is set from the gear on the 勤怠管理 table (シフトの初期設定).
+export function attendancePanel(){
+ const panel=panelOf('attendance');
+ const line=(label,text,edit)=>el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:label+'：'+text}),edit);
+ const draw=()=>{
+  panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「設定」の歯車で決めます。',null),
+   ...(soloStaff()?[note('1人の事業所なので、シフトの提出と必要な人数はありません。')]:[
+    subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
+    note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'),
+    subHead('1日に必要な人数'),line('必要な人数',needText(needSetting()),iconBtn('edit','1日に必要な人数を編集',()=>needDialog(draw))),
+    note('1日に最低でも出勤している必要がある人数を、現場と事務に分けて決めます。足りない日は、勤怠管理の表の一番下に「−1」のように赤で出て、管理者の通知（ベル）にも出ます。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw))),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),
-   note('勤務の中の時間（移動・休憩など）を分ける種類です。ダッシュボードのタイマーと、勤怠の勤務の記録で選びます。どれにも入らない時間は「勤務」、予約のタイマーの時間は「作業」です。休憩は払わない時間で、変えられません。足せるのは'+ADDED_KINDS_MAX+'つまでです。'));
+   note('勤務の中の時間（移動・休憩など）を分ける種類です。ダッシュボードのタイマーと、勤怠管理の勤務の記録で選びます。どれにも入らない時間は「勤務」、予約のタイマーの時間は「作業」です。休憩は払わない時間で、変えられません。足せるのは'+ADDED_KINDS_MAX+'つまでです。'));
  };
  draw();return panel;
 }

@@ -2,7 +2,7 @@ import {el,button,icon,select} from './elements.js';
 import {toast,clipText,confirmPopup,closedOn,withTip} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
-import {STAFF,TEAMS,shiftOf,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
+import {STAFF,TEAMS,workShift,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
 // Rough of 予約スケジュール: the same bookings as 予約一覧, by month, by week (days side by side, time down) or by day (one row
@@ -174,7 +174,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   if(view==='month')return paintMonth(all,need);
   const today=ymd(new Date(NOW));
   const heads=days.map(d=>{const date=ymd(d),closed=closedOn(d),count=all.filter(v=>!v.survey&&v.at.slice(0,10)===date).length;
-   const working=STAFF.filter(s=>s.field&&shiftOf(s.name,date)).length,dayFull=bookHours.every(h=>full.has(date+'|'+h)),am=bookHours.filter(h=>h<12),pm=bookHours.filter(h=>h>=12);
+   const working=STAFF.filter(s=>s.field&&workShift(s.name,date)).length,dayFull=bookHours.every(h=>full.has(date+'|'+h)),am=bookHours.filter(h=>h<12),pm=bookHours.filter(h=>h>=12);
    const toggle=(label,hours)=>{const on=hours.length>0&&hours.every(h=>full.has(date+'|'+h));return button(label,()=>setFull(date,hours,!on),{class:'rough-cal-full'+(on?' is-on':''),'aria-pressed':String(on),disabled:!hours.length});};
    // 案D puts the counts beside the date on one line, so they are short there (the full words are in the note).
    const counts=(plan==='d'?[count+'件',soloStaff()?'':working+'人']:['予約'+count+'件',soloStaff()?'':'出勤'+working+'人']).concat(!office&&dayFull?['満了']:[]).filter(Boolean).join(' ');
@@ -266,13 +266,13 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   title.textContent=dayLabel(day);
   const mine=all.filter(v=>v.at.slice(0,10)===date);
   const teams=Object.keys(TEAMS).filter(t=>mine.some(v=>v.staff===t));
-  const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>shiftOf(n,date)||mine.some(v=>v.staff===n));
+  const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>workShift(n,date)||mine.some(v=>v.staff===n));
   const whos=[...(office?['']:[]),...teams,...people];
-  const count=mine.filter(v=>!v.survey).length,working=STAFF.filter(s=>s.field&&shiftOf(s.name,date)).length;
+  const count=mine.filter(v=>!v.survey).length,working=STAFF.filter(s=>s.field&&workShift(s.name,date)).length;
   const out=[el('div',{class:'rough-cal-corner rough-cal-daymeta'+(closed?' is-closed':'')},clipText(closed||['予約'+count+'件',soloStaff()?'':'出勤'+working+'人'].filter(Boolean).join(' '))),
    el('div',{class:'rough-cal-hours'},...rows().map(h=>el('div',{class:'rough-cal-time'+(bookHours.includes(h)?'':' is-off'),text:h+':00'})))];
   for(const who of whos){
-   const sh=who&&!teamOf(who)?shiftOf(who,date):null,placed=laneOut(mine.filter(v=>(v.staff||'')===who)),lines=Math.max(1,...placed.map(p=>p.group.n));
+   const sh=who&&!teamOf(who)?workShift(who,date):null,placed=laneOut(mine.filter(v=>(v.staff||'')===who)),lines=Math.max(1,...placed.map(p=>p.group.n));
    const off=who&&!teamOf(who)?h=>{const t=pad(h)+':00';return !sh||t<sh.from.padStart(5,'0')||t>=sh.to.padStart(5,'0');}:()=>false;
    out.push(el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
     el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
@@ -291,14 +291,14 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   title.textContent=dayLabel(day);
   const mine=all.filter(v=>v.at.slice(0,10)===date);
   const teams=Object.keys(TEAMS).filter(t=>mine.some(v=>v.staff===t));
-  const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>shiftOf(n,date)||mine.some(v=>v.staff===n));
+  const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>workShift(n,date)||mine.some(v=>v.staff===n));
   const cols=[...(office?['']:[]),...teams,...people];
-  const head=who=>{const sh=who&&!teamOf(who)?shiftOf(who,date):null;
+  const head=who=>{const sh=who&&!teamOf(who)?workShift(who,date):null;
    return el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
     el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
     el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:'休み')));};
   const widths=cols.map(who=>Math.max(150,Math.max(0,...laneOut(mine.filter(v=>(v.staff||'')===who)).map(p=>p.group.n))*MIN_LANE+4));
-  const col=who=>{const sh=who&&!teamOf(who)?shiftOf(who,date):null;
+  const col=who=>{const sh=who&&!teamOf(who)?workShift(who,date):null;
    const off=who&&!teamOf(who)?h=>{const t=pad(h)+':00';return !sh||t<sh.from.padStart(5,'0')||t>=sh.to.padStart(5,'0');}:()=>false;
    const c=el('div',{class:'rough-cal-col'+(closed?' is-closed':'')},...cells(date,closed,off));
    placeIn(c,date,mine.filter(v=>(v.staff||'')===who),need,Infinity);

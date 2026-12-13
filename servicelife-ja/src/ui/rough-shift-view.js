@@ -7,7 +7,7 @@ import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,form
 import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
 import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,markEdits,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
- asks,askOn,askDays,askWork,LEAVE_KINDS,leaveKind} from './rough-shift-submit.js';
+ asks,askOn,askDays,askWork,LEAVE_KINDS,leaveKind,needSetting} from './rough-shift-submit.js';
 import {leaveChatHref} from './rough-chores.js';
 
 // Rough of 勤怠: who works which day and from when to when. Each person has a usual week;
@@ -243,7 +243,7 @@ function historyLine(e){
  return el('li',{},el('span',{class:'rough-shift-at',text:stamp(e.t)}),clipText(e.by+'　'+what));
 }
 const historyBox=edits=>edits.length?el('div',{class:'rough-shift-day'},el('h4',{text:'履歴'}),el('ul',{},edits.map(historyLine))):null;
-// The pieces of the day, one row each: the time types (設定 › スタッフとチーム) and the time on the person's bookings that day
+// The pieces of the day, one row each: the time types (設定 › 勤怠管理) and the time on the person's bookings that day
 // (作業, as the timers record it). The rest of the day is 勤務. A row kept as it was keeps the name and the cost per hour it was
 // recorded with; a new 作業 row counts at the pay of that day.
 function partsEditor(parts,startOf,who,date){
@@ -265,7 +265,7 @@ function partsEditor(parts,startOf,who,date){
   return {kind:k,from:r.from.value,to:r.to.value,...(job?{no:v.slice(4),rate:o?.rate??hourlyCostOn(who,date)}:{name:o?.name||kindLabel(k)})};};
  return {node:el('div',{},list,more),value:()=>rows.map(valueOf).sort((a,b)=>a.from.localeCompare(b.from)),first:()=>rows[0]};
 }
-const punchTip=()=>'勤務の記録は、打刻の誤りを正す時だけ直します。\n前の記録・直した人・日時・理由は、履歴に残ります。\n勤務の記録は消せません。\n\n・承認済みの記録：管理者が直せます（承認済みのままです）。\n・支払い済みの記録：直すと、承認と支払い済みが外れます。\nもう一度承認して、支払い済みにしてください。\n\n時間の種類：\n・'+PART_KINDS.filter(([k])=>k!==UNPAID_KIND).map(([,l])=>l).join('・')+'：働いた時間に入ります。\n・'+kindLabel(UNPAID_KIND)+'：払わない時間です。働いた時間と金額に入りません。\n・作業（受付番号）：その予約の作業時間にも入ります（予約の作業時間のタイマー）。\n・どれにも入らない時間は「勤務」です。\n・時間の種類は、設定の「スタッフとチーム」で足せます。\n\nオーストラリアでは、勤務の記録を'+KEEP_YEARS+'年残す決まりです（労働の役所 Fair Work）。\nスタッフを削除しても、記録は残ります。';
+const punchTip=()=>'勤務の記録は、打刻の誤りを正す時だけ直します。\n前の記録・直した人・日時・理由は、履歴に残ります。\n勤務の記録は消せません。\n\n・承認済みの記録：管理者が直せます（承認済みのままです）。\n・支払い済みの記録：直すと、承認と支払い済みが外れます。\nもう一度承認して、支払い済みにしてください。\n\n時間の種類：\n・'+PART_KINDS.filter(([k])=>k!==UNPAID_KIND).map(([,l])=>l).join('・')+'：働いた時間に入ります。\n・'+kindLabel(UNPAID_KIND)+'：払わない時間です。働いた時間と金額に入りません。\n・作業（受付番号）：その予約の作業時間にも入ります（予約の作業時間のタイマー）。\n・どれにも入らない時間は「勤務」です。\n・時間の種類は、設定の「勤怠管理」で足せます。\n\nオーストラリアでは、勤務の記録を'+KEEP_YEARS+'年残す決まりです（労働の役所 Fair Work）。\nスタッフを削除しても、記録は残ります。';
 function punchDialog(who,date,today,me,redraw){
  const p=punchOf(who,date),s=shiftOf(who,date);
  const from=timeInput(p?.from||s?.from||'09:00'),to=timeInput(p?p.to:s?.to||'18:00'),why=el('textarea',{rows:'3',placeholder:'例：勤務終了を押し忘れたため、本人に確かめて直しました。'});
@@ -512,7 +512,15 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // 案A: 現場・事務・削除したスタッフ, each with its colour (a dot and a bar), as Deputy's areas (2026-12-13 本人「色分けして分かりやすく…仕切り」).
    const GROUP_CLASS={'現場':'is-site','事務':'is-office','削除したスタッフ':'is-gone'};
    const body=plan==='a'?g.groups.flatMap(([t,l])=>{const k=t?GROUP_CLASS[t]||'':'';return [...(t?[el('tr',{class:'rough-shift-group '+k},el('th',{scope:'rowgroup',colspan:String(span)},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'})))]:[]),...l.map(w=>row(w,k))];}):g.ordered.map(w=>row(w));
-   const foot=g.rows.length<2?[]:[el('tr',{},el('th',{scope:'row',colspan:numbered()?'2':'1',text:'出勤の人数'}),...(first?[el('td',{})]:[]),...days.map(d=>el('td',{class:d===today?'is-today':'',text:workingOn(g.rows,d)+'人'})),...(first?[]:[el('td',{})]),...(edit?[el('td',{})]:[])),
+   // The count of each day, 現場 and 事務 on rows of their own (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ」). On the
+   // シフト table a day short of 必要な人数 (設定 › 勤怠管理) shows the people missing in red, 「−1」, so filling them evens it.
+   const everyone=admin?people(name):[name],sites=everyone.filter(n=>staffInfo(n)?.field!==false),offices=everyone.filter(n=>staffInfo(n)?.field===false);
+   const needs=needSetting(),plain=mode!=='plan'||soloStaff();
+   const lines=sites.length&&offices.length?[['現場',sites,needs.min],['事務',offices,needs.office]]:[['出勤の人数',g.rows,sites.length?needs.min:needs.office]];
+   const countCell=(list,min)=>d=>{const n=workingOn(list,d),gap=plain||!min||closedDay(d)?0:min-n,cls=(d===today?'is-today':'')+(gap>0?' is-short':'');
+    return el('td',{class:cls,...(gap>0?{title:'必要 '+min+'人・あと'+gap+'人'}:{})},n+'人',gap>0?el('span',{class:'rough-shift-short',text:'−'+gap}):'');};
+   const lineHead=(t,min)=>el('th',{scope:'row',colspan:numbered()?'2':'1'},t,!plain&&min?el('span',{class:'rough-shift-needof',text:'必要 '+min+'人'}):'');
+   const foot=g.rows.length<2?[]:[...lines.map(([t,list,min])=>el('tr',{class:'rough-shift-countrow'},lineHead(t,min),...(first?[el('td',{})]:[]),...days.map(countCell(list,min)),...(first?[]:[el('td',{})]),...(edit?[el('td',{})]:[]))),
     ...(first?[el('tr',{},el('th',{scope:'row',colspan:numbered()?'2':'1',text:mode==='done'?'働いた時間':'予定の時間'}),el('td',{class:'is-num',text:hoursText(g.rows.reduce((n,w)=>n+weekHours(w,days),0))}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:hoursText(g.rows.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0))})),...(edit?[el('td',{})]:[]))]:[])];
    const headRow=el('tr',{},noHead(),el('th',{scope:'col',text:'スタッフ'}),...(first?[el('th',{scope:'col',class:'is-num',text:'週の合計'})]:[]),...days.map(d=>axis?axisHead(d,today,range):dayHead(d)),
     ...(first?[]:[el('th',{scope:'col',class:'is-num',text:'週の合計'})]),...(edit?[el('th',{scope:'col',class:'rough-shift-edit',text:'設定'})]:[]));
@@ -669,10 +677,10 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  if(mark||markDay)setTimeout(()=>node.querySelector('tr.is-marked,td.is-marked')?.scrollIntoView({block:'center'}),0);
  // The review-only switch lives in the left menu under 業者の設定（確認用）, as on 予約スケジュール, so the page shows as it really will.
  const planSelect=select('見比べる案',PLANS.map(([value,label])=>({value,label})),plan,v=>{plan=v;try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}paint();});
- const review=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'勤怠の見本（確認用）'},el('div',{class:'menu-group',text:'勤怠の見本（確認用）'}),
+ const review=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'勤怠管理の見本（確認用）'},el('div',{class:'menu-group',text:'勤怠管理の見本（確認用）'}),
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect));
  const onChange=()=>paint();addEventListener('vendor-settings',onChange);addEventListener('rough-shifts',onChange);
  // draft: the page's head shows the small 「確認用の叩き台」 mark (app.js), so the page itself shows as it really will.
- return {title:'勤怠',titleIcon:'calendar-alt',draft:true,node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(review);},
+ return {title:'勤怠管理',titleIcon:'calendar-alt',draft:true,node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(review);},
   dispose(){review.remove();removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

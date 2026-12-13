@@ -1,9 +1,9 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay} from './rough-staff.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
 import {routeHash} from '../core/router.js';
 
-// シフトの提出 (2026-12-13 本人): a business that turns it on in 設定 › スタッフとチーム has its staff hand in their shifts for each
+// シフトの提出 (2026-12-13 本人): a business that turns it on in 設定 › 勤怠管理 has its staff hand in their shifts for each
 // period (1・2・3週間 from a weekday, or a calendar month) by a deadline some days before it starts (ダイニー's 作成周期 and
 // 締め切り「シフトの始まりの何日前」, Eitje's and Shiftbase's days before the period; 運用記録/20261213_シフトの提出の調査).
 // The form starts filled with the person's 初期設定, so a person with nothing to change hands it in as it is. Late is still
@@ -94,7 +94,24 @@ export function shiftBellItems(me,role){
   else for(const id of list)out.push({kind:'シフトの未提出',text:nameOf(id)+'さんがシフトをまだ提出していません（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});}
  return out;
 }
+// 出勤の人数が足りません (管理者権限以上, red): each day short within the days set, opening its week.
+export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'出勤の人数が足りません',text:mdw(x.date)+'：'+x.label+' '+x.count+'人（必要 '+x.min+'人・あと'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true})):[];
 
+// 必要な人数 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」「何日前まで
+// にその情報が欲しいのか…前日…2日前…3日前」): the field staff a day needs (min, 0 = not set) and how many days ahead to warn
+// (before). Counted: 現場 staff with a shift that day, 遅刻 counted, 当日欠勤・無断欠勤 not; 定休日・臨時休業 not warned. The
+// sample has 3 (a business starts with none, as in production).
+export const NEED_DAYS=[1,2,3,5,7,14];
+// min: 現場 (field), office: 事務 (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ、何人必要か…マイナス何人」).
+export const needSetting=()=>{const n=shiftState.need||(shiftState.need={min:3,office:1,before:3});n.office??=0;return n;};
+export const NEED_GROUPS=[['site','現場','min'],['office','事務','office']];
+const inGroup=(p,g)=>g==='office'?p.field===false:p.field!==false;
+export const groupOn=(date,g)=>STAFF.filter(p=>inGroup(p,g)&&shiftOf(p.id,date)).filter(p=>{const m=markOf(p.id,date);return !m||m.kind==='late';}).length;
+export const fieldOn=date=>groupOn(date,'site');
+// The groups short on a day: [{date, g, label, count, min}] ([] when none is short, the day is closed, or nothing is set).
+export const shortOn=date=>{const n=needSetting();if(soloStaff()||closedDay(date))return [];
+ return NEED_GROUPS.filter(([,,k])=>n[k]>0).map(([g,label,k])=>({date,g,label,count:groupOn(date,g),min:n[k]})).filter(x=>x.count<x.min);};
+export const shortDays=(today=todayNow())=>{const n=needSetting();if(soloStaff()||!(n.min||n.office))return [];return [...Array(n.before+1)].flatMap((_,i)=>shortOn(dayAdd(today,i)));};
 // 休暇の申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
 // byId, at, why (取り消しの理由, may be ''), seen (the person has opened the line about it on the bell)}. Kept with the shifts.
 // Deputy's leave and Connecteam's time off (Jobber has none): 管理者 approves or declines (取り消し; Deputy, Homebase and

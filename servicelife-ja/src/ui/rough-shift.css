@@ -354,3 +354,8 @@
 .rough-shift tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 /* 定休日・臨時休業 (設定 › 会社情報): the word in grey with no box, on every person's square, so the closed day reads at once. */
 .rough-shift .rough-shift-cell.is-off.is-closed{color:#8a949c;font-weight:400;background:#f6f7f8;border-color:transparent}
+/* The count rows (現場・事務) and a day short of 必要な人数: the count, then the people missing in red (−1), the cell faintly red. */
+.rough-shift .rough-shift-needof{margin-left:8px;font-weight:400;color:var(--subtle)}
+.rough-shift .rough-shift-table tfoot tr.rough-shift-countrow+tr.rough-shift-countrow>*{padding-top:2px}
+.rough-shift .rough-shift-table tfoot td.is-short{background:#fdecea}
+.rough-shift .rough-shift-short{margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-weight:700;font-size:11px;line-height:16px;display:inline-block}

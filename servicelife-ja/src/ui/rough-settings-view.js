@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
-import {staffPanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
+import {staffPanel,attendancePanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
 import {checklistsPanel} from './rough-checklists.js';
 import {GST_ASKS,gstAsk,setGstAsk} from './rough-gst-answers.js';
 import {STAFF,resetStaffColors,setClosedRule} from './rough-staff.js';
@@ -17,7 +17,7 @@ const MENU=[
  ['会社',[['company','会社情報','building']]],
  ['署名・書類',[['signatures','署名・発行者情報','signature']]],
  ['サービス・請求',[['services','サービスと料金','tags'],['checklists','チェックリスト','clipboard-check'],['payments','決済と請求','credit-card']]],
- ['スタッフ',[['staff','スタッフとチーム','people-group'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
+ ['スタッフ',[['staff','スタッフとチーム','people-group'],['attendance','勤怠管理','calendar-alt'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
  ['顧客',[['requests','依頼の整理','box-archive'],['status','ステータス管理','flag'],['fields','自由な欄','clipboard-list'],['ads','広告の媒体','bullhorn']]],
  ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
  ['経費',[['expense-kinds','経費の種類と承認先','receipt']]],
@@ -49,7 +49,7 @@ const state={
 // Sections that roles can be given access to: the front-side tools, matched
 // to the spec's section list. One definition for the settings matrix and,
 // later, for the server-side permission check.
-const ACCESS_SECTIONS=[['dashboard','ダッシュボード'],['bookings','予約一覧'],['calendar','予約スケジュール'],['customers','顧客名簿'],['chat','社内チャット'],['field-staff','勤怠'],['billing','請求・入金管理'],['sales','集計レポート'],['expenses','経費'],['vehicles','車両の整備'],['licenses','資格・許可証'],['documents','事業所の登録書類'],['satisfaction','顧客満足度'],['users','スタッフとチーム'],['audit','ログ監視'],['settings','設定']];
+const ACCESS_SECTIONS=[['dashboard','ダッシュボード'],['bookings','予約一覧'],['calendar','予約スケジュール'],['customers','顧客名簿'],['chat','社内チャット'],['field-staff','勤怠管理'],['billing','請求・入金管理'],['sales','集計レポート'],['expenses','経費'],['vehicles','車両の整備'],['licenses','資格・許可証'],['documents','事業所の登録書類'],['satisfaction','顧客満足度'],['users','スタッフとチーム'],['audit','ログ監視'],['settings','設定']];
 const LEVELS=[['none','使えない'],['view','見るだけ'],['edit','登録・変更'],['full','削除まで']];
 const LEVEL_MARK={none:'－',view:'見る',edit:'変更',full:'削除'};
 // Rules already decided in the spec are fixed here and shown with a lock.
@@ -332,7 +332,7 @@ export function roughSettingsView(role,query,me=''){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='report-mail'?reportMailSlot():section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='attendance'?attendancePanel():section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='report-mail'?reportMailSlot():section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'このセクションの見本は、会社情報の形が決まってから作成します。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
@@ -745,7 +745,7 @@ function payRulesPanel(templatesHref){
    payStep(1,'催促メールの自動送信',false,help('お客様は、メールに表示されている決済ボタンを選択するか、予約のキャンセルを選択できます。'),f.remind,mails['payment-remind'].node),
    payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),ahead?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),el('div',{class:'root-setting-row'},f.auto)]:[el('div',{class:'root-setting-row'},f.cycle,f.billDay),el('div',{class:'root-setting-row'},f.auto)],el('div',{class:'rough-pay-example'},recurringExample),mails['month-remind']?.node,mails['month-fail']?.node,ahead?null:mails['auto-fail']?.node)]:[]),
   ...(quoteOnly?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'見積書の承認'}),help('見積書を添付して「はい」を待つメールでは、お客様は「はい」か「変更を頼む」を選べます。\n「変更を頼む」で届いた依頼は、予約一覧の受付の「お客様からの返信」とダッシュボードに出ます。見積書を直して送り直すと、お客様にもう一度確認のメールが届きます。\n「求める」にすると、お客様は「はい」の後にお名前とサインを入れます。サインは見積書（PDF）の下に残ります。'),f.sign)]:[]),
-  el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'チップ'}),help('「受け取る」にすると、お客様が請求書を決済リンクで払う時に、チップを足せます（全部のお客様に同じです）。\n候補の%は、GST（消費税）を除いた金額で数えます。お客様は、金額を入れることもできます。\n現金などで受け取ったチップは、スタッフが予約か勤怠で記録します。\n業者が受け取ったチップは、下の分け方で担当のスタッフに分け、勤怠の「給与」に「渡す額」として出します。\nスタッフが自分で受け取ったチップは、本人の申告として別に出します。'),el('div',{class:'root-setting-row'},f.tips,f.tipRates),el('div',{class:'root-setting-row'},f.tipSplit)),
+  el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'チップ'}),help('「受け取る」にすると、お客様が請求書を決済リンクで払う時に、チップを足せます（全部のお客様に同じです）。\n候補の%は、GST（消費税）を除いた金額で数えます。お客様は、金額を入れることもできます。\n現金などで受け取ったチップは、スタッフが予約か勤怠管理で記録します。\n業者が受け取ったチップは、下の分け方で担当のスタッフに分け、勤怠管理の「給与」に「渡す額」として出します。\nスタッフが自分で受け取ったチップは、本人の申告として別に出します。'),el('div',{class:'root-setting-row'},f.tips,f.tipRates),el('div',{class:'root-setting-row'},f.tipSplit)),
   ...(before||vendorSetting('quote')!=='on'?[]:[el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'見積書で金額を直した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('写真・動画を見て、予約フォームの金額から見積書で金額を直した場合だけ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'お客様へ、見積書と、日時・金額の確認が自動送信',false,help('見積書（PDF）を添付したメールの直後に、「こちらの内容でよろしいですか？」のメールが届きます。お客様の返事の期日は、下の「他の日時を提案した場合」と同じです。'),mails['quote-yes'].node),
    payStep(2,'お客様の「はい」の後、予約が自動で確定',false,help('上の手順2と同じメールが届きます。'))))]),

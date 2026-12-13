@@ -11,7 +11,7 @@ const MENU = [
     ['/my-contest/', '自分のコンテスト成績'],
   ]],
   ['現場管理', [
-    ['/tech-team/', '勤怠'],
+    ['/tech-team/', '勤怠管理'],
     ['/licenses/', '資格・許可証'],
     ['/vehicles/', '車両の整備'],
     ['/company-documents/', '事業所の登録書類'],

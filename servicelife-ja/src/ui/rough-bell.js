@@ -3,7 +3,7 @@ import {chores,isAdmin,leaveChatHref} from './rough-chores.js';
 import {moneyDues,dueSpan,money,bookingHref} from './rough-bookings-view.js';
 import {routeHash} from '../core/router.js';
 import {staffNotices,markRead,noticeHref,noticeTime} from './rough-staff-notices.js';
-import {shiftBellItems,declinedFor,markSeen,askDays,ASKS_HREF} from './rough-shift-submit.js';
+import {shiftBellItems,shortBellItems,declinedFor,markSeen,askDays,ASKS_HREF} from './rough-shift-submit.js';
 import {roughDialog} from './rough-settings-view.js';
 
 // 定時レポート sent by mail: a line on 会社管理者's bell too (2026-12-13 本人; the mail stays the report itself). 集計レポート's
@@ -56,7 +56,7 @@ function declinedDialog(a,me,role){
  const body=el('div',{class:'rough-bell-mail'},line('休む日',askDays(a)),...(a.note?[line('あなたのメモ',a.note)]:[]),line('取り消した人',(a.by||'—')+'（'+stampOf(a.at)+'）'),line('取り消しの理由',a.why||'書かれていません'));
  const go=href=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=href;};
  const left=[...(a.byId||a.by?[button('チャットで相談',()=>go(leaveChatHref(a,me,role)),{class:'rough-side'})]:[]),button('申請を見る',()=>go(ASKS_HREF(role,'no',a.id)),{class:'rough-side'})];
- roughDialog('休暇の申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの休暇の申請を取り消しました。\nシフトは今のままです。\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（この申請のカードが付きます）。\nもう一度休む時は、勤怠の「休暇を申請」から申請し直します。'});
+ roughDialog('休暇の申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの休暇の申請を取り消しました。\nシフトは今のままです。\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（この申請のカードが付きます）。\nもう一度休む時は、勤怠管理の「休暇を申請」から申請し直します。'});
 }
 
 // The bell at the top right of the new screens: what the person must deal with (the dashboard's 対応が必要)
@@ -76,7 +76,7 @@ function bellItems(me,role){
 // The count: what needs the person, and the changes to their own times they have not read (あなたの予定の変更).
 // お知らせ: シフトの提出 and 定時レポート, a short list of their own above あなたの予定の変更, so the many lines of 対応が必要 never
 // push them out of the bell (it shows 8 of those).
-const newsItems=(me,role)=>{const list=[...shiftBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
+const newsItems=(me,role)=>{const list=[...shortBellItems(role),...shiftBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
 export const roughBellCount=(me,role)=>bellItems(me,role).filter(x=>!x.read).length+newsItems(me,role).length+staffNotices(me).filter(n=>!n.read).length;
 const bellLine=(x,close)=>el('li',{class:[x.sub?'is-long':'',x.read?'is-read':''].filter(Boolean).join(' ')||null},el(x.open?'button':'a',{...(x.open?{type:'button',onclick:()=>{close();x.open();}}:{href:x.href,onclick:()=>{markAwayRead(x.awayId);close();}}),title:x.kind+'：'+x.text+(x.sub?'\n'+x.sub:'')},
  el('span',{class:'rough-bk-dot is-'+(x.color||(x.late?'red':'orange'))},x.kind),x.sub?el('span',{class:'rough-bell-text'},el('span',{text:x.text}),el('small',{text:x.sub})):el('span',{class:'rough-bell-text',text:x.text})));

@@ -87,10 +87,10 @@ const awayWord=x=>x.kind==='late'?'遅刻（'+x.min+'分）':AWAY_WORD[x.kind];
 function awayText(b,x){
  const what=x.part==='survey'?'この予約の下見は':x.part==='extra'?'この予約の追加の日時（'+when(x.t)+'）は':'この予約は',late=x.away.length===1&&x.away[0].kind==='late';
  const ask=soloStaff()?'日時を変える時は、予約一覧で予約日時を変更してください。':'ほかのスタッフに替える時は、予約一覧で割り当てを変更してください。';
- const why=late?'勤怠では'+awayWord(x.away[0])+'になっていて、予約の始まり（'+hmOf(x.t).replace(/^0/,'')+'）に間に合いません。':'勤怠では'+x.away.map(awayWord).join('・')+'になっています。';
+ const why=late?'勤怠管理では'+awayWord(x.away[0])+'になっていて、予約の始まり（'+hmOf(x.t).replace(/^0/,'')+'）に間に合いません。':'勤怠管理では'+x.away.map(awayWord).join('・')+'になっています。';
  if(soloStaff())return what.replace(/は$/,'の日は、')+why+ask;
  if(!teamOf(x.who))return what+x.who+'さんに割り当てていますが、'+why+ask;
- return what+x.who+'に割り当てていますが、メンバーの'+x.away.map(y=>y.name+'さん'+(x.away.length>1?'（'+awayWord(y)+'）':'')).join('・')+'が、'+(x.away.length>1?'勤怠で出られなくなっています。':why)+ask;
+ return what+x.who+'に割り当てていますが、メンバーの'+x.away.map(y=>y.name+'さん'+(x.away.length>1?'（'+awayWord(y)+'）':'')).join('・')+'が、'+(x.away.length>1?'勤怠管理で出られなくなっています。':why)+ask;
 }
 // Every time of a booking still to come (from today, not finished nor cancelled) whose people are away: {b, part (main・extra・
 // survey), who, t, away, text, step (the card of the booking it opens on)}.
@@ -115,7 +115,7 @@ const withAway=(name,mark)=>mark?el('span',{class:'rough-bk-awayname'},name,mark
 // Why an assignment cannot stay at a new time: someone off or late as 勤怠 has it (the words of 担当の替えが必要), a team not all
 // there, the person on another booking, or not working at that time.
 const dropWhy=(b,at)=>{const away=at?awayFor(b.staff,+new Date(at)):[];
- if(away.length)return (teamOf(b.staff)?'メンバーの'+away.map(x=>x.name).join('・')+'が':'')+'勤怠で'+away.map(awayWord).join('・')+'になっている';
+ if(away.length)return (teamOf(b.staff)?'メンバーの'+away.map(x=>x.name).join('・')+'が':'')+'勤怠管理で'+away.map(awayWord).join('・')+'になっている';
  return teamOf(b.staff)?'その時間に全員がそろわない':workingFor(at,lengthOf(b)).includes(b.staff)?'その時間に他の予約がある':'その時間に出勤していない';};
 const canWork=(name,working=[])=>teamOf(name)?teamOf(name).every(p=>working.includes(p)):working.includes(name);
 const whoNode=(name,cls='')=>teamOf(name)?tipText(whoLabel(name),'メンバー：'+membersText(name),cls):clipText(name,cls);
@@ -1475,7 +1475,7 @@ async function dropExtra(b,x,redraw){
 function assignExtra(b,x,redraw){
  const who=staffSelect(b,x.at);who.firstChild.textContent='割り当てなし';
  who.value=canWork(x.staff,freeFor(b,x.at))?x.staff:'';
- roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(x.at)}),field('割り当て',who,292)),{saveLabel:'保存',tip:'追加した日ごとに、行く人やチームを決めます。\nその時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠」で決めます。',onSave(){
+ roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(x.at)}),field('割り当て',who,292)),{saveLabel:'保存',tip:'追加した日ごとに、行く人やチームを決めます。\nその時間に働ける人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠管理」で決めます。',onSave(){
   const mark=hold(b);x.staff=who.value;note(b,when(x.at)+' の割り当てを '+(x.staff?whoLabel(x.staff):'なし')+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを保存しました');}});
 }
 // Staff, then the vehicle, in one window and in that order, so following the screen top to bottom leaves nothing out.
@@ -1520,7 +1520,7 @@ function assign(b,redraw,preset){
  const fWho=field('スタッフ',el('div',{class:'rough-warn-row'},who,whoWarn.slot),292),fCar=field('車両',el('div',{class:'rough-warn-row'},car,carWarn.slot),292);len.addEventListener('change',refill);refill();
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
   field('所要時間の目安',len,292),fWho,members,none,fCar),
-  {saveLabel:first?'確定':'保存',tip:'スタッフは、所要時間の目安の間ずっと働けて、ほかの予約に入っていない人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠」で決めます。\n所要時間の目安は、最初はサービスの長さです。\n車両を使わない時は「なし」を選んでください。',onSave(){
+  {saveLabel:first?'確定':'保存',tip:'スタッフは、所要時間の目安の間ずっと働けて、ほかの予約に入っていない人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠管理」で決めます。\n所要時間の目安は、最初はサービスの長さです。\n車両を使わない時は「なし」を選んでください。',onSave(){
   fWho.setError(who.value?'':'スタッフを選んでください。');fCar.setError(car.value?'':'車両を選んでください。');
   if(!who.value){who.focus();return '入力を確認してください。';}
   if(!car.value){car.focus();return '入力を確認してください。';}
@@ -2026,7 +2026,7 @@ export function payTips(names,from,to,by,t){
 export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
 const TIP_HOW=['現金','カード（店頭の端末）','その他'];
 const TIP_TAKEN=[['company','業者が受け取った'],['own','本人が受け取った']];
-const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠の「給与」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、勤怠に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
+const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、勤怠管理の「給与」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、勤怠管理に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
 // When a tip is kept: today's at the moment it is recorded; an earlier day's at noon. The sample's clock is the page's own (NOW
 // and every time shown are read in it, as the company's), so the day typed is placed on that clock, not converted from Sydney.
 const tipAt=v=>v===companyDay(NOW)?NOW:+new Date(v+'T12:00');
@@ -2065,7 +2065,7 @@ function tipSplitDialog(b,x,me,done){
  const fMode=field('分け方',mode,292),table=el('div',{},lines([['スタッフ'],['割合（%）'],['渡す額',1]],rows.map(r=>r.tr))),fPct=field('スタッフごとの額',table,600);
  const before=tipShares(x);
  roughDialog('チップの分け方',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+fmt(x.t)+'　'+x.how+'　'+money(x.sum)}),el('div',{class:'root-setting-row'},fMode),fPct),{width:640,saveLabel:'保存',quietOnTop:true,
-  tip:'業者が受け取ったチップを、担当のスタッフに分ける決まりを、このチップだけ変えます。\n・同じ額ずつ：担当の人数で同じ額に分けます（1セント単位。端数は先の人）。\n・最初の担当に全部：最初の人に全部を渡します。\n・割合で分ける：人ごとに%を入れます。合計を100%にします（実際は1人だけが作業した時は、その人を100%にします）。\n\n直したこと（前と後・直した人・日時）は、予約の履歴に残ります。\n勤怠で「支払い済み」にした後は、分け方は変えられません。',onSave(){
+  tip:'業者が受け取ったチップを、担当のスタッフに分ける決まりを、このチップだけ変えます。\n・同じ額ずつ：担当の人数で同じ額に分けます（1セント単位。端数は先の人）。\n・最初の担当に全部：最初の人に全部を渡します。\n・割合で分ける：人ごとに%を入れます。合計を100%にします（実際は1人だけが作業した時は、その人を100%にします）。\n\n直したこと（前と後・直した人・日時）は、予約の履歴に残ります。\n勤怠管理で「支払い済み」にした後は、分け方は変えられません。',onSave(){
   fPct.setError('');const w=weights();
   if(mode.value==='custom'){const bad=rows.find((r,i)=>Number.isNaN(w[i])||w[i]>100);if(bad){fPct.setError('0〜100の数を入れてください。');bad.pct.focus();return '入力を確認してください。';}
    if(Math.abs(w.reduce((a,v)=>a+v,0)-100)>0.001){fPct.setError('合計を100%にしてください（今は'+pctText(w.reduce((a,v)=>a+v,0))+'%）。');rows[0].pct.focus();return '入力を確認してください。';}}
@@ -3021,7 +3021,7 @@ function laborDialog(b,r){
  const base=b.at?new Date(b.at):new Date(NOW),day=el('input',{type:'date'}),from=el('input',{type:'time'}),to=el('input',{type:'time'}),memo=el('input',{type:'text'});
  day.value=base.getFullYear()+'-'+pad(base.getMonth()+1)+'-'+pad(base.getDate());from.value=pad(base.getHours())+':'+pad(base.getMinutes());to.value=pad(base.getHours()+2)+':'+pad(base.getMinutes());
  const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,140),fTo=field('終えた時刻',to,140),fMemo=field('メモ',memo,600);
- roughDialog('作業時間を追加',el('div',{class:'rough-form'},fWho,fDay,el('div',{class:'rough-bk-pair'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、勤怠の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
+ roughDialog('作業時間を追加',el('div',{class:'rough-form'},fWho,fDay,el('div',{class:'rough-bk-pair'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、勤怠管理の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
   [fDay,fFrom,fTo].forEach(f=>f.setError(''));
   const t=x=>+new Date(day.value+'T'+x.value);
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
@@ -3052,7 +3052,7 @@ function timerDialog(b,r){
     return el('tr',{},el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(n,24),clipText(n))),el('td',{},here?el('strong',{text:now.name}):clipText(now.name)),el('td',{class:'rough-timer-since',text:now.since||'—'}),el('td',{class:'rough-timer-act'},act));}))));};
  const done=()=>{r();paint();};
  paint();
- roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠の実績にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠の出退勤のその日を押して、勤務の記録を直します。',quietOnTop:true});
+ roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠管理の出退勤にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠管理の出退勤のその日を押して、勤務の記録を直します。',quietOnTop:true});
 }
 // The same fields as 経費's 申請 (rough-expenses-view.js): 仕入れ先 offers the names entered before (newest first), and the
 // 勘定科目 starts from the kind its 品目 names (設定 › 経費の種類と承認先) until the person picks one.
