@@ -63,7 +63,7 @@ export function roughAssistant(){
  const acting=()=>{const b=who&&talk().filter(x=>x.answer?.ok&&!x.answer.unclear).at(-1);return b&&!b.done&&b.answer.job==='act'&&b.answer.target&&b.answer.takesDoc?b.answer:null;};
  function setPhoto(f){photo=f&&/^image\/(jpeg|png)$/.test(f.type)?f:null;pick.value='';const a=acting();photoName.textContent=photo?(a?a.takesDoc:'領収書')+'の写真：'+photo.name:'';photoLine.hidden=!photo;box.placeholder=photo?(a?'ひとこと足せます（例：'+a.example+'）':'ひとこと足せます（例：カードで立替、軽トラ）'):ASK;fit();if(f&&!photo)toast('JPEGかPNGの写真を選んでください');}
  pick.addEventListener('change',()=>setPhoto(pick.files[0]));
- const close=button('×',()=>setOpen(false),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
+ const close=button('×',()=>setOpen(false,true),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
  const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
  // The header: the name in the middle and × (no picture: 2026-12-13 本人「ヘッダーの部分のアイコンはいらない」); it is where the window is taken to move it.
@@ -161,7 +161,7 @@ export function roughAssistant(){
   Object.assign(root.style,{left:x+'px',top:y+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});roomForPeek();};
  try{const b=JSON.parse(sessionStorage.getItem(BOX_KEY)||'null');if(b)placeBox(b);}catch{}
  function grab(e,edge){
-  if(e.button!==0)return;e.preventDefault();const s=boxNow(),k=page().s,x0=e.clientX,y0=e.clientY;
+  if(e.button!==0||docked)return;e.preventDefault();const s=boxNow(),k=page().s,x0=e.clientX,y0=e.clientY;
   const move=ev=>{const dx=(ev.clientX-x0)/k,dy=(ev.clientY-y0)/k;let {x,y,w,h}=s;
    if(!edge){x+=dx;y+=dy;}
    else{if(edge.includes('e'))w=s.w+dx;if(edge.includes('s'))h=s.h+dy;
@@ -183,9 +183,23 @@ export function roughAssistant(){
  // A card's link (予約一覧で開く) goes to that screen; the window closes so the screen is seen.
  feed.addEventListener('click',e=>{if(e.target.closest?.('.rough-chat-ref a[href^="#"]'))setOpen(false);});
  // Esc closes it wherever the focus is, unless a dialog is open (that Esc belongs to the dialog).
- document.addEventListener('keydown',e=>{if(!open||e.key!=='Escape'||e.isComposing||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
+ document.addEventListener('keydown',e=>{if(!open||docked||e.key!=='Escape'||e.isComposing||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
  const talk=()=>talks[who.me]||(talks[who.me]=[]);
- function setOpen(v){open=v;panel.hidden=!v;launcher.hidden=v;if(v&&!sessionStorage.getItem(BOX_KEY))nearHim();if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
+ // Beside the page (2026-12-14 本人「操作画面と並走して何か作業をしたい」): the same window, as a column between the menu and the page.
+ // Putting it there folds the menu (unless the person opens it again); taking it away gives back the menu as the person
+ // left it. The page keeps its folded-menu width and scrolls sideways (app.css). Kept for this tab, across screens.
+ const DOCK_KEY='sukimakun-ai-dock';
+ let docked=false;
+ const menuKept=()=>{try{return localStorage.getItem('sukimakun-sidebar-mini')==='1';}catch{return false;}};
+ const pageWidth=()=>{const w=page().w;document.body.style.setProperty('--ai-page-w',Math.max(0,w-64)+'px');document.body.style.setProperty('--ai-view-w',w+'px');};
+ function setDock(v){docked=v;root.classList.toggle('is-docked',v);document.body.classList.toggle('ai-dock',v);
+  if(v){pageWidth();document.body.classList.add('sidebar-mini');}else{document.body.style.removeProperty('--ai-page-w');document.body.style.removeProperty('--ai-view-w');document.body.classList.toggle('sidebar-mini',menuKept());}
+  top.title=v?'':'ドラッグで動かせます';
+  try{v?sessionStorage.setItem(DOCK_KEY,'1'):sessionStorage.removeItem(DOCK_KEY);}catch{}}
+ document.addEventListener('sukimakun-ai-dock',()=>{if(root.hidden)return;if(docked){setOpen(false,true);return;}setDock(true);setOpen(true);});
+ addEventListener('resize',()=>{if(docked)pageWidth();});
+ // A link in the talk (open a booking, a screen) leaves the column open beside the new screen; × closes it.
+ function setOpen(v,force){if(!v&&docked&&!force)return;if(!v&&docked)setDock(false);open=v;panel.hidden=!v;launcher.hidden=v;if(v&&!sessionStorage.getItem(BOX_KEY))nearHim();if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const card=m=>{const a=m.answer;return a?answer(a,m):'';};
@@ -458,9 +472,10 @@ export function roughAssistant(){
  // Called on every page: shown on the new screens only, for the signed-in person.
  return next=>{
   root.hidden=!next;
-  if(!next){setOpen(false);launcher.remove();return;}
+  if(!next){setOpen(false,true);launcher.remove();return;}
   if(!launcher.isConnected)document.body.append(launcher);settle();
   who=next;if(open)paint();
+  if(!open&&(()=>{try{return sessionStorage.getItem(DOCK_KEY)==='1';}catch{return false;}})()){setDock(true);setOpen(true);}
   // ?ai=1 (the 「スキマくんAIに聞く」 link of a report mail) opens the window once; the flag is then taken off the
   // address, so closing it, reloading or moving on does not open it again.
   const [path,q='']=location.hash.split('?'),query=new URLSearchParams(q);

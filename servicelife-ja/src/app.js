@@ -103,6 +103,12 @@ function miniToggle() {
   const toggle = button(el('span', { class: 'sidebar-mini-chev', 'aria-hidden': 'true' }), () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
   return toggle;
 }
+// The panel icon under the logo puts スキマくんAI beside the page (rough-ai-assistant.js), as Lovart's and Claude's apps do;
+// only on the new screens, where he lives.
+function aiDockToggle() {
+  const label = 'スキマくんAIを横に並べる';
+  return button(el('span', { class: 'sidebar-panel-ico', 'aria-hidden': 'true' }), e => { document.dispatchEvent(new CustomEvent('sukimakun-ai-dock')); e.currentTarget.blur(); }, { class: 'sidebar-ai-dock', title: label, 'aria-label': label });
+}
 async function render() {
   const current = ++generation;
   try {
@@ -174,7 +180,7 @@ async function render() {
       menu.append(el('a', { href: routeHash(place.role,item.route), class: item.route === place.path ? 'active' : '', ...(item.route === place.path ? { 'aria-current': 'page' } : {}) }, icon(menuIcons[item.route] || 'circle'), el('span', { text: item.label })));
       menu.lastChild.title = item.label;
     });
-    const sidebar = el('aside', { class: 'sidebar' }, el('div', { class: 'brand' }, el('img', { src: './brand.svg', alt: 'SUKIMAKUN' }), sidebarClose(() => { sidebar.classList.remove('open'); hamburger.setAttribute('aria-expanded', 'false'); })), menu,
+    const sidebar = el('aside', { class: 'sidebar' }, el('div', { class: 'brand' }, el('img', { src: './brand.svg', alt: 'SUKIMAKUN' }), roughMode(place.query) ? aiDockToggle() : null, sidebarClose(() => { sidebar.classList.remove('open'); hamburger.setAttribute('aria-expanded', 'false'); })), menu,
       roughMode(place.query)
         // The new screens (2026-12-13 本人): the name with a plain "Log out" under it (in English, as it never changes), and スキマくんAI's
         // place on the right, where he peeks from behind the menu's green edge; folded, the door icon and him one above the other.

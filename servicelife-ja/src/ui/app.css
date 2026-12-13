@@ -1120,16 +1120,28 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 /* 左のメニューを畳む（細いアイコンの帯）。マウスの端末は帯にカーソルを置くと、その間だけ広がって中身の上に重なる。指の端末はボタンだけ。
    広がってもアイコンの位置は動かさない（押そうとした所がずれないように）。確認用の切り替えは、広げた時だけ使う */
 .sidebar-mini-toggle{display:none}
+.sidebar-ai-dock{display:none}
 @media(min-width:769px){
 /* The button is a white handle on the menu's edge, round only on its outer side (2026-12-14 本人「丸じゃなくて…チープさがある」
    「色は…白っぽいやつ」). It sits beside the menu (app.js), so resting on it never opens the folded menu; its reach is wider
-   than it looks. */
+   than it looks. While スキマくんAI is beside the page, it is not shown: it would lie over his column. */
 .sidebar-mini-toggle{display:grid;place-items:center;position:fixed;top:82px;left:240px;width:22px;height:46px;padding:0;border:1px solid var(--border);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:#33463c;box-shadow:2px 2px 8px #0000001f;z-index:6;cursor:pointer;transition:left .15s ease}
 .sidebar-mini-toggle::before{content:"";position:absolute;inset:-8px -10px -8px 0}
 .sidebar-mini-toggle:hover,.sidebar-mini-toggle:focus-visible{background:#f1f3f4;color:#1b5e20}
 .sidebar-mini-chev{width:7px;height:7px;margin-left:2px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;border-radius:0 0 0 1px;transform:rotate(45deg)}
 body.sidebar-mini .sidebar-mini-toggle{left:64px}
 body.sidebar-mini .sidebar-mini-chev{margin-left:-4px;transform:rotate(-135deg)}
+body.ai-dock .sidebar-mini-toggle{display:none}
+/* The panel icon under the logo's right end puts スキマくんAI in a column between the folded menu and the page, and takes him
+   away again (2026-12-14 本人「この右側の開閉するアイコン…隙間くんの…下ら辺に常設」「その下に設置しろ」), in the logo's box,
+   without a row of its own. Folded, the logo hides and the icon sits in the strip, also while the menu opens over the page. */
+.brand{position:relative}
+.sidebar-ai-dock{position:absolute;right:29px;top:64px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
+.sidebar-ai-dock:hover,.sidebar-ai-dock:focus-visible{background:#ffffff1f}
+body.ai-dock .sidebar-ai-dock{background:#ffffff2e}
+body.sidebar-mini .sidebar-ai-dock{right:auto;left:14px;top:50%;transform:translateY(-50%);width:36px;height:36px}
+.sidebar-panel-ico{position:relative;width:20px;height:17px;border:2px solid currentColor;border-radius:5px;box-sizing:border-box}
+.sidebar-panel-ico::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:currentColor}
 .sidebar,main{transition:width .15s ease,margin-left .15s ease}
 body.sidebar-mini .sidebar{width:64px}
 body.sidebar-mini main{margin-left:64px}
@@ -1142,10 +1154,9 @@ body.sidebar-mini .sidebar .menu a,body.sidebar-mini .sidebar .sidebar-role-butt
 body.sidebar-mini .sidebar footer{justify-content:flex-start;padding:0 10px}
 }
 @media(min-width:769px) and (hover:hover) and (pointer:fine){
-body.sidebar-mini:not(.sidebar-rest) .sidebar:hover{width:240px;box-shadow:6px 0 18px #0003;transition-delay:.12s}
-body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .brand img{display:block}
-body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu-group{visibility:visible}
-body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu a>span,body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .sidebar-role-button>span{display:inline}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)){width:240px;box-shadow:6px 0 18px #0003;transition-delay:.12s}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)) .menu-group{visibility:visible}
+body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)) .menu a>span,body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)) .sidebar-role-button>span{display:inline}
 }
 /* 設定：人を選ぶチェックの一覧（チーム・社内チャットのグループ）。長くなったら枠の中で送る */
 .rough-people-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;max-height:220px;overflow:auto;padding:6px 0}
@@ -1162,6 +1173,23 @@ body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu a>span,body.sidebar-mi
 .rough-ai[hidden]{display:none}
 body.sidebar-mini .rough-ai{left:80px}
 @media(max-width:768px){.rough-ai{left:16px}}
+/* スキマくんAI beside the page (2026-12-14 本人「本編とそのアイコンの間に、もう一列」): a column between the menu and the page.
+   The page keeps the width it has with the menu folded (--ai-page-w, set by rough-ai-assistant.js), so no screen changes its
+   layout; what does not fit is scrolled sideways under the column (本人「左右にスクロールすれば何も問題ない…ワイヤーフレームは
+   崩さないで」). The menu still opens over it when the cursor rests on it. */
+@media(min-width:769px){
+body.ai-dock{--ai-dock-w:360px;--ai-menu-w:64px}
+body.ai-dock:not(.sidebar-mini){--ai-menu-w:240px}
+body.ai-dock main{margin-left:calc(var(--ai-menu-w) + var(--ai-dock-w));min-width:var(--ai-page-w,auto)}
+body.ai-dock .settings-header{left:calc(var(--ai-menu-w) + var(--ai-dock-w))}
+/* The page's header (its name, the bell) stays in view at the width that is seen, only the page under it moves sideways
+   (2026-12-14 本人「ヘッダーのところはさ…固定できないかな。あくまでも本編だけ」). */
+body.ai-dock main>.page-header:not(.settings-header){position:sticky;left:calc(var(--ai-menu-w) + var(--ai-dock-w));z-index:3;box-sizing:border-box;width:calc(var(--ai-view-w,100vw) - var(--ai-menu-w) - var(--ai-dock-w))}
+.rough-ai.is-docked{left:var(--ai-menu-w)!important;top:0!important;bottom:0!important;right:auto!important;width:var(--ai-dock-w);z-index:4;display:block;transition:left .15s ease}
+.rough-ai.is-docked .rough-ai-panel{width:100%!important;height:100%!important;border:0;border-right:1px solid var(--border);border-radius:0;box-shadow:2px 0 8px #0000000f}
+.rough-ai.is-docked .rough-ai-head{cursor:default}
+.rough-ai.is-docked .rough-ai-grip,.rough-ai.is-docked .rough-ai-peek{display:none}
+}
 /* スキマくんAI's button floats over the page (2026-12-13 本人「画面上で浮かせてる状態に」): 64px, his wall on an edge
    (rough-ai-assistant.js places it); the move cursor says he can be dragged; let go, he slides to the edge with a little
    overshoot, as a magnet would; on the menu's side the picture is turned round so his wall is on the green edge. */
