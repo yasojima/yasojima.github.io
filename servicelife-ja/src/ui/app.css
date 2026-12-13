@@ -1150,11 +1150,22 @@ body.sidebar-mini .maintenance-modal::backdrop{clip-path:inset(0px 0 0 64px)}
 body.sidebar-mini .sidebar .brand img,body.sidebar-mini .sidebar .sidebar-vendor,body.sidebar-mini .sidebar .menu a>span,body.sidebar-mini .sidebar .sidebar-role-button>span,body.sidebar-mini .sidebar footer>span{display:none}
 body.sidebar-mini .sidebar .menu-group{visibility:hidden;white-space:nowrap}
 body.sidebar-mini .sidebar .menu{overflow-x:hidden}
+/* The menu's icons a little bigger, and on the middle of the folded strip, open or folded on the same spot (2026-12-14 本人
+   「無駄にアイコンも右に寄ってる…若干大きくした上でセンターに寄せれば…畳んだ状態でも」). The folded strip shows no scroll bar,
+   which took its right side and pushed the icons off the middle; the wheel still scrolls it. */
+.sidebar .menu a,.sidebar .sidebar-role-button{padding-left:21px}
+.sidebar .menu a i,.sidebar .sidebar-role-button i{transform:scale(1.25)}
+body.sidebar-mini .sidebar .menu{scrollbar-width:none}
+body.sidebar-mini .sidebar .menu::-webkit-scrollbar{display:none}
 body.sidebar-mini .sidebar .menu a,body.sidebar-mini .sidebar .sidebar-role-button{white-space:nowrap}
 body.sidebar-mini .sidebar footer{justify-content:flex-start;padding:0 10px}
 }
 @media(min-width:769px) and (hover:hover) and (pointer:fine){
 body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)){width:240px;box-shadow:6px 0 18px #0003;transition-delay:.12s}
+/* While the menu opens over the page, the white handle would lie on it (2026-12-14 本人「その状態のこれって…おかしくない？」):
+   it fades out with the opening and is back when the cursor leaves the menu. */
+.sidebar-mini-toggle{transition:left .15s ease,opacity .1s ease}
+body.sidebar-mini:not(.sidebar-rest):has(.sidebar:hover):not(:has(.sidebar-ai-dock:hover)) .sidebar-mini-toggle{opacity:0;pointer-events:none;transition-delay:.12s}
 body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)) .menu-group{visibility:visible}
 body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)) .menu a>span,body.sidebar-mini:not(.sidebar-rest) .sidebar:hover:not(:has(.sidebar-ai-dock:hover)) .sidebar-role-button>span{display:inline}
 }
