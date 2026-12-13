@@ -95,7 +95,7 @@ export function roughAssistant(){
  const page=()=>{const b=document.body,d=document.documentElement;if(!d.classList.contains('vp-sim'))return{w:d.clientWidth||innerWidth,h:innerHeight,x:0,y:0,s:1};
   const r=b.getBoundingClientRect(),app=document.getElementById('app');return{w:app?.clientWidth||b.offsetWidth,h:b.offsetHeight,x:r.left,y:r.top,s:r.width/b.offsetWidth||1};};
  // The menu's green right edge (none on a phone, where the menu slides over the page).
- const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
+ const menuEdge=()=>{const c=document.body.classList;return page().w<=768?0:c.contains('sidebar-mini')||c.contains('sidebar-folding')?64:240;};
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
  // Where his picture goes for each wall: the picture's own wall (at WALL of its width) lies on that wall; turned round, it is
  // at the other side. Next to the menu's edge the clear strip of the picture is cut off (.is-cut-r / .is-cut-l), so it never
@@ -136,7 +136,9 @@ export function roughAssistant(){
  document.addEventListener('click',e=>{if(!e.target.closest?.('.sidebar .logout'))return;spot=null;try{localStorage.removeItem(SPOT_KEY);}catch{}settle();},true);
  // Folding the menu moves its edge and he follows. Other screens rewrite body's class often (even with the same value),
  // so he moves only when the edge really changed — never in the middle of a drag.
- let edgeSeen=menuEdge();new MutationObserver(()=>{const e=menuEdge();if(e!==edgeSeen){edgeSeen=e;settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ // When the menu opens or folds he goes with it, in its own movement (not the magnet's overshoot, app.css .with-menu).
+ // When the strip takes the place of the folded open menu, his place at its foot moves too (the edge is the same).
+ let edgeSeen=menuEdge(),miniSeen=document.body.classList.contains('sidebar-mini'),withMenu=0;new MutationObserver(()=>{const e=menuEdge(),m=document.body.classList.contains('sidebar-mini');if(e!==edgeSeen||m!==miniSeen){edgeSeen=e;miniSeen=m;launcher.classList.add('with-menu');clearTimeout(withMenu);withMenu=setTimeout(()=>launcher.classList.remove('with-menu'),400);settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
  // The menu widens and narrows with a slide: his place is measured again once it has stopped.
  document.addEventListener('transitionend',e=>{if(e.target?.classList?.contains('sidebar'))settle();});
  // Choosing a size in the screen-size preview changes the page he lives on.
@@ -208,8 +210,8 @@ export function roughAssistant(){
  function setDock(v,done){clearTimeout(outTimer);document.body.classList.remove('ai-dock-out');docked=v;
   try{v?sessionStorage.setItem(DOCK_KEY,'1'):sessionStorage.removeItem(DOCK_KEY);}catch{}
   // The menu folds away under the cursor that pressed the button: it is not opened over the column until the cursor leaves it (sidebar-rest, app.js).
-  if(v){root.classList.add('is-docked');slidePage(()=>{document.body.classList.add('ai-dock','sidebar-rest');pageWidth();document.body.classList.add('sidebar-mini');});top.title='';return;}
-  slidePage(()=>{document.body.classList.add('ai-dock-out');document.body.classList.toggle('sidebar-mini',menuKept());},true);
+  if(v){root.classList.add('is-docked');slidePage(()=>{document.body.classList.add('ai-dock','sidebar-rest');pageWidth();document.dispatchEvent(new CustomEvent('sukimakun-menu-fold'));});top.title='';return;}
+  slidePage(()=>{document.body.classList.add('ai-dock-out');if(!menuKept())document.dispatchEvent(new CustomEvent('sukimakun-menu-open'));},true);
   outTimer=setTimeout(()=>{root.classList.remove('is-docked');document.body.classList.remove('ai-dock','ai-dock-out');
    document.body.style.removeProperty('--ai-page-w');document.body.style.removeProperty('--ai-view-w');top.title='ドラッグで動かせます';done?.();},DOCK_MOVE);}
  const edge=el('div',{class:'rough-ai-edge',title:'ドラッグで幅を変えられます','aria-hidden':'true'});

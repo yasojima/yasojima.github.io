@@ -1129,7 +1129,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .sidebar-mini-toggle::before{content:"";position:absolute;inset:-8px -10px -8px 0}
 .sidebar-mini-toggle:hover,.sidebar-mini-toggle:focus-visible{background:#f1f3f4;color:#1b5e20}
 .sidebar-mini-chev{width:7px;height:7px;margin-left:2px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;border-radius:0 0 0 1px;transform:rotate(45deg)}
-body.sidebar-mini .sidebar-mini-toggle{left:64px}
+body.sidebar-mini .sidebar-mini-toggle,body.sidebar-folding .sidebar-mini-toggle{left:64px}
 body.sidebar-mini .sidebar-mini-chev{margin-left:-4px;transform:rotate(-135deg)}
 body.ai-dock .sidebar-mini-toggle{display:none}
 /* The panel icon at the top right of the menu, above the logo, puts スキマくんAI in a column between the folded menu and the
@@ -1148,9 +1148,30 @@ body.sidebar-mini .sidebar-ai-dock{right:auto;left:14px;top:50%;transform:transl
 /* The page itself is not re-laid out on every frame: it takes its new place at once and is slid there as a picture
    (app.js and rough-ai-assistant.js), so a heavy screen does not stutter. */
 .sidebar{transition:width var(--menu-move)}
-body.sidebar-mini .sidebar{width:64px}
-body.sidebar-mini main{margin-left:64px}
-body.sidebar-mini .settings-header{left:64px}
+/* The menu opens like a curtain (2026-12-14 本人「開く瞬間が…テキストの重なってるのが一気に広がっちゃう…すごい雑」): what is in
+   it is laid out at its open width from the start and only uncovered, never re-laid out at the widths it slides through, so no
+   word breaks onto a new line and the logo does not move (as Gmail's menu). */
+@media(min-width:769px){
+.sidebar{overflow:hidden}
+body:not(.sidebar-mini) .sidebar>*{min-width:240px;box-sizing:border-box}
+.sidebar .menu a,.sidebar .sidebar-role-button,.sidebar .menu-group{white-space:nowrap}
+.rough-ai-launcher.is-ready.with-menu{transition:left var(--menu-move),top var(--menu-move)}
+/* Opening over the page and shutting again go as Gmail's: 0.15s, Google's standard easing. While it shuts, the open menu is
+   only covered up; the button beside it comes back when it has shut. */
+body.sidebar-fly .sidebar,body.sidebar-quick .sidebar{transition:width .15s cubic-bezier(.4,0,.2,1)}
+body.sidebar-fly .rough-ai-launcher.is-ready.with-menu,body.sidebar-quick .rough-ai-launcher.is-ready.with-menu{transition:left .15s cubic-bezier(.4,0,.2,1),top .15s cubic-bezier(.4,0,.2,1)}
+body.sidebar-quick .sidebar-mini-toggle{opacity:0;pointer-events:none}
+body.sidebar-folding .sidebar .sidebar-vendor{display:none}
+/* The names come in softly a moment after the icons and go out softly first, never popping in (2026-12-14 本人「アイコンの状態から
+   テキストに表示が切り替わる瞬間が…一気にパッパッパって切り替わる…飛び出してくる」); Gmail fades its names in 0.15s. */
+@keyframes menu-name-in{from{opacity:0}}
+body.sidebar-opening .sidebar :is(.brand img,.sidebar-ai-dock,.menu a>span,.sidebar-role-button>span,.menu-group,footer>span,footer .logout b){animation:menu-name-in .2s cubic-bezier(.4,0,.2,1) .05s both}
+.sidebar :is(.brand img,.sidebar-ai-dock,.menu a>span,.sidebar-role-button>span,.menu-group,footer>span,footer .logout b){transition:opacity .1s cubic-bezier(.4,0,.2,1)}
+body.sidebar-folding .sidebar :is(.brand img,.sidebar-ai-dock,.menu a>span,.sidebar-role-button>span,.menu-group,footer>span,footer .logout b){opacity:0}
+}
+body.sidebar-mini .sidebar,body.sidebar-folding .sidebar{width:64px}
+body.sidebar-mini main,body.sidebar-folding main{margin-left:64px}
+body.sidebar-mini .settings-header,body.sidebar-folding .settings-header{left:64px}
 body.sidebar-mini .maintenance-modal::backdrop{clip-path:inset(0px 0 0 64px)}
 body.sidebar-mini .sidebar .brand img,body.sidebar-mini .sidebar .sidebar-vendor,body.sidebar-mini .sidebar .menu a>span,body.sidebar-mini .sidebar .sidebar-role-button>span,body.sidebar-mini .sidebar footer>span{display:none}
 body.sidebar-mini .sidebar .menu-group{visibility:hidden;white-space:nowrap}
@@ -1204,7 +1225,7 @@ body.sidebar-mini .rough-ai{left:80px}
 @property --ai-menu-w{syntax:'<length>';inherits:true;initial-value:240px}
 @media(min-width:769px){
 body{--ai-menu-w:240px;--ai-menu-t:240px;transition:--ai-dock-w var(--menu-move),--ai-menu-w var(--menu-move)}
-body.sidebar-mini,body.sidebar-fly{--ai-menu-w:64px;--ai-menu-t:64px}
+body.sidebar-mini,body.sidebar-fly,body.sidebar-folding{--ai-menu-w:64px;--ai-menu-t:64px}
 body.ai-dock{--ai-dock-w:var(--ai-dock-full,264px);--ai-dock-t:var(--ai-dock-full,264px)}
 /* Going back is a little quicker than coming out, as Google's panels do (2026-12-14). */
 body.ai-dock.ai-dock-out{--ai-dock-w:0px;--ai-dock-t:0px;transition:--ai-dock-w var(--menu-out),--ai-menu-w var(--menu-out)}

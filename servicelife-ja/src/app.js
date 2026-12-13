@@ -92,7 +92,19 @@ const miniOn = () => { try { return localStorage.getItem(MINI_STORE) === '1'; } 
 // Written only when the button is pressed (opening a page stores nothing); unfolding removes it.
 // The page takes its new place at once and is slid there as a picture (no new layout on every frame), in the menu's movement.
 const slidePage = change => { const main = document.querySelector('main'); const x0 = main?.getBoundingClientRect().left; change(); if (!main || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const dx = x0 - main.getBoundingClientRect().left; if (dx) main.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.22,.9,.24,1)' }); };
-const applyMini = on => { slidePage(() => document.body.classList.toggle('sidebar-mini', on)); try { if (on) localStorage.setItem(MINI_STORE, '1'); else localStorage.removeItem(MINI_STORE); } catch { /* kept until reload */ } };
+// Folding keeps the open menu as it is while it narrows (it is only covered up, as Gmail's), and becomes the strip of icons
+// when it has narrowed (sidebar-folding: the page and the column already take the strip's width). Opening shows the open menu
+// at once and uncovers it as it widens (app.css). 2026-12-14 本人「開く瞬間が…テキストの重なってるのが一気に広がっちゃう…雑」.
+let foldTimer = 0;
+const menuFolded = () => document.body.classList.contains('sidebar-mini') || document.body.classList.contains('sidebar-folding');
+const foldMenu = (ms = 340, quick = false) => { const b = document.body; clearTimeout(foldTimer); if (b.classList.contains('sidebar-mini')) return; b.classList.add('sidebar-folding'); b.classList.toggle('sidebar-quick', quick); foldTimer = setTimeout(() => { b.classList.remove('sidebar-folding', 'sidebar-quick'); b.classList.add('sidebar-mini'); }, ms); };
+// The names and the logo come in softly as the menu opens, after the icons (sidebar-opening, app.css), as Gmail's do.
+let openingTimer = 0;
+const markOpening = () => { const b = document.body; clearTimeout(openingTimer); b.classList.add('sidebar-opening'); openingTimer = setTimeout(() => b.classList.remove('sidebar-opening'), 400); };
+const unfoldMenu = () => { clearTimeout(foldTimer); const was = menuFolded(); document.body.classList.remove('sidebar-folding', 'sidebar-quick', 'sidebar-mini'); if (was) markOpening(); };
+document.addEventListener('sukimakun-menu-fold', () => foldMenu());
+document.addEventListener('sukimakun-menu-open', () => unfoldMenu());
+const applyMini = on => { slidePage(() => on ? foldMenu() : unfoldMenu()); try { if (on) localStorage.setItem(MINI_STORE, '1'); else localStorage.removeItem(MINI_STORE); } catch { /* kept until reload */ } };
 document.body.classList.toggle('sidebar-mini', miniOn());
 // Folding with the button leaves the cursor on the strip; the menu stays folded until the cursor
 // leaves it, or it would open again over the page at once.
@@ -105,18 +117,20 @@ document.body.classList.toggle('sidebar-mini', miniOn());
 // while the cursor is anywhere on it. Only with a mouse: on a touch screen the button alone folds and opens it.
 const FLY = matchMedia('(min-width:769px) and (hover:hover) and (pointer:fine)');
 let flyTimer = 0;
-const endFly = () => { clearTimeout(flyTimer); flyTimer = 0; if (document.body.classList.contains('sidebar-fly')) { document.body.classList.remove('sidebar-fly'); document.body.classList.add('sidebar-mini'); } };
+// Gmail's: it opens when the cursor has rested about 0.35s (passing over does not open it), in 0.15s, and shuts at once when
+// the cursor leaves, in 0.15s (measured in Gmail, 2026-12-14).
+const endFly = () => { clearTimeout(flyTimer); flyTimer = 0; if (document.body.classList.contains('sidebar-fly')) { document.body.classList.remove('sidebar-fly'); foldMenu(150, true); } };
 document.addEventListener('mouseover', e => {
   const body = document.body;
   if (!e.target.closest?.('.sidebar')) { body.classList.remove('sidebar-rest'); endFly(); return; }
   if (!FLY.matches || flyTimer || !body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || body.classList.contains('ai-dock-drag') || e.target.closest('.sidebar-ai-dock')) return;
-  flyTimer = setTimeout(() => { flyTimer = 0; if (!body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || document.querySelector('.sidebar-ai-dock:hover') || !document.querySelector('.sidebar:hover')) return; body.classList.remove('sidebar-mini'); body.classList.add('sidebar-fly'); }, 120);
+  flyTimer = setTimeout(() => { flyTimer = 0; if (!body.classList.contains('sidebar-mini') || body.classList.contains('sidebar-rest') || document.querySelector('.sidebar-ai-dock:hover') || !document.querySelector('.sidebar:hover')) return; body.classList.remove('sidebar-mini'); body.classList.add('sidebar-fly'); markOpening(); }, 350);
 });
 document.documentElement.addEventListener('mouseleave', endFly);
 function miniToggle() {
   const on = miniOn();
   const label = on ? 'メニューを広げる' : 'メニューを畳む';
-  const toggle = button(el('span', { class: 'sidebar-mini-chev', 'aria-hidden': 'true' }), () => { endFly(); applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
+  const toggle = button(el('span', { class: 'sidebar-mini-chev', 'aria-hidden': 'true' }), () => { endFly(); applyMini(!menuFolded()); const now = menuFolded(); document.body.classList.toggle('sidebar-rest', now); toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
   return toggle;
 }
 // The panel icon under the logo puts スキマくんAI beside the page (rough-ai-assistant.js), as Lovart's and Claude's apps do;
