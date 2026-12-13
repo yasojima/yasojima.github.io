@@ -1132,13 +1132,14 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 body.sidebar-mini .sidebar-mini-toggle{left:64px}
 body.sidebar-mini .sidebar-mini-chev{margin-left:-4px;transform:rotate(-135deg)}
 body.ai-dock .sidebar-mini-toggle{display:none}
-/* The panel icon under the logo's right end puts スキマくんAI in a column between the folded menu and the page, and takes him
-   away again (2026-12-14 本人「この右側の開閉するアイコン…隙間くんの…下ら辺に常設」「その下に設置しろ」), in the logo's box,
-   without a row of its own. Folded, the logo hides and the icon sits in the strip, also while the menu opens over the page. */
+/* The panel icon at the top right of the menu, above the logo, puts スキマくんAI in a column between the folded menu and the
+   page. While he is there the icon is in his column's header, at the same height and on the same right-hand side, so taking him
+   away never crosses the folded menu (2026-12-14 本人「ロゴの上に回してあげて、その同じ動線上で、すきまくん AI のヘッダーに
+   表示させてあげる」). Folded (without him), the logo hides and the icon sits in the strip. */
 .brand{position:relative}
-.sidebar-ai-dock{position:absolute;right:29px;top:64px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
+.sidebar-ai-dock{position:absolute;right:8px;top:var(--ai-btn-top,3px);display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
 .sidebar-ai-dock:hover,.sidebar-ai-dock:focus-visible{background:#ffffff1f}
-body.ai-dock .sidebar-ai-dock{background:#ffffff2e}
+body.ai-dock .sidebar-ai-dock{display:none}
 body.sidebar-mini .sidebar-ai-dock{right:auto;left:14px;top:50%;transform:translateY(-50%);width:36px;height:36px}
 .sidebar-panel-ico{position:relative;width:20px;height:17px;border:2px solid currentColor;border-radius:5px;box-sizing:border-box}
 .sidebar-panel-ico::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:currentColor}
@@ -1225,9 +1226,13 @@ body.ai-dock-out .rough-ai.is-docked .rough-ai-panel>:not(.rough-ai-head){opacit
 .rough-ai.is-docked .rough-ai-edge:hover,body.ai-dock-drag .rough-ai-edge{background:linear-gradient(to right,transparent 3px,#1b5e2059 3px,#1b5e2059 5px,transparent 5px)}
 body.ai-dock-drag{cursor:col-resize;user-select:none}
 .rough-ai.is-docked .rough-ai-head{cursor:default}
-/* Beside the page he is put away with the same button that brought him (under the logo), so the column has no × of its own
-   (2026-12-14 本人「開閉ボタンに…そこで…操作できるから、右上の×いらない」); the name stays in the middle. */
-.rough-ai.is-docked .rough-ai-close{visibility:hidden}
+/* Beside the page he is put away with the same panel icon, in his header's right end where the menu had it (no ×:
+   2026-12-14 本人「右上の×いらない」); the name stays in the middle. */
+.rough-ai.is-docked .rough-ai-close{display:none}
+.rough-ai.is-docked .rough-ai-head{grid-template-columns:32px 1fr 32px;padding:3px 8px}
+.rough-ai-undock{display:none}
+.rough-ai.is-docked .rough-ai-undock{grid-column:3;grid-row:1;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
+.rough-ai.is-docked .rough-ai-undock:hover,.rough-ai.is-docked .rough-ai-undock:focus-visible{background:#ffffff1f}
 .rough-ai.is-docked .rough-ai-grip,.rough-ai.is-docked .rough-ai-peek{display:none}
 }
 /* スキマくんAI's button floats over the page (2026-12-13 本人「画面上で浮かせてる状態に」): 64px, his wall on an edge

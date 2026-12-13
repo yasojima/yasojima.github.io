@@ -67,7 +67,9 @@ export function roughAssistant(){
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
  const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
  // The header: the name in the middle and × (no picture: 2026-12-13 本人「ヘッダーの部分のアイコンはいらない」); it is where the window is taken to move it.
- const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('strong',{text:NAME}),close);
+ // Beside the page, the panel icon that brought him takes him away, in this header's right end (app.css).
+ const undock=button(el('span',{class:'sidebar-panel-ico','aria-hidden':'true'}),e=>{document.dispatchEvent(new CustomEvent('sukimakun-ai-dock'));e.currentTarget.blur();},{class:'rough-ai-undock',title:'スキマくんAIを閉じる','aria-label':'スキマくんAIを閉じる'});
+ const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('strong',{text:NAME}),close,undock);
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
   top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
