@@ -72,9 +72,41 @@ export function roughAssistant(){
   top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
   el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
- const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:NAME,'aria-expanded':'false'});
- // The launcher is the top row of the sidebar footer, above the name and ログアウト (2026-12-10 本人: the round button over the page
- // was in the way; 2026-12-13 本人「二段表示」: the face alone was too small to read).
+ // The launcher floats over the page (2026-12-13 本人「アイコンだけ、マウスで自由に移動できるように…画面上で浮かせてる状態に」
+ // 「クリックしたら、そのチャットの画面が開く」): スキマくん peeks from behind an edge, as in his picture. He can be dragged
+ // anywhere (the move cursor shows it: 本人「上下左右斜め方向に動かせられますよっていう…カーソルの形が変わるやつ」); let go,
+ // he slides to the nearer edge — the window's right edge, or the menu's green right edge (the picture turned round so the
+ // wall is on the edge) — like iPhone's AssistiveTouch, so he is always behind a wall. A press without moving opens the window.
+ // His side and height are kept on this device. While the window is open he is in it (the peek), so the launcher steps away.
+ let dragged=false;
+ const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>{if(dragged){dragged=false;return;}setOpen(!open);},{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:NAME,'aria-expanded':'false'});
+ const SPOT_KEY='sukimakun-ai-spot',SIZE=64,WALL=220/256;
+ let spot=(()=>{try{const v=JSON.parse(localStorage.getItem(SPOT_KEY)||'null');if(v&&(v.side==='left'||v.side==='right')&&v.y>=0&&v.y<=1)return v;}catch{}return null;})();
+ // The menu's green right edge (none on a phone, where the menu slides over the page).
+ const menuEdge=()=>matchMedia('(max-width:768px)').matches?0:document.body.classList.contains('sidebar-mini')?64:240;
+ const topRange=()=>[8,Math.max(8,innerHeight-SIZE-8)];
+ const xFor=side=>side==='right'?innerWidth-WALL*SIZE:menuEdge()-(1-WALL)*SIZE;
+ function settle(){const [lo,hi]=topRange(),side=spot?.side||'right',y=spot?lo+(hi-lo)*spot.y:innerHeight-SIZE-88;
+  launcher.classList.toggle('is-left',side==='left');
+  Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
+  // Only placed moves slide (not his first showing).
+  requestAnimationFrame(()=>launcher.classList.add('is-ready'));}
+ launcher.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;const r=launcher.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,x0=e.clientX,y0=e.clientY;let moving=false;
+  const move=ev=>{if(!moving&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;
+   if(!moving){moving=true;launcher.classList.add('is-moving');}
+   ev.preventDefault();Object.assign(launcher.style,{left:(ev.clientX-dx)+'px',top:(ev.clientY-dy)+'px'});};
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+   if(!moving)return;dragged=true;setTimeout(()=>{dragged=false;},0);launcher.classList.remove('is-moving');
+   const b=launcher.getBoundingClientRect(),[lo,hi]=topRange();
+   spot={side:b.left+b.width/2<(menuEdge()+innerWidth)/2?'left':'right',y:hi>lo?Math.min(Math.max((b.top-lo)/(hi-lo),0),1):1};
+   try{localStorage.setItem(SPOT_KEY,JSON.stringify(spot));}catch{/* kept until reload */}
+   settle();};
+  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ });
+ addEventListener('resize',settle);
+ // Folding the menu moves its edge; he follows.
+ new MutationObserver(settle).observe(document.body,{attributes:true,attributeFilter:['class']});
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).
  // The wall of the picture sits on the window's edge; he is only a picture and never takes a click.
  const peek=el('img',{class:'rough-ai-peek',src:ART('peek'),alt:'','aria-hidden':'true',draggable:'false'});
@@ -105,6 +137,10 @@ export function roughAssistant(){
  top.addEventListener('pointerdown',e=>{if(!e.target.closest('button'))grab(e,'');});
  for(const k of ['n','s','e','w','ne','nw','se','sw']){const g=el('div',{class:'rough-ai-grip is-'+k,'aria-hidden':'true'});g.addEventListener('pointerdown',e=>grab(e,k));panel.append(g);}
  addEventListener('resize',()=>{if(root.style.top&&!panel.hidden)placeBox(boxNow());});
+ // Until the person moves the window, it opens in the bottom corner on スキマくん's side.
+ function nearHim(){if((spot?.side||'right')==='left'){root.removeAttribute('style');panel.removeAttribute('style');return;}
+  const w=Math.min(380,innerWidth-32),h=Math.min(520,innerHeight-110);
+  Object.assign(root.style,{left:(innerWidth-w-16)+'px',top:(innerHeight-h-12)+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});}
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey)return;e.preventDefault();submit();});
  // A card's link (予約一覧で開く) goes to that screen; the window closes so the screen is seen.
@@ -112,7 +148,7 @@ export function roughAssistant(){
  // Esc closes it wherever the focus is, unless a dialog is open (that Esc belongs to the dialog).
  document.addEventListener('keydown',e=>{if(!open||e.key!=='Escape'||e.isComposing||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
  const talk=()=>talks[who.me]||(talks[who.me]=[]);
- function setOpen(v){open=v;panel.hidden=!v;if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
+ function setOpen(v){open=v;panel.hidden=!v;launcher.hidden=v;if(v&&!sessionStorage.getItem(BOX_KEY))nearHim();if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const card=m=>{const a=m.answer;return a?answer(a,m):'';};
@@ -386,8 +422,7 @@ export function roughAssistant(){
  return next=>{
   root.hidden=!next;
   if(!next){setOpen(false);launcher.remove();return;}
-  // The sidebar is drawn right after this call, so the launcher goes in once it is on the page.
-  requestAnimationFrame(()=>{const foot=document.querySelector('.sidebar footer');if(foot&&foot.firstChild!==launcher)foot.prepend(launcher);});
+  if(!launcher.isConnected)document.body.append(launcher);settle();
   who=next;if(open)paint();
   // ?ai=1 (the 「スキマくんAIに聞く」 link of a report mail) opens the window once; the flag is then taken off the
   // address, so closing it, reloading or moving on does not open it again.
