@@ -328,15 +328,8 @@ h1 i{margin-right:4px}
 .rough-draft-tag{margin-left:12px;padding:2px 8px;border:1px solid #d0d5d2;border-radius:9px;font-size:11px;font-weight:600;color:#6b7280;line-height:16px;white-space:nowrap;vertical-align:middle}
 .rough-check-button{margin-left:auto}
 .rough-compare-note{font-size:12px;color:var(--subtle);margin:0 4px 16px;line-height:18px}
-.rough-pay-rule{margin:0 0 20px}.rough-pay-flow+.rough-pay-rule{padding-top:20px;border-top:1px solid var(--border)}.rough-pay-flow .rough-pay-step h3{margin-bottom:2px}.rough-pay-flow .rough-pay-step h3+.root-setting-row{margin-top:8px}.rough-pay-flow .root-setting-help{margin:0 0 12px}.rough-pay-flow .rough-pay-example{margin:-2px 0 0}.rough-unit{display:flex;align-items:center;gap:8px}.rough-unit span{white-space:nowrap;font-size:13px}.rough-live .rough-unit input{width:90px}.rough-pay-mail{margin:12px 0 0;padding:10px 14px;border-left:3px solid #a5d6a7;background:#f7faf7;border-radius:0 6px 6px 0}.rough-pay-mail strong{display:block;font-size:11px;line-height:16px;color:var(--subtle);font-weight:600}.rough-pay-mail p{margin:2px 0 0;font-size:13px;line-height:20px}.rough-pay-mail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.rough-mail-subject{font-size:13px;line-height:20px}.rough-pay-mail .rough-mail-subject{font-weight:600}.rough-mail-text{font-size:13px;line-height:21px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}.rough-mail-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rough-mail-button{padding:6px 14px;border-radius:6px;background:#2e7d32;color:#fff;font-size:12px;line-height:18px}.rough-pay-mail .rough-mail-foot{font-size:11px;line-height:16px;color:var(--subtle);margin:0}[data-field^="メールの最後の案内"] textarea{height:144px;line-height:20px}.rough-live .rough-reply-table{table-layout:fixed}.rough-reply-table th:first-child{width:24%}.rough-live .rough-reply-table th:last-child,.rough-live .rough-reply-table td:last-child{width:92px}@media(max-width:600px){.rough-link-note{flex-wrap:wrap}}.rough-pay-rule .rough-pay-steps{margin-top:12px}.rough-pay-rule h3{margin:0 0 4px;font-size:15px;line-height:22px}.rough-pay-rule>h3+.root-setting-help{margin:0 0 14px}
+.rough-pay-rule{margin:0 0 20px}.rough-pay-flow+.rough-pay-rule{padding-top:20px;border-top:1px solid var(--border)}.rough-pay-flow .rough-pay-step h3{margin-bottom:2px}.rough-pay-flow .rough-pay-step h3+.root-setting-row{margin-top:8px}.rough-pay-flow .root-setting-help{margin:0 0 12px}.rough-pay-flow .rough-pay-example{margin:-2px 0 0}.rough-unit{display:flex;align-items:center;gap:8px}.rough-unit span{white-space:nowrap;font-size:13px}.rough-live .rough-unit input{width:90px}.rough-pay-mail{margin:12px 0 0;padding:10px 14px;border-left:3px solid #a5d6a7;background:#f7faf7;border-radius:0 6px 6px 0}.rough-pay-mail strong{display:block;font-size:11px;line-height:16px;color:var(--subtle);font-weight:600}.rough-pay-mail p{margin:2px 0 0;font-size:13px;line-height:20px}.rough-pay-mail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.rough-mail-subject{font-size:13px;line-height:20px}.rough-pay-mail .rough-mail-subject{font-weight:600}.rough-mail-text{font-size:13px;line-height:21px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px}.rough-mail-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.rough-mail-button{padding:6px 14px;border-radius:6px;background:#2e7d32;color:#fff;font-size:12px;line-height:18px}.rough-pay-mail .rough-mail-foot{font-size:11px;line-height:16px;color:var(--subtle);margin:0}[data-field^="メールの最後の案内"] textarea{height:144px;line-height:20px}.rough-live .rough-templates .rough-column{width:760px}.rough-live .rough-templates .rough-svc-head{width:760px;max-width:100%}.rough-live .rough-reply-table{table-layout:fixed}.rough-reply-table th:first-child{width:24%}.rough-live .rough-reply-table th:last-child,.rough-live .rough-reply-table td:last-child{width:92px}@media(max-width:600px){.rough-link-note{flex-wrap:wrap}}.rough-pay-rule .rough-pay-steps{margin-top:12px}.rough-pay-rule h3{margin:0 0 4px;font-size:15px;line-height:22px}.rough-pay-rule>h3+.root-setting-help{margin:0 0 14px}
 .rough-column{width:600px;max-width:100%}
-/* 設定のページの列：パネルの幅いっぱいに広げ、広い画面では960px（元の設定の中身と同じ上限）で止める。小窓は body に付くので変わらない。 */
-.rough-live{--set-col:960px}
-.rough-live :is(.rough-column,.rough-sub-inner,.rough-svc-head,.root-company-fields,.rough-form,.rough-link-note,.rough-pay-steps,.rough-remind-set){width:100%;max-width:var(--set-col)}
-.rough-live :is(.root-setting-row,.rough-error,.rough-signature,.rough-preview,.rough-message,.rough-preview-box,.rough-edit){max-width:var(--set-col)}
-.rough-live .root-setting-field{width:100%;flex-basis:100%}
-.rough-live .root-setting-field[style*="--field-width:292px"]{width:calc(50% - 8px);flex-basis:calc(50% - 8px)}
-.rough-live .root-setting-row>.root-setting-field{width:auto;flex:1 1 0}
 .rough-company .rough-sub{display:block}
 .rough-sub-inner{width:600px;max-width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
 .rough-sub-inner h3{margin:0}
@@ -400,6 +393,7 @@ h1 i{margin-right:4px}
 .rough-live .rough-muted-cell{color:var(--subtle);font-size:12px;line-height:18px}
 .rough-live .rough-reflection-table td,.rough-live .rough-reflection-table th{vertical-align:middle}
 .rough-live .rough-reflection-table td:last-child,.rough-live .rough-reflection-table th:last-child,.rough-live .rough-type-table td:last-child,.rough-live .rough-type-table th:last-child{width:auto;white-space:nowrap}
+.rough-live [data-tab=reflect] .rough-column{width:760px;max-width:100%}
 .rough-live .rough-reflection-table td{vertical-align:top;padding-top:14px;padding-bottom:14px}
 .rough-live .rough-reflection-table td:first-child{width:32%}
 .rough-live .rough-reflection-table td:last-child{width:72px;text-align:right}
@@ -449,6 +443,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .root-setting-active.is-off{background:#f1f3f4;color:var(--subtle)}
 .rough-row-off td{color:var(--subtle)}
 .rough-live .rough-services td{vertical-align:middle}
+.rough-live .rough-services .rough-column{width:908px}
 .rough-live .rough-svc-table td{height:54px;padding-top:6px;padding-bottom:6px;line-height:18px}
 .rough-block{display:block}
 .rough-result-box{background:#edf6ed;border-radius:6px;padding:12px 14px;font-size:13px;line-height:20px;font-weight:600;color:var(--ink);margin:4px 0 16px}
@@ -607,6 +602,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 .rough-live .root-setting-actions button{white-space:nowrap}
 .rough-pay-example{margin:-4px 0 20px}
 .rough-compare-bar{flex-wrap:wrap}
+.rough-live .rough-payments .rough-column{width:760px}
 .rough-pay-actions{display:flex;flex-wrap:wrap;gap:8px}
 .rough-pay-actions+.root-setting-help{margin:8px 0 0}
 .rough-pay-tested{margin-top:10px;min-height:20px}
