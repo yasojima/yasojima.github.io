@@ -205,7 +205,8 @@ export function roughAssistant(){
  // Taking him away first slides the column back behind the menu, with the menu and the page; then he is put away.
  function setDock(v,done){clearTimeout(outTimer);document.body.classList.remove('ai-dock-out');docked=v;
   try{v?sessionStorage.setItem(DOCK_KEY,'1'):sessionStorage.removeItem(DOCK_KEY);}catch{}
-  if(v){root.classList.add('is-docked');slidePage(()=>{document.body.classList.add('ai-dock');pageWidth();document.body.classList.add('sidebar-mini');});top.title='';return;}
+  // The menu folds away under the cursor that pressed the button: it is not opened over the column until the cursor leaves it (sidebar-rest, app.js).
+  if(v){root.classList.add('is-docked');slidePage(()=>{document.body.classList.add('ai-dock','sidebar-rest');pageWidth();document.body.classList.add('sidebar-mini');});top.title='';return;}
   slidePage(()=>{document.body.classList.add('ai-dock-out');document.body.classList.toggle('sidebar-mini',menuKept());},true);
   outTimer=setTimeout(()=>{root.classList.remove('is-docked');document.body.classList.remove('ai-dock','ai-dock-out');
    document.body.style.removeProperty('--ai-page-w');document.body.style.removeProperty('--ai-view-w');top.title='ドラッグで動かせます';done?.();},DOCK_MOVE);}
