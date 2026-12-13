@@ -2,9 +2,11 @@ import {el,button,icon,select} from './elements.js';
 import {toast,clipText,confirmPopup,closedOn,withTip} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
-import {STAFF,TEAMS,workShift,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
+import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
+// A person's day not worked, in the words of 勤怠管理 (当日欠勤・無断欠勤・休暇・休み).
+const awayWord=(who,date)=>AWAY_WORD[awayAt(who,date)?.kind]||'休み';
 // Rough of 予約スケジュール: the same bookings as 予約一覧, by month, by week (days side by side, time down) or by day (one row
 // per person or team, with 割り当てなし first, time across: the dispatch board of ServiceM8, ServiceTitan, Tradify, Fergus
 // and Housecall Pro, and Jobber's horizontal day view). The office drags a booking to change its
@@ -276,7 +278,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
    const off=who&&!teamOf(who)?h=>{const t=pad(h)+':00';return !sh||t<sh.from.padStart(5,'0')||t>=sh.to.padStart(5,'0');}:()=>false;
    out.push(el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
     el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
-    el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:'休み'))));
+    el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:awayWord(who,date)))));
    const track=el('div',{class:'rough-cal-track'+(closed?' is-closed':''),style:`height:${lines*LANE_H+4}px`},...cells(date,closed,off));
    for(const p of placed)track.append(block(p.v,p.from,p.lane,lines,0,need));
    if(office)dropOn(track,date,who);out.push(track);}
@@ -296,7 +298,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const head=who=>{const sh=who&&!teamOf(who)?workShift(who,date):null;
    return el('div',{class:'rough-cal-head rough-cal-who'+(date===today?' is-today':'')+(closed?' is-closed':''),...(staffColor(who)?{style:'--who:'+staffColor(who)}:{})},
     el('div',{class:'rough-cal-whoname'},who&&!teamOf(who)?face(who):null,el('strong',{text:who||'割り当てなし'})),
-    el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:'休み')));};
+    el('div',{class:'rough-cal-meta'},clipText(!who?'日時だけ決まった予約':teamOf(who)?teamOf(who).join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:awayWord(who,date))));};
   const widths=cols.map(who=>Math.max(150,Math.max(0,...laneOut(mine.filter(v=>(v.staff||'')===who)).map(p=>p.group.n))*MIN_LANE+4));
   const col=who=>{const sh=who&&!teamOf(who)?workShift(who,date):null;
    const off=who&&!teamOf(who)?h=>{const t=pad(h)+':00';return !sh||t<sh.from.padStart(5,'0')||t>=sh.to.padStart(5,'0');}:()=>false;

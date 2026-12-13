@@ -45,7 +45,7 @@ export function roughAssistant(){
  // A receipt photo (JPEG・PNG) for an expense draft: chosen here, read on this Mac, never kept.
  let photo=null;
  const pick=el('input',{type:'file',accept:'image/jpeg,image/png',hidden:true});
- const attach=button(icon('receipt'),()=>pick.click(),{class:'rough-ai-send','aria-label':'領収書の写真を付ける',title:'領収書の写真を付ける',style:'width:40px;padding:0;font-size:17px'});
+ const attach=button(icon('receipt'),()=>pick.click(),{class:'rough-ai-send rough-ai-attach','aria-label':'領収書の写真を付ける',title:'領収書の写真を付ける'});
  const photoName=el('span');
  const photoLine=el('div',{class:'rough-ai-sub',hidden:true,style:'display:flex;align-items:center;gap:6px;padding:8px 12px 0'},icon('receipt'),photoName,
   button('×',()=>setPhoto(null),{'aria-label':'写真を外す',title:'写真を外す',style:'border:0;background:none;padding:0 6px;font-size:16px;line-height:1'}));
@@ -58,14 +58,39 @@ export function roughAssistant(){
  const close=button('×',()=>setOpen(false),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
  const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
+ // The header: the mark, the name in the middle, ×; it is where the window is taken to move it.
+ const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},icon('robot')),el('strong',{text:'スキマくんAI'}),close);
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
-  el('header',{class:'rough-ai-head'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},icon('robot')),el('div',{},el('strong',{text:'スキマくんAI'}),el('small',{text:'スキマくんの操作をお手伝いします'})),close),
+  top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
   el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
  const launcher=button(icon('robot'),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
  // The launcher sits in the sidebar footer, beside ログアウト (2026-12-10 本人: the round button over the page was in the way).
  const root=el('div',{class:'rough-ai',hidden:true},panel);
  document.body.append(root);
+ // Moving and resizing (2026-12-13 本人「ヘッダーの部分を、つまんで移動できるように」「上下左右斜めの方向で拡大縮小」), as the chat
+ // windows of Intercom and Claude's own apps: the header drags the window, its edges and corners resize it, always kept inside
+ // the screen. The place and size are kept in this tab; until moved it sits at the foot of the menu as before.
+ const BOX_KEY='sukimakun-ai-box',MIN_W=320,MIN_H=360;
+ const boxNow=()=>{const r=panel.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};};
+ const placeBox=b=>{const W=innerWidth,H=innerHeight,w=Math.min(Math.max(b.w,MIN_W),W-16),h=Math.min(Math.max(b.h,MIN_H),H-16);
+  const x=Math.min(Math.max(b.x,8),W-w-8),y=Math.min(Math.max(b.y,8),H-h-8);
+  Object.assign(root.style,{left:x+'px',top:y+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});};
+ try{const b=JSON.parse(sessionStorage.getItem(BOX_KEY)||'null');if(b)placeBox(b);}catch{}
+ function grab(e,edge){
+  if(e.button!==0)return;e.preventDefault();const s=boxNow(),x0=e.clientX,y0=e.clientY;
+  const move=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;let {x,y,w,h}=s;
+   if(!edge){x+=dx;y+=dy;}
+   else{if(edge.includes('e'))w=s.w+dx;if(edge.includes('s'))h=s.h+dy;
+    if(edge.includes('w')){w=Math.max(MIN_W,s.w-dx);x=s.x+s.w-w;}if(edge.includes('n')){h=Math.max(MIN_H,s.h-dy);y=s.y+s.h-h;}}
+   placeBox({x,y,w,h});};
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);document.body.classList.remove('rough-ai-moving');
+   try{sessionStorage.setItem(BOX_KEY,JSON.stringify(boxNow()));}catch{}};
+  document.body.classList.add('rough-ai-moving');addEventListener('pointermove',move);addEventListener('pointerup',up);
+ }
+ top.addEventListener('pointerdown',e=>{if(!e.target.closest('button'))grab(e,'');});
+ for(const k of ['n','s','e','w','ne','nw','se','sw']){const g=el('div',{class:'rough-ai-grip is-'+k,'aria-hidden':'true'});g.addEventListener('pointerdown',e=>grab(e,k));panel.append(g);}
+ addEventListener('resize',()=>{if(root.style.top&&!panel.hidden)placeBox(boxNow());});
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey)return;e.preventDefault();submit();});
  // A card's link (予約一覧で開く) goes to that screen; the window closes so the screen is seen.
