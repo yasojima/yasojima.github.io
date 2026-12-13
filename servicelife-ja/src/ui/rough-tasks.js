@@ -1,10 +1,9 @@
 // Tasks (made in 社内チャット) and reminders (made on the dashboard), shared by both
 // screens so a task is entered once and shows in both places. Sample rows only,
 // kept in this browser tab; nothing is saved on a server.
-import {vendorSetting} from '../core/vendor-settings.js';
 import {postMessage,T,roomKey} from './rough-chat-store.js';
 import {NOW} from './rough-bookings-view.js';
-import {idOf,nameOf} from './rough-staff.js';
+import {idOf,nameOf,soloStaff} from './rough-staff.js';
 import {roughOn} from './rough-mode.js';
 const STORE='sukimakun-preview-tasks-6';
 const TASKS=[
@@ -44,7 +43,7 @@ const keepMoved=()=>{if(!roughOn())return;try{const v=JSON.stringify(state);if(s
 keepMoved();
 // 「見本を最初に戻す」 (rough-sample-reset): the tasks and reminders start again, kept again as when first read.
 addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}state=fresh();keepMoved();dispatchEvent(new Event('rough-tasks'));});
-export const solo=()=>vendorSetting('staff')==='solo';
+export const solo=()=>soloStaff();
 // The tasks of the current pattern (1人 or 複数).
 export const tasks=()=>state.tasks.filter(t=>(t.room==='me')===solo());
 export const taskById=id=>state.tasks.find(t=>t.id===id);

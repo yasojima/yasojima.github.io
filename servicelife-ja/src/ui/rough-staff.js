@@ -1,7 +1,6 @@
 // The staff and their work times (勤怠), shared by 勤怠, 予約一覧 (who can be assigned at a
 // booked time), 社内チャット and 経費. In production the staff come from 設定 › 利用者と権限 and
 // the times are kept on the server. Sample rows only, kept in this browser tab.
-import {vendorSetting} from '../core/vendor-settings.js';
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
@@ -192,7 +191,8 @@ export const formerOf=who=>shiftState.former?.[idOf(who)]||null;
 // The key of one person's day, and their usual week (made empty for a person added since).
 export const dayKey=(who,date)=>idOf(who)+'|'+date;
 export const usualWeek=who=>{const k=idOf(who);return shiftState.usual[k]||(shiftState.usual[k]=Array(7).fill(null));};
-export const soloStaff=()=>vendorSetting('staff')==='solo';
+// A one-person business: the number of registered staff decides it, as in production (no switch, 2026-12-13 本人).
+export const soloStaff=()=>STAFF.length===1;
 // The people shown: a one-person business shows only that person (the signed-in one, else the first).
 export const people=(me='')=>{const all=STAFF.map(s=>s.name);return soloStaff()?[all.includes(me)?me:all[0]]:all;};
 export const staffInfo=name=>STAFF.find(s=>s.name===name);

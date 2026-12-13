@@ -85,7 +85,7 @@ function dayDialog(who,date,redraw,today,me){
   el('div',{class:'rough-shift-day'},el('h4',{text:'この日の予約'}),list.length?el('ul',{},list.map(({b,from,kind})=>el('li',{},el('span',{class:'rough-shift-at',text:hm(from)}),clipText(b.name+'　'+b.service+kind)))):el('p',{text:'この日の予約はありません。'})),
   history.length?el('div',{class:'rough-shift-day'},el('h4',{text:'勤怠の記録の履歴'}),el('ul',{},history.map(e=>el('li',{},el('span',{class:'rough-shift-at',text:stamp(e.t)}),clipText(e.by+'　'+(markText(e.prev)||'なし')+' → '+(markText(e.next)||'なし')+'（'+e.why+'）'))))):null);
  sync();
- roughDialog('シフトを編集',body,{width:480,saveLabel:'保存',tip:'この日だけのシフトと、勤怠の記録（遅刻・当日欠勤・無断欠勤）です。\n毎週・くり返しの形は、表の右の「初期設定」の歯車から変えます。\n予約一覧で割り当てる時は、この時間に出勤している人だけを選べます。',async onSave(){
+ roughDialog('シフトを編集',body,{width:480,saveLabel:'保存',tip:'この日だけのシフトと、勤怠の記録（遅刻・当日欠勤・無断欠勤）です。\n毎週・くり返しの形は、表の右の「設定」の歯車から変えます。\n予約一覧で割り当てる時は、この時間に出勤している人だけを選べます。',async onSave(){
   [fTo,fMin,fWhy,fMark].forEach(f=>f.setError(''));
   if(work.value==='on'&&!(from.value&&to.value&&to.value>from.value)){fTo.setError('終了は開始より後にしてください。');to.focus();return '入力を確認してください。';}
   const next=work.value==='off'?{off:true,...(own?.leave?{leave:own.leave}:{})}:{from:from.value,to:to.value},same=JSON.stringify(next.off?null:next)===JSON.stringify(usual);
@@ -475,7 +475,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const noHead=()=>numbered()?el('th',{scope:'col',class:'rough-shift-no',text:'No.'}):null;
  const NONE='該当するスタッフはいません。';
  const noneRow=n=>el('tr',{},el('td',{colspan:String(n),class:'rough-bk-linesempty',text:NONE}));
- const usualBtn=who=>button(icon('cog'),()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint),{class:'rough-icon-button rough-shift-gear','aria-label':nameOf(who)+'のシフトの初期設定',title:'初期設定'});
+ const usualBtn=who=>button(icon('cog'),()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint),{class:'rough-icon-button rough-shift-gear','aria-label':nameOf(who)+'のシフトの設定',title:'設定'});
  // The people of the week: those on the list (管理者: everyone; the others: themself), and in 実績 those removed who
  // worked that week. Grouped as 現場 (assigned to bookings), 事務 and 削除したスタッフ, as Deputy groups by area.
  function groupsOf(days){
@@ -512,7 +512,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const foot=g.rows.length<2?[]:[el('tr',{},el('th',{scope:'row',colspan:numbered()?'2':'1',text:'出勤の人数'}),...(first?[el('td',{})]:[]),...days.map(d=>el('td',{class:d===today?'is-today':'',text:workingOn(g.rows,d)+'人'})),...(first?[]:[el('td',{})]),...(edit?[el('td',{})]:[])),
     ...(first?[el('tr',{},el('th',{scope:'row',colspan:numbered()?'2':'1',text:mode==='done'?'働いた時間':'予定の時間'}),el('td',{class:'is-num',text:hoursText(g.rows.reduce((n,w)=>n+weekHours(w,days),0))}),...days.map(d=>el('td',{class:d===today?'is-today':'',text:hoursText(g.rows.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0))})),...(edit?[el('td',{})]:[]))]:[])];
    const headRow=el('tr',{},noHead(),el('th',{scope:'col',text:'スタッフ'}),...(first?[el('th',{scope:'col',class:'is-num',text:'週の合計'})]:[]),...days.map(d=>axis?axisHead(d,today,range):dayHead(d)),
-    ...(first?[]:[el('th',{scope:'col',class:'is-num',text:'週の合計'})]),...(edit?[el('th',{scope:'col',class:'rough-shift-edit',text:'初期設定'})]:[]));
+    ...(first?[]:[el('th',{scope:'col',class:'is-num',text:'週の合計'})]),...(edit?[el('th',{scope:'col',class:'rough-shift-edit',text:'設定'})]:[]));
    if(!g.rows.length)body.push(noneRow(span));
    return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-table'},el('colgroup',{},cols.map(c=>el('col',{class:c}))),el('thead',{},headRow),el('tbody',{},body),foot.length?el('tfoot',{},foot):''));
   }

@@ -9,9 +9,6 @@ export const VENDOR_SWITCHES=[
   {key:'quote',label:'見積もり',choices:ON_OFF,initial:'on'},
   {key:'recurring',label:'定期利用',choices:ON_OFF,initial:'off'},
   {key:'special',label:'特殊な資格・提出書類',choices:ON_OFF,initial:'on'},
-  // Not a switch we set: in production this follows the number of registered staff.
-  // It is here only so the screens can be looked at both ways.
-  {key:'staff',label:'スタッフの人数',choices:[['solo','1人'],['team','複数']],initial:'team'},
 ];
 const STORE='sukimakun-preview-vendor';
 const values=Object.fromEntries(VENDOR_SWITCHES.map(s=>[s.key,s.initial]));
