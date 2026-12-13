@@ -482,7 +482,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const gone=admin&&mode==='done'?formerStaff().filter(n=>days.some(d=>punchOf(n,d))&&hits(n)):[];
   const list=admin?people(name).filter(hits):[name];
   const site=list.filter(n=>staffInfo(n)?.field!==false),office=list.filter(n=>staffInfo(n)?.field===false);
-  const groups=[['現場',site],['事務（予約に割り当てない）',office],['削除したスタッフ',gone]].filter(([,l])=>l.length);
+  const groups=[['現場',site],['事務',office],['削除したスタッフ',gone]].filter(([,l])=>l.length);
   // ordered: by No. (the order registered), for the looks that list everyone together; the removed last.
   const ordered=[...list].sort((a,b)=>staffNo(a)-staffNo(b)).concat(gone);
   return {gone,rows:[...site,...office,...gone],ordered,groups:groups.length>1?groups:[['',groups[0]?.[1]||[]]]};
