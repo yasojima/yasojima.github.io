@@ -18,9 +18,8 @@ import {bars} from './rough-reports-view.js';
 // here from the app's own data (the agent gives only which ones), looking like 社内チャット's cards;
 // a draft is changed in the talk (どこを直しますか？) and still saved by the person.
 const STORE='sukimakun-preview-ai-2';
-// スキマくん's pictures (2026-12-13 本人が選んだ、隙間からのぞく猫): the face for the button and the header, the whole for the peek.
+// スキマくん's pictures (2026-12-13 本人が選んだ、隙間からのぞく猫): the whole picture (with his wall) for the button and the peek.
 const ART=n=>new URL('./icons/sukimakun-ai-'+n+'.png',import.meta.url).href;
-const face=()=>el('img',{src:ART('face'),alt:'',draggable:'false'});
 // How far left of the window the peeking picture reaches (its width up to the wall, in CSS px).
 const PEEK_ROOM=96;
 const talks=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||{};}catch{return {};}})();
@@ -41,7 +40,9 @@ export function roughAssistant(){
  const feed=el('div',{class:'rough-ai-feed',role:'log','aria-live':'polite'});
  // 2026-12-11 本人: the placeholder says what it will not answer, and the line under the input is always
  // there (as under ChatGPT's and Claude's inputs): 「書いておくだけでも抑止力には繋がる」.
- const ASK='やりたいことを書いてください（スキマくんに関係ない話題にはお答えできません）';
+ // One line, so the empty box is as tall as the two buttons beside it (2026-12-13 本人「3つ並んでるの…バランスが悪い」);
+ // a topic outside スキマくん still gets the fixed answer, so the box need not say so.
+ const ASK='やりたいことを書いてください';
  const box=el('textarea',{rows:'1','aria-label':'スキマくんAIへの依頼',placeholder:ASK});
  // The input grows with what is written, or with the placeholder while it is empty (up to the CSS max).
  const fit=()=>{box.style.height='auto';box.style.height=box.scrollHeight+2+'px';};
@@ -63,13 +64,13 @@ export function roughAssistant(){
  const close=button('×',()=>setOpen(false),{class:'rough-ai-close','aria-label':'閉じる',title:'閉じる'});
  // Claude Haiku 5.5 answers (2026-12-11 本人「Haikuを使います」); the request goes to Anthropic, so it says so.
  const modelLine=aiTestAvailable?el('div',{class:'rough-ai-sub',style:'padding:6px 12px;border-bottom:1px solid var(--border)',text:'答えるAI：Claude Haiku 5.5（頼みの文と写真をAnthropicに送ります。見本のデータだけ）'}):'';
- // The header: the mark, the name in the middle, ×; it is where the window is taken to move it.
- const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('span',{class:'rough-ai-mark','aria-hidden':'true'},face()),el('strong',{text:'スキマくんAI'}),close);
+ // The header: the name in the middle and × (no picture: 2026-12-13 本人「ヘッダーの部分のアイコンはいらない」); it is where the window is taken to move it.
+ const top=el('header',{class:'rough-ai-head',title:'ドラッグで動かせます'},el('strong',{text:'スキマくんAI'}),close);
  const panel=el('section',{class:'rough-ai-panel',role:'dialog','aria-label':'スキマくんAI',hidden:true},
   top,
   modelLine,feed,photoLine,el('div',{class:'rough-ai-compose'},attach,pick,box,send),
   el('p',{class:'rough-ai-note',text:'AIは間違えることがあります。保存の前に内容を確かめてください。'}));
- const launcher=button([el('img',{src:ART('peek'),alt:'',draggable:'false'}),el('span',{text:'スキマくんAI'})],()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
+ const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>setOpen(!open),{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:'スキマくんAI','aria-expanded':'false'});
  // The launcher is the top row of the sidebar footer, above the name and ログアウト (2026-12-10 本人: the round button over the page
  // was in the way; 2026-12-13 本人「二段表示」: the face alone was too small to read).
  // スキマくん himself peeks out from behind the window's left edge, by the input (2026-12-13 本人「端っこら辺から覗いてる感じ」).

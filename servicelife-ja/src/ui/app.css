@@ -1156,16 +1156,16 @@ body.sidebar-mini:not(.sidebar-rest) .sidebar:hover .menu a>span,body.sidebar-mi
 .rough-ai[hidden]{display:none}
 body.sidebar-mini .rough-ai{left:80px}
 @media(max-width:768px){.rough-ai{left:16px}}
-/* The menu's foot in two rows (2026-12-13 本人「二段表示」「隙間くんAIが上」「壁の部分まで映るように」): スキマくん peeking
-   from his wall with his name on the top row, the signed-in name and ログアウト under it. Folded, the picture alone sits over ログアウト. */
-.sidebar footer:has(.rough-ai-launcher){height:auto;flex-wrap:wrap;gap:0 16px;padding:6px 20px}
-.sidebar footer .rough-ai-launcher{flex:0 0 calc(100% + 16px);margin:0 -8px;height:56px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:#e7efe7;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;line-height:18px;text-align:left;cursor:pointer}
+/* The menu's foot in two rows (2026-12-13 本人「二段表示」「壁の部分まで映るように」「アイコンだけでいい」): スキマくん peeking
+   from his wall, picture only, on the top row above ログアウト; the signed-in name and ログアウト under it. Folded, he sits over ログアウト. */
+.sidebar footer:has(.rough-ai-launcher){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 16px;height:auto;padding:6px 20px}
+.sidebar footer:has(.rough-ai-launcher) .logout{justify-self:end}
+.sidebar footer .rough-ai-launcher{grid-column:2;justify-self:end;width:56px;height:56px;padding:0;border:0;border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer}
 .sidebar footer .rough-ai-launcher:hover,.sidebar footer .rough-ai-launcher.is-open{background:#ffffff1c}
-.rough-ai-launcher img{width:56px;height:56px;flex-shrink:0}.rough-ai-mark img{width:26px;height:26px}
-body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .sidebar footer{flex-direction:column;justify-content:center;gap:2px;padding:6px 10px}
-body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher{flex:0 0 auto;margin:0;width:44px;height:48px;padding:0;justify-content:center}
+.rough-ai-launcher img{width:56px;height:56px;flex-shrink:0}
+body.sidebar-mini .sidebar:not(:hover) footer,body.sidebar-mini.sidebar-rest .sidebar footer{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 10px}
+body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher{flex:0 0 auto;width:44px;height:48px}
 body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher img,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher img{width:44px;height:44px}
-body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher>span,body.sidebar-mini.sidebar-rest .sidebar footer .rough-ai-launcher>span{display:none}
 /* スキマくん peeking from behind the window's left edge: the wall of the picture (at 1074/1254 of its width) lies on the edge,
    and he stays above the menu's two-row foot so the button under him is never covered. */
 .rough-ai-peek{position:absolute;width:112px;height:112px;left:-96px;bottom:100px;z-index:-1;pointer-events:none;user-select:none}
@@ -1173,8 +1173,7 @@ body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher>span,body.sideb
 .rough-ai-panel{position:relative;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 32px #0003;overflow:hidden}
 .rough-ai-panel[hidden]{display:none}
 .rough-ai-head{display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:6px;padding:5px 8px;background:var(--sidebar);color:#fff;cursor:move;user-select:none;touch-action:none}
-.rough-ai-head strong{display:block;text-align:center;font-size:14px;line-height:20px}
-.rough-ai-mark{width:26px;height:26px;display:grid;place-items:center}
+.rough-ai-head strong{grid-column:2;display:block;text-align:center;font-size:14px;line-height:20px}
 .rough-ai-close{width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:#fff;font-size:18px;cursor:pointer}.rough-ai-close:hover{background:#ffffff1c}
 /* The edges and corners that resize the window (2026-12-13 本人「上下左右斜めの方向で拡大縮小」). */
 .rough-ai-grip{position:absolute;z-index:3}
@@ -1183,10 +1182,11 @@ body.sidebar-mini .sidebar:not(:hover) footer .rough-ai-launcher>span,body.sideb
 .rough-ai-grip.is-ne,.rough-ai-grip.is-nw,.rough-ai-grip.is-se,.rough-ai-grip.is-sw{width:14px;height:14px}
 .rough-ai-grip.is-ne{top:0;right:0;cursor:nesw-resize}.rough-ai-grip.is-sw{bottom:0;left:0;cursor:nesw-resize}.rough-ai-grip.is-nw{top:0;left:0;cursor:nwse-resize}.rough-ai-grip.is-se{bottom:0;right:0;cursor:nwse-resize}
 body.rough-ai-moving{user-select:none}
-.rough-ai-feed{flex:1;overflow:auto;padding:12px max(12px,calc((100% - 640px)/2));background:#f6f8f7;display:flex;flex-direction:column;gap:10px}
+.rough-ai-feed{flex:1;overflow:auto;scrollbar-gutter:stable both-edges;padding:12px max(12px,calc((100% - 640px)/2));background:#f6f8f7;display:flex;flex-direction:column;gap:10px}
 .rough-ai-msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.6}
 .rough-ai-msg p{margin:0}.rough-ai-msg p+p,.rough-ai-msg p+ul,.rough-ai-msg ul+p{margin-top:6px}
-.rough-ai-msg.is-ai{align-self:flex-start;background:#fff;border:1px solid var(--border)}
+/* スキマくん's words use the whole column, so they sit in the middle of the window (2026-12-13 本人「センターに寄せて」). */
+.rough-ai-msg.is-ai{align-self:stretch;max-width:none;background:#fff;border:1px solid var(--border)}
 .rough-ai-msg.is-me{align-self:flex-end;background:#e3efe6;white-space:pre-wrap}
 .rough-ai-sub{color:#5b6b62;font-size:12px}
 .rough-ai-jobs{margin:6px 0 0;padding-left:18px}.rough-ai-jobs li span{display:block;color:#5b6b62;font-size:12px}
@@ -1200,7 +1200,7 @@ body.rough-ai-moving{user-select:none}
 .rough-ai-compose{display:flex;gap:6px;align-items:flex-end;padding:8px max(10px,calc((100% - 660px)/2)) 4px;border-top:1px solid var(--border)}
 .rough-ai-note{margin:0;padding:0 max(12px,calc((100% - 660px)/2)) 8px;background:none;border:0;color:#5b6b62;font-size:11px;line-height:15px;text-align:center}
 .rough-ai-compose textarea{flex:1;resize:none;min-height:34px;max-height:120px;padding:7px 9px;line-height:18px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
-.rough-ai-send{height:34px}.rough-ai-compose .rough-ai-send.primary{padding:0 12px;font-size:13px}.rough-ai-attach{width:34px;padding:0;font-size:15px}
+.rough-ai-send{height:36px}.rough-ai-compose .rough-ai-send.primary{padding:0 12px;font-size:13px}.rough-ai-attach{width:36px;padding:0;font-size:15px}
 /* 受付のお客様の名前の行：名前は残りの幅で「…」、NEW・フラグ・マーカー・PDFは右の決まった枠（空でも場所を取る） */
 .rough-bk-clientname>strong{flex:1 1 auto;min-width:0;display:flex}
 .rough-bk-clienttags{flex:none;display:flex;align-items:center;gap:8px;margin-left:auto}
