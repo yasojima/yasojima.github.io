@@ -369,3 +369,16 @@
 .rough-shift .rough-shift-cell.rough-shift-key.is-fixed::before{content:'';top:2px;left:2px;width:5px;height:5px;padding:0;border-radius:50%}
 .rough-shift-fixask{display:grid;gap:4px;margin:0;padding:10px 12px;border-radius:6px;background:#fff6ec;font-size:13px}
 .rough-shift-fixask strong{color:#c25700}
+/* 案A: the days keep one readable width whatever the browser's width, and the table scrolls sideways when the screen is
+   narrower, as 予約一覧 and 顧客名簿 (2026-12-09 本人; 2026-12-13 本人「ちっちゃいところから起点にしますよって言ってやってると…
+   ブラウザの幅によって全部見え方が変わってくる」). No. and the name stay on the left. The table has its own box that scrolls
+   both ways, so the date row stays at its top, the count rows at its bottom and the sideways bar is always in sight; the
+   現場・事務 band spans the row and its words ride on the left. */
+.rough-shift.is-plan-a .table-scroll{overflow:auto;max-height:max(320px,calc(100vh - 252px))}
+.rough-shift.is-plan-a .booking-table.rough-shift-table{min-width:1120px}
+.rough-shift.is-plan-a .rough-shift-table tr>.rough-shift-no,.rough-shift.is-plan-a .rough-shift-table tr>th:first-child{position:sticky;left:0;z-index:1}
+.rough-shift.is-plan-a .rough-shift-table tr>.rough-shift-no+th{position:sticky;left:40px;z-index:1}
+.rough-shift.is-plan-a .rough-shift-table tbody td.rough-shift-no{background:#fff}
+.rough-shift.is-plan-a .rough-shift-table thead tr>*:is(.rough-shift-no,:first-child),.rough-shift.is-plan-a .rough-shift-table thead tr>.rough-shift-no+th{z-index:3}
+.rough-shift.is-plan-a .rough-shift-table tr.rough-shift-group>th{position:static}
+.rough-shift.is-plan-a .rough-shift-grouplabel{position:sticky;left:14px;display:inline-flex;align-items:center}

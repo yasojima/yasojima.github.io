@@ -545,7 +545,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // 案A groups the rows; 案B and 案D list everyone together, as Homebase does.
    // 案A: 現場・事務・削除したスタッフ, each with its colour (a dot and a bar), as Deputy's areas (2026-12-13 本人「色分けして分かりやすく…仕切り」).
    const GROUP_CLASS={'現場':'is-site','事務':'is-office','削除したスタッフ':'is-gone'};
-   const body=plan==='a'?g.groups.flatMap(([t,l])=>{const k=t?GROUP_CLASS[t]||'':'';return [...(t?[el('tr',{class:'rough-shift-group '+k},el('th',{scope:'rowgroup',colspan:String(span)},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'})))]:[]),...l.map(w=>row(w,k))];}):g.ordered.map(w=>row(w));
+   const body=plan==='a'?g.groups.flatMap(([t,l])=>{const k=t?GROUP_CLASS[t]||'':'';return [...(t?[el('tr',{class:'rough-shift-group '+k},el('th',{scope:'rowgroup',colspan:String(span)},el('span',{class:'rough-shift-grouplabel'},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'}))))]:[]),...l.map(w=>row(w,k))];}):g.ordered.map(w=>row(w));
    // The count of each day, 現場 and 事務 on rows of their own (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ」). On the
    // シフト table a day short of 必要な人数 (設定 › 勤怠管理) shows the people missing in red, 「−1」, so filling them evens it.
    const everyone=admin?people(name):[name],sites=everyone.filter(n=>staffInfo(n)?.field!==false),offices=everyone.filter(n=>staffInfo(n)?.field===false);

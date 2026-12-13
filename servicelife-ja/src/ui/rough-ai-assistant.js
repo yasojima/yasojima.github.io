@@ -84,8 +84,9 @@ export function roughAssistant(){
  let spot=(()=>{try{const v=JSON.parse(localStorage.getItem(SPOT_KEY)||'null');if(v&&(v.side==='left'||v.side==='right')&&v.y>=0&&v.y<=1)return v;}catch{}return null;})();
  // The page he lives on: the window, or the shrunken box of the screen-size preview (viewport-preview.js scales body,
  // so his fixed position counts from the box, in the box's own pixels).
- const page=()=>{const b=document.body;if(!document.documentElement.classList.contains('vp-sim'))return{w:innerWidth,h:innerHeight,x:0,y:0,s:1};
-  const r=b.getBoundingClientRect();return{w:b.offsetWidth,h:b.offsetHeight,x:r.left,y:r.top,s:r.width/b.offsetWidth||1};};
+ // Its width stops at the page's scroll bar, so his wall meets the bar's left edge instead of lying over it.
+ const page=()=>{const b=document.body,d=document.documentElement;if(!d.classList.contains('vp-sim'))return{w:d.clientWidth||innerWidth,h:innerHeight,x:0,y:0,s:1};
+  const r=b.getBoundingClientRect(),app=document.getElementById('app');return{w:app?.clientWidth||b.offsetWidth,h:b.offsetHeight,x:r.left,y:r.top,s:r.width/b.offsetWidth||1};};
  // The menu's green right edge (none on a phone, where the menu slides over the page).
  const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];

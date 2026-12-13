@@ -4,7 +4,7 @@
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
-const STORE='sukimakun-preview-shifts-3';
+const STORE='sukimakun-preview-shifts-4';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
@@ -21,10 +21,27 @@ const STAFF_SAMPLE=[
  {id:'U-0003',name:'Marcus Bell',role:'technician',dept:'',field:true,notify:'2026-12-07',pays:[{from:null,how:'day',rate:260}]},
  {id:'U-0004',name:'Kevin Doyle',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
  {id:'U-0005',name:'Jordan Rivera',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'month',rate:5200}]},
+ // A larger business's staff too (20 in all), so every screen is seen at the size it has to hold (2026-12-13 本人「15人とか
+ // 20人とかっていう大規模になった場合どうなるか」), as 予約一覧 shows 25 bookings.
+ {id:'U-0006',name:'Liam Walker',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
+ {id:'U-0007',name:'Olivia Chen',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
+ {id:'U-0008',name:'Noah Patel',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:250}]},
+ {id:'U-0009',name:'Mia Thompson',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0010',name:'Ethan Brooks',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:33}]},
+ {id:'U-0011',name:'Ava Nguyen',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0012',name:'Lucas Reid',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:240}]},
+ {id:'U-0013',name:'Chloe Martin',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
+ {id:'U-0014',name:'Jack Wilson',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:29}]},
+ {id:'U-0015',name:'Grace Kim',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0016',name:'Henry Scott',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
+ {id:'U-0017',name:'Zoe Clarke',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:29}]},
+ {id:'U-0018',name:'Oscar Hughes',role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:4800}]},
+ {id:'U-0019',name:'Ruby Evans',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0020',name:'Leo Turner',role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:5000}]},
 ];
 // チーム (the people sent out together): 予約一覧 assigns a team like one person, 経費 can name one.
 const TEAMS_SAMPLE={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Priya Nair','Marcus Bell'],'Cチーム':['Alex Morgan','Priya Nair','Marcus Bell']};
-const ROSTER='sukimakun-preview-staff-1';
+const ROSTER='sukimakun-preview-staff-2';
 const roster=(()=>{try{return JSON.parse(sessionStorage.getItem(ROSTER));}catch{return null;}})();
 // Changed in place, so every screen that imported them sees the change. Written only when changed.
 export const STAFF=roster?.staff||structuredClone(STAFF_SAMPLE);
@@ -57,6 +74,21 @@ const USUAL={
  'Marcus Bell':[null,null,S('07:30','16:30'),S('07:30','16:30'),S('07:30','16:30'),S('07:30','16:30'),S('07:30','16:30')],
  'Kevin Doyle':[null,S('09:00','15:00'),null,S('09:00','15:00'),null,S('09:00','15:00'),null],
  'Jordan Rivera':[null,S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),null],
+ 'Liam Walker':[null,S('07:00','15:30'),S('07:00','15:30'),S('07:00','15:30'),S('07:00','15:30'),S('07:00','15:30'),null],
+ 'Olivia Chen':[null,null,S('08:00','16:30'),S('08:00','16:30'),S('08:00','16:30'),S('08:00','16:30'),S('08:00','16:30')],
+ 'Noah Patel':[S('08:00','14:00'),S('08:00','17:00'),S('08:00','17:00'),null,S('08:00','17:00'),S('08:00','17:00'),null],
+ 'Mia Thompson':[null,S('09:00','17:30'),null,S('09:00','17:30'),S('09:00','17:30'),null,S('09:00','17:30')],
+ 'Ethan Brooks':[null,S('07:30','16:00'),S('07:30','16:00'),S('07:30','16:00'),S('07:30','16:00'),S('07:30','16:00'),null],
+ 'Ava Nguyen':[null,S('10:00','16:00'),S('10:00','16:00'),S('10:00','16:00'),null,null,S('08:00','14:00')],
+ 'Lucas Reid':[null,S('07:00','15:30'),null,S('07:00','15:30'),S('07:00','15:30'),S('07:00','15:30'),S('07:00','12:00')],
+ 'Chloe Martin':[null,S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),S('08:00','17:00'),null,null],
+ 'Jack Wilson':[null,null,S('12:00','20:00'),S('12:00','20:00'),S('12:00','20:00'),S('12:00','20:00'),S('09:00','15:00')],
+ 'Grace Kim':[null,S('08:30','15:00'),S('08:30','15:00'),null,S('08:30','15:00'),S('08:30','15:00'),null],
+ 'Henry Scott':[null,S('07:00','16:00'),S('07:00','16:00'),S('07:00','16:00'),null,S('07:00','16:00'),S('07:00','16:00')],
+ 'Zoe Clarke':[null,null,null,S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00'),S('09:00','17:00')],
+ 'Oscar Hughes':[null,S('08:30','17:00'),S('08:30','17:00'),S('08:30','17:00'),S('08:30','17:00'),S('08:30','17:00'),null],
+ 'Ruby Evans':[null,S('09:00','15:00'),null,S('09:00','15:00'),null,S('09:00','15:00'),null],
+ 'Leo Turner':[null,S('08:00','16:30'),S('08:00','16:30'),S('08:00','16:30'),S('08:00','16:30'),null,null],
 };
 // 初期設定 (each person's default shift: the staff set their own, 管理者権限以上 anyone's). Three ways to say the days off, as
 // the big ones do: by weekday (the usual week above, Jobber's and Homebase's working hours by day), a run of days on and off
