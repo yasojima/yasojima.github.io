@@ -75,17 +75,18 @@ export function roughAssistant(){
  // The launcher floats over the page (2026-12-13 本人「アイコンだけ、マウスで自由に移動できるように…画面上で浮かせてる状態に」
  // 「クリックしたら、そのチャットの画面が開く」): スキマくん peeks from behind an edge, as in his picture. He can be dragged
  // anywhere (the move cursor shows it: 本人「上下左右斜め方向に動かせられますよっていう…カーソルの形が変わるやつ」); let go,
- // he slides to the nearer side, like iPhone's AssistiveTouch, so he is always behind a wall: on the left he goes home to his
- // place at the foot of the menu, right of the name (app.js .sidebar-ai-slot), peeking from behind the menu's green edge, so he
- // covers nothing of the work (2026-12-13 本人「本文の方に侵入してきてしまうと…作業するときに邪魔」「サイドバーのどっかに基本的には
- // 置かれているように…プラス今の磁石の感じも維持」, and the name and Log out laid out round him: 本人「こっちの方が絶対いい」); that
- // is where he starts. On the right he stays at the height he was let go, behind the window's right edge. A press without moving
- // opens the window.
- // His side and height are kept on this device. While the window is open he is in it (the peek), so the launcher steps away.
+ // he slides to the nearest of four walls, like iPhone's AssistiveTouch, at the height he was let go (2026-12-14 本人「サイドバー内と…
+ // 本編内だったら、まあ左右どこでもくっつく…合計4箇所」): inside the menu, against the window's left edge or the menu's green edge;
+ // on the page, against the menu's green edge or the window's right edge. Against a wall on his left he turns round.
+ // He starts at his place at the foot of the menu, right of the name (app.js .sidebar-ai-slot), peeking from behind the green
+ // edge, so he covers nothing of the work (2026-12-13 本人「本文の方に侵入してきてしまうと…作業するときに邪魔」). A press
+ // without moving opens the window. His wall and height are kept on this device until the person logs out (本人「ログインし直した
+ // 時だけ…その初期値の座標に戻る」).
+ // While the window is open he is in it (the peek), so the launcher steps away.
  let dragged=false;
  const launcher=button(el('img',{src:ART('peek'),alt:'',draggable:'false'}),()=>{if(dragged){dragged=false;return;}setOpen(!open);},{class:'rough-ai-launcher','aria-label':'スキマくんAIを開く',title:NAME,'aria-expanded':'false'});
- const SPOT_KEY='sukimakun-ai-spot-2',SIZE=64,WALL=220/256;
- let spot=(()=>{try{const v=JSON.parse(localStorage.getItem(SPOT_KEY)||'null');if(v&&(v.side==='left'||v.side==='right')&&v.y>=0&&v.y<=1)return v;}catch{}return null;})();
+ const SPOT_KEY='sukimakun-ai-spot-3',SIZE=64,WALL=220/256,WALLS=['screen-left','menu-in','menu-out','screen-right'];
+ let spot=(()=>{try{const v=JSON.parse(localStorage.getItem(SPOT_KEY)||'null');if(v&&WALLS.includes(v.wall)&&v.y>=0&&v.y<=1)return v;}catch{}return null;})();
  // The page he lives on: the window, or the shrunken box of the screen-size preview (viewport-preview.js scales body,
  // so his fixed position counts from the box, in the box's own pixels).
  // Its width stops at the page's scroll bar, so his wall meets the bar's left edge instead of lying over it.
@@ -94,18 +95,24 @@ export function roughAssistant(){
  // The menu's green right edge (none on a phone, where the menu slides over the page).
  const menuEdge=()=>page().w<=768?0:document.body.classList.contains('sidebar-mini')?64:240;
  const topRange=()=>[8,Math.max(8,page().h-SIZE-8)];
- const xFor=side=>side==='right'?page().w-WALL*SIZE:-(1-WALL)*SIZE;
+ // Where his picture goes for each wall: the picture's own wall (at WALL of its width) lies on that wall; turned round, it is
+ // at the other side. Next to the menu's edge the clear strip of the picture is cut off (.is-cut-r / .is-cut-l), so it never
+ // lies over the other side. Without a menu (a phone) the walls are the window's two edges.
+ const turned=w=>w==='screen-left'||w==='menu-out';
+ const xFor=w=>{const e=menuEdge();if(!e)w=w==='screen-left'||w==='menu-in'?'screen-left':'screen-right';
+  return w==='screen-left'?-(1-WALL)*SIZE:w==='menu-in'?e-WALL*SIZE:w==='menu-out'?e-(1-WALL)*SIZE:page().w-WALL*SIZE;};
  // His home in the menu: the place left for him at its foot, in the page's own pixels. The picture's wall lies on the
- // menu's right edge (the clear strip beyond it is cut off by .is-home, so it never covers the page), so he goes there at once from the edge's final width, not the one the menu is sliding through.
+ // menu's right edge (the clear strip beyond it is cut off by .is-cut-r, so it never covers the page), so he goes there at once from the edge's final width, not the one the menu is sliding through.
  const homeAt=()=>{const s=document.querySelector('.sidebar-ai-slot'),p=page();if(!s||menuEdge()===0)return null;const r=s.getBoundingClientRect();return{x:menuEdge()-WALL*SIZE,y:(r.top-p.y)/p.s};};
  let waits=0;
- function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),side=spot?.side||'left',home=side==='left'?homeAt():null;
+ function settle(){if(launcher.classList.contains('is-moving'))return;const [lo,hi]=topRange(),home=spot?null:homeAt();
   // The menu is drawn just after him on a new screen: he waits a frame or two for his place.
-  if(side==='left'&&!home&&menuEdge()>0&&launcher.isConnected&&waits<30){waits++;requestAnimationFrame(settle);return;}waits=0;
+  if(!spot&&!home&&menuEdge()>0&&launcher.isConnected&&waits<30){waits++;requestAnimationFrame(settle);return;}waits=0;
+  const wall=spot?.wall||'menu-in',e=menuEdge();
+  launcher.classList.toggle('is-left',!!e&&turned(wall)||!e&&wall==='screen-left');
+  launcher.classList.toggle('is-cut-r',!!e&&wall==='menu-in');launcher.classList.toggle('is-cut-l',!!e&&wall==='menu-out');
   const y=home?home.y:spot?lo+(hi-lo)*spot.y:page().h-SIZE-88;
-  launcher.classList.toggle('is-left',side==='left'&&!home);launcher.classList.toggle('is-home',!!home);
-  if(home){Object.assign(launcher.style,{left:home.x+'px',top:home.y+'px'});requestAnimationFrame(()=>launcher.classList.add('is-ready'));return;}
-  Object.assign(launcher.style,{left:xFor(side)+'px',top:Math.min(Math.max(y,lo),hi)+'px'});
+  Object.assign(launcher.style,{left:(home?home.x:xFor(wall))+'px',top:(home?home.y:Math.min(Math.max(y,lo),hi))+'px'});
   // Only placed moves slide (not his first showing).
   requestAnimationFrame(()=>launcher.classList.add('is-ready'));}
  launcher.addEventListener('pointerdown',e=>{
@@ -116,12 +123,15 @@ export function roughAssistant(){
   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
    if(!moving)return;dragged=true;setTimeout(()=>{dragged=false;},0);launcher.classList.remove('is-moving');
    const bx=parseFloat(launcher.style.left)||0,by=parseFloat(launcher.style.top)||0,[lo,hi]=topRange();
-   spot={side:bx+SIZE/2<(menuEdge()+p.w)/2?'left':'right',y:hi>lo?Math.min(Math.max((by-lo)/(hi-lo),0),1):1};
+   const cx=bx+SIZE/2,e=menuEdge(),wall=cx<e?(cx<e/2?'screen-left':'menu-in'):(cx<(e+p.w)/2?(e?'menu-out':'screen-left'):'screen-right');
+   spot={wall,y:hi>lo?Math.min(Math.max((by-lo)/(hi-lo),0),1):1};
    try{localStorage.setItem(SPOT_KEY,JSON.stringify(spot));}catch{/* kept until reload */}
    settle();};
   addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
  });
  addEventListener('resize',settle);
+ // Logging out puts him back at his first place for the next sign-in (the demo's Log out only says so, but forgets him too).
+ document.addEventListener('click',e=>{if(!e.target.closest?.('.sidebar .logout'))return;spot=null;try{localStorage.removeItem(SPOT_KEY);}catch{}settle();},true);
  // Folding the menu moves its edge and he follows. Other screens rewrite body's class often (even with the same value),
  // so he moves only when the edge really changed — never in the middle of a drag.
  let edgeSeen=menuEdge();new MutationObserver(()=>{const e=menuEdge();if(e!==edgeSeen){edgeSeen=e;settle();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -165,7 +175,7 @@ export function roughAssistant(){
  for(const k of ['n','s','e','w','ne','nw','se','sw']){const g=el('div',{class:'rough-ai-grip is-'+k,'aria-hidden':'true'});g.addEventListener('pointerdown',e=>grab(e,k));panel.append(g);}
  addEventListener('resize',()=>{if(root.style.top&&!panel.hidden)placeBox(boxNow());});
  // Until the person moves the window, it opens in the bottom corner on スキマくん's side.
- function nearHim(){if((spot?.side||'left')==='left'){root.removeAttribute('style');panel.removeAttribute('style');return;}
+ function nearHim(){if(spot?.wall!=='screen-right'){root.removeAttribute('style');panel.removeAttribute('style');return;}
   const {w:W,h:H}=page(),w=Math.min(380,W-32),h=Math.min(520,H-110);
   Object.assign(root.style,{left:(W-w-16)+'px',top:(H-h-12)+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});}
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.

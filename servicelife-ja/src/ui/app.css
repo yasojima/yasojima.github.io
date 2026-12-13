@@ -1171,7 +1171,8 @@ body.sidebar-mini .rough-ai{left:80px}
 .rough-ai-launcher.is-moving{transition:none}
 .rough-ai-launcher img{width:64px;height:64px;pointer-events:none;transition:transform .2s}
 .rough-ai-launcher.is-left img{transform:scaleX(-1)}
-.rough-ai-launcher.is-home{clip-path:inset(0 14% 0 0)}
+.rough-ai-launcher.is-cut-r{clip-path:inset(0 14% 0 0)}
+.rough-ai-launcher.is-cut-l{clip-path:inset(0 0 0 14%)}
 /* The new screens' foot of the menu: the name, "Log out" under it (lined up with the menu's icons), and スキマくんAI's place
    (.sidebar-ai-slot) on the right against the green edge, out of the grid so his height does not spread the two lines, where his button sits (rough-ai-assistant.js). Folded: the slot on top, the door under it. */
 .sidebar footer.has-ai{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;row-gap:2px;padding:0 64px 0 23px}
