@@ -31,17 +31,19 @@
 .rough-shift .rough-shift-table tbody tr{cursor:default}
 .rough-shift .rough-shift-table tbody tr:last-child th{border-bottom:0}
 .rough-shift .rough-shift-table tbody tr:hover{background:none}
-.rough-shift .rough-shift-table tfoot td,.rough-shift .rough-shift-table tfoot th{font-size:12px;color:var(--subtle);border-bottom:0;padding-top:8px;padding-bottom:8px}
+.rough-shift .rough-shift-table tfoot td,.rough-shift .rough-shift-table tfoot th{font-size:13px;color:var(--ink);border-bottom:0;padding-top:8px;padding-bottom:8px;font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-table tfoot td.is-num{color:var(--subtle)}
 .rough-shift .rough-shift-table td.rough-shift-edit,.rough-shift .rough-shift-table th.rough-shift-edit{text-align:center}
 .rough-shift .rough-shift-group th{padding:5px 14px;background:#f6f7f8;font-size:11px;font-weight:700;color:var(--subtle);text-align:left;border-bottom:1px solid var(--border)}
 .rough-shift .rough-shift-date{white-space:nowrap}
 
 /* The person: face (and the red bell when the phone's notifications were off), then the whole name. */
-.rough-shift .rough-shift-name{display:flex;align-items:center;gap:8px;min-width:0}
+.rough-shift .rough-shift-name{display:flex;align-items:center;gap:10px;min-width:0}
 .rough-shift .rough-shift-name .rough-clip{display:block;min-width:0}
 .rough-shift .rough-shift-face{position:relative;flex:none;display:inline-flex}
-.rough-shift-muted{position:absolute;right:-5px;bottom:-4px;width:16px;height:16px;border-radius:50%;background:#c62828;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:7px;line-height:1;cursor:default}
+/* The phone's notifications are off: a red bell on the face, big enough to point at (an unseen ring around it takes the cursor too). */
+.rough-shift-muted{position:absolute;right:-7px;bottom:-6px;width:20px;height:20px;border-radius:50%;background:#c62828;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:10px;line-height:1;cursor:help}
+.rough-shift-muted::before{content:'';position:absolute;inset:-6px;border-radius:50%}
 .rough-shift-tag{flex:none;font-size:11px;font-weight:600;color:var(--subtle);border:1px solid #d5d9de;border-radius:4px;padding:0 4px;line-height:16px}
 
 /* A day. 休み is a dashed box; 休みの申請 orange; 休暇 (an approved ask) grey; 予約あり on a day off red. */
@@ -273,9 +275,9 @@
 .rough-shift .rough-shift-close .rough-shift-no,.rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
 .rough-shift .rough-shift-person .rough-shift-no{font-size:12px;font-variant-numeric:tabular-nums;color:var(--subtle);min-width:16px;text-align:right;padding-left:4px}
 /* 初期設定: a grey gear, a little darker under the cursor. */
-.rough-shift .rough-icon-button.rough-shift-gear{color:#6b7280;min-width:32px;min-height:32px}
+.rough-shift .rough-icon-button.rough-shift-gear{color:#546e7a;min-width:40px;min-height:40px}
 .rough-shift .rough-icon-button.rough-shift-gear:hover{opacity:1;color:#4b5563}
-.rough-shift .rough-icon-button.rough-shift-gear .rough-chat-line{width:19px;height:19px;stroke-width:1.7}
+.rough-shift .rough-icon-button.rough-shift-gear .rough-chat-line{width:24px;height:24px;stroke-width:1.6}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. */
 .rough-shift .rough-shift-asklist th.is-days{width:204px}
 .rough-shift .rough-shift-asklist th.is-books{width:64px}
@@ -355,7 +357,7 @@
 .rough-shift .rough-shift-needof{margin-left:8px;font-weight:400;color:var(--subtle)}
 .rough-shift .rough-shift-table tfoot tr.rough-shift-countrow+tr.rough-shift-countrow>*{padding-top:2px}
 .rough-shift .rough-shift-table tfoot td.is-short{background:#fdecea}
-.rough-shift .rough-shift-short{margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-weight:700;font-size:11px;line-height:16px;display:inline-block}
+.rough-shift .rough-shift-short{margin-left:6px;padding:0 7px;border-radius:9px;background:#c62828;color:#fff;font-weight:700;font-size:12px;line-height:18px;display:inline-block}
 /* 出退勤: a record fixed (修正, 2026-12-13 本人「編集済みみたいなさ…背景色とは少し色味が変わった感じで目立つ」; freee・ダイニー
    mark the days changed the same way), the tag top left (the ✓ of 承認済み stays top right); a request waiting is the orange 申請中. */
 .rough-shift .rough-shift-cell.is-fixed{background:#e3f0fd;color:#0d47a1;position:relative}
