@@ -94,11 +94,13 @@ const applyMini = on => { document.body.classList.toggle('sidebar-mini', on); tr
 document.body.classList.toggle('sidebar-mini', miniOn());
 // Folding with the button leaves the cursor on the strip; the menu stays folded until the cursor
 // leaves it, or it would open again over the page at once.
+// The button sits beside the menu, not in it: resting on it never opens the folded menu, so it does not run away
+// from the cursor and the menu does not flicker open and shut (2026-12-14 本人「カーソルを合わせた瞬間に…閉じたり開いたり」).
 document.addEventListener('mouseover', e => { if (!e.target.closest?.('.sidebar')) document.body.classList.remove('sidebar-rest'); });
 function miniToggle() {
   const on = document.body.classList.contains('sidebar-mini');
   const label = on ? 'メニューを広げる' : 'メニューを畳む';
-  const toggle = button(on ? '›' : '‹', () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.textContent = now ? '›' : '‹'; toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
+  const toggle = button(el('span', { class: 'sidebar-mini-chev', 'aria-hidden': 'true' }), () => { applyMini(!document.body.classList.contains('sidebar-mini')); const now = document.body.classList.contains('sidebar-mini'); document.body.classList.toggle('sidebar-rest', now); toggle.title = now ? 'メニューを広げる' : 'メニューを畳む'; toggle.setAttribute('aria-label', toggle.title); toggle.setAttribute('aria-pressed', String(now)); toggle.blur(); }, { class: 'sidebar-mini-toggle', title: label, 'aria-label': label, 'aria-pressed': String(on) });
   return toggle;
 }
 async function render() {
@@ -207,9 +209,9 @@ async function render() {
     }
     const pending = el('section', { class: 'migration-notice' }, el('h2', { text: !knownPath ? 'このページはありません' : hidden ? 'この業者には出していない画面です' : canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では予約一覧を利用できません' }),
       el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' }));
-    sidebar.append(miniToggle());
+    const foldButton = miniToggle();
     const kept = menuScroll();
-    app.replaceChildren(sidebar, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
+    app.replaceChildren(sidebar, foldButton, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
     keepMenuScroll(kept);
     view?.mount(); dispose = () => { clearInterval(recount); closePopover?.(); view?.dispose(); };
     document.title = title + '｜SUKIMAKUN';

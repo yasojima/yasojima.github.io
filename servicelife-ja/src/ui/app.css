@@ -1121,9 +1121,15 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
    広がってもアイコンの位置は動かさない（押そうとした所がずれないように）。確認用の切り替えは、広げた時だけ使う */
 .sidebar-mini-toggle{display:none}
 @media(min-width:769px){
-.sidebar-mini-toggle{display:grid;place-items:center;position:absolute;top:92px;right:-14px;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--border);background:#fff;color:#33463c;font-size:18px;line-height:1;box-shadow:0 1px 4px #0002;z-index:6;cursor:pointer}
-.sidebar-mini-toggle::before{content:"";position:absolute;inset:-4px}
-.sidebar-mini-toggle:hover{background:#f1f3f4}
+/* The button is a white handle on the menu's edge, round only on its outer side (2026-12-14 本人「丸じゃなくて…チープさがある」
+   「色は…白っぽいやつ」). It sits beside the menu (app.js), so resting on it never opens the folded menu; its reach is wider
+   than it looks. */
+.sidebar-mini-toggle{display:grid;place-items:center;position:fixed;top:82px;left:240px;width:22px;height:46px;padding:0;border:1px solid var(--border);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:#33463c;box-shadow:2px 2px 8px #0000001f;z-index:6;cursor:pointer;transition:left .15s ease}
+.sidebar-mini-toggle::before{content:"";position:absolute;inset:-8px -10px -8px 0}
+.sidebar-mini-toggle:hover,.sidebar-mini-toggle:focus-visible{background:#f1f3f4;color:#1b5e20}
+.sidebar-mini-chev{width:7px;height:7px;margin-left:2px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;border-radius:0 0 0 1px;transform:rotate(45deg)}
+body.sidebar-mini .sidebar-mini-toggle{left:64px}
+body.sidebar-mini .sidebar-mini-chev{margin-left:-4px;transform:rotate(-135deg)}
 .sidebar,main{transition:width .15s ease,margin-left .15s ease}
 body.sidebar-mini .sidebar{width:64px}
 body.sidebar-mini main{margin-left:64px}
