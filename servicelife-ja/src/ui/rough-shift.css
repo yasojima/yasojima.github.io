@@ -391,6 +391,7 @@
 .rough-shift.is-plan-a .rough-shift-table td{padding-top:6px;padding-bottom:6px}
 .rough-shift.is-plan-a .rough-shift-cell{height:32px;vertical-align:top;background:transparent;font-weight:400}
 .rough-shift.is-plan-a .rough-shift-cell.is-leave{background:#f1f3f4}
+.rough-shift.is-plan-a .rough-shift-cell.is-fixed{background:#e3f0fd}
 .rough-shift.is-plan-a .rough-shift-table .rough-shift-gear{width:32px;height:32px;min-height:32px;vertical-align:top}
 .rough-shift.is-plan-a .rough-shift-cell:not(.is-view):hover{background:#f3f5f6}
 .rough-shift.is-plan-a :is(.rough-shift-cell.is-ask,.rough-shift-cell.is-late,.rough-shift-cell.is-absent){background:transparent;border-color:transparent;font-weight:400}
