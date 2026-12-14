@@ -12,6 +12,9 @@ import {STAFF,PAY_HOW,workedBetween,soloStaff,people,formerStaff,formerOf,nameOf
 import {vendorSetting} from '../core/vendor-settings.js';
 import {GST_STORE,GST_ASKS,gstAsk,resetGstAsks} from './rough-gst-answers.js';
 import {documentLink} from '../core/local-files.js';
+import {spanOf,trendAll,pct as trendPct,TREND_TIP,TREND_SPANS,TREND_SPAN} from './rough-attendance.js';
+import {submitOn} from './rough-shift-submit.js';
+import {ymd as staffDay,staffAvatar} from './rough-staff.js';
 
 // Rough of 集計レポート (売上管理), counted from the same bookings as 予約一覧 (no numbers of its own).
 // The definitions follow the large field-service products (Jobber, Housecall Pro, ServiceM8; see
@@ -990,8 +993,9 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const [f0,t0]=rangeOf('month');
  const admin=isAdmin(role);
  // チップ: who took how much, for 管理者権限以上 only (not shown to the others at all).
- const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],['bills','請求書'],...(admin?[['tips','チップ']]:[]),...(gstIncluded()?[['gst','GST']]:[])];
- const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false,flt:{staff:'',service:''},bill:{on:'t',status:''}};
+ // 勤怠: everyone's 勤怠の傾向 side by side, for 管理者権限以上 only, and not for a business of one.
+ const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],['bills','請求書'],...(admin?[['tips','チップ']]:[]),...(admin&&!soloStaff()?[['attendance','勤怠']]:[]),...(gstIncluded()?[['gst','GST']]:[])];
+ const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false,flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc'}};
  const basPeriod=()=>{if(view.chosen)return;view.preset=BAS_PRESET[gstAsk('period')];[view.from,view.to]=rangeOf(view.preset);preset.value=view.preset;from.value=view.from;to.value=view.to;};
  const preset=el('select',{'aria-label':'期間'},PRESETS.map(([v,l])=>el('option',{value:v},l)));preset.value=view.preset;
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
@@ -1006,6 +1010,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   if(view.tab==='gst')return csvLink(gstCsv(view.basis,view.from,view.to));
   if(view.tab==='bills')return csvLink(billsCsv());
   if(view.tab==='sales')return el('a',{class:'rough-side rough-rep-csv',href:'#',role:'button',onclick:ev=>{ev.preventDefault();exportDialog();}},icon('download'),' CSVを出力');
+  if(view.tab==='attendance')return csvLink(attCsv());
   if(view.tab==='tips')return csvLink(csvOf('チップ_'+view.from+'_'+view.to+'.csv',[['日付','受付番号','スタッフ','区分','受け取り方法','金額','渡した日'],...tipParts(view.from,view.to).map(x=>[x.day,x.no,x.who,x.kind==='own'?'本人の受け取り（申告）':'渡す額',x.how||'',x.sum.toFixed(2),x.paid?ymd(x.paid.t):''])]));
   return csvLink(salesCsv(view.from,view.to));
  }
@@ -1271,8 +1276,36 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const dueCard=card(due<0?'戻るGST':'納めるGST',null,bars([['売上のGST',round2(salesGst+badGst+backGst)],['仕入れのGST',buyGst],[due<0?'戻るGST':'納めるGST',Math.abs(due)]].map(([label,value])=>({label,value})),x=>money(x.value)),TIP.gstDue);
   return [...lead(dueCard,tiles),el('div',{class:'rough-rep-two rough-rep-gst'},saleCard,buyCard)];
  }
+ // 勤怠 (Deputy's Attendance and absence report, https://help.deputy.com/hc/en-au/articles/9849035622927 ): one row per
+ // person on the staff list, the numbers of rough-attendance.js as they are (スキマくんAI says the same),
+ // over the last months chosen, sorted by a column's head (多い順 first). Approved leave is not counted nor shown.
+ const attSpan=()=>spanOf(view.att.months,staffDay(new Date(NOW)));
+ const ATT_COLS=()=>[['who','スタッフ',t=>t.who,'up'],['days','シフトの日',t=>t.days+'日'],['late','遅刻',t=>t.late+'回'],['lateMin','遅刻の合計',t=>t.lateMin+'分'],
+  ['absent','当日欠勤',t=>t.absent+'回'],['noshow','無断欠勤',t=>t.noshow+'回'],['offRate','休んだ割合',t=>t.days?trendPct(t.offRate):'—'],
+  ...(submitOn()?[['subLate','提出の遅れ',t=>t.subLate+'回'],['subFix','提出の後の直し',t=>t.subFix+'回']]:[]),['punchFix','打刻の修正の申請',t=>t.punchFix+'回']];
+ const attList=()=>{const {sort,dir}=view.att,k=dir==='asc'?1:-1;
+  return trendAll(...attSpan()).sort((a,b)=>(sort==='who'?a.who.localeCompare(b.who,'ja'):(a[sort]-b[sort]))*k||b.offRate-a.offRate||a.who.localeCompare(b.who,'ja'));};
+ function attCsv(){const [a,b]=attSpan(),cols=ATT_COLS();return csvOf('勤怠_'+a+'_'+b+'.csv',[cols.map(c=>c[1]),...attList().map(t=>cols.map(c=>c[2](t)))]);}
+ function attendanceTab(){
+  const [a,b]=attSpan(),cols=ATT_COLS(),list=attList();
+  const head=([k,label,,first])=>{const on=view.att.sort===k,dir=on?(view.att.dir==='asc'?'ascending':'descending'):'none';
+   return el('th',{scope:'col','aria-sort':dir,class:'rough-sort-th rough-rep-att-'+k+(k==='who'?'':' is-num')+(on?' is-sorted':'')},button([label,el('span',{class:'rough-sort-mark is-'+(dir==='ascending'?'up':'down'),'aria-hidden':'true'})],()=>{
+    if(on)view.att.dir=view.att.dir==='asc'?'desc':'asc';else{view.att.sort=k;view.att.dir=first==='up'?'asc':'desc';}paint();document.querySelector('.rough-rep-att th.is-sorted .sort-button')?.focus();
+   },{class:'sort-button','aria-label':label+'で並び替え'}));};
+  const cell=(t,[k,,text])=>k==='who'?el('td',{class:'rough-rep-att-who'},el('span',{class:'rough-rep-att-name'},staffAvatar(t.who,24),clipText(t.who))):
+   el('td',{class:'is-num'+(k==='noshow'&&t.noshow?' rough-rep-att-warn':'')},text(t));
+  const span=el('select',{'aria-label':'期間'},TREND_SPANS.map(([v,l])=>el('option',{value:String(v)},l)));span.value=String(view.att.months);
+  span.addEventListener('change',()=>{view.att.months=+span.value;paint();});
+  const tools=el('span',{class:'rough-rep-att-span'},span,el('span',{class:'rough-rep-count',text:slash(a+'T12:00')+' 〜 '+slash(b+'T12:00')}));
+  return [card('勤怠',tools,el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table'},
+   el('thead',{},el('tr',{},cols.map(head))),
+   el('tbody',{},list.length?list.map(t=>el('tr',{},cols.map(c=>cell(t,c)))):el('tr',{},el('td',{colspan:cols.length,class:'empty',text:'スタッフがいません。'}))))),
+   TREND_TIP.replace('この人の','スタッフごとの')+'\n\n列の見出しを押すと、多い順に並べ替えます。','rough-rep-att')];
+ }
  function paint(){
   if(view.tab==='gst'&&!gstIncluded())view.tab='sales';
+  if(view.tab==='attendance'&&!TABS().some(([k])=>k==='attendance'))view.tab='sales';
+  bar.classList.toggle('is-att',view.tab==='attendance');
   const lock=view.tab==='gst'?gstLock():null;
   filterSlot.replaceChildren(...filters());
   basisSlot.replaceChildren(...(view.tab==='gst'?[el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'数え方'},BASES.map(([v,l])=>button(l,()=>{view.basis=v;paint();},{class:'rough-dash-tab'+(v===view.basis?' is-on':''),role:'tab','aria-selected':String(v===view.basis)}))),
@@ -1280,7 +1313,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   tabs.replaceChildren(...TABS().map(([v,l])=>button(l,()=>{view.tab=v;if(v==='gst')basPeriod();paint();},{class:'rough-dash-tab'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);
   csvSlot.replaceChildren(csv());
-  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():view.tab==='tips'?tipsTab():view.tab==='bills'?billsTab():labour()));
+  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():view.tab==='tips'?tipsTab():view.tab==='bills'?billsTab():view.tab==='attendance'?attendanceTab():labour()));
  }
  // 見比べる案, in the left menu under 業者の設定（確認用）, as on 予約一覧, so nothing sits above the page. The GST answers are
  // the vendor's own, in 設定「会社情報」.

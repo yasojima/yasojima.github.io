@@ -671,6 +671,28 @@ function reasonIn(c,text){
  const a=c.report(main.from,main.to),b=c.report(prev.from,prev.to),pick=r=>Object.fromEntries(REASON_KEYS.map(k=>[k,r[k]]));
  return {ok:true,job:'reason',what:moneyWhat(t)||figWhat(t)||'sales',period:{label:main.label,from:main.from,to:main.to,figures:pick(a)},prev:{label:prev.label,from:prev.from,to:prev.to,figures:pick(b)},open:'/reports/'};
 }
+// 勤怠の傾向 (2026-12-14 本人、PM経由): who is often off, late or late handing in shifts, or one person's record, over
+// the last months (直近3か月 unless said; today is not counted). The numbers are c.attendance's (rough-attendance.js, the
+// 勤怠管理 screen's own); nothing is counted here. Only for 管理者権限以上: others are told so, with no names or numbers.
+const ATT={off:/休みがち|よく休む|休みが(多|ち)|欠勤(が|の)?(多|がち)|欠勤しがち|休んでばかり|\b(absent|absences?|off sick a lot)\b/i,
+ late:/遅刻|遅れて(来|く)る|来るのが遅い|\b(late (a lot|often)|lateness|tardy)\b/i,
+ sub:/(シフト)?(の|を)?提出(が|の|を)?(遅|おく)れ|提出(が|するのが)?遅い|出すのが遅い|late (with|handing in) (their )?(shifts?|availability)/i};
+const ATT_ANY=/勤怠|出勤の(傾向|様子|状況)|勤務態度|\battendance\b/i;
+const ATT_MONTHS=[[/直近\s*1\s*年|過去\s*1\s*年|この1年|12\s*か月|12\s*ヶ月/,12],[/半年|6\s*か月|6\s*ヶ月/,6],[/3\s*か月|3\s*ヶ月/,3],[/1\s*か月|1\s*ヶ月|ひと月/,1]];
+function attendanceIn(c,text){
+ const t=plain(text);
+ if(HOWTO_Q.test(t)&&!/どう[?？]?\s*$|どうですか/.test(t)||HOW_TO.test(t)||FIG_DO.test(t)||/(付け|つけ)て|記録して|直して/.test(t))return null;
+ const what=Object.keys(ATT).find(k=>ATT[k].test(t)),person=(c.staff||[]).find(n=>t.includes(n)||new RegExp('(^|[^A-Za-z])'+n.split(' ')[0]+'([^A-Za-z]|$)','i').test(t));
+ if(!what&&!(person&&ATT_ANY.test(t)))return null;
+ if(!c.attendance)return {ok:false,job:'attendance',reason:'勤怠の傾向は、管理者権限以上の人だけが見られます。'};
+ const months=ATT_MONTHS.find(([re])=>re.test(t))?.[1]||c.attendance.months,[from,to]=c.attendance.span(months);
+ const period={label:'直近'+(months===12?'1年':months+'か月'),months,from,to};
+ if(person&&(!what||ATT_ANY.test(t)||/さん(の|は)/.test(t)))return {ok:true,job:'attendance',what:'person',period,rows:[c.attendance.one(person,from,to)],submit:c.attendance.submit,open:'/tech-team/'};
+ if(what==='sub'&&!c.attendance.submit)return {ok:true,job:'attendance',what,period,rows:[],submit:false,open:'/tech-team/'};
+ const key={off:[x=>x.offRate,x=>x.off],late:[x=>x.late,x=>x.lateMin],sub:[x=>x.subLate,x=>x.subFix]}[what];
+ const rows=c.attendance.all(from,to).filter(x=>key[0](x)>0).sort((a,b)=>key[0](b)-key[0](a)||key[1](b)-key[1](a)).slice(0,5);
+ return {ok:true,job:'attendance',what,period,rows,submit:c.attendance.submit,open:'/tech-team/'};
+}
 // Which calculation the request is, read by code: a price when it asks how much and names a service,
 // money when it names 売上・経費・人件費・利益 and asks about them (not paying, not a task).
 const HOW_TO=/ルール|やり方|方法|仕方|手順|入れ方|付け方|規定|精算|申請|how (do|to|can)|rules?\b|policy/i;
@@ -932,7 +954,7 @@ function onlyName(c,text){
  const m=/^([A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*)?)(?:\s*(?:さん|様|さま|くん|ちゃん))?$/.exec(t);
  return !!m&&latinWords(m[1]).every(w=>c.bookings.some(b=>b.name.split(/\s+/).some(p=>close(w,p))));
 }
-const CHECKED=['booking','schedule','expense','task','price','money','howto','act','figure','reason'];
+const CHECKED=['booking','schedule','expense','task','price','money','howto','act','figure','reason','attendance'];
 // What the acts (rough-ai-acts.js) read with: the same readers as the drafts here.
 const H={plain,dayIn,ymd,staffIn};
 // The steps by hand and 「今、私が…しますね」 on a first draft (the same shape as the acts).
@@ -1006,7 +1028,7 @@ export function makeAgent(getContext,askModel,report=()=>{}){
    const short=shortAnswer(c,text,me);
    if(short)return checked(short);
    // The numbers of 集計レポート other than money, and 「なぜ減った？」 (code only; the model is not asked).
-   const fig=reasonIn(c,text)||figureIn(c,text);
+   const fig=reasonIn(c,text)||attendanceIn(c,text)||figureIn(c,text);
    if(fig)return checked(fig);
    // The answer before asked for the details of one job (経費を申請する → 経費).
    const next=prev?.answer?.job==='guide'&&prev.answer.next;

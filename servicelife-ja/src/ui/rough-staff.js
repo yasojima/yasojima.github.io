@@ -4,7 +4,7 @@
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
-const STORE='sukimakun-preview-shifts-4';
+const STORE='sukimakun-preview-shifts-5';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
@@ -122,7 +122,22 @@ const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'}};
 const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,20),'体調不良のため、明日は休むと本人から電話がありました。'],
  ['Jordan Rivera','2026-12-07','noshow',0,+new Date(2026,11,7,10,30),'連絡がなく、電話にも出ませんでした。'],
  ['Alex Morgan','2026-12-08','late',30,+new Date(2026,11,7,16,40),'車の点検のため、30分遅れると本人から連絡がありました。']];
-const MARKS=Object.fromEntries(MARK_SAMPLE.map(([n,d,kind,min,t,why])=>{const next={kind,...(min?{min}:{})};return [n+'|'+d,{...next,edits:[{t,by:'Alex Morgan',prev:null,next,why}]}];}));
+// The weeks before (2026-09-07 to 11-22, before the two weeks of punches), so 勤怠の傾向 (rough-attendance.js) has something to
+// count for the larger samples: a few people late, off or not come, each on days they had a shift.
+const HISTORY_MARKS=(()=>{
+ const out=[],why={late:'遅れると本人から連絡がありました。',absent:'体調不良のため休むと本人から連絡がありました。',noshow:'連絡がなく、電話にも出ませんでした。'};
+ const plan={'Jordan Rivera':[['late',20],['noshow'],['late',35],['absent'],['late',15],['noshow'],['absent'],['late',40]],
+  'Lucas Reid':[['late',10],['late',15],['late',25],['late',10],['late',20],['late',15]],
+  'Mia Thompson':[['absent'],['absent'],['absent'],['absent']],
+  'Ethan Brooks':[['late',30],['absent']],'Chloe Martin':[['noshow'],['late',15]],'Noah Patel':[['late',10]],'Grace Kim':[['absent']]};
+ for(const [n,list] of Object.entries(plan)){
+  const days=[];for(const d=new Date(2026,8,7,12);d<new Date(2026,10,23);d.setDate(d.getDate()+1)){const k=ymdOf(d);if(planOn(PATTERN[n],USUAL[n],k))days.push(k);}
+  list.forEach(([kind,min],i)=>{const date=days[Math.floor((i+0.5)*days.length/list.length)];const d=new Date(date+'T07:30');
+   out.push([n,date,kind,min||0,+d-(kind==='absent'?36e5*13:0),(kind==='late'?min+'分':'')+why[kind]]);});
+ }
+ return out;
+})();
+const MARKS=Object.fromEntries([...HISTORY_MARKS,...MARK_SAMPLE].map(([n,d,kind,min,t,why])=>{const next={kind,...(min?{min}:{})};return [n+'|'+d,{...next,edits:[{t,by:'Alex Morgan',prev:null,next,why}]}];}));
 // Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen). The two weeks before the
 // sample's today follow the usual week, a few minutes off; the first is approved and paid, the second approved for two.
 const PUNCHES=(()=>{
@@ -143,11 +158,20 @@ const PUNCHES=(()=>{
 const SAMPLE_ID=Object.fromEntries(STAFF_SAMPLE.map(p=>[p.name,p.id]));
 const SUBMIT={on:true,every:'week',weekday:1,first:null,before:6};
 const DECIDED=[{from:'2026-12-07',to:'2026-12-13',at:+new Date(2026,11,4,17,0),by:'Alex Morgan',days:null}];
+// The weekly periods handed in before (2026-09-07 to 11-30), kept only for the people 勤怠の傾向 counts something for: handed in
+// late (late) and corrected after handing in (fixes, before the deadline). The days of those weeks are not kept (days: null).
+const SUBS_PAST=(()=>{
+ const out={},late={'Jordan Rivera':[0,2,4,7,10],'Lucas Reid':[3,9],'Mia Thompson':[6],'Noah Patel':[11]},fix={'Ava Nguyen':[[1,1],[4,2],[8,1],[11,1]],'Mia Thompson':[[2,1],[6,1],[9,1]]};
+ const put=(n,w)=>{const from=ymdOf(new Date(2026,8,7+7*w,12));return ((out[from]||={})[SAMPLE_ID[n]]||={t:+new Date(2026,8,7+7*w-7,20),by:SAMPLE_ID[n],late:false,days:null,note:''});};
+ for(const [n,ws] of Object.entries(late))for(const w of ws){const x=put(n,w);x.late=true;x.t+=36e5*24*2;}
+ for(const [n,ws] of Object.entries(fix))for(const [w,k] of ws){const x=put(n,w);x.fixes=[...Array(k)].map((_,i)=>({t:x.t+36e5*(5+i*20),by:SAMPLE_ID[n]}));}
+ return out;
+})();
 const SUBS=(()=>{const week=n=>Object.fromEntries([...Array(7)].map((_,i)=>{const d=new Date(2026,11,14+i,12),k=ymdOf(d);return [k,planOn(PATTERN[n],USUAL[n],k)];}));
  const priya=week('Priya Nair');priya['2026-12-19']=null;
  return {'2026-12-14':{[SAMPLE_ID['Alex Morgan']]:{t:+new Date(2026,11,5,10,12),by:SAMPLE_ID['Alex Morgan'],late:false,days:week('Alex Morgan'),note:''},
   [SAMPLE_ID['Priya Nair']]:{t:+new Date(2026,11,6,21,40),by:SAMPLE_ID['Priya Nair'],late:false,days:priya,note:'19日は家族の用事のため休みたいです'},
-  [SAMPLE_ID['Jordan Rivera']]:{t:+new Date(2026,11,7,8,30),by:SAMPLE_ID['Jordan Rivera'],late:false,days:week('Jordan Rivera'),note:''}}};})();
+  [SAMPLE_ID['Jordan Rivera']]:{t:+new Date(2026,11,7,8,30),by:SAMPLE_ID['Jordan Rivera'],late:false,days:week('Jordan Rivera'),note:''}},...SUBS_PAST};})();
 const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),marks:structuredClone(MARKS),punches:structuredClone(PUNCHES),pattern:structuredClone(PATTERN),submit:structuredClone(SUBMIT),decided:structuredClone(DECIDED),subs:structuredClone(SUBS)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};

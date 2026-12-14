@@ -5,7 +5,9 @@
 // person presses the button that saves it.
 import {askModel,logCheck,logMissed} from '../core/test-ai.js';
 import {helpTopics,inMenu} from './rough-help-data.js';
-import {STAFF,workShift,people} from './rough-staff.js';
+import {STAFF,workShift,people,ymd as staffDay} from './rough-staff.js';
+import {TREND_SPAN,spanOf,trendAll,trendOf} from './rough-attendance.js';
+import {submitOn} from './rough-shift-submit.js';
 import * as expenses from './rough-expenses-view.js';
 import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
@@ -71,6 +73,9 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  // With GST applied for, 売上・経費・人件費・利益 are before tax (as the reports and their mails say).
  gstOn:gstIncluded(),byKind:spentByKind,range:rangeWith,before:beforeWith,
  report:(from,to)=>reportOf(from,to,role),unpaid,dues,dayBookings,
+ // 勤怠の傾向 (rough-attendance.js, the same numbers as 集計レポート's 「勤怠」): 管理者権限以上 only, as that tab is shown
+ // only to them. Approved leave is not in it (Fair Work Act, 国別の別紙 AU 8).
+ attendance:isAdmin(role)?{months:TREND_SPAN,span:m=>spanOf(m,staffDay(new Date(NOW))),all:trendAll,one:trendOf,submit:submitOn()}:null,
  // ヘルプ (the same list as the help page), and the how-to questions it did not answer, kept for its upkeep.
  help:helpTopics(inMenu,isAdmin(role)),missed:logMissed,
  // 資格・許可証 (the acts read and check them: rough-ai-acts.js).

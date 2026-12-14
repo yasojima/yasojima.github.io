@@ -82,6 +82,13 @@ export function checkAnswer(a,c,me){
  // The numbers of 集計レポート (2026-12-12 本人「レポートの数字とAIの答えが食い違う懸念は、完全に潰す」): each one is
  // c.report's (periodNumbers, the reports' own function) once more, and the bookings shown must add up to it.
  // Anything that does not is not shown: the person is sent to the report instead.
+ // 勤怠の傾向: 管理者権限以上 only, and each person's numbers as rough-attendance.js gives them now.
+ if(a.job==='attendance'&&a.ok){
+  const A=c.attendance,off='勤怠の数字が、集計レポートの「勤怠」の数字と合いません。集計レポートで確かめてください。';
+  if(!A)out.denied='勤怠の傾向は、管理者権限以上の人だけが見られます。';
+  else{const [from,to]=A.span(a.period?.months||A.months),keys=['days','late','lateMin','absent','noshow','off','subLate','subFix','punchFix'];
+   if(a.period?.from!==from||a.period?.to!==to||(a.rows||[]).some(r=>{const x=A.one(r.who,from,to);return !x||keys.some(k=>x[k]!==r[k]);}))out.denied||=off;}
+ }
  if(a.job==='figure'||a.job==='reason'){
   if(can.reports===false)out.denied='集計レポートの数字は、今の権限では見られません。集計レポートを開ける人に聞いてください。';
   const off='内訳の数字が、集計レポートの数字と合いません。集計レポートの画面で確かめてください。';

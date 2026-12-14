@@ -98,8 +98,11 @@ export function shiftBellItems(me,role){
 // 時間だけ…直す」; freee勤怠管理Plus・ダイニー: the person asks with the times and a message, the manager approves or declines).
 // {id, who, date, from, to, why, t, state: wait・ok・no・drop, by, byId, at, note}. Approving puts the times on the record by
 // fixPunch, the reason going into its history; the person's own record is never changed by the person.
+// The ones answered before (approved), so 勤怠の傾向 has the people who often forget to press.
+const FIX_PAST=[['Kevin Doyle','2026-10-02'],['Kevin Doyle','2026-10-23'],['Kevin Doyle','2026-11-13'],['Liam Walker','2026-09-18'],['Liam Walker','2026-11-06'],['Jordan Rivera','2026-10-15']]
+ .map(([n,date],i)=>({id:'P-'+(i+2),who:idOf(n),date,from:'08:00',to:'17:00',why:'勤務終了を押し忘れました。',t:+new Date(date+'T20:00'),state:'ok',by:'Alex Morgan',byId:idOf('Alex Morgan'),at:+new Date(date+'T21:00')}));
 export const fixAsks=()=>shiftState.fixes||(shiftState.fixes=[{id:'P-1',who:idOf('Kevin Doyle'),date:'2026-12-04',from:'08:00',to:'17:05',
- why:'勤務開始を押し忘れて、現場に着いてから押しました。8時には倉庫に来ていました（Marcusさんと一緒）。',t:+new Date(2026,11,7,8,15),state:'wait'}]);
+ why:'勤務開始を押し忘れて、現場に着いてから押しました。8時には倉庫に来ていました（Marcusさんと一緒）。',t:+new Date(2026,11,7,8,15),state:'wait'},...FIX_PAST]);
 export const fixAskOn=(who,date)=>fixAsks().find(f=>f.state==='wait'&&f.who===idOf(who)&&f.date===date)||null;
 export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who,view:'done'}));
 export const fixBellItems=role=>role==='company_admin'?fixAsks().filter(f=>f.state==='wait').map(f=>({kind:'打刻の修正の申請',

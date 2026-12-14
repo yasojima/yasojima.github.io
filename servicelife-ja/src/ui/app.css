@@ -1662,3 +1662,9 @@ body.has-undo main{padding-bottom:var(--undo-room,84px)}
 .rough-cf-archived{margin:8px 0 0}
 .rough-cf-archived>summary{cursor:pointer;font-size:13px;color:var(--subtle);padding:4px 0}
 .rough-cust-keep{display:flex;align-items:center;margin-top:12px}
+.rough-reports .rough-rep-bar.is-att .rough-exp-period{display:none}
+.rough-rep-att .rough-rep-att-span{display:inline-flex;align-items:center;gap:10px}.rough-rep-att .rough-rep-att-span select{height:32px;padding:0 8px;font-size:13px;width:124px}.rough-rep-att .rough-rep-att-span .rough-rep-count{margin:0}
+.rough-rep-att .table-scroll{max-height:calc(100vh - 248px);overflow:auto}.rough-rep-att thead th{position:sticky;top:0;z-index:1;background:var(--sidebar)}
+.rough-rep-att .rough-rep-table th.rough-sort-th{padding:0}.rough-rep-att .rough-sort-th .sort-button{gap:4px;padding:11px 8px;white-space:nowrap}.rough-rep-att .rough-sort-th.is-num .sort-button{justify-content:flex-end}.rough-rep-att .rough-rep-table td{padding-left:8px;padding-right:8px}
+.rough-rep-att .rough-rep-table{min-width:920px}.rough-rep-att .rough-rep-table th.rough-rep-att-who{width:auto}.rough-rep-att .rough-rep-table th.is-num{width:84px}.rough-rep-att .rough-rep-table th.rough-rep-att-late{width:56px}.rough-rep-att .rough-rep-table th.rough-rep-att-absent,.rough-rep-att .rough-rep-table th.rough-rep-att-noshow{width:76px}.rough-rep-att .rough-rep-table th.rough-rep-att-subFix{width:108px}.rough-rep-att .rough-rep-table th.rough-rep-att-punchFix{width:120px}
+.rough-rep-att-name{display:flex;align-items:center;gap:8px;min-width:0}.rough-rep-att-name>:last-child{min-width:0}.rough-rep-att td.rough-rep-att-warn{color:#c62828;font-weight:600}

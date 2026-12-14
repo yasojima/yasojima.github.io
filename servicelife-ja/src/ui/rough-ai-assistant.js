@@ -9,6 +9,7 @@ import {opensBookings} from './rough-chores.js';
 import {refCard} from './rough-chat-cards.js';
 import {toast} from './rough-settings-view.js';
 import {bars} from './rough-reports-view.js';
+import {trendRows,pct} from './rough-attendance.js';
 
 // The スキマくんAI window, always at the bottom left of the new screens (?rough=1), as the AI
 // assistant of the original admin screens. One place to ask; the answer is a draft card and the
@@ -294,6 +295,7 @@ export function roughAssistant(){
   if(a.job==='money')return moneyCard(a);
   if(a.job==='figure')return figureCard(a);
   if(a.job==='reason')return reasonCard(a);
+  if(a.job==='attendance')return attendanceCard(a);
   if(a.job==='booking'){const list=a.nos||[];
    if(!list.length)return bubble('ai',el('p',{text:a.vague?'どの予約ですか。お客様の名前・受付番号・日付・地名などで書いてください。':'その予約は見つかりませんでした。お客様の名前か受付番号で、もう一度書いてください。'}));
    if(list.length===1)return bubble('ai',el('p',{text:'この予約が見つかりました。'}),bookingRef(list[0]));
@@ -309,9 +311,11 @@ export function roughAssistant(){
  const cell=(text,num,strong)=>{const style='padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap;font-weight:'+(strong?'600':'400')+';'+(num?'text-align:right;font-variant-numeric:tabular-nums':'text-align:left');return num?el('td',{text,style}):el('th',{scope:'row',text,style});};
  // One line of a price: the service on its own line (the names are long), then unit price × count and the sum.
  const sumLine=(left,right,strong)=>el('div',{style:'display:flex;justify-content:space-between;gap:8px;font-size:13px;font-variant-numeric:tabular-nums'},el('span',{class:strong?'':'rough-ai-sub',text:left,style:strong?'font-weight:600':''}),el('strong',{text:right,style:'white-space:nowrap'}));
- const grid=(heads,rows)=>el('table',{style:'width:100%;border-collapse:collapse;font-size:13px'},
-  el('thead',{},el('tr',{},heads.map((h,i)=>el('th',{scope:'col',text:h,style:'padding:4px 6px;border-bottom:1px solid var(--border);color:#5b6b62;font-weight:400;white-space:nowrap;'+(i?'text-align:right':'text-align:left')})))),
-  el('tbody',{},rows.map(r=>el('tr',{},r))));
+ // A table wider than the card scrolls sideways inside it, the first column (who・what) kept on the left (CLAUDE.md 6項).
+ const keep=c=>{if(c?.style){c.style.position='sticky';c.style.left='0';c.style.background='#fbfcfb';}return c;};
+ const grid=(heads,rows)=>el('div',{style:'overflow-x:auto;max-width:100%'},el('table',{style:'width:100%;border-collapse:collapse;font-size:13px'},
+  el('thead',{},el('tr',{},heads.map((h,i)=>{const c=el('th',{scope:'col',text:h,style:'padding:4px 6px;border-bottom:1px solid var(--border);color:#5b6b62;font-weight:400;white-space:pre;vertical-align:bottom;'+(i?'text-align:right':'text-align:left')});return i?c:keep(c);}))),
+  el('tbody',{},rows.map(r=>el('tr',{},r.map((c,i)=>i?c:keep(c)))))));
  // How to use a screen (2026-12-11 本人): the help's own sentences in the chat's evidence card — the
  // screen, what it is for, the steps — with the screen and the help to open. Nothing of the AI's own.
  const go=(route,text)=>{const s=screen(route);return s?el('a',{class:'rough-side rough-chat-refopen',href:s.href,text,onclick:()=>setOpen(false)}):'';};
@@ -384,6 +388,28 @@ export function roughAssistant(){
     a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','本人の受け取り','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
     el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求書」と同じ分け方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
+ }
+ // 勤怠の傾向 (rough-attendance.js; 管理者権限以上 only): the people at the top in words, the table, and the button to
+ // 集計レポート's 「勤怠」 tab, where everyone is side by side (2026-12-14 本人「集計を取るものなんだから」).
+ const san=x=>x.who+'さん';
+ const offParts=(x,ga)=>[x.absent?'当日欠勤'+(ga?'が':'')+x.absent+'回':'',x.noshow?'無断欠勤'+(ga&&!x.absent?'が':'')+x.noshow+'回':''].filter(Boolean).join('・');
+ const ATT_SAID={off:r=>san(r[0])+'です。シフトの日'+r[0].days+'日のうち、'+offParts(r[0],true)+'（休んだ割合'+pct(r[0].offRate)+'）。'+(r[1]?'次は'+san(r[1])+'で、'+r[1].days+'日のうち'+offParts(r[1])+'（'+pct(r[1].offRate)+'）です。':''),
+  late:r=>san(r[0])+'が'+r[0].late+'回（合計'+r[0].lateMin+'分）'+(r[1]?'、次が'+san(r[1])+'の'+r[1].late+'回（合計'+r[1].lateMin+'分）':'')+'です。',
+  sub:r=>r.slice(0,2).map(x=>san(x)+'が'+x.subLate+'回').join('、')+'です。'};
+ const ATT_NONE={off:'当日欠勤・無断欠勤はありません。',late:'遅刻はありません。',sub:'シフトの提出の遅れはありません。'};
+ // The number columns' heads on two lines, so the names and every number fit in the card's width (2026-12-14 本人「はみ出してる」).
+ const ATT_COLS={off:[['当日\n欠勤',x=>x.absent+'回'],['無断\n欠勤',x=>x.noshow+'回'],['休んだ\n割合',x=>pct(x.offRate)]],
+  late:[['遅刻',x=>x.late+'回'],['合計',x=>x.lateMin+'分']],sub:[['提出の\n遅れ',x=>x.subLate+'回'],['提出の後の\n直し',x=>x.subFix+'回']]};
+ const attButton=()=>{const s=screen('/reports/');return s?button(s.name+'を開く',()=>{setOpen(false);location.hash=s.href+(s.href.includes('?')?'&':'?rough=1&')+'tab=attendance';}):'';};
+ function attendanceCard(a){
+  const r=a.rows,when=a.period.label+'（'+span(a.period)+'）';
+  const said=a.what==='person'?san(r[0])+'の'+when+'の勤怠です。':a.what==='sub'&&!a.submit?'シフトの提出を使っていないので、提出の遅れは数えていません。':r.length?ATT_SAID[a.what](r):when+'に、'+ATT_NONE[a.what];
+  const table=a.what==='person'?grid(['項目',a.period.label],trendRows(r[0]).map(([k,v])=>[cell(k),cell(v,true)]))
+   :r.length?grid(['スタッフ',...ATT_COLS[a.what].map(([h])=>h)],r.map(x=>[el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},x.who),...ATT_COLS[a.what].map(([,f])=>cell(f(x),true))])):'';
+  return bubble('ai',el('p',{text:said}),
+   el('div',{class:'rough-ai-card'},a.what==='person'?el('p',{style:'margin:0 0 4px;font-weight:600'},r[0].who):'',table,
+    el('p',{class:'rough-ai-sub',text:when+'で数えました（今日は入りません）。集計レポートの「勤怠」と同じ数え方です。承認した休暇は数えません。'}),
+    el('div',{class:'rough-ai-acts'},attButton())));
  }
  // 「なぜ減った？」: the reason is not guessed; the numbers that moved are shown, from the same parts as the reports.
  const REASON_ROWS=[['sales','売上','money'],['done','作業終了','count'],['avg','平均単価','money'],['booked','新しい予約','count'],['cancelN','キャンセル','count'],['collected','入金','money'],['spent','経費','money'],['staff','人件費','money'],['profit','利益','money']];
