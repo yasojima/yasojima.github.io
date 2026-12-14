@@ -7,7 +7,7 @@ import {idOf,nameOf,soloStaff} from './rough-staff.js';
 import {roughOn} from './rough-mode.js';
 const STORE='sukimakun-preview-tasks-6';
 const TASKS=[
- {id:'t1',text:'Henry Wrightさんの引っ越し：前日までに段ボール10枚を届ける',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'},media:[{kind:'photo',subject:'boxes'}],at:T('12-07 17:05')},
+ {id:'t1',text:'Henry Wrightさんの不用品回収：前日までに、運び出す品物をお客様に写真で確かめる',who:'Marcus Bell',by:'Priya Nair',due:'2026-12-07',room:'genba',done:false,ref:{type:'booking',id:'R-0000001009'},media:[{kind:'photo',subject:'boxes'}],at:T('12-07 17:05')},
  {id:'t2',text:'2トン車のタイヤの点検を予約する',who:'Alex Morgan',by:'Marcus Bell',due:'2026-12-10',room:'genba',done:false,at:T('12-06 09:10')},
  {id:'t3',text:'年末年始の休みを、予約フォームとホームページに出す',who:'Alex Morgan',by:'Alex Morgan',due:'2026-12-12',room:'all',done:false,at:T('12-05 17:40'),files:[{id:'seed-f2',name:'年末年始の営業日のお知らせ.pdf',size:98304,type:'application/pdf'}]},
  {id:'t5',text:'1トン車の荷台のロープを買い足す',who:'Marcus Bell',by:'Alex Morgan',due:'2026-12-05',room:'genba',done:false,at:T('10-02 08:30')},

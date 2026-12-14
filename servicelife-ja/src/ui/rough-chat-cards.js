@@ -7,7 +7,7 @@ import {photos,fileSize,BK,canSeeRoom} from './rough-chat-store.js';
 import {expenseById,openExpense,expenseState,canSeeExpense} from './rough-expenses-view.js';
 import {money,when,sampleBookings,needsAction,bookingHref} from './rough-bookings-view.js';
 import {involves,isAdmin,opensBookings} from './rough-chores.js';
-import {assets,dueState,latest,vehicleHref,alerting} from './rough-assets.js';
+import {assets,dueState,latest,vehicleHref,dueHref,alerting} from './rough-assets.js';
 import {mediaStrip} from './rough-media.js';
 import {pad} from './rough-chat-parts.js';
 import {pdfMark} from './rough-chat-taskform.js';
@@ -56,13 +56,13 @@ export const CARDS={
     ctx&&ctx.room!==BK+b.no&&canSeeRoom(BK+b.no,me,role)?button('この予約の会話',()=>ctx.open(BK+b.no),{class:'rough-side rough-chat-refopen'}):'')]},
  vehicle:{label:'車両',icon:'truck',find:id=>assets.vehicles.find(v=>v.id===id),see:()=>true,name:v=>v.label,
   state:v=>v.items.some(it=>it.state==='todo'&&alerting(it.due))?dot('is-fix','期限の確認'):dot('is-ok','対応済み'),
-  body:v=>[el('div',{class:'rough-chat-refmain',text:v.label}),...v.items.filter(it=>alerting(it.due)).map(it=>sub(it.name+'：'+it.due+'（'+dueState(it.due).label+'）'+(it.state==='todo'?'':'　'+({renewed:'更新済み',done:'完了'})[it.state]),it.state==='todo'?' is-fix':'')),openLink(vehicleHref(v.id),'車両の整備で開く')]},
+  body:v=>[el('div',{class:'rough-chat-refmain',text:v.label}),...v.items.filter(it=>alerting(it.due)).map(it=>sub(it.name+'：'+it.due+'（'+dueState(it.due).label+'）'+(it.state==='todo'?'':'　'+({renewed:'更新済み',done:'完了'})[it.state]),it.state==='todo'?' is-fix':'')),openLink(vehicleHref(v.id),'車両で開く')]},
  licence:{label:'資格',icon:'id-card',find:id=>assets.licences.find(l=>l.id===id),see:(l,me,role)=>isAdmin(role)||l.who===me,name:l=>l.who+'：'+l.name,
   state:l=>dot(alerting(l.due)?'is-fix':'is-ok',dueState(l.due).label),
-  body:l=>[el('div',{class:'rough-chat-refmain',text:l.who+'：'+l.name}),sub('期限：'+(l.due||'なし')),openLink('#/licenses/?rough=1','資格・許可証で開く')]},
+  body:l=>[el('div',{class:'rough-chat-refmain',text:l.who+'：'+l.name}),sub('期限：'+(l.due||'なし')),openLink(dueHref('licences',{id:l.id}),'スタッフの資格で開く')]},
  doc:{label:'書類',icon:'file-alt',find:id=>assets.docs.find(d=>d.id===id),see:(d,me,role)=>role==='company_admin',name:d=>d.name,
   state:d=>dot(alerting(latest(d).due)?'is-fix':'is-ok',dueState(latest(d).due).label),
-  body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink('#/company-documents/?rough=1','登録書類で開く')]},
+  body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink(dueHref('docs'),'会社の書類で開く')]},
  // 勤怠 (2026-12-13 本人「受け手が聞き直さなくても…この件ね」): a 休暇の申請 as it is now (返事待ち・承認・取り消し and the reason),
  // and a person's shift on a day or a period handed in. Seen by the person and 管理者権限以上, as 勤怠 shows them.
  leave:{label:'休暇の申請',icon:'calendar-alt',find:askById,see:(a,me,role)=>isAdmin(role)||a.who===idOf(me),name:a=>askDays(a)+' '+nameOf(a.who)+'・'+ASK_STATE[a.state][0],

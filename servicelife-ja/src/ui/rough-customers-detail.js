@@ -400,7 +400,7 @@ function kpiBand(p){
   kpi('見積と請求の差',k.quoted?signed(round2(k.final-k.quote)):'—',k.quoted?money(k.quote)+' → '+money(k.final):'見積書なし'),
   kpi('確定までの時間',k.toFix==null?'—':dur(k.toFix),k.toFix==null?'確定した予約なし':'受付から・平均'));
 }
-const PLACE_KIND={now:'現住所',new:'新住所',old:'旧住所',home:'お客様の住所',site:'ご利用場所'};
+const PLACE_KIND={now:'現住所',home:'お客様の住所',site:'ご利用場所'};
 const FROM=c=>c.from==='merge'?el('span',{text:'統合'}):c.from==='edit'?el('span',{text:'編集'}):c.from==='csv'?el('span',{text:'CSVの取り込み'}):el('a',{href:bookingHref(c.from),text:c.from});
 function infoTab(p,admin,redraw,show,role){
  const billing=settings.accessOf(role,'billing');
@@ -421,7 +421,7 @@ function infoTab(p,admin,redraw,show,role){
   admin?el('div',{class:'rough-cs-cardfoot'},button([icon('pen'),' 編集'],()=>editDialog(p,redraw),{class:'rough-side'}),button([icon('code-merge'),' 統合'],()=>mergeDialog(p,redraw),{class:'rough-side','aria-label':'ほかのお客様と統合'}),p.archived?button([icon('box-open'),' アーカイブを戻す'],()=>unarchiveCustomer(p,redraw),{class:'rough-side'}):button([icon('box-archive'),' アーカイブ'],()=>archiveCustomer(p,redraw),{class:'rough-side'}),
    button([icon('trash'),' 削除'],()=>removeCustomer(p,redraw),{class:'rough-side rough-cs-delete'})):null);
  // 住所 (Jobber の Properties). The visit itself always uses the booking's own address.
- const placeCard=card(['住所',infoTip('予約ごとに入力された住所です。\n現住所は、一番新しい予約のお客様の住所です。\n旧住所・新住所は、引っ越しの予約の搬出元と搬入先です。\n訪問先は、いつもその予約の住所を使います。','住所の説明')],null,
+ const placeCard=card(['住所',infoTip('予約ごとに入力された住所です。\n現住所は、一番新しい予約のお客様の住所です。\nお客様の住所は、前の予約やCSVの取り込みで入力された、現住所より前のお客様の住所です。\nご利用場所は、お客様の住所とは別の場所で作業した予約の住所です。\n訪問先は、いつもその予約の住所を使います。','住所の説明')],null,
   rows([['住所'],['区分'],['予約','is-num'],['最新の受付番号'],['メモ']],p.places.map(x=>el('tr',{},el('td',{},placeLink(x.a.split(',').slice(0,2).join(','),'住所')),el('td',{text:PLACE_KIND[x.kind]}),el('td',{class:'is-num',text:x.n+'件'}),el('td',{},x.last.no?el('a',{href:bookingHref(x.last.no),text:x.last.no}):el('span',{text:'CSVの取り込み'})),
    el('td',{class:'rough-cs-placenote'},x.note?clipText(x.note.text):none(),button(icon('pen'),()=>placeNoteDialog(p,x,redraw),{class:'rough-icon-button','aria-label':'住所のメモを'+(x.note?'直す':'書く'),title:'住所のメモ'})))),'住所はありません。','rough-cs-places'));
  const upcoming=p.list.filter(b=>b.status!=='cancelled'&&b.status!=='done'&&(!b.at||+new Date(b.at)>=NOW)).sort((x,y)=>(x.at||'9').localeCompare(y.at||'9'));

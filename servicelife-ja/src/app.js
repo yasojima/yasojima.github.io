@@ -64,15 +64,15 @@ import { roughReportsView } from './ui/rough-reports-view.js';
 import { roughBillingView } from './ui/rough-billing-view.js';
 import { roughMenu, roughOpens, roughLabel } from './ui/rough-menu.js';
 import { roughCalendarView } from './ui/rough-calendar-view.js';
-import { roughLicensesView } from './ui/rough-licenses-view.js';
-import { roughVehiclesView } from './ui/rough-vehicles-view.js';
-import { roughCompanyDocsView } from './ui/rough-company-docs-view.js';
+import { roughDueView } from './ui/rough-due-view.js';
 import { roughHelpView } from './ui/rough-help-view.js';
 import { roughMyDayView } from './ui/rough-myday-view.js';
 import { roughCustomersView } from './ui/rough-customers-view.js';
+import { roughScoresView } from './ui/rough-scores-view.js';
 // New screens (?rough=1) that replace an original screen of the same route.
-// Each gets (signed-in name, role, query); the role decides what it shows and allows.
-const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/licenses/': roughLicensesView, '/vehicles/': roughVehiclesView, '/company-documents/': roughCompanyDocsView, '/help/': roughHelpView, '/my-day/': roughMyDayView, '/customers/': roughCustomersView };
+// Each gets (signed-in name, role, query); the role decides what it shows and allows. 資格・許可証, 車両の整備 and 事業所の登録書類
+// are the tabs of one section (rough-due-view.js): the old addresses open it on their tab.
+const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/licenses/': roughDueView, '/vehicles/': (me, role, query) => roughDueView(me, role, query, 'vehicles'), '/company-documents/': (me, role, query) => roughDueView(me, role, query, 'docs'), '/help/': roughHelpView, '/my-day/': roughMyDayView, '/customers/': roughCustomersView, '/tech-team/leaderboard/': roughScoresView, '/contest/': roughScoresView, '/my-contest/': roughScoresView };
 
 disableConnections();
 viewportPreview();
@@ -203,7 +203,8 @@ async function render() {
     assistant(roughMode(place.query) ? { me: accountName, role: place.role } : null);
     const navItems = (roughMode(place.query) ? roughMenu(catalog, place.role) : catalog.menus[place.role] || []).filter(item => !vendorHides(item.route));
     const menu = el('nav', { 'aria-label': '管理メニュー', class: 'menu' });
-    menu.append(roleNavigation(catalog, place), vendorNavigation());
+    // The vendor switches (review only) go first and small, so they do not sit between 権限 and the menu (2026-12-15 本人「一番上にして」「でかいんだよね、スイッチもいちいち」).
+    menu.append(vendorNavigation(), roleNavigation(catalog, place));
     let group = '';
     navItems.forEach(item => {
       if (group !== item.group) { group = item.group; menu.append(el('div', { class: 'menu-group', text: group })); }

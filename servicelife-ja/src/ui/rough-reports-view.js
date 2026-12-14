@@ -193,6 +193,16 @@ export function figures(from,to,flt){
   avg:done.length?round2(workSales/done.length):null,askRate:pct(won.length,asked.length),backRate:pct(back.length,done.length),quoteRate:pct(wonQ.length,sentQ.length)};
 }
 
+// スタッフ別: finished work per person; a team's booking is shared equally among its members (2人なら0.5件と売上の半分ずつ).
+// → [{name, n, sum, list}], the most 売上 first. Exported for スタッフの成績 (rough-scores-view.js), so its numbers are these.
+export function staffShares(done){
+ const per=new Map();
+ for(const b of done){const c=crew(b);for(const p of c){const s=per.get(p)||{n:0,sum:0,list:[]};s.n+=1/c.length;s.sum+=earned(b)/c.length;s.list.push(b);per.set(p,s);}}
+ return [...per].map(([name,s])=>({name,n:Math.round(s.n*10)/10,sum:round2(s.sum),list:s.list})).sort((a,b)=>b.sum-a.sum);
+}
+// The share of one booking's 売上 for each of its people, as staffShares counts it.
+export const shareOf=b=>{const c=crew(b);return c.length?round2(earned(b)/c.length):0;};
+
 // The days (months) of a period, each with its 売上 (as figures counts it), the booked work not finished yet (予定), the money in
 // (入金), the bookings fixed (新しい予約) and the new customers: the series of the charts and of the table under them.
 function slotsOf(from,to,by,flt){
@@ -1229,10 +1239,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
     '期間に予約日時がある予約（確定・作業終了）を、1回だけと定期に分けます（件数と金額）。\n先月の定期の売上＝先月に作業終了した定期の売上（期間によらず、先月と前の月）。');
   }
 
-  // スタッフ別: finished work per person; a team's booking is shared equally among its members.
-  const per=new Map();
-  for(const b of F.done){const c=crew(b);for(const p of c){const s=per.get(p)||{n:0,sum:0,list:[]};s.n+=1/c.length;s.sum+=earned(b)/c.length;s.list.push(b);per.set(p,s);}}
-  const staffRows=[...per].map(([name,s])=>({name,n:Math.round(s.n*10)/10,sum:round2(s.sum),list:s.list})).sort((a,b)=>b.sum-a.sum);
+  const staffRows=staffShares(F.done);
   const staffCard=card(soloStaff()?'自分の売上':'スタッフ別の売上',null,table([['スタッフ'],['作業終了','is-num'],['売上','is-num'],['平均単価','is-num']],
    staffRows.map(r=>el('tr',{},el('td',{},opener(r.name,()=>drill(r.name+'の作業終了','チームの予約は、メンバーで同じ割合に分けて数えます（2人なら半分ずつ）。',r.list,[...BK,['作業日',b=>slash(b.at)],['割り当て',b=>clipText(b.staff)],['売上',b=>money(earned(b)),'is-num'],['この人の分',b=>money(round2(earned(b)/crew(b).length)),'is-num']]))),num(count(r.n)),num(money(r.sum)),num(r.n?money(round2(r.sum/r.n)):'—'))),
    'この期間に作業終了した予約はありません。'),'作業終了した予約の売上を、割り当てたスタッフごとに数えます（作業日で数えます）。\nチームの予約は、メンバーで同じ割合に分けます（2人なら0.5件と売上の半分ずつ）。\n平均単価＝売上÷作業終了。','rough-rep-wide');

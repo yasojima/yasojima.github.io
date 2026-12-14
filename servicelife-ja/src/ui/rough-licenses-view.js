@@ -1,15 +1,15 @@
 import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
-import {assets,keepAssets,dueState,licenceAlerts,licenceNames,files,licenceProblems,saveLicence} from './rough-assets.js';
+import {assets,keepAssets,dueState,licenceNames,files,licenceProblems,saveLicence} from './rough-assets.js';
 import {STAFF,soloStaff,people} from './rough-staff.js';
 import {documentLink} from '../core/local-files.js';
 import {routeHash} from '../core/router.js';
+import {docLightbox} from './rough-bookings-view.js';
+import {dayText,dueNode,DUE_CHOICES,dueIn,dueOrder,dueSum,art} from './rough-due-parts.js';
 
 // Rough of 資格・許可証: each person's licences and certificates with their expiry, the reminders
 // (6・3・1 months before) and the readiness for 資格による割り当て (設定), which 予約一覧 uses to mark
 // people without a valid licence. 管理者権限以上 sees and changes everyone's; others see and update their own.
-const dayText=s=>{if(!s)return '—';const d=new Date(s+'T12:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
-const dueNode=due=>{const s=dueState(due);return el('span',{class:'rough-due '+s.cls},el('i',{'aria-hidden':'true'}),s.label);};
 const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value||'';return x;};
 
 function licenceDialog(l,me,admin,redraw){
@@ -32,25 +32,39 @@ function licenceDialog(l,me,admin,redraw){
   saveLicence(l,next,file.files[0]||null);redraw();toast('資格・免許を保存しました');}});
 }
 
+// The certificate, opened in the same PDF viewer as 予約一覧's papers. A file chosen in this tab opens as it is; the
+// sample's certificates have no file, so a plain A4 page stands in for them.
+const samplePage=l=>el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},el('h1',{class:'rough-doc-title-big',text:'証書'}),
+ el('div',{class:'rough-docs-sample'},el('p',{text:l.who+'：'+l.name}),el('p',{text:'番号：'+(l.number||'—')}),el('p',{text:'期限：'+dayText(l.due)}),
+  el('p',{text:'見本の証書です。本番では、登録したPDF・写真がそのまま開きます。'})));
+function copyCell(l){const f=files.get(l.id),name=l.file||l.name+'.pdf';
+ if(f)return documentLink(el('a',{target:'_blank',rel:'noopener',class:'rough-docs-copy','aria-label':'証書を開く',title:f.name},art('doc-pdf',24)),f.url);
+ return l.file?button(art('doc-pdf',24),()=>docLightbox(samplePage(l),name),{class:'rough-docs-copy','aria-label':'証書を開く',title:name}):el('span',{class:'rough-bk-none',text:'—'});}
+
+// The tab スタッフの資格 of 資格・車両・書類 (rough-due-view.js), in the shape of 会社の書類: the due date on the left,
+// soonest first, the counts of 期限切れ・3か月以内 over the table, the state before the buttons.
 // ?id=: that licence's row is shown marked (the link スキマくんAI gives after saving, for the person to see it).
 export function roughLicensesView(me='',role='company_admin',query=new URLSearchParams()){
  const admin=role==='company_admin'||soloStaff();
  const focus=assets.licences.find(l=>l.id===query.get('id'))||null;
- const node=el('section',{class:'bookings-content rough-tool rough-licenses'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),notice=el('ul',{class:'rough-veh-alerts'}),ready=el('div');
+ const node=el('section',{class:'bookings-content rough-tool rough-licenses'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'rough-docs-sum'}),ready=el('div');
  const view={who:admin&&focus?focus.who:'',due:'',q:''};
- const search=el('input',{type:'search',placeholder:'資格・免許・番号で検索','aria-label':'資格を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
+ const search=el('input',{type:'search',placeholder:'スタッフ・資格・番号で検索','aria-label':'資格を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
+ const dueSel=el('span');
+ const setDue=v=>{view.due=v;paint();};
  const filters=el('div',{class:'filters rough-exp-filters',role:'search'},search,
-  admin&&!soloStaff()?select('スタッフ',[{value:'',label:'すべてのスタッフ'},...STAFF.map(s=>({value:s.name,label:s.name}))],view.who,v=>{view.who=v;paint();}):null,
-  select('期限の状態',[{value:'',label:'すべての期限'},{value:'over',label:'期限切れ'},{value:'soon',label:'3か月以内'},{value:'ok',label:'それ以外'}],'',v=>{view.due=v;paint();}));
+  admin&&!soloStaff()?select('スタッフ',[{value:'',label:'すべてのスタッフ'},...STAFF.map(s=>({value:s.name,label:s.name}))],view.who,v=>{view.who=v;paint();}):null,dueSel);
  function paint(){
-  const alerts=licenceAlerts(admin?null:me);
-  notice.replaceChildren(...alerts.map(a=>el('li',{class:a.late?'is-late':''},'！ ',button(a.text,()=>licenceDialog(a.l,me,admin,paint),{class:'rough-link-text'}))));notice.hidden=!alerts.length;
-  const shown=assets.licences.filter(l=>(admin?people(me).includes(l.who):l.who===me)&&(!view.who||l.who===view.who)&&(!view.q||[l.name,l.number].join(' ').toLowerCase().includes(view.q))&&
-   (!view.due||(k=>view.due==='over'?k==='over':view.due==='soon'?['m1','m3'].includes(k):!['over','m1','m3'].includes(k))(dueState(l.due).key))).sort((a,b)=>a.who.localeCompare(b.who)||(a.due||'9').localeCompare(b.due||'9'));
-  tbody.replaceChildren(...shown.map(l=>{const f=files.get(l.id);return el('tr',l===focus?{class:'is-focus',style:'background:#f1f8e9'}:{},el('td',{},clipText(l.who)),el('td',{},clipText(l.name)),el('td',{text:l.number||'—'}),el('td',{text:dayText(l.due)}),el('td',{},dueNode(l.due)),
-   el('td',{},f?documentLink(el('a',{target:'_blank',rel:'noopener',text:'証書を開く'}),f.url):el('span',{class:'rough-bk-none',text:l.file?'見本':'—'})),
-   el('td',{},el('div',{class:'rough-actions'},button(icon('edit'),()=>licenceDialog(l,me,admin,paint),{class:'rough-icon-button','aria-label':'資格・免許を更新',title:'資格・免許を更新'}),
-    admin?button(icon('trash'),async()=>{if(!await askDelete(l.who+'：'+l.name))return;assets.licences=assets.licences.filter(x=>x!==l);keepAssets();paint();toast('資格・免許を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'資格・免許を削除',title:'資格・免許を削除'}):null)));}));
+  const mine=assets.licences.filter(l=>admin?people(me).includes(l.who):l.who===me);
+  dueSum(sum,mine.map(l=>l.due),view.due,setDue);
+  dueSel.replaceChildren(select('期限の状態',DUE_CHOICES,view.due,setDue));
+  const shown=mine.filter(l=>(!view.who||l.who===view.who)&&(!view.q||[l.who,l.name,l.number].join(' ').toLowerCase().includes(view.q))&&dueIn(dueState(l.due).key,view.due))
+   .sort((a,b)=>dueOrder(a.due).localeCompare(dueOrder(b.due))||a.who.localeCompare(b.who));
+  tbody.replaceChildren(...shown.map(l=>el('tr',{class:l===focus?'is-focus':'',onclick:e=>{if(!e.target.closest('button,a'))licenceDialog(l,me,admin,paint);}},
+   el('td',{class:'is-date',text:dayText(l.due)}),el('td',{},clipText(l.who)),el('td',{},clipText(l.name)),el('td',{},clipText(l.number||'—')),
+   el('td',{class:'is-copy'},el('span',{class:'rough-docs-copies'},copyCell(l))),el('td',{},dueNode(l.due)),
+   el('td',{class:'is-act'},el('div',{class:'rough-actions'},button(icon('edit'),()=>licenceDialog(l,me,admin,paint),{class:'rough-icon-button','aria-label':'資格・免許を更新',title:'資格・免許を更新'}),
+    admin?button(icon('trash'),async()=>{if(!await askDelete(l.who+'：'+l.name))return;assets.licences=assets.licences.filter(x=>x!==l);keepAssets();paint();toast('資格・免許を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'資格・免許を削除',title:'資格・免許を削除'}):null)))));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:7,class:'empty',text:'この条件の資格・免許はありません。'})));
   count.textContent='全'+shown.length+'件';
   // 準備状況: for each rule of 資格による割り当て, who can be assigned today.
@@ -60,8 +74,9 @@ export function roughLicensesView(me='',role='company_admin',query=new URLSearch
     el('tbody',{},assets.rules.map(r=>{const ok=field_.filter(n=>assets.licences.some(l=>l.who===n&&l.name===r.licence&&(!l.due||l.due>=today)));
      return el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},clipText(ok.join('・')||'—')),el('td',{},clipText(field_.filter(n=>!ok.includes(n)).join('・')||'—')));})))));
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：資格・許可証'})),notice,filters,
-  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-lic-table'},el('thead',{},el('tr',{},['スタッフ','資格・免許','番号','期限','期限の状態','証書',''].map(t=>el('th',{scope:'col',text:t})))),tbody)),
+ const COLS=[['期限','c-due'],['スタッフ','c-who'],['資格・免許',''],['番号','c-no'],['証書','c-copy'],['期限の状態','c-state'],['','c-act']];
+ node.append(filters,sum,
+  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-due-table rough-lic-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),
   el('div',{class:'rough-bk-foot'},count),ready);
  paint();
  const onChange=()=>paint();addEventListener('rough-assets',onChange);

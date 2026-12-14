@@ -1,6 +1,6 @@
 import {needsAction,bookingHref,teamOf,AWAY_KIND} from './rough-bookings-view.js';
 import {expenseAlerts,expenseHref,expenseById} from './rough-expenses-view.js';
-import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,assets} from './rough-assets.js';
+import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,dueHref,assets} from './rough-assets.js';
 import {soloStaff,idOf} from './rough-staff.js';
 import {dmId,BK} from './rough-chat-store.js';
 import {routeHash} from '../core/router.js';
@@ -24,9 +24,9 @@ export function chores(me,role){
   // The dashboard's 対応が必要 and the bell read this one list, so a line goes from both at once when it is put right.
   ...needsAction().filter(({b,kind})=>kind===AWAY_KIND?admin:admin||involves(b,me)).map(({b,kind,text,step,away})=>({ref:{type:'booking',id:b.no},kind,text,b,away,href:workHref(role,b.no,step),label:opensBookings(role)?'予約一覧で開く':'開く'})),
   ...expenseAlerts(me,role).map(x=>({ref:{type:'expense',id:x.id},kind:x.kind,text:x.text,by:x.by,href:expenseHref(x.id),label:'経費で開く'})),
-  ...(admin?vehicleAlerts().map(a=>({ref:{type:'vehicle',id:a.v.id},kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両の整備で開く'})):[]),
-  ...licenceAlerts(admin?null:me).map(a=>({ref:{type:'licence',id:a.l.id},kind:'資格の期限',text:a.text,by:a.l.who,href:'#/licenses/?rough=1',label:'資格・許可証で開く'})),
-  ...(role==='company_admin'?docAlerts().map(a=>({ref:{type:'doc',id:a.d.id},kind:'書類の期限',text:a.text,href:'#/company-documents/?rough=1',label:'登録書類で開く'})):[]),
+  ...(admin?vehicleAlerts().map(a=>({ref:{type:'vehicle',id:a.v.id},kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両で開く'})):[]),
+  ...licenceAlerts(admin?null:me).map(a=>({ref:{type:'licence',id:a.l.id},kind:'資格の期限',text:a.text,by:a.l.who,href:dueHref('licences',{id:a.l.id}),label:'スタッフの資格で開く'})),
+  ...(role==='company_admin'?docAlerts().map(a=>({ref:{type:'doc',id:a.d.id},kind:'書類の期限',text:a.text,href:dueHref('docs'),label:'会社の書類で開く'})):[]),
  ];
 }
 // Where to ask about it in 社内チャット: a booking in its own conversation (ServiceTitan: the talk

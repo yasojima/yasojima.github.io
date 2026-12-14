@@ -1,13 +1,13 @@
 import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
-import {assets,keepAssets,nextId,dueState,docAlerts,latest,deptOf,files,photoToPdf,TODAY} from './rough-assets.js';
+import {assets,keepAssets,nextId,dueState,latest,files,photoToPdf,TODAY} from './rough-assets.js';
 import {documentLink} from '../core/local-files.js';
+import {docLightbox} from './rough-bookings-view.js';
+import {dayText,dueNode,DUE_CHOICES,dueIn,dueOrder as dueFirst,dueSum,art} from './rough-due-parts.js';
 
-// Rough of 事業所の登録書類: the business's own papers (届出・許可証・保険の証書など), by department.
+// The tab 会社の書類 of 資格・車両・書類 (rough-due-view.js; 事業所の登録書類 until then): the business's own papers (届出・許可証・保険の証書など), by department.
 // A PDF is kept as it is; a photo is kept and also turned into an A4 PDF for submitting (in this browser).
 // 「新版を追加」 keeps the earlier versions. 会社管理者 only. Files chosen in the sample stay while the page is open.
-const dayText=s=>{if(!s)return '—';const d=new Date(s+'T12:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
-const dueNode=due=>{const s=dueState(due);return el('span',{class:'rough-due '+s.cls},el('i',{'aria-hidden':'true'}),s.label);};
 const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value||'';return x;};
 const isPhoto=f=>/^image\/(jpeg|png)$/.test(f?.type||'');
 // The files of one version: the PDF (as filed, or made from the photo) and the original photo.
@@ -18,6 +18,21 @@ const fileLinks=(d,i)=>{const v=d.versions[i],k=d.id+'#'+i,pdf=files.get(k+'pdf'
  if(!out.length)out.push(el('span',{class:'rough-bk-none',text:v.file?v.file+'（見本）':'—'}));
  return el('span',{class:'rough-doc-files'},...out.flatMap((x,j)=>j?['・',x]:[x]));};
 
+// The copy of a version, opened in the same PDF viewer as 予約一覧's papers. A file chosen in this tab opens as it is;
+// the sample's papers have no file, so a plain A4 page stands in for them.
+const samplePage=(d,v)=>el('div',{class:'rough-doc rough-doc-page rough-doc-a4'},el('h1',{class:'rough-doc-title-big',text:'控え'}),
+ el('div',{class:'rough-docs-sample'},el('p',{text:d.name}),el('p',{text:'登録・許可番号：'+(v.number||'—')}),
+  el('p',{text:'提出・登録した日：'+dayText(v.filed)+'　更新期限：'+dayText(v.due)}),
+  el('p',{text:'見本の控えです。本番では、登録したPDFがそのまま開きます。'})));
+function copyCell(d,i){const v=d.versions[i],k=d.id+'#'+i,pdf=files.get(k+'pdf'),photo=files.get(k+'photo');
+ const pdfName=v.file||d.name+'.pdf';
+ const pdfButton=pdf?documentLink(el('a',{target:'_blank',rel:'noopener',class:'rough-docs-copy','aria-label':'PDFを開く',title:pdfName},art('doc-pdf',24)),pdf.url)
+  :button(art('doc-pdf',24),()=>docLightbox(samplePage(d,v),pdfName),{class:'rough-docs-copy','aria-label':'PDFを開く',title:pdfName});
+ const hasPhoto=photo||v.photo;
+ const photoButton=!hasPhoto?null:photo?documentLink(el('a',{target:'_blank',rel:'noopener',class:'rough-docs-copy','aria-label':'元の写真を開く',title:'元の写真'},art('photo-tile',24)),photo.url)
+  :button(art('photo-tile',24),()=>toast('見本のため、元の写真はありません'),{class:'rough-docs-copy','aria-label':'元の写真を開く',title:'元の写真'});
+ return el('span',{class:'rough-docs-copies'},pdfButton,photoButton);}
+const dueOrder=d=>dueFirst(latest(d).due);
 // Reads the chosen file at once: a photo becomes a PDF before 保存 can finish.
 function filePicker(){
  const inputNode=el('input',{type:'file',accept:'application/pdf,image/jpeg,image/png'}),status=el('small',{class:'root-setting-help'});
@@ -68,26 +83,32 @@ function historyDialog(d,draw){
 }
 
 export function roughCompanyDocsView(){
- const node=el('section',{class:'bookings-content rough-tool rough-docs'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),notice=el('ul',{class:'rough-veh-alerts'});
+ const node=el('section',{class:'bookings-content rough-tool rough-docs'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'rough-docs-sum'});
  const view={q:'',dept:'',due:''};
  const search=el('input',{type:'search',placeholder:'書類名・番号・ファイル名で検索','aria-label':'書類を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
- const deptSel=el('span');
+ const deptSel=el('span'),dueSel=el('span');
+ const setDue=v=>{view.due=v;paint();};
  function paint(){
-  const alerts=docAlerts();notice.replaceChildren(...alerts.map(a=>el('li',{class:a.late?'is-late':''},'！ ',button(a.text,()=>historyDialog(a.d,paint),{class:'rough-link-text'}))));notice.hidden=!alerts.length;
+  dueSum(sum,assets.docs.map(d=>latest(d).due),view.due,setDue);
   deptSel.replaceChildren(select('部署',[{value:'',label:'すべての部署'},...assets.depts.map(x=>({value:x,label:x})),{value:'-',label:'部署未設定'}],view.dept,v=>{view.dept=v;paint();}));
+  dueSel.replaceChildren(select('期限の状態',DUE_CHOICES,view.due,setDue));
   const shown=assets.docs.filter(d=>{const v=latest(d),k=dueState(v.due).key;
-   return (!view.q||[d.name,...d.versions.flatMap(x=>[x.number,x.file,x.file?.replace(/\.pdf$/,'.jpg')])].join(' ').toLowerCase().includes(view.q))&&(!view.dept||(view.dept==='-'?!d.dept:d.dept===view.dept))&&
-    (!view.due||(view.due==='over'?k==='over':view.due==='none'?k==='none':!['over','none'].includes(k)));});
-  tbody.replaceChildren(...shown.map(d=>{const v=latest(d),i=d.versions.length-1;return el('tr',{},el('td',{},d.dept?clipText(d.dept):el('span',{class:'rough-exp-state is-fix'},el('i',{'aria-hidden':'true'}),'部署未設定')),
-   el('td',{},button(d.name,()=>historyDialog(d,paint),{class:'rough-link-text'})),el('td',{text:v.number||'—'}),el('td',{text:dayText(v.due)}),el('td',{},dueNode(v.due)),el('td',{text:'第'+(i+1)+'版'}),el('td',{},fileLinks(d,i)),
+   return (!view.q||[d.name,...d.versions.flatMap(x=>[x.number,x.file,x.file?.replace(/\.pdf$/,'.jpg')])].join(' ').toLowerCase().includes(view.q))&&(!view.dept||(view.dept==='-'?!d.dept:d.dept===view.dept))&&dueIn(k,view.due);})
+   .sort((a,b)=>dueOrder(a).localeCompare(dueOrder(b))||a.name.localeCompare(b.name,'ja'));
+  tbody.replaceChildren(...shown.map(d=>{const v=latest(d),i=d.versions.length-1;return el('tr',{onclick:e=>{if(!e.target.closest('button,a'))historyDialog(d,paint);}},
+   el('td',{class:'rough-docs-due',text:dayText(v.due)}),
+   el('td',{},button(clipText(d.name),()=>historyDialog(d,paint),{class:'rough-link-text rough-docs-name'})),
+   el('td',{},d.dept?clipText(d.dept):el('span',{class:'rough-exp-state is-fix'},el('i',{'aria-hidden':'true'}),'部署未設定')),
+   el('td',{},clipText(v.number||'—')),el('td',{text:'第'+(i+1)+'版'}),el('td',{},copyCell(d,i)),el('td',{},dueNode(v.due)),
    el('td',{},el('div',{class:'rough-actions'},button(icon('edit'),()=>docDialog(d,paint),{class:'rough-icon-button','aria-label':'書類を編集',title:'書類を編集'}),
     button(icon('trash'),async()=>{if(!await askDelete(d.name,'以前の版もすべて消えます。'))return;assets.docs=assets.docs.filter(x=>x!==d);keepAssets();paint();toast('書類を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'書類を削除',title:'書類を削除'}))));}));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の書類はありません。'})));
   count.textContent='全'+shown.length+'件';
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：事業所の登録書類'})),notice,
-  el('div',{class:'filters rough-exp-filters',role:'search'},search,deptSel,select('期限の状態',[{value:'',label:'すべての期限'},{value:'over',label:'期限切れ'},{value:'in',label:'期限内'},{value:'none',label:'期限なし'}],'',v=>{view.due=v;paint();})),
-  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-docs-table'},el('thead',{},el('tr',{},['部署','書類名','登録・許可番号','更新期限','期限の状態','版','控え',''].map(t=>el('th',{scope:'col',text:t})))),tbody)),
+ const COLS=[['更新期限','rough-docs-c-due'],['書類名',''],['部署','rough-docs-c-dept'],['登録・許可番号','rough-docs-c-no'],['版','rough-docs-c-ver'],['控え','rough-docs-c-copy'],['期限の状態','rough-docs-c-state'],['','rough-docs-c-act']];
+ node.append(
+  el('div',{class:'filters rough-exp-filters',role:'search'},search,deptSel,dueSel),sum,
+  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-docs-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),
   el('div',{class:'rough-bk-foot'},count));
  paint();
  const onChange=()=>paint();addEventListener('rough-assets',onChange);

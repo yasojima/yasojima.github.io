@@ -8,16 +8,14 @@ const MENU = [
     ['/appointments/', '予約一覧'],
     ['/customers/', '顧客名簿'],
     ['/chat/', '社内チャット'],
-    ['/my-contest/', '自分のコンテスト成績'],
   ]],
   ['現場管理', [
     ['/tech-team/', '勤怠管理'],
-    ['/licenses/', '資格・許可証'],
-    ['/vehicles/', '車両の整備'],
-    ['/company-documents/', '事業所の登録書類'],
-    ['/time-tracking/', '作業時間の記録'],
-    ['/tech-team/leaderboard/', 'スタッフ別の実績順位'],
-    ['/contest/', 'スタッフ向けの業績コンテスト'],
+    // 資格・車両・書類 holds the old 資格・許可証, 車両の整備 and 事業所の登録書類 as tabs; スタッフの成績 holds
+    // the old 実績順位, 業績コンテスト and 自分のコンテスト成績 (a 担当スタッフ sees only their own). 作業時間の記録 is
+    // 勤怠管理's 出退勤 › 記録の一覧.
+    ['/licenses/', '資格・車両・書類'],
+    ['/tech-team/leaderboard/', 'スタッフの成績'],
   ]],
   ['営業・請求', [
     ['/billing/', '請求・入金管理'],
@@ -48,7 +46,7 @@ const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expens
 // Screens added in the new screens only (no original screen), or opened by more roles than in the original menu, with
 // the roles added. 本日の予定 (/my-day/) is not in the menu: it is 今日やること on the dashboard, and an old link to it moves
 // there (rough-myday-view.js), for 会社管理者 too.
-const ADDED = { '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'] };
+const ADDED = { '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'], '/tech-team/leaderboard/': ['technician'] };
 // The name of a screen whoever looks (a role that cannot open it is told which screen it was).
 export const roughLabel = path => MENU.flatMap(([, items]) => items).find(([route]) => route === path)?.[1] || '';
 export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);

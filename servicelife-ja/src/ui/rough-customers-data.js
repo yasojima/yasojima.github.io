@@ -46,13 +46,12 @@ function contactsOf(list,o,imp){
   ...list.map(b=>({t:b.got,name:b.name,phone:b.phone,mail:b.mail,from:b.no})),...(o.edits||[]).map(e=>({...e,from:e.from||'edit'}))].sort((x,y)=>x.t-y.t);
 }
 // 住所 (Jobber の Properties): every address of the bookings, with what it was to the customer.
-// 旧住所・新住所 only come from a booking that moved the customer (搬出元 → 搬入先); the server decides nothing else.
 function placesOf(list,home,imp){
  const map=new Map(),add=(a,kind,b)=>{if(!a)return;const x=map.get(a)||{a,kinds:new Set(),n:new Set(),last:b};x.kinds.add(kind);if(b.no)x.n.add(b.no);if(b.no&&(!x.last.no||b.got>=x.last.got))x.last=b;map.set(a,x);};
  if(imp?.address)add(imp.address,'home',{no:'',got:imp.t});
- for(const b of list){add(homeOf(b),'home',b);if(b.address!==homeOf(b))add(b.address,'site',b);if(b.to){add(b.address,'old',b);add(b.to,'new',b);}}
- return [...map.values()].map(x=>({a:x.a,n:x.n.size,last:x.last,kind:x.a===home?'now':x.kinds.has('new')?'new':x.kinds.has('old')?'old':x.kinds.has('home')?'home':'site'}))
-  .sort((x,y)=>['now','new','old','home','site'].indexOf(x.kind)-['now','new','old','home','site'].indexOf(y.kind)||y.last.got-x.last.got);
+ for(const b of list){add(homeOf(b),'home',b);if(b.address!==homeOf(b))add(b.address,'site',b);}
+ return [...map.values()].map(x=>({a:x.a,n:x.n.size,last:x.last,kind:x.a===home?'now':x.kinds.has('home')?'home':'site'}))
+  .sort((x,y)=>['now','home','site'].indexOf(x.kind)-['now','home','site'].indexOf(y.kind)||y.last.got-x.last.got);
 }
 // 主な決済方法: the way the customer paid most often (the newest wins a tie). The words are 予約一覧's.
 function mainPay(list){

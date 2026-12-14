@@ -36,7 +36,7 @@ const chosenIn=(text,ids)=>[...new Set(ids.map(pid))].filter(id=>id&&callsName(t
 const MESSAGES=[
  {room:'all',who:'Alex Morgan',t:T('12-05 17:40'),text:'@全員 年末年始は12月29日〜1月3日を休みにします。予約フォームにも出します。'},
  {room:'all',who:'Priya Nair',t:T('12-05 17:52'),text:'了解です！'},
- {room:'genba',who:'Marcus Bell',t:T('12-07 16:20'),text:'@Alex Morgan 明日のHenry Wrightさんの引っ越し、2トン車の鍵は事務所に置いておきます。'},
+ {room:'genba',who:'Marcus Bell',t:T('12-07 16:20'),text:'@Alex Morgan 明日のHenry Wrightさんの不用品回収、2トン車の鍵は事務所に置いておきます。'},
  {room:'genba',who:'Alex Morgan',t:T('12-07 16:32'),text:'ありがとう。7:30に取りに行きます。'},
  {room:'genba',who:'Priya Nair',t:T('12-07 17:05'),text:'段ボール10枚、明日の朝に届ける件をタスクに入れました。@Marcus Bell お願いします。'},
  {room:'genba',who:'Kevin Doyle',t:T('12-07 17:20'),text:'@Alex Morgan 下見の写真です。玄関の階段が狭いので、冷蔵庫は2人で運ぶ必要があります。',ref:{type:'booking',id:'R-0000001019'},media:[{kind:'photo',subject:'stairs'}]},

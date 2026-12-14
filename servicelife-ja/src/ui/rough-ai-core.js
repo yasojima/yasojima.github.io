@@ -471,7 +471,7 @@ async function bookingFind(askModel,c,text,trace){
  if(street)tests.push(b=>new RegExp('^'+street[1]+'\\s+'+street[2]+'\\b','i').test(b.address||''));
  else if(placeFrom.length)tests.push(b=>placeFrom.every(w=>addressWords(b).some(a=>close(w,a))));
  // Service and vehicle: the service the model names, only when it quotes the words for it and those
- // words belong to that service (2トン車 is in 不用品回収 2トン車, not in any 引っ越し).
+ // words belong to that service (2トン車 is in 不用品回収 2トン車, not in any ハウスクリーニング).
  const flat=s=>plain(s).replace(/[っッ\s]/g,'');
  const fits=(kind,q)=>flat(q).includes(flat(kind))||flat(kind).includes(flat(q))||c.bookings.some(b=>b.service.startsWith(kind)&&flat(b.service).includes(flat(q)));
  if(g.service&&kinds.includes(g.service)&&said(g.service_text,text)&&fits(g.service,g.service_text))tests.push(b=>b.service.startsWith(g.service));
@@ -520,7 +520,7 @@ function servicesIn(c,q){
  const list=(c.prices||[]).filter(s=>s.active).map(s=>{const ws=svcWords(s.name),n=ws.filter(w=>wordSaid(w,q)).length;return {s,n,r:n/ws.length};}).filter(x=>x.n);
  if(!list.length)return {one:null,choices:[]};
  const top=Math.max(...list.map(x=>x.n)),best=list.filter(x=>x.n===top),r=Math.max(...best.map(x=>x.r)),win=best.filter(x=>x.r===r);
- // Two or more said in full (引っ越し 単身と2寝室) are each one: all of them, not a choice.
+ // Two or more said in full (不用品回収 軽トラと1トン車) are each one: all of them, not a choice.
  const full=best.filter(x=>x.r===1);
  if(full.length>1)return {one:null,choices:[],all:full.map(x=>x.s)};
  return win.length===1?{one:win[0].s,choices:[]}:{one:null,choices:best.map(x=>x.s)};
@@ -813,7 +813,7 @@ export const TOPICS=[
  {key:'billing',words:/請求|入金|未払い|invoices?|payments?|unpaid/i,ask:'請求と入金のことでしょうか。',choices:[{open:'/billing/'},{open:'/reports/'}]},
  {key:'work',words:/勤怠|シフト|出勤|勤務|給料|給与|人件費|shifts?|rosters?|timesheets?|payroll|wages?/i,ask:'勤務の予定でしょうか、勤怠の記録でしょうか。',choices:['今日の予定',{open:'/tech-team/'},{open:'/reports/'}]},
  {key:'customer',words:/顧客|お客様|お客さん|customers?|clients?/i,ask:'お客様の予約を探しますか。それとも、顧客名簿を開きますか。',choices:['予約を探す',{open:'/customers/'}]},
- {key:'vehicle',words:/車両|整備|vehicles?|fleet/i,ask:'車両の整備の記録でしょうか。',choices:[{open:'/vehicles/'}]},
+ {key:'vehicle',words:/車両|整備|vehicles?|fleet/i,ask:'車両の整備の記録でしょうか。',choices:[{open:'/licenses/?tab=vehicles'}]},
  {key:'license',words:/資格|免許|許可証|licen[cs]es?|permits?/i,ask:'資格・許可証の期限でしょうか。',choices:[{open:'/licenses/'}]},
  {key:'chat',words:/チャット|chat/i,ask:'社内チャットでしょうか。',choices:[{open:'/chat/'}]},
  {key:'help',words:/使い方|ヘルプ|help|how to use/i,ask:'どの画面の使い方ですか。画面の名前と、やりたいことを書いてください（例：予約一覧で日時を確定するには？）。',choices:['予約一覧の使い方','経費の使い方','社内チャットの使い方',{open:'/help/'}]},

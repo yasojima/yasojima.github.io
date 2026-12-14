@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {ask,JOBS,OUT_OF_SCOPE,roomFor,ACT_SAVE,ACT_UNDO,canUndo} from './rough-ai-agent.js';
-import {dueState} from './rough-assets.js';
+import {dueState,DUE_TABS} from './rough-assets.js';
 import {aiTestAvailable} from '../core/test-ai.js';
 import {openExpenseDraft} from './rough-expenses-view.js';
 import {giveTasks,solo,taskById} from './rough-tasks.js';
@@ -233,7 +233,10 @@ export function roughAssistant(){
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
  const card=m=>{const a=m.answer;return a?answer(a,m):'';};
  // A screen of the person's own menu (only the ones they can open): its link and name.
- const screen=route=>{const a=[...document.querySelectorAll('nav.menu a')].find(x=>(x.getAttribute('href')||'').replace(/^#[a-z_]*/,'')===route);return a?{href:a.getAttribute('href'),name:a.title||a.textContent.trim()}:null;};
+ // A route may name a tab (/licenses/?tab=vehicles): the menu's link with that tab, called by the tab's name.
+ const screen=route=>{const [path,q]=route.split('?'),a=[...document.querySelectorAll('nav.menu a')].find(x=>(x.getAttribute('href')||'').replace(/^#[a-z_]*/,'')===path);if(!a)return null;
+  const href=a.getAttribute('href'),tab=q&&new URLSearchParams(q).get('tab'),tabName=tab&&DUE_TABS.find(([k])=>k===tab)?.[1];
+  return {href:q?href+(href.includes('?')?'&':'?rough=1&')+q:href,name:tabName||a.title||a.textContent.trim()};};
  const openButton=(route,cls='')=>{const s=screen(route);return s?button(s.name+'を開く',()=>{setOpen(false);location.hash=s.href;},{class:cls}):'';};
  const hm=s=>{const d=new Date(s);return pad(d.getHours())+':'+pad(d.getMinutes());};
  const row=(k,v,...end)=>el('div',{class:'rough-ai-line',style:'align-items:center'},el('span',{text:k}),el('strong',{text:v,style:'flex:1'}),...end);
@@ -425,7 +428,7 @@ export function roughAssistant(){
  // Acting for the person (2026-12-12 本人、議事録50項「基本の動き方」; the shape is rough-ai-acts.js):
  // the steps by hand from the help, 「今、私が…しますね」, the evidence (the thing, each value now and
  // after, the papers) and the person's press. Only the press writes, through the screen's own save.
- const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・許可証で開く'}};
+ const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・車両・書類で開く'}};
  function guideLine(g){
   if(!g?.steps?.length)return '';
   return el('div',{style:'margin:0 0 6px;padding:6px 8px;border-radius:6px;background:#f3f6f4;font-size:12px;line-height:18px'},
@@ -462,7 +465,7 @@ export function roughAssistant(){
  // (ACT_SAVE; a task as 社内チャット gives it; an expense into the screen's 申請 window, whose last press
  // stays the person's). Nothing is written before this. Afterwards (2026-12-12 本人 手順5): 「今こう
  // なりました」, the thing as it is now (drawn from the data, not the draft), the link to its row, and 取り消す.
- const LINK={licence:['/licenses/',r=>'id='+encodeURIComponent(r.id),'資格・許可証でこの行を開く'],task:['/chat/',r=>{const t=taskById(r.id);return t?'room='+encodeURIComponent(t.room)+'&board=tasks':'';},'社内チャットで開く'],
+ const LINK={licence:['/licenses/',r=>'id='+encodeURIComponent(r.id),'スタッフの資格でこの行を開く'],task:['/chat/',r=>{const t=taskById(r.id);return t?'room='+encodeURIComponent(t.room)+'&board=tasks':'';},'社内チャットで開く'],
   expense:['/expenses/',r=>'id='+encodeURIComponent(r.id),'経費でこの申請を開く']};
  const pageLink=ref=>{const l=LINK[ref.type],s=l&&screen(l[0]);return s?el('a',{class:'rough-side rough-chat-refopen',href:s.href+(s.href.includes('?')?'&':'?rough=1&')+l[1](ref),text:l[2],onclick:()=>setOpen(false)}):'';};
  function doIt(d,m){

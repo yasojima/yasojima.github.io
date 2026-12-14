@@ -2,13 +2,12 @@ import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
 import {sampleBookings,bookingHref,when} from './rough-bookings-view.js';
 import {routeHash} from '../core/router.js';
-import {assets,keepAssets,nextId,dueState,ITEM_STATES,worstItem,vehicleAlerts,CARS,TODAY} from './rough-assets.js';
+import {assets,keepAssets,nextId,dueState,ITEM_STATES,CARS,TODAY} from './rough-assets.js';
+import {dayText,dueNode,DUE_CHOICES,dueIn,dueOrder,dueSum} from './rough-due-parts.js';
 
 // Rough of 車両の整備: each vehicle's due dates (登録・保険・点検など) and whether they were done.
 // 管理者権限以上 registers and updates; everyone else only looks. A vehicle is assigned to a booking in
 // 予約一覧; here are its coming bookings and its expenses (経費, filtered to this vehicle).
-const dayText=s=>{if(!s)return '—';const d=new Date(s+'T12:00');return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
-const dueNode=due=>{const s=dueState(due);return el('span',{class:'rough-due '+s.cls},el('i',{'aria-hidden':'true'}),s.label);};
 const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value||'';return x;};
 
 function vehicleDialog(v,redraw){
@@ -52,31 +51,42 @@ function detailDialog(v,admin,role,redraw){
  paint();
  const goTo=apply=>{d.close();location.hash=routeHash(role,'/expenses/',new URLSearchParams({rough:'1',car:v.label,...(apply?{apply:'1'}:{})}));};
  const left=[button([icon('receipt'),' この車両の経費'],()=>goTo(false),{class:'rough-side'}),button([icon('plus'),' 経費を申請'],()=>goTo(true),{class:'rough-side'})];
- if(admin)left.push(button('車両を編集',()=>vehicleDialog(v,()=>{paint();redraw();}),{class:'rough-side'}));
+ if(admin)left.push(button('車両を編集',()=>vehicleDialog(v,()=>{paint();redraw();}),{class:'rough-side'}),
+  button('車両を削除',async()=>{if(sampleBookings().some(b=>b.car===v.label)){toast('予約に割り当てられているため削除できません');return;}if(!await askDelete(v.label,'この車両の期限の項目もすべて消えます。'))return;d.close();assets.vehicles=assets.vehicles.filter(x=>x!==v);CARS.splice(CARS.indexOf(v.label),1);keepAssets();redraw();toast('車両を削除しました');},{class:'rough-side'}));
  const d=roughDialog('車両の詳細：'+v.label,body,{width:760,left});
  d.querySelectorAll('.rough-veh-coming a').forEach(a=>a.addEventListener('click',()=>d.close()));
 }
 
+// The tab 車両 of 資格・車両・書類 (rough-due-view.js): one row for each due item of each vehicle (登録・保険・点検),
+// soonest first, as Fleetio's Vehicle Renewal Reminders list them ("most overdue" first, with Overdue・Due Soon counts,
+// https://help.fleetio.com/en_US/vehicle-renewal-reminders ). The vehicle's name opens its details (its items, its coming
+// bookings, its expenses, 車両を編集・削除). 管理者権限以上 registers and updates; everyone else only looks.
 export function roughVehiclesView(me='',role='company_admin',query=new URLSearchParams()){
  const admin=role==='company_admin';
- const node=el('section',{class:'bookings-content rough-tool rough-vehicles'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),notice=el('ul',{class:'rough-veh-alerts'});
- const view={q:'',due:''};
- const search=el('input',{type:'search',placeholder:'車両ID・呼び名・車種・ナンバーで検索','aria-label':'車両を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
- const filters=el('div',{class:'filters rough-exp-filters',role:'search'},search,select('期限の状態',[{value:'',label:'すべての期限'},{value:'over',label:'期限切れ'},{value:'soon',label:'3か月以内'},{value:'ok',label:'それ以外'}],'',v=>{view.due=v;paint();}));
+ const node=el('section',{class:'bookings-content rough-tool rough-vehicles'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'rough-docs-sum'});
+ const view={q:'',due:'',car:''};
+ const search=el('input',{type:'search',placeholder:'車両・項目・ナンバー・車種で検索','aria-label':'車両を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
+ const carSel=el('span'),dueSel=el('span');
+ const setDue=v=>{view.due=v;paint();};
  function paint(){
-  const alerts=vehicleAlerts();
-  notice.replaceChildren(...alerts.map(a=>el('li',{class:a.late?'is-late':''},'！ ',button(a.text,()=>detailDialog(a.v,admin,role,paint),{class:'rough-link-text'}))));notice.hidden=!alerts.length;
-  const shown=assets.vehicles.filter(v=>{const k=dueState(worstItem(v)?.due).key;
-   return (!view.q||[v.id,v.label,v.maker,v.model,v.plate].join(' ').toLowerCase().includes(view.q))&&(!view.due||(view.due==='over'?k==='over':view.due==='soon'?['m1','m3'].includes(k):!['over','m1','m3'].includes(k)));});
-  tbody.replaceChildren(...shown.map(v=>{const w=worstItem(v);return el('tr',{},el('td',{},button(v.id,()=>detailDialog(v,admin,role,paint),{class:'rough-link-text'})),el('td',{},clipText(v.label)),el('td',{},clipText([v.maker,v.model].filter(Boolean).join(' '))),el('td',{text:v.plate}),
-   el('td',{},w?clipText(w.name):'—'),el('td',{text:w?dayText(w.due):'—'}),el('td',{},w?dueNode(w.due):'—'),
-   el('td',{},admin?el('div',{class:'rough-actions'},button(icon('edit'),()=>vehicleDialog(v,paint),{class:'rough-icon-button','aria-label':'車両を編集',title:'車両を編集'}),
-    button(icon('trash'),async()=>{const used=sampleBookings().some(b=>b.car===v.label);if(used){toast('予約に割り当てられているため削除できません');return;}if(!await askDelete(v.label))return;assets.vehicles=assets.vehicles.filter(x=>x!==v);CARS.splice(CARS.indexOf(v.label),1);keepAssets();paint();toast('車両を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'車両を削除',title:'車両を削除'})):null));}));
-  if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の車両はありません。'})));
-  count.textContent='全'+shown.length+'台';
+  const rows=assets.vehicles.flatMap(v=>v.items.map(it=>({v,it})));
+  dueSum(sum,rows.map(r=>r.it.due),view.due,setDue);
+  carSel.replaceChildren(select('車両',[{value:'',label:'すべての車両'},...assets.vehicles.map(v=>({value:v.id,label:v.label}))],view.car,x=>{view.car=x;paint();}));
+  dueSel.replaceChildren(select('期限の状態',DUE_CHOICES,view.due,setDue));
+  const shown=rows.filter(({v,it})=>(!view.car||v.id===view.car)&&(!view.q||[v.id,v.label,v.maker,v.model,v.plate,it.name].join(' ').toLowerCase().includes(view.q))&&dueIn(dueState(it.due).key,view.due))
+   .sort((a,b)=>dueOrder(a.it.due).localeCompare(dueOrder(b.it.due))||a.v.id.localeCompare(b.v.id));
+  tbody.replaceChildren(...shown.map(({v,it})=>el('tr',{onclick:e=>{if(!e.target.closest('button,a'))detailDialog(v,admin,role,paint);}},
+   el('td',{class:'is-date',text:dayText(it.due)}),
+   el('td',{},button(clipText(v.label),()=>detailDialog(v,admin,role,paint),{class:'rough-link-text rough-docs-name'})),
+   el('td',{},clipText(it.name)),el('td',{text:v.plate}),el('td',{class:'is-date',text:dayText(it.last)}),el('td',{text:ITEM_STATES[it.state]}),el('td',{},dueNode(it.due)),
+   el('td',{class:'is-act'},admin?el('div',{class:'rough-actions'},button(icon('edit'),()=>itemDialog(v,it,paint),{class:'rough-icon-button','aria-label':'項目を編集',title:'項目を編集'}),
+    button(icon('trash'),async()=>{if(!await askDelete(v.label+'：'+it.name))return;v.items=v.items.filter(x=>x!==it);keepAssets();paint();toast('項目を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'項目を削除',title:'項目を削除'})):null))));
+  if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の期限の項目はありません。'})));
+  count.textContent='全'+shown.length+'件（'+new Set(shown.map(r=>r.v.id)).size+'台）';
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：車両の整備'})),notice,filters,
-  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-veh-table'},el('thead',{},el('tr',{},['車両ID','呼び名','メーカー・車種','ナンバー','一番近い期限','期限','期限の状態',''].map(t=>el('th',{scope:'col',text:t})))),tbody)),
+ const COLS=[['期限','c-due'],['車両','c-car'],['項目',''],['ナンバー','c-plate'],['最終実施日','c-due'],['実施','c-done'],['期限の状態','c-state'],['','c-act']];
+ node.append(el('div',{class:'filters rough-exp-filters',role:'search'},search,carSel,dueSel),sum,
+  el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-due-table rough-veh-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),
   el('div',{class:'rough-bk-foot'},count));
  paint();
  const open=query.get('id'),v=open&&assets.vehicles.find(x=>x.id===open);if(v)queueMicrotask(()=>detailDialog(v,admin,role,paint));

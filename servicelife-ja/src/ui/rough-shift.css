@@ -400,3 +400,65 @@
 /* The key: 出勤 is the time itself now, so it has no square; the other words keep theirs. */
 .rough-shift.is-plan-a .rough-shift-legenditem:has(>.rough-shift-key[class="rough-shift-cell rough-shift-key"]){display:none}
 
+
+/* 記録の一覧 (出退勤): one piece of a day per row, the fixed-length columns first and the name last, as 予約一覧. */
+.rough-shift .booking-table.rough-shift-records{table-layout:fixed;min-width:984px}
+.rough-shift .rough-shift-records th.is-date{width:116px}
+.rough-shift .rough-shift-records th.is-hm{width:72px}
+.rough-shift .rough-shift-records th.is-len{width:96px}
+.rough-shift .rough-shift-records th.is-kind{width:112px}
+.rough-shift .rough-shift-records th.is-no{width:100px}
+.rough-shift .rough-shift-records th.is-how{width:112px}
+.rough-shift .rough-shift-records th.is-state{width:168px}
+.rough-shift .rough-shift-records .is-num{text-align:right;font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-records tbody tr.is-view{cursor:default}
+.rough-shift .rough-shift-records tbody tr.is-view:hover{background:none}
+.rough-shift .rough-shift-records tfoot th,.rough-shift .rough-shift-records tfoot td{font-size:13px;padding:10px 14px;border-top:1px solid var(--border);background:#fff;font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-records tfoot th{text-align:left;font-weight:700}
+.rough-shift .rough-shift-records tfoot td.is-num{overflow:visible;text-overflow:clip}
+.rough-shift .rough-shift-filters select{flex:none}
+.rough-shift .rough-shift-views{flex:none;display:flex}.rough-shift .rough-shift-views:not([hidden])~input[type=search]{flex:0 1 220px;width:220px;min-width:160px}.rough-shift .rough-shift-views:not([hidden])~.rough-shift-legend{flex:1 1 0;min-width:240px;gap:4px 12px}.rough-shift .rough-shift-views[hidden]{display:none}
+.page-header .rough-shift-kioskbtn{height:34px;padding:0 14px;margin-right:12px;white-space:nowrap}
+.rough-shift .rough-shift-filters select[aria-label=時間の種類]{width:180px}
+.rough-shift .rough-shift-filters select[aria-label=確認]{width:220px}
+.rough-kiosk-icon{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+
+/* 打刻の画面 (rough-kiosk.js): the whole screen, the clock and the buttons on the left, the QR code on the right. */
+dialog.rough-kiosk{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#f4f6f5;color:var(--ink);display:flex;flex-direction:column}
+dialog.rough-kiosk:not([open]){display:none}
+dialog.rough-kiosk::backdrop{background:#f4f6f5}
+.rough-kiosk-top{display:flex;align-items:center;gap:16px;height:56px;padding:0 24px;background:var(--sidebar);color:#fff;flex:none}
+.rough-kiosk-company{font-size:16px}
+.rough-kiosk-title{display:inline-flex;align-items:center;gap:6px;font-size:14px;opacity:.92}
+.rough-kiosk-review{margin-left:auto;display:flex;align-items:center;gap:8px;padding:4px 8px;border:1px dashed rgba(255,255,255,.7);border-radius:6px;font-size:12px}
+.rough-kiosk-review select{height:30px;padding:0 8px;font-size:13px;color:var(--ink)}
+.rough-kiosk-review button{height:30px;padding:0 12px;font-size:13px;color:var(--ink)}
+.rough-kiosk-reviewtag{font-weight:700}
+.rough-kiosk-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:center;padding:16px 56px;min-height:0}
+.rough-kiosk-clockbox{display:flex;flex-direction:column;align-items:center;text-align:center}
+.rough-kiosk-time{font-size:112px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.rough-kiosk-sec{font-size:48px;font-weight:600;color:#5f6b66;margin-left:4px}
+.rough-kiosk-date{margin-top:10px;font-size:24px;font-weight:600}
+.rough-kiosk-zone{margin-top:4px;font-size:14px;color:var(--subtle)}
+.rough-kiosk-shift{display:inline-flex;margin-top:24px;border:1px solid #c8cfcb;border-radius:8px;overflow:hidden}
+.rough-kiosk-shiftbtn{height:40px;min-width:112px;padding:0 18px;border:0;border-radius:0;background:#fff;font-size:15px;color:var(--ink)}
+.rough-kiosk-shiftbtn+.rough-kiosk-shiftbtn{border-left:1px solid #c8cfcb}
+.rough-kiosk-shiftbtn.is-on{background:#e8f5e9;color:#1b5e20;font-weight:700}
+.rough-kiosk-acts{display:grid;grid-template-columns:repeat(4,128px);gap:12px;margin-top:16px}
+.rough-kiosk-act{height:72px;border-radius:10px;border:1px solid #c8cfcb;background:#fff;font-size:20px;font-weight:700;color:var(--ink)}
+.rough-kiosk-act.is-in,.rough-kiosk-act.is-out{border-color:#2e7d32;color:#1b5e20}
+.rough-kiosk-act.is-on{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.rough-kiosk-act:hover:not(.is-on){background:#f1f5f2}
+.rough-kiosk-qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 24px;background:#fff;border:1px solid #dfe5e1;border-radius:14px;text-align:center}
+.rough-kiosk-qrbox.is-in,.rough-kiosk-qrbox.is-out,.rough-kiosk-qrbox.is-away,.rough-kiosk-qrbox.is-back{border:2px solid #2e7d32;padding:19px 23px}
+.rough-kiosk-qrhead{display:flex;align-items:center;gap:10px;font-size:20px}
+.rough-kiosk-qr{width:300px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rough-kiosk-qr svg{width:300px;height:300px}
+.rough-kiosk-qrnote{margin:0;font-size:15px}
+.rough-kiosk-left{margin:0;min-height:20px;font-size:14px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.rough-kiosk-done{margin:0;font-size:34px;font-weight:700;color:#1b5e20}
+.rough-kiosk-doneat{margin:10px 0 0;font-size:17px;font-variant-numeric:tabular-nums}
+.rough-kiosk-qrbox.is-error .rough-kiosk-done{font-size:24px;color:#c62828}
+.rough-kiosk-foot{display:flex;align-items:center;gap:16px;height:56px;padding:0 24px;flex:none}
+.rough-kiosk-close{height:34px;padding:0 14px}
+.rough-kiosk-hint{margin-left:auto;font-size:13px;color:var(--subtle)}

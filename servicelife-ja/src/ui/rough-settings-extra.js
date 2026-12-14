@@ -47,12 +47,12 @@ function ruleDialog(r,draw){
 }
 export function qualificationsPanel(licencesHref){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'qualifications'});
- const draw=()=>panel.replaceChildren(...head('資格による割り当て','サービスごとに必要な資格を決めます。予約一覧の割り当てと、資格・許可証の準備状況に使います。',
+ const draw=()=>panel.replaceChildren(...head('資格による割り当て','サービスごとに必要な資格を決めます。予約一覧の割り当てと、資格・車両・書類の準備状況に使います。',
   button([icon('plus'),' 条件を追加'],()=>ruleDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['サービス','必要な資格',''].map(t=>el('th',{text:t})))),
    el('tbody',{},assets.rules.map(r=>el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','条件を編集',()=>ruleDialog(r,draw)),
     iconBtn('trash','条件を削除',async()=>{if(!await askDelete(r.service+'：'+r.licence))return;assets.rules=assets.rules.filter(x=>x!==r);keepAssets();draw();toast('条件を削除しました');},'rough-icon-delete')))))))),
-  el('p',{class:'root-setting-help'},'スタッフの資格と期限は ',el('a',{href:licencesHref,text:'資格・許可証'}),' で登録します。'));
+  el('p',{class:'root-setting-help'},'スタッフの資格と期限は ',el('a',{href:licencesHref,text:'資格・車両・書類'}),' で登録します。'));
  draw();return panel;
 }
 
