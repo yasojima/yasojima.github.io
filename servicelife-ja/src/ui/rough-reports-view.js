@@ -15,6 +15,7 @@ import {GST_STORE,GST_ASKS,gstAsk,resetGstAsks} from './rough-gst-answers.js';
 import {documentLink} from '../core/local-files.js';
 import {spanOf,trendAll,pct as trendPct,TREND_TIP,TREND_SPANS,TREND_SPAN} from './rough-attendance.js';
 import {submitOn} from './rough-shift-submit.js';
+import {MEANING,SERIES,OTHER,colorAt,fold,donut,legend,hbars,vbars,radar,spark,pair} from './rough-report-charts.js';
 import {ymd as staffDay,staffAvatar,punchOf,piecesOf,paidMinutes,PART_KINDS,WORK_KIND,JOB_KIND,shiftOf} from './rough-staff.js';
 
 // Rough of 集計レポート (売上管理), counted from the same bookings as 予約一覧 (no numbers of its own).
@@ -263,45 +264,73 @@ const cmpOf=x=>x.sub&&typeof x.sub==='object'?x.sub:null;
 const subText=x=>cmpOf(x)?.text||x.sub||'';
 const moveCls=x=>'rough-rep-move'+(cmpOf(x)?' is-'+cmpOf(x).dir:'');
 const figureTag=(x,cls,kids)=>el(x.open?'button':'div',x.open?{type:'button',class:cls+' is-open',onclick:x.open}:{class:cls},...kids);
-// A line (a sparkline) drawn with SVG, for 案D's cards.
-const SVG_NS='http://www.w3.org/2000/svg';
-function spark(values){
- const w=240,h=48,max=Math.max(0,...values),min=Math.min(0,...values),range=max-min||1,step=w/(values.length-1);
- const y=v=>(h-2-(v-min)/range*(h-4)).toFixed(1),pts=values.map((v,i)=>(i*step).toFixed(1)+','+y(v)).join(' ');
- const svg=document.createElementNS(SVG_NS,'svg');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('class','rough-rep-spark');svg.setAttribute('aria-hidden','true');
- const area=document.createElementNS(SVG_NS,'polygon');area.setAttribute('points','0,'+h+' '+pts+' '+w+','+h);area.setAttribute('class','is-area');
- const line=document.createElementNS(SVG_NS,'polyline');line.setAttribute('points',pts);line.setAttribute('class','is-line');
- svg.append(area,line);return svg;
-}
-// 見比べる案 (CLAUDE.md 5項「叩き台の画面の仕上げ方」): the same figures and charts, laid out four ways; switched in the
-// left menu (集計の見本（確認用）). A: the chart and the list of figures side by side (是正). B: Jobber's Insights (a strip of
-// figures, then the chart against the period before). C: Square's Sales summary (the chart, then the table of figures:
-// this period, the one before, the move). D: Housecall Pro's Reporting (a card per figure, each with its own line).
-const PLANS=[['a','案A（是正）'],['b','案B（Jobber）'],['c','案C（Square）'],['d','案D（Housecall Pro）']];
+// 見比べる案 (CLAUDE.md 5項「叩き台の画面の仕上げ方」; 2026-12-15 本人「何の情報をしっかり見せたいのか」「グラフ…プラス補助役として
+// テキストでの数字」): each tab says first the one thing it is for (head), with a chart fitted to the data — the parts of a whole
+// as a donut, days and months as columns, a ranking as horizontal bars, one person on several measures as a diamond — and the
+// other figures as short sentences beside or under the chart. The same figures and charts, laid out four ways; switched in the
+// left menu (集計の見本（確認用）). A: the donut leads, its names and numbers beside it (Xero's and QuickBooks' expense donut).
+// B: the big chart on top with the sentence above it (Jobber's Insights, Square's Sales summary). C: the ranking in horizontal
+// bars against the period before (Housecall Pro's and Deputy's reports). D: small charts side by side, one per figure
+// (QuickBooks' and Xero's dashboard tiles).
+const PLANS=[['a','案A（まとめた形）'],['b','案B（大きいグラフ）'],['c','案C（横の棒）'],['d','案D（小さいグラフ）']];
 const PLAN_STORE='rough-report-plan';
 let plan=(()=>{try{const v=sessionStorage.getItem(PLAN_STORE);if(PLANS.some(([k])=>k===v))return v;}catch{/* none kept */}return 'a';})();
 const FIG_TIP='この期間の数字と、前の同じ長さの期間からの動きです。\n項目を押すと、数えた予約が開きます。';
-function figureList(items){
- return el('div',{class:'rough-rep-figs'},items.map(x=>figureTag(x,'rough-rep-fig'+(x.minus?' is-minus':''),[el('span',{class:'rough-rep-fig-name',text:x.label}),el('strong',{text:x.value}),el('small',{class:moveCls(x),text:cmpOf(x)?.move||subText(x),title:subText(x)})])));
+// The comparison in words: 「前の期間 $2,210.00 から 12% 増」.
+function moveWords(x){
+ const o=cmpOf(x);if(!o)return subText(x)||'';if(o.was==='—')return '前の期間 —';
+ const m=o.move.replace(/[↑↓→]/g,'');if(!m&&o.dir!=='flat')return '前の期間 '+o.was;return '前の期間 '+o.was+(o.dir==='up'?' から '+(m||'')+' 増':o.dir==='down'?' から '+(m||'')+' 減':' と同じ');
 }
-function figureStrip(items){
- return el('div',{class:'dashboard-card rough-rep-strip'},items.map(x=>figureTag(x,'rough-rep-chip'+(x.minus?' is-minus':''),[el('small',{text:x.label}),el('strong',{text:x.value}),el('span',{class:moveCls(x),text:cmpOf(x)?.move||'\u00a0',title:subText(x)})])));
+const sayLine=x=>figureTag(x,'rough-say'+(x.minus?' is-minus':''),[el('span',{class:'rough-say-name',text:x.label}),el('strong',{text:x.value}),el('small',{text:moveWords(x)})]);
+const sayList=items=>items.length?el('div',{class:'rough-says'},items.map(sayLine)):null;
+const headline=(h,big)=>el('div',{class:'rough-head'+(big?' is-big':'')},el('small',{text:h.label}),el('strong',{class:h.minus?'is-minus':'',text:h.value}),el('p',{},moveWords(h),h.say?el('span',{class:'rough-head-say',text:h.say}):null));
+// A story: {head (a tile, with say: one more sentence), figs (the other tiles), parts {title, tip, items [{label, value, color,
+// text}], center {label, value, minus}, note}, trend {title, tools, tip, node}, compare / ranks {title, tip, tools, items, label}, rest}.
+const partsNode=(P,size)=>el('div',{class:'rough-parts'},donut(P.items,P.center,{size}),el('div',{class:'rough-parts-side'},legend(P.items),P.note?el('p',{class:'rough-parts-note',text:P.note}):null));
+const barsCard=(B,cls='')=>B?card(B.title,B.tools||null,hbars(B.items,{label:B.label||130}),B.tip,cls):null;
+const trendCard=(T,cls='')=>T?card(T.title,T.tools||null,T.node,T.tip,'rough-rep-trend '+cls):null;
+const pairOf=(...cards)=>{const list=cards.filter(Boolean);return list.length>1?el('div',{class:'rough-rep-two'},list):list[0]||null;};
+function miniCard(x,first){
+ const kids=[el('small',{text:x.label}),el('strong',{text:x.value}),el('span',{class:'rough-mini-say',text:moveWords(x)}),first&&x.say?el('span',{class:'rough-mini-say',text:x.say}):null].filter(Boolean);
+ if(x.line&&x.line.length>1)kids.push(spark(x.line,x.color||SERIES[0]));else if(x.raw)kids.push(pair(x.raw[0],x.raw[1],{color:x.color||SERIES[0]}));
+ return figureTag(x,'dashboard-card rough-mini'+(first?' is-head':'')+(x.minus?' is-minus':''),kids);
 }
-function figureTable(items){
- return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table rough-rep-figtable'},
-  el('thead',{},el('tr',{},[['項目'],['この期間','is-num'],['前の期間','is-num'],['動き','is-num'],['メモ']].map(([t,c])=>el('th',{scope:'col',class:c||'',text:t})))),
-  el('tbody',{},items.map(x=>{const o=cmpOf(x);return el('tr',{},el('td',{},x.open?opener(x.label,x.open):x.label),num(x.value),num(o?o.was:'—'),el('td',{class:'is-num '+moveCls(x),text:o?.move||'—'}),el('td',{},o?'':clipText(subText(x))));}))));
-}
-function figureCards(items){
- return el('div',{class:'rough-rep-cards'},items.map(x=>figureTag(x,'dashboard-card rough-rep-mcard'+(x.minus?' is-minus':''),[el('small',{text:x.label}),el('strong',{text:x.value}),el('span',{class:moveCls(x),text:subText(x)||'\u00a0'}),x.line&&x.line.length>1?spark(x.line):null])));
-}
-// The first screen of a tab: the chart leads and the figures follow (2026-12-12 本人「パッと見た感じは、グラフで…その割合を
-// より具体的に見る…数字の部分を目で追っていく」), in the way of the plan chosen.
-function lead(chart,items){
- if(plan==='b')return [figureStrip(items),chart];
- if(plan==='c')return [chart,card('数字',null,figureTable(items),FIG_TIP,'rough-rep-wide')];
- if(plan==='d')return [figureCards(items),chart];
- return [el('div',{class:'rough-rep-lead'},chart,card('数字',null,figureList(items),FIG_TIP+'\n動きにカーソルを当てると、前の期間の数字が出ます。'))];
+const KIND_HUES=['#17a088','#d6a01d','#d9739e','#5b7083','#e3803f','#3a76c4'];
+function story(S){
+ const {head,figs=[],parts,trend,compare,ranks,rest=[]}=S;
+ if(plan==='b'){
+  const big=trend?el('div',{},trend.tools?el('div',{class:'rough-story-tools'},trend.tools):null,trend.node):compare?hbars(compare.items,{label:compare.label||130}):ranks?hbars(ranks.items,{label:ranks.label||130}):partsNode(parts,220);
+  const title=trend?trend.title:compare?compare.title:ranks?ranks.title:parts.title,tip=(trend||compare||ranks||parts).tip;
+  return [card(title,null,el('div',{class:'rough-story-b'},headline(head,true),big,sayList(figs)),tip,'rough-story'),
+   pairOf(parts&&(trend||compare||ranks)?card(parts.title,null,partsNode(parts,150),parts.tip):null,trend&&compare?barsCard(compare):(trend||compare)&&ranks?barsCard(ranks):null),...rest].filter(Boolean);
+ }
+ if(plan==='c'){
+  const lead=compare||ranks;
+  if(!lead)return [card(parts.title,null,el('div',{class:'rough-story-c'},headline(head),partsNode(parts,170),sayList(figs)),parts.tip,'rough-story'),trendCard(trend,'rough-rep-wide'),...rest].filter(Boolean);
+  return [card(lead.title,lead.tools||null,el('div',{class:'rough-story-c'},headline(head),hbars(lead.items,{label:lead.label||130})),lead.tip,'rough-story'),
+   pairOf(lead===compare&&ranks?barsCard(ranks):parts?card(parts.title,null,partsNode(parts,150),parts.tip):null,el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},'そのほかの数字',infoTip(FIG_TIP,'そのほかの数字の説明'))),sayList(figs))),
+   trendCard(trend,'rough-rep-wide'),...(lead===compare&&ranks&&parts?[el('div',{class:'rough-rep-wide'},card(parts.title,null,partsNode(parts,150),parts.tip))]:[]),...rest].filter(Boolean);
+ }
+ if(plan==='d'){
+  const minis=[miniCard(head,true),...figs.map(x=>miniCard(x)),
+   parts?el('article',{class:'dashboard-card rough-mini is-chart'},el('small',{text:parts.title}),el('div',{class:'rough-mini-parts'},donut(parts.items,parts.center,{size:104}),legend(parts.items.slice(0,4),{of:parts.items}))):null,
+   (ranks||compare)?el('article',{class:'dashboard-card rough-mini is-chart'},el('small',{text:(ranks||compare).title}),hbars((ranks||compare).items.slice(0,5),{label:96})):null];
+  return [el('div',{class:'rough-minis'},minis.filter(Boolean)),trendCard(trend,'rough-rep-wide'),...rest].filter(Boolean);
+ }
+ // A (the one plan, 2026-12-15 本人「それぞれを必要な項目で…縦と横が織り交ざってもいい」): each chart by the shape of its data —
+ // days and months as columns, the parts of a whole as a donut, a ranking as horizontal bars, one person on several measures
+ // as a diamond — so a tab mixes kinds. On top, the one thing (its number, its sentence and its chart) with a second chart of
+ // another kind beside it; then D's small cards for the other figures; then the other charts, two to a row; then the tables.
+ const kinds={trend,compare,ranks,parts,extra:S.extra};
+ const main=S.main||(trend?'trend':compare?'compare':ranks?'ranks':'parts');
+ const side=S.side||['parts','ranks','compare','extra','trend'].find(k=>k!==main&&kinds[k]);
+ const titleOf=k=>kinds[k].title,tipOf=k=>kinds[k].tip,toolsOf=k=>kinds[k].tools||null;
+ const chartOf=(k,small)=>k==='trend'?trend.node:k==='parts'?partsNode(parts,small?150:170):k==='extra'?S.extra.node:rankNode(kinds[k],small);
+ const rankNode=(x,small)=>{const many=x.items.length>8;return el('div',{},hbars(many?x.items.slice(0,8):x.items,{label:x.label||(small?110:130)}),many?el('p',{class:'rough-one-more',text:'多い順に8件まで。ほかは下の表にあります。'}):null);};
+ const lead=el('div',{class:'rough-one-lead'+(side?'':' is-one')},card(titleOf(main),toolsOf(main),el('div',{class:'rough-one-main'},headline(head),chartOf(main)),tipOf(main),'rough-story'),
+  side?card(titleOf(side),toolsOf(side),chartOf(side,true),tipOf(side),'rough-one-side'):null);
+ const others=['trend','compare','ranks','parts','extra'].filter(k=>k!==main&&k!==side&&kinds[k]).map(k=>card(titleOf(k),toolsOf(k),chartOf(k,true),tipOf(k)));
+ return [lead,figs.length?el('div',{class:'rough-minis rough-one-minis'},figs.map(x=>miniCard(x))):null,...(others.length?[pairOf(...others)]:[]),...rest].filter(Boolean);
 }
 const card=(title,tools,content,tip,cls='')=>el('article',{class:'dashboard-card '+cls},el('div',{class:'rough-dash-head'},el('h3',{},title,tip?infoTip(tip,title+'の説明'):null),tools),content);
 const facts=pairs=>el('dl',{class:'rough-rep-facts'},pairs.filter(Boolean).map(([k,v])=>[el('dt',{text:k}),el('dd',{},v)]));
@@ -999,7 +1028,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  // チップ: who took how much, for 管理者権限以上 only (not shown to the others at all).
  // 勤怠: everyone's 勤怠の傾向 side by side, for 管理者権限以上 only, and not for a business of one.
  const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],['bills','請求書'],...(admin?[['tips','チップ']]:[]),...(admin?[['hours','勤務時間']]:[]),...(admin&&!soloStaff()?[['attendance','勤怠']]:[]),...(gstIncluded()?[['gst','GST']]:[])];
- const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false,flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc'},job:{sort:'at',dir:'desc'}};
+ const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false,flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc',who:''},job:{sort:'at',dir:'desc'}};
  const basPeriod=()=>{if(view.chosen)return;view.preset=BAS_PRESET[gstAsk('period')];[view.from,view.to]=rangeOf(view.preset);preset.value=view.preset;from.value=view.from;to.value=view.to;};
  const preset=el('select',{'aria-label':'期間'},PRESETS.map(([v,l])=>el('option',{value:v},l)));preset.value=view.preset;
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
@@ -1008,7 +1037,9 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  from.addEventListener('change',typed);to.addEventListener('change',typed);
  const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'集計の種類'}),body=el('div',{class:'rough-rep-body'});
  const csvSlot=el('span'),basisSlot=el('div',{class:'rough-rep-basis'});
- const bar=el('div',{class:'filters rough-rep-bar'},el('span',{class:'rough-exp-period'},preset,from,'〜',to),tabs,csvSlot);
+ // 勤怠 counts over its own months (直近3か月…): its choice takes the place of the period, as wide, so the tabs stay where they are.
+ const attSlot=el('span',{class:'rough-rep-attperiod'});
+ const bar=el('div',{class:'filters rough-rep-bar'},el('span',{class:'rough-exp-period'},preset,from,'〜',to),attSlot,tabs,csvSlot);
  const prev=()=>before(view.preset,view.from,view.to);
  function csv(){
   if(view.tab==='gst')return csvLink(gstCsv(view.basis,view.from,view.to));
@@ -1078,9 +1109,18 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    tile('期日切れ',late.length+'件・'+money(sum(late,x=>x.balance)),'今日の時点',late.length?()=>drill('期日切れ',TIP.bills,late,cols.map(c=>[c.head,c.cell,c.cls])):null)];
   const tbl=card('請求書の一覧',null,table(cols.map(c=>[c.head,c.cls]),list.map(x=>el('tr',{},cols.map(c=>el('td',{class:c.cls},c.cell(x))))),'この期間の請求書はありません。'),TIP.bills+'\n\n'+TIP.payDays,'rough-rep-wide rough-rep-bills');
   // The chart of the bills shown: how many (and how much) in each state.
-  const states=Object.entries(INV_STATUS).map(([k,l])=>{const x=list.filter(r=>r.status===k);return {label:l,value:sum(x,r=>r.total),n:x.length};}).filter(x=>x.n);
-  const stateCard=card('請求書の状態',null,bars(states,x=>x.n+'件・'+money(x.value)),'下の一覧に出ている請求書（期間・絞り込み・状態）を、状態ごとに分けます（件数と合計）。\n\n'+TIP.bills);
-  return [...lead(stateCard,tiles),tbl];
+  // The one thing: how much the bills sent still ask for now, and how much of it is past its due day.
+  const STATE_TONE={awaiting:SERIES[0],late:SERIES[1],paid:SERIES[2],bad:SERIES[4],void:OTHER};
+  const stateTip='下の一覧に出ている請求書（期間・絞り込み・状態）を、状態ごとに分けます（合計の金額）。\n\n'+TIP.bills;
+  const st=Object.entries(INV_STATUS).map(([k,l])=>{const x=list.filter(r=>r.status===k);return {label:l,value:sum(x,r=>r.total),n:x.length,color:STATE_TONE[k]};}).filter(x=>x.n);
+  const open=all.filter(x=>x.status==='late'||x.status==='awaiting'),lateNow=sum(late,x=>x.balance);
+  const head=tile('未払いの請求書',money(sum(open,x=>x.balance)),'今日の時点・'+open.length+'件',null,{say:'うち期日切れ '+late.length+'件・'+money(lateNow)+'。'});
+  const parts={title:'請求書の状態',tip:stateTip,items:st.map(x=>({...x,text:money(x.value)})),center:{label:'合計',value:money(sum(list,x=>x.total))}};
+  const ranks={title:'請求書の状態（件数）',tip:stateTip,items:st.map(x=>({label:x.label,value:x.n,color:x.color,text:x.n+'件・'+money(x.value)}))};
+  const ageOf=x=>x.status==='late'?Math.round((dayNo(NOW)-dayNo(x.due))/DAY):0;
+  const ages=[['期日の前',x=>ageOf(x)<=0],['1〜30日',x=>ageOf(x)>0&&ageOf(x)<=30],['31〜60日',x=>ageOf(x)>30&&ageOf(x)<=60],['61日以上',x=>ageOf(x)>60]].map(([label,ok])=>{const l=open.filter(ok);return {label,value:sum(l,x=>x.balance),color:MEANING.売上,text:money(sum(l,x=>x.balance))+'・'+l.length+'件'};});
+  const extra={title:'未払いの請求書（期日からの日数）',tip:'今日の時点で払われていない請求書の残りを、期日から何日たったかで分けます。\n\n'+TIP.bills,node:vbars(ages)};
+  return [...story({head,figs:tiles,parts,ranks:plan==='a'?null:ranks,extra,main:'parts',side:'extra'}),tbl];
  }
  // チップ (Square's tips by team member, with cash tips the person declares apart): per person 渡す額 (the business took
  // it and hands it on; how much is handed already), 本人の受け取り (申告), the total and the number of tips. Apart from
@@ -1095,10 +1135,12 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    tile('渡す額',money(company),'うち渡し済み '+money(paid),null),
    tile('本人の受け取り（申告）',money(own),'\u00a0',null),
    tile('件数',N.tipN+'件',vs(N.tipN,was?.tipN,n=>n+'件'),null)];
-  const tableCard=card(soloStaff()?'自分のチップ':'スタッフ別のチップ',null,table([['スタッフ'],['渡す額','is-num'],['うち渡し済み','is-num'],['本人の受け取り','is-num'],['合計','is-num'],['件数','is-num']],
+  const tableCard=card(soloStaff()?'自分のチップの一覧':'スタッフ別のチップの一覧',null,table([['スタッフ'],['渡す額','is-num'],['うち渡し済み','is-num'],['本人の受け取り','is-num'],['合計','is-num'],['件数','is-num']],
    rows.map(r=>el('tr',{},el('td',{},opener(r.who,()=>drill(r.who+'のチップ',TIP.tips,mine(r.who),cols))),num(money(r.company)),num(money(r.paid)),num(money(r.own)),num(money(r.sum)),num(r.n+'件'))),'この期間のチップはありません。'),TIP.tips,'rough-rep-wide');
-  const tipChart=card(soloStaff()?'自分のチップ':'人ごとのチップ',null,bars(rows.map(r=>({label:r.who,value:r.sum,n:r.n})),x=>x.n+'件・'+money(x.value)),TIP.tips);
-  return [...lead(tipChart,tiles),tableCard];
+  const tipParts0={title:'チップの内訳',tip:TIP.tips,items:[['渡し済み',paid,SERIES[2]],['まだ渡していない',round2(company-paid),SERIES[1]],['本人の受け取り（申告）',own,SERIES[0]]].map(([label,value,color])=>({label,value,color,text:money(value)})),center:{label:'チップの合計',value:money(N.tipSum)}};
+  const ranks={title:soloStaff()?'自分のチップ':'スタッフ別のチップ',tip:TIP.tips,items:rows.map(r=>({label:r.who,value:r.sum,color:MEANING.チップ,text:r.n+'件・'+money(r.sum)}))};
+  tiles[0].say='お客様からのチップの合計です（売上には入りません）。';
+  return [...story({head:tiles[0],figs:tiles.slice(1),parts:tipParts0,ranks}),tableCard];
  }
  // 概要: the figures of money (売上・入金・平均単価・未収金) and of work (お客様・予約・成約・リピート), then
  // the charts and tables behind them.
@@ -1124,9 +1166,10 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
 
   // 売上の推移: finished work by day or month, with booked work not yet finished on top; 案B puts the period before beside it
   // (Jobber's Revenue chart against the year before).
-  const Sp=plan==='b'&&p?slotsOf(...p,by,view.flt):null;
+  const Sp=p?slotsOf(...p,by,view.flt):null;
   const points=S.map((s,i)=>({label:s.label,short:s.short,value:s.sum,plan:s.plan,prev:Sp?Sp[i]?.sum??0:null}));
   const byTabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'まとめ方'},[['day','日別'],['month','月別']].map(([v,l])=>button(l,()=>{view.by=v;paint();},{class:'rough-dash-tab'+(v===by?' is-on':''),role:'tab','aria-selected':String(v===by)})));
+  const trendTip='売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金（取り消した日）。\n予定：予約が確定して、まだ作業終了していない予約の金額（予約日時で数えます）。'+(Sp?'\n前の期間の売上：1つ前の同じ長さの期間の売上を、同じ順番の日（月）に並べます。':'')+(gstIncluded()?'\n\nどちらもGST抜きの金額です。':'');
   const trend=card(by==='day'?'日別の売上':'月別の売上',byTabs,el('div',{},
    el('div',{class:'rough-rep-legend'},el('span',{class:'is-done',text:'売上（作業終了）'}),el('span',{class:'is-plan',text:'予定（確定して作業前）'}),Sp?el('span',{class:'is-prev',text:'前の期間の売上'}):null),
    columns(points,money)),
@@ -1190,7 +1233,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const per=new Map();
   for(const b of F.done){const c=crew(b);for(const p of c){const s=per.get(p)||{n:0,sum:0,list:[]};s.n+=1/c.length;s.sum+=earned(b)/c.length;s.list.push(b);per.set(p,s);}}
   const staffRows=[...per].map(([name,s])=>({name,n:Math.round(s.n*10)/10,sum:round2(s.sum),list:s.list})).sort((a,b)=>b.sum-a.sum);
-  const staffCard=card(soloStaff()?'自分の売上':'スタッフ別',null,table([['スタッフ'],['作業終了','is-num'],['売上','is-num'],['平均単価','is-num']],
+  const staffCard=card(soloStaff()?'自分の売上':'スタッフ別の売上',null,table([['スタッフ'],['作業終了','is-num'],['売上','is-num'],['平均単価','is-num']],
    staffRows.map(r=>el('tr',{},el('td',{},opener(r.name,()=>drill(r.name+'の作業終了','チームの予約は、メンバーで同じ割合に分けて数えます（2人なら半分ずつ）。',r.list,[...BK,['作業日',b=>slash(b.at)],['割り当て',b=>clipText(b.staff)],['売上',b=>money(earned(b)),'is-num'],['この人の分',b=>money(round2(earned(b)/crew(b).length)),'is-num']]))),num(count(r.n)),num(money(r.sum)),num(r.n?money(round2(r.sum/r.n)):'—'))),
    'この期間に作業終了した予約はありません。'),'作業終了した予約の売上を、割り当てたスタッフごとに数えます（作業日で数えます）。\nチームの予約は、メンバーで同じ割合に分けます（2人なら0.5件と売上の半分ずつ）。\n平均単価＝売上÷作業終了。','rough-rep-wide');
 
@@ -1198,12 +1241,39 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const services=[...new Set([...F.booked,...F.done,...F.sentQ].map(b=>b.service))];
   const svcRows=services.map(s=>{const bk=F.booked.filter(b=>b.service===s),dn=F.done.filter(b=>b.service===s),q=F.sentQ.filter(b=>b.service===s);return {s,bk,dn,q,sales:sum(dn,earned)};}).sort((a,b)=>b.sales-a.sales||b.bk.length-a.bk.length);
   const svcHeads=[['サービス'],['予約','is-num'],['予約の金額','is-num'],['作業終了','is-num'],['売上','is-num'],...(quoteOn()?[['見積書','is-num'],['見積書の金額','is-num']]:[])];
-  const svcCard=card('サービス別',null,table(svcHeads,svcRows.map(r=>el('tr',{},el('td',{},opener(r.s,()=>drill(r.s,'このサービスの、期間に確定した予約と作業終了した予約です。',[...new Set([...r.bk,...r.dn])],[...BK,['予約日時',b=>b.at?slash(b.at):'—'],['作業終了',b=>r.dn.includes(b)?'済み':'—'],['金額',b=>money(priceOf(b)),'is-num']]))),
+  const svcCard=card('サービス別の予約と売上',null,table(svcHeads,svcRows.map(r=>el('tr',{},el('td',{},opener(r.s,()=>drill(r.s,'このサービスの、期間に確定した予約と作業終了した予約です。',[...new Set([...r.bk,...r.dn])],[...BK,['予約日時',b=>b.at?slash(b.at):'—'],['作業終了',b=>r.dn.includes(b)?'済み':'—'],['金額',b=>money(priceOf(b)),'is-num']]))),
     num(r.bk.length+'件'),num(money(sum(r.bk,priceOf))),num(r.dn.length+'件'),num(money(r.sales)),...(quoteOn()?[num(r.q.length+'件'),num(money(sum(r.q,b=>exOf(b.quote,gstShare(b)))))]:[]))),'この期間の予約はありません。'),
    '予約：期間に予約が確定した数と金額。\n作業終了・売上：期間に作業終了した数と売上（キャンセル料は入りません）。'+(quoteOn()?'\n見積書：期間に送った見積書の数と金額。':'')+(gstIncluded()?'\n\n金額は、どれもGST抜きです。':''),'rough-rep-wide');
 
-  return [...lead(trend,tiles),dayTable,el('div',{class:'rough-rep-two'},payCard,ageCard),
-   el('div',{class:'rough-rep-two'},funnel,el('div',{class:'rough-rep-stack'},flagCard,recCard)),staffCard,svcCard,payoutCard];
+  // The one thing 概要 is for: this period's 売上 against the period before. Its parts by service (a cancellation's fee as its own
+  // part), each service in the same colour in the donut and the bars.
+  const svcSales=list=>{const m=new Map();for(const b of list)m.set(b.service,round2((m.get(b.service)||0)+earned(b)));return m;};
+  const nowSvc=svcSales(F.done),wasSvc=p?svcSales(P.done):new Map();
+  const partItems=fold([...[...nowSvc].map(([label,value])=>({label,value})),...(F.feeSales>0.004?[{label:'キャンセル料',value:F.feeSales}]:[])]);
+  const tone=new Map(partItems.map((x,i)=>[x.label,x.color||colorAt(i)]));
+  const parts={title:'売上の内訳（サービス別）',tip:'この期間の売上を、サービスごとに分けます。\n売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金です。\n7つ目からは「その他」にまとめます。'+(gstIncluded()?'\n\nGST抜きの金額です。':''),
+   items:partItems.map(x=>({...x,color:tone.get(x.label),text:money(x.value)})),center:{label:saleHead,value:money(F.sales)}};
+  const ranks={title:'サービス別の売上',tip:'この期間に作業終了した予約の売上を、サービスごとに多い順に並べます。\n薄い灰色の棒は、前の同じ長さの期間です。',label:150,
+   items:[...new Set([...nowSvc.keys(),...wasSvc.keys()])].map(k=>({label:k,value:nowSvc.get(k)||0,prev:p?wasSvc.get(k)||0:null,color:tone.get(k)||OTHER,text:money(nowSvc.get(k)||0),prevText:money(wasSvc.get(k)||0)})).sort((a,b)=>b.value-a.value).slice(0,8)};
+  tiles[0].say='作業終了した予約と、キャンセルした予約が残したお金です。';
+  tiles.forEach(x=>{x.color=MEANING.売上;});
+  // 予約とお客様 (案A, Jobber Insights' Jobs and Clients): the states of the bookings of the period as 予約一覧 shows them, new and
+  // returning customers among the work finished, and the customers who brought the most 売上.
+  const inP=b=>b.status==='cancelled'?inRange(b.cancelAt,view.from,view.to):inRange(b.at||b.got,view.from,view.to);
+  const ofP=F.all.filter(b=>!laterVisit(b)&&inP(b)),stateOf=b=>b.status==='cancelled'?'cancelled':statusOf(b);
+  const STATE_HUE={pick:'#d6a01d',offered:'#d9739e',unpaid:'#e3803f',fixed:'#17a088',done:MEANING.売上,cancelled:OTHER};
+  const states=[...Object.keys(STATUS),'cancelled'].map(k=>({label:k==='cancelled'?'キャンセル':STATUS[k][0],value:ofP.filter(b=>stateOf(b)===k).length,color:STATE_HUE[k]})).filter(x=>x.value>0).map(x=>({...x,text:x.value+'件'}));
+  const cancelled=ofP.filter(b=>b.status==='cancelled');
+  const backN=F.back.length,newN=F.done.length-backN;
+  const kinds2=[{label:'新しいお客様',value:newN,color:'#17a088',text:newN+'件'},{label:'リピートのお客様',value:backN,color:MEANING.売上,text:backN+'件'}];
+  const perCus=new Map();for(const b of F.done){const k=b.id;const r=perCus.get(k)||{label:b.name,value:0,n:0};r.value+=earned(b);r.n++;perCus.set(k,r);}
+  const cusRank=[...perCus.values()].map(r=>({...r,color:MEANING.売上,text:money(r.value)})).sort((x,y)=>y.value-x.value);
+  const cusRow=plan==='a'?el('div',{class:'rough-one-three'},
+   card('予約の状態（件数）',null,el('div',{class:'rough-parts'},donut(states,{label:'予約',value:ofP.length+'件'},{size:130}),el('div',{class:'rough-parts-side'},legend(states,{fmt:v=>v+'件'}),el('p',{class:'rough-one-more',text:'うちキャンセル '+cancelled.length+'件・'+money(sum(cancelled,amount))}))),'期間の予約を、予約一覧の状態ごとに数えます（キャンセルは取り消した日で数えます）。','rough-one-side'),
+   card('新しいお客様とリピート',null,el('div',{class:'rough-parts'},donut(kinds2.filter(x=>x.value>0),{label:'作業終了',value:F.done.length+'件'},{size:130}),el('div',{class:'rough-parts-side'},legend(kinds2,{fmt:v=>v+'件'}))),TIP.backRate,'rough-one-side'),
+   card('お客様別の売上',null,el('div',{},hbars(cusRank.slice(0,8),{label:110}),cusRank.length>8?el('p',{class:'rough-one-more',text:'多い順に8人まで。'}):null),'作業終了した予約の売上を、お客様ごとに足します（顧客名簿と同じお客様で数えます）。','rough-one-side')):null;
+  return [...story({head:tiles[0],figs:tiles.slice(1),parts,ranks,trend:{title:trend.querySelector('h3').firstChild.textContent,tools:byTabs,node:trend.lastChild,tip:trendTip}}),...(cusRow?[cusRow]:[]),el('div',{class:'rough-rep-two'},payCard,ageCard),
+   el('div',{class:'rough-rep-two'},funnel,el('div',{class:'rough-rep-stack'},flagCard,recCard)),dayTable,staffCard,svcCard,payoutCard];
  }
 
  // 広告の媒体: per medium (or per the customer's own answer), the requests received in the period and
@@ -1229,7 +1299,16 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
     el('h4',{class:'rough-rep-sub',text:'受付→確定した予約'}),chart);
   const mediaTable=el('article',{class:'dashboard-card rough-rep-wide'},el('div',{class:'rough-dash-head'},el('h3',{},'媒体ごとの数字')),el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table rough-rep-ads'},
      el('thead',{},el('tr',{},[[tag?'媒体':'答え'],['広告費','is-num'],['受付','is-num'],['確定した予約','is-num'],['平均単価','is-num'],['予約の金額','is-num'],['ROI','is-num'],['ROAS','is-num']].map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),el('tbody',{},trs))));
-  return [...lead(mediaCard,tiles),mediaTable];
+  // The one thing: what the bookings from the media came to. Each medium keeps its colour in the donut and the bars.
+  const tone=new Map(rows.map((r,i)=>[r.k,colorAt(i)]));
+  const parts={title:'確定した予約（'+(tag?'媒体':'答え')+'別）',tip:'期間に受けた受付のうち、予約が確定した数を、'+(tag?'媒体':'お客様の答え')+'ごとに分けます。',
+   items:rows.filter(r=>r.jobs.length).map(r=>({label:name(r.k),value:r.jobs.length,color:tone.get(r.k),text:r.jobs.length+'件'})),center:{label:'確定した予約',value:sum(rows,r=>r.jobs.length)+'件'}};
+  const ranks={title:(tag?'媒体':'答え')+'別の受付と確定した予約',tip:'期間に受けた受付を、'+(tag?'お客様が押して来たリンクの印':'お客様の答え')+'で分け、そのうち予約が確定した数と金額です。',label:150,
+   items:rows.map(r=>({label:name(r.k),value:r.jobs.length,color:tone.get(r.k),text:r.list.length+'件→'+r.jobs.length+'件・'+money(r.revenue)})).sort((a,b)=>b.value-a.value)};
+  const head=tiles[1];head.say='リンクの印のある媒体から来た予約の確定金額です。';
+  void chart;
+  mediaTable.querySelector('.rough-dash-head').append(srcTabs,el('span',{class:'rough-rep-tools'},el('a',{class:'rough-side',href:'#/expenses/?rough=1'},'経費で広告費を入れる'),el('a',{class:'rough-side',href:'#/settings/?rough=1&panel=ads'},'媒体とリンクの設定')));
+  return [...story({head,figs:tiles.filter(x=>x!==head),parts,ranks}),mediaTable];
  }
  // 人件費と利益: counted by profitOf (above), the same as the AI's answers.
  function labour(){
@@ -1240,8 +1319,18 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   // 人件費の割合 (Deputy's labour %: wage cost as a percentage of sales, https://help.deputy.com/hc/en-au/articles/10776485299983 ).
   const share=(a,b)=>b>0?Math.round(a/b*1000)/10:null;
   tiles.splice(3,0,tile('人件費の割合',pctText(share(staff,sales)),P0?vs(share(staff,sales),share(P0.staff,P0.sales),v=>v+'%'):'',null));
-  const profitCard=card('売上・経費・人件費・利益',null,bars([['売上',sales],['経費',spent],['人件費',staff],['決済の手数料',fees],['利益',profit]].map(([label,value])=>({label,value})),x=>money(x.value)),'利益＝売上－経費－人件費－決済の手数料\n売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金です。\n経費：経費の画面の「予約の経費」と「事業の経費」の合計です（支払日で数えます。修正依頼中は除きます）。\n人件費：給与に、年金（super）の'+payExtra()+'%を上乗せした額です。\n決済の手数料：決済会社が、受け取ったお金から差し引いた手数料です。'+(gstIncluded()?'\n\nGSTを申請しているので、売上・経費・決済の手数料は、GST抜きの金額です。\nTax invoiceのない経費（$82.50を超えるもの）は、GSTを差し引けないので、GST込みのまま数えます。':''));
-  return [...lead(profitCard,tiles),jobCard(),el('div',{class:'rough-rep-wide'},card(soloStaff()?'自分の人件費':'スタッフ別の人件費',null,bars(rows.map(r=>({label:r.s.name+(r.s.former?'（削除済み）':''),value:r.cost||0,none:r.cost==null})),x=>x.none?'—':money(x.value)),tip)),
+  const PROFIT_TIP='利益＝売上－経費－人件費－決済の手数料\n売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金です。\n経費：経費の画面の「予約の経費」と「事業の経費」の合計です（支払日で数えます。修正依頼中は除きます）。\n人件費：給与に、年金（super）の'+payExtra()+'%を上乗せした額です。\n決済の手数料：決済会社が、受け取ったお金から差し引いた手数料です。'+(gstIncluded()?'\n\nGSTを申請しているので、売上・経費・決済の手数料は、GST抜きの金額です。\nTax invoiceのない経費（$82.50を超えるもの）は、GSTを差し引けないので、GST込みのまま数えます。':'');
+  const raw={sales,spent,staff,fees,profit},was0=P0||{};
+  tiles.forEach(x=>{const k={売上:'sales',経費:'spent',人件費:'staff',決済の手数料:'fees',利益:'profit'}[x.label];if(k){x.raw=[raw[k],P0?was0[k]:null];x.color=MEANING[x.label];}else x.color=MEANING.人件費;});
+  const head=tiles.find(x=>x.label==='利益');head.say='売上 '+money(sales)+' から、経費・人件費・決済の手数料を引いた残りです。';
+  const costs=[['経費',spent],['人件費',staff],['決済の手数料',fees]].map(([label,value])=>({label,value,color:MEANING[label],text:money(value)}));
+  const over=round2(spent+staff+fees);
+  // The parts of 売上 while there is a profit; when the costs are more than 売上, the parts of the costs (a part cannot be minus).
+  const parts=profit>=0?{title:'売上の内訳',tip:PROFIT_TIP,items:[...costs,{label:'利益',value:profit,color:MEANING.利益,text:money(profit)}],center:{label:'売上',value:money(sales)}}
+   :{title:'費用の内訳',tip:PROFIT_TIP,items:costs,center:{label:'費用の合計',value:money(over)},note:'費用が売上を '+money(round2(over-sales))+' 上回っています。'};
+  const compare={title:'売上・経費・人件費・利益',tip:PROFIT_TIP+'\n\n薄い灰色の棒は、前の同じ長さの期間です。',items:[['売上',sales],['経費',spent],['人件費',staff],['決済の手数料',fees],['利益',profit]].map(([label,value])=>{const k={売上:'sales',経費:'spent',人件費:'staff',決済の手数料:'fees',利益:'profit'}[label];return {label,value,color:MEANING[label],text:money(value),prev:P0?P0[k]:null,prevText:P0?money(P0[k]):''};})};
+  const ranks={title:soloStaff()?'自分の人件費':'スタッフ別の人件費',tip,label:150,items:rows.map(r=>({label:r.s.name+(r.s.former?'（削除済み）':''),value:r.cost||0,color:MEANING.人件費,text:r.cost==null?'—':money(r.cost)})).sort((a,b)=>b.value-a.value)};
+  return [...story({head,figs:tiles.filter(x=>x!==head),parts,compare,ranks}),jobCard(),
    card(soloStaff()?'自分の勤務':'スタッフ別の勤務',null,table([['スタッフ'],['払い方'],['単価','is-num'],['出勤日数','is-num'],['働いた時間','is-num'],['人件費','is-num']],rows.map(r=>el('tr',{},el('td',{},clipText(r.s.name+(r.s.former?'（削除済み）':''))),el('td',{text:r.s.pay?PAY_HOW[r.s.pay.how]:'—'}),num(r.s.pay?money(r.s.pay.rate):'—'),num(r.w.days+'日'),num(r.w.hours+'時間'),num(r.cost==null?'—':money(r.cost)))),'スタッフがいません。'),tip,'rough-rep-wide')];
  }
  // GST: the sales of the chosen view (発生主義・現金主義) and the purchases, then what is to be paid.
@@ -1281,8 +1370,10 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
     ['GSTが含まれていない経費',free.length?opener(free.length+'件',()=>drill('GSTが含まれていない経費',buyTip,free,buyCols)):'なし']])),
    buyTip);
   if(missing.length)buyCard.querySelector('.rough-rep-facts dd .rough-rep-open')?.classList.add('rough-exp-warn');
-  const dueCard=card(due<0?'戻るGST':'納めるGST',null,bars([['売上のGST',round2(salesGst+badGst+backGst)],['仕入れのGST',buyGst],[due<0?'戻るGST':'納めるGST',Math.abs(due)]].map(([label,value])=>({label,value})),x=>money(x.value)),TIP.gstDue);
-  return [...lead(dueCard,tiles),el('div',{class:'rough-rep-two rough-rep-gst'},saleCard,buyCard)];
+  const compare={title:due<0?'戻るGST':'納めるGST',tip:TIP.gstDue,items:[['売上のGST',round2(salesGst+badGst+backGst),SERIES[0]],['仕入れのGST',buyGst,SERIES[1]],[due<0?'戻るGST':'納めるGST',Math.abs(due),MEANING.GST]].map(([label,value,color])=>({label,value,color,text:money(value)}))};
+  const buyParts={title:'仕入れのGST（経費の種類別）',tip:buyTip,items:fold(byKind.map(r=>({label:r.k,value:r.gst}))).map((x,i)=>({...x,color:x.color||colorAt(i),text:money(x.value)})),center:{label:'仕入れのGST',value:money(buyGst)}};
+  const head=tiles[3];head.say='売上のGST '+money(round2(salesGst+badGst+backGst))+' から、仕入れのGST '+money(buyGst)+' を引いた額です。';
+  return [...story({head,figs:tiles.filter(x=>x!==head),parts:buyParts,compare}),el('div',{class:'rough-rep-two rough-rep-gst'},saleCard,buyCard)];
  }
  // The head of a column that sorts its table (Jobber's and Deputy's report tables): st {sort, dir}; first 'up' (A→Z, 古い順) or
  // 'down' (多い順) on the first press; the next press turns it round.
@@ -1310,35 +1401,50 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  // 時間の種類 (Jobber's Timesheets report, by the labels of the timers): the recorded days (勤務開始・勤務終了) in the period up to
  // today, cut by piecesOf into 勤務, 作業 (the time on bookings) and each type. 休憩 is not paid, so not in 合計.
  function kindCard(){
-  const today=staffDay(new Date(NOW)),until=view.to<today?view.to:today,kinds=[['work',WORK_KIND],['job',JOB_KIND],...PART_KINDS];
-  const rows=STAFF.filter(s=>people().includes(s.name)).map(s=>{const m={};let paid=0,n=0;
+  const rows=kindRows(),h=v=>v?(Math.round(v/6)/10)+'時間':'—';
+  const total=k=>rows.reduce((n,r)=>n+(r.m[k]||0),0);
+  return card('時間の種類',null,table([['スタッフ'],...KINDS.map(([,l])=>[l,'is-num']),['合計（休憩を除く）','is-num']],
+   [...rows.map(r=>el('tr',{},el('td',{},clipText(r.name)),...KINDS.map(([k])=>num(h(r.m[k]))),num(h(r.paid)))),
+    ...(rows.length?[el('tr',{class:'rough-rep-total'},el('td',{text:'合計'}),...KINDS.map(([k])=>num(h(total(k)))),num(h(rows.reduce((n,r)=>n+r.paid,0))))]:[])],'この期間に勤務の記録はありません。'),TIP.kinds,'rough-rep-wide rough-rep-kinds');
+ }
+ const KINDS=[['work',WORK_KIND],['job',JOB_KIND],...PART_KINDS];
+ function kindRows(){
+  const today=staffDay(new Date(NOW)),until=view.to<today?view.to:today;
+  return STAFF.filter(s=>people().includes(s.name)).map(s=>{const m={};let paid=0,n=0;
    for(const d=new Date(view.from+'T12:00');staffDay(d)<=until;d.setDate(d.getDate()+1)){const p=punchOf(s.id,staffDay(d));if(!p?.to)continue;n++;paid+=paidMinutes(p);
     for(const x of piecesOf(p)){const t=(+x.to.slice(0,2)*60+ +x.to.slice(3,5))-(+x.from.slice(0,2)*60+ +x.from.slice(3,5));m[x.kind]=(m[x.kind]||0)+t;}}
    return {name:s.name,m,paid,n};}).filter(r=>r.n);
-  const h=v=>v?(Math.round(v/6)/10)+'時間':'—';
-  const total=k=>rows.reduce((n,r)=>n+(r.m[k]||0),0);
-  return card('時間の種類',null,table([['スタッフ'],...kinds.map(([,l])=>[l,'is-num']),['合計（休憩を除く）','is-num']],
-   [...rows.map(r=>el('tr',{},el('td',{},clipText(r.name)),...kinds.map(([k])=>num(h(r.m[k]))),num(h(r.paid)))),
-    ...(rows.length?[el('tr',{class:'rough-rep-total'},el('td',{text:'合計'}),...kinds.map(([k])=>num(h(total(k)))),num(h(rows.reduce((n,r)=>n+r.paid,0))))]:[])],'この期間に勤務の記録はありません。'),TIP.kinds,'rough-rep-wide rough-rep-kinds');
  }
  // 予定と実績 (Deputy's Schedule, timesheet and sales comparison: scheduled hours, actual hours and the variance,
  // https://help.deputy.com/hc/en-au/articles/10776485299983 ; Homebase's Actual vs. Scheduled,
  // https://support.joinhomebase.com/s/article/Timesheet-Columns ): each day up to yesterday (today is not over), the shift as planned (shiftOf, the one 勤怠管理
  // shows; a day of approved leave has none) against 勤務開始〜勤務終了. A shift has no break in it, so both sides are the whole span, break included.
  function planCard(){
-  const y=new Date(NOW);y.setDate(y.getDate()-1);const last=staffDay(y),until=view.to<last?view.to:last,span=(a,b)=>(+b.slice(0,2)*60+ +b.slice(3,5))-(+a.slice(0,2)*60+ +a.slice(3,5));
-  const rows=STAFF.filter(s=>people().includes(s.name)).map(s=>{let plan=0,act=0;
-   for(const d=new Date(view.from+'T12:00');staffDay(d)<=until;d.setDate(d.getDate()+1)){const day=staffDay(d),w=shiftOf(s.id,day),p=punchOf(s.id,day);
-    if(w?.from&&w.to)plan+=span(w.from,w.to);if(p?.to)act+=span(p.from,p.to);}
-   return {name:s.name,plan,act};}).filter(r=>r.plan||r.act);
+  const rows=planRows();
   const h=v=>(Math.round(v/6)/10)+'時間',d=v=>{const r=Math.round(v/6)/10;return (r>0?'+':r<0?'−':'')+Math.abs(r)+'時間';};
   const sumOf=k=>rows.reduce((n,r)=>n+r[k],0);
   return card('予定と実績',null,table([['スタッフ'],['予定（シフト）','is-num'],['実績（勤務開始〜終了）','is-num'],['差','is-num']],
    [...rows.map(r=>el('tr',{},el('td',{},clipText(r.name)),num(h(r.plan)),num(h(r.act)),num(d(r.act-r.plan)))),
     ...(rows.length?[el('tr',{class:'rough-rep-total'},el('td',{text:'合計'}),num(h(sumOf('plan'))),num(h(sumOf('act'))),num(d(sumOf('act')-sumOf('plan'))))]:[])],'この期間にシフトも勤務の記録もありません。'),TIP.plan,'rough-rep-wide rough-rep-plan');
  }
+ function planRows(){
+  const y=new Date(NOW);y.setDate(y.getDate()-1);const last=staffDay(y),until=view.to<last?view.to:last,span=(a,b)=>(+b.slice(0,2)*60+ +b.slice(3,5))-(+a.slice(0,2)*60+ +a.slice(3,5));
+  return STAFF.filter(s=>people().includes(s.name)).map(s=>{let plan=0,act=0;
+   for(const d=new Date(view.from+'T12:00');staffDay(d)<=until;d.setDate(d.getDate()+1)){const day=staffDay(d),w=shiftOf(s.id,day),p=punchOf(s.id,day);
+    if(w?.from&&w.to)plan+=span(w.from,w.to);if(p?.to)act+=span(p.from,p.to);}
+   return {name:s.name,plan,act};}).filter(r=>r.plan||r.act);
+ }
  // 勤務時間: the hours behind 人件費, apart from the money as Jobber's Timesheets report is apart from its job reports.
- const hoursTab=()=>[kindCard(),planCard()];
+ // The one thing: how many hours were paid, and how they split by type (休憩 shown, not paid).
+ function hoursTab(){
+  const K=kindRows(),Pl=planRows(),hrs=v=>(Math.round(v/6)/10)+'時間',paidAll=K.reduce((n,r)=>n+r.paid,0);
+  const plan0=Pl.reduce((n,r)=>n+r.plan,0),act0=Pl.reduce((n,r)=>n+r.act,0),gap=act0-plan0;
+  const head=tile('働いた時間（休憩を除く）',hrs(paidAll),K.length+'人・期間のうち今日まで',null,{color:MEANING.人件費,say:'時間の種類は、勤務開始・終了と、記録した移動・事務などのタイマーで分けます。'});
+  const figs=[tile('予定（シフト）',hrs(plan0),'昨日まで',null,{raw:[plan0,null]}),tile('実績（勤務開始〜終了）',hrs(act0),'昨日まで',null,{raw:[act0,null]}),tile('予定との差',(gap>0?'+':gap<0?'−':'')+hrs(Math.abs(gap)),'実績－予定',null)];
+  const parts={title:'時間の種類',tip:TIP.kinds,items:KINDS.map(([k,l],i)=>({label:l,value:K.reduce((n,r)=>n+(r.m[k]||0),0),color:k==='work'?MEANING.人件費:k==='break'?OTHER:KIND_HUES[(i-1)%KIND_HUES.length]})).filter(x=>x.value>0).map(x=>({...x,text:hrs(x.value)})),center:{label:'記録した時間',value:hrs(K.reduce((n,r)=>n+Object.values(r.m).reduce((a,b)=>a+b,0),0))}};
+  const ranks={title:'スタッフ別の働いた時間',tip:TIP.kinds,label:150,items:K.map(r=>({label:r.name,value:r.paid,color:MEANING.人件費,text:hrs(r.paid)})).sort((a,b)=>b.value-a.value)};
+  return [...story({head,figs,parts,ranks}),kindCard(),planCard()];
+ }
  // 勤怠 (Deputy's Attendance and absence report, https://help.deputy.com/hc/en-au/articles/9849035622927 ): one row per
  // person on the staff list, the numbers of rough-attendance.js as they are (スキマくんAI says the same),
  // over the last months chosen, sorted by a column's head (多い順 first). Approved leave is not counted nor shown.
@@ -1360,15 +1466,53 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const span=el('select',{'aria-label':'期間'},TREND_SPANS.map(([v,l])=>el('option',{value:String(v)},l)));span.value=String(view.att.months);
   span.addEventListener('change',()=>{view.att.months=+span.value;paint();});
   const tools=el('span',{class:'rough-rep-att-span'},span,el('span',{class:'rough-rep-count',text:slash(a+'T12:00')+' 〜 '+slash(b+'T12:00')}));
-  return [card('勤怠',tools,el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table'},
+  attSlot.replaceChildren(tools);
+  const tableCard=card('勤怠の一覧',null,el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-rep-table'},
    el('thead',{},el('tr',{},cols.map(head))),
    el('tbody',{},list.length?list.map(t=>el('tr',{},cols.map(c=>cell(t,c)))):el('tr',{},el('td',{colspan:cols.length,class:'empty',text:'スタッフがいません。'}))))),
-   TREND_TIP.replace('この人の','スタッフごとの')+'\n\n列の見出しを押すと、多い順に並べ替えます。','rough-rep-att')];
+   TREND_TIP.replace('この人の','スタッフごとの')+'\n\n列の見出しを押すと、多い順に並べ替えます。','rough-rep-att');
+  return [...attStory(list,tools),tableCard];
+ }
+ // The one thing of 勤怠: who misses or is late more than the others. Each person on four measures, each per shift day so people
+ // with more shifts are not counted against (遅刻・当日欠勤・無断欠勤・打刻の修正の申請), drawn as a diamond against everyone's average:
+ // each corner is the share of the largest among the staff. Approved leave is not counted (Fair Work).
+ const ATT_AXES=[['late','遅刻'],['absent','当日欠勤'],['noshow','無断欠勤'],['punchFix','打刻の修正']];
+ const ATT_RADAR_TIP='4つの角は、シフトの日に対する回数です（シフトの多い人が不利にならないように）。\n角の先は、スタッフの中でいちばん多い人です。\n灰色の点線は、全員の平均です。\n\n承認した休暇は数えません。';
+ function attStory(list,tools){
+  const rateOf=(t,k)=>t.days?t[k]/t.days:0,top=Object.fromEntries(ATT_AXES.map(([k])=>[k,Math.max(0,...list.map(t=>rateOf(t,k)))]));
+  const norm=t=>ATT_AXES.map(([k])=>top[k]?rateOf(t,k)/top[k]:0),avg=ATT_AXES.map((_,i)=>list.length?list.reduce((n,t)=>n+norm(t)[i],0)/list.length:0);
+  const byOff=[...list].sort((a,b)=>b.offRate-a.offRate||b.late-a.late);
+  const who=list.find(t=>t.who===view.att.who)||byOff[0];
+  const days=list.reduce((n,t)=>n+t.days,0),off=list.reduce((n,t)=>n+t.off,0);
+  const pick=name=>()=>{view.att.who=name;paint();};
+  const axesOf=t=>ATT_AXES.map(([k,l])=>({label:l,text:t[k]+'回'}));
+  const chooser=()=>{const sel=el('select',{'aria-label':'スタッフ'},list.map(t=>el('option',{value:t.who},t.who)));sel.value=who?.who||'';sel.addEventListener('change',()=>{view.att.who=sel.value;paint();});return sel;};
+  const personSay=t=>t?el('p',{class:'rough-att-say'},el('strong',{text:t.who}),'：シフト '+t.days+'日のうち、遅刻 '+t.late+'回（合計'+t.lateMin+'分）・当日欠勤 '+t.absent+'回・無断欠勤 '+t.noshow+'回・打刻の修正 '+t.punchFix+'回。休んだ割合 '+(t.days?trendPct(t.offRate):'—')+'。'):null;
+  const radarCard=(size)=>card('スタッフ別の勤怠',chooser(),el('div',{class:'rough-att-radar'},who?radar(axesOf(who),norm(who),avg,{size,color:MEANING.勤怠}):null,el('div',{class:'rough-att-key'},el('span',{class:'is-me'},who?.who||''),el('span',{class:'is-avg'},'全員の平均')),personSay(who)),ATT_RADAR_TIP);
+  const head=tile('休んだ割合（全員）',days?trendPct(off/days):'—',null,null,{say:byOff[0]&&byOff[0].off?'いちばん多いのは '+byOff[0].who+'（'+trendPct(byOff[0].offRate)+'・'+byOff[0].off+'回）です。':'当日欠勤・無断欠勤はありません。'});
+  head.sub=null;
+  const events=[['late','遅刻'],['absent','当日欠勤'],['noshow','無断欠勤'],['punchFix','打刻の修正の申請'],...(submitOn()?[['subLate','提出の遅れ']]:[])].map(([k,l],i)=>({label:l,value:list.reduce((n,t)=>n+t[k],0),color:colorAt(i)})).map(x=>({...x,text:x.value+'回'}));
+  const partsNode2=el('div',{class:'rough-story-a'},donut(events.filter(x=>x.value>0),{label:'記録の合計',value:events.reduce((n,x)=>n+x.value,0)+'回'},{size:180}),el('div',{class:'rough-parts-side'},headline(head),legend(events)));
+  const ranks=hbars(byOff.map(t=>({label:t.who,value:Math.round(t.offRate*1000)/10,color:MEANING.勤怠,text:(t.days?trendPct(t.offRate):'—')+'（'+t.off+'回）',open:pick(t.who)})),{label:140});
+  const rankTip='当日欠勤と無断欠勤の日が、シフトの日に占める割合です（多い順）。\n名前を押すと、右の「スタッフ別の勤怠」がその人になります。\n\n承認した休暇は数えません。';
+  if(plan==='b')return [card('スタッフ別の勤怠',chooser(),el('div',{class:'rough-story-b'},headline(head,true),el('div',{class:'rough-att-big'},who?radar(axesOf(who),norm(who),avg,{size:300,color:MEANING.勤怠}):null,
+   el('div',{},el('div',{class:'rough-att-key'},el('span',{class:'is-me'},who?.who||''),el('span',{class:'is-avg'},'全員の平均')),personSay(who),el('dl',{class:'rough-rep-facts'},ATT_AXES.map(([k,l])=>[el('dt',{text:l}),el('dd',{text:(who?.[k]??0)+'回（全員の平均 '+(list.length?Math.round(list.reduce((n,t)=>n+t[k],0)/list.length*10)/10:0)+'回）'})]))))),ATT_RADAR_TIP,'rough-story')];
+  if(plan==='c')return [el('div',{class:'rough-rep-two rough-att-c'},card('スタッフ別の休んだ割合',null,el('div',{class:'rough-story-c'},headline(head),ranks),rankTip,'rough-story'),radarCard(220))];
+  if(plan==='d')return [el('article',{class:'dashboard-card rough-story'},el('div',{class:'rough-dash-head'},el('h3',{},'スタッフ別の勤怠',infoTip(ATT_RADAR_TIP,'スタッフ別の勤怠の説明')),el('span',{class:'rough-att-axes',text:'上：遅刻　右：当日欠勤　下：無断欠勤　左：打刻の修正'})),
+   headline(head),el('div',{class:'rough-att-minis'},byOff.map(t=>el('button',{type:'button',class:'rough-att-mini'+(t===who?' is-on':''),onclick:pick(t.who),title:t.who+'：休んだ割合 '+(t.days?trendPct(t.offRate):'—')},
+    el('span',{class:'rough-rep-att-name'},staffAvatar(t.who,20),clipText(t.who)),radar(axesOf(t),norm(t),avg,{size:96,labels:false,color:MEANING.勤怠}),el('small',{text:'休んだ割合 '+(t.days?trendPct(t.offRate):'—')+'・遅刻 '+t.late+'回'})))))];
+  // A: the diamond of the person chosen leads, with who misses most as horizontal bars beside it, and the parts of all the
+  // records as a donut under them.
+  const evParts=events.filter(x=>x.value>0);
+  return [el('div',{class:'rough-one-lead'},card('スタッフ別の勤怠',chooser(),el('div',{class:'rough-one-main'},headline(head),el('div',{class:'rough-att-big is-mid'},who?radar(axesOf(who),norm(who),avg,{size:290,color:MEANING.勤怠}):null,
+    el('div',{},el('div',{class:'rough-att-key'},el('span',{class:'is-me'},who?.who||''),el('span',{class:'is-avg'},'全員の平均')),personSay(who)))),ATT_RADAR_TIP,'rough-story'),
+   card('スタッフ別の休んだ割合',null,el('div',{},hbars(byOff.slice(0,8).map(t=>({label:t.who,value:Math.round(t.offRate*1000)/10,color:MEANING.勤怠,text:(t.days?trendPct(t.offRate):'—')+'（'+t.off+'回）',open:pick(t.who)})),{label:130}),byOff.length>8?el('p',{class:'rough-one-more',text:'多い順に8人まで。ほかの人は下の「勤怠の一覧」にあります。'}):null),rankTip,'rough-one-side')),
+   card('勤怠の記録の内訳（全員）',null,el('div',{class:'rough-parts'},donut(evParts,{label:'記録の合計',value:events.reduce((n,x)=>n+x.value,0)+'回'},{size:150}),el('div',{class:'rough-parts-side'},legend(events))),TREND_TIP.replace('この人の','スタッフ全員の'),'rough-one-wide')];
  }
  function paint(){
   if(view.tab==='gst'&&!gstIncluded())view.tab='sales';
   if(['attendance','hours'].includes(view.tab)&&!TABS().some(([k])=>k===view.tab))view.tab='sales';
-  bar.classList.toggle('is-att',view.tab==='attendance');
+  bar.classList.toggle('is-att',view.tab==='attendance');if(view.tab!=='attendance')attSlot.replaceChildren();
   const lock=view.tab==='gst'?gstLock():null;
   filterSlot.replaceChildren(...filters());
   basisSlot.replaceChildren(...(view.tab==='gst'?[el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'数え方'},BASES.map(([v,l])=>button(l,()=>{view.basis=v;paint();},{class:'rough-dash-tab'+(v===view.basis?' is-on':''),role:'tab','aria-selected':String(v===view.basis)}))),
