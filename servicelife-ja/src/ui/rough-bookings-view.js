@@ -2987,10 +2987,16 @@ function fieldsDialog(b,r,first){
 }
 // Jobber's profitability strip: price, less item cost, labour and expenses, is the profit; hidden with one click.
 const PROFIT_STORE='sukimakun-preview-bkprofit';
+// One booking's price, 原価 (line items), 人件費 (labour rows and timers), 経費, 利益 and 利益率 (%): the strip below and 集計レポート's
+// 予約ごとの利益 read only this (Jobber's Job costing and its Profitability report count a job the same way).
+export function jobProfit(b){
+ const price=amount(b),cost=linesCost(b),labor=round2(laborOf(b).reduce((n,x)=>n+laborCost(x),0)),spent=round2(expensesOf(b).reduce((n,x)=>n+x.sum,0));
+ const profit=round2(price-cost-labor-spent);
+ return {price,cost,labor,spent,profit,rate:price?Math.round(profit/price*10000)/100:0};
+}
 function profitCard(b,r){
  let open=true;try{open=sessionStorage.getItem(PROFIT_STORE)!=='off';}catch{/* shown */}
- const price=amount(b),cost=linesCost(b),labor=round2(laborOf(b).reduce((n,x)=>n+laborCost(x),0)),spent=round2(expensesOf(b).reduce((n,x)=>n+x.sum,0));
- const profit=round2(price-cost-labor-spent),rate=price?Math.round(profit/price*10000)/100:0;
+ const {price,cost,labor,spent,profit,rate}=jobProfit(b);
  const flip=()=>{try{sessionStorage.setItem(PROFIT_STORE,open?'off':'on');}catch{/* this view only */}r();};
  const toggle=button([open?'利益を隠す':'利益を見る',' ',icon('chevron-down')],flip,{class:'rough-bk-profittoggle'+(open?' is-open':''),'aria-expanded':String(open)});
  if(!open)return el('section',{class:'rough-bk-profit'},toggle);

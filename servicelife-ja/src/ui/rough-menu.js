@@ -49,6 +49,8 @@ const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expens
 // the roles added. 本日の予定 (/my-day/) is not in the menu: it is 今日やること on the dashboard, and an old link to it moves
 // there (rough-myday-view.js), for 会社管理者 too.
 const ADDED = { '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'] };
+// The name of a screen whoever looks (a role that cannot open it is told which screen it was).
+export const roughLabel = path => MENU.flatMap(([, items]) => items).find(([route]) => route === path)?.[1] || '';
 export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);
 // Only the screens this role could open in the original menu (and the shared ones) are shown.
 export function roughMenu(catalog, role) {

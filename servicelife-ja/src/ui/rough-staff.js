@@ -4,7 +4,7 @@
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
-const STORE='sukimakun-preview-shifts-5';
+const STORE='sukimakun-preview-shifts-8';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
@@ -123,7 +123,8 @@ const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,
  ['Jordan Rivera','2026-12-07','noshow',0,+new Date(2026,11,7,10,30),'連絡がなく、電話にも出ませんでした。'],
  ['Alex Morgan','2026-12-08','late',30,+new Date(2026,11,7,16,40),'車の点検のため、30分遅れると本人から連絡がありました。']];
 // The weeks before (2026-09-07 to 11-22, before the two weeks of punches), so 勤怠の傾向 (rough-attendance.js) has something to
-// count for the larger samples: a few people late, off or not come, each on days they had a shift.
+// count for the larger samples: a few people late, off or not come, each on days they had a shift (not on Sunday, the sample
+// company's 定休日: the rule of 設定 is set only after this file is read).
 const HISTORY_MARKS=(()=>{
  const out=[],why={late:'遅れると本人から連絡がありました。',absent:'体調不良のため休むと本人から連絡がありました。',noshow:'連絡がなく、電話にも出ませんでした。'};
  const plan={'Jordan Rivera':[['late',20],['noshow'],['late',35],['absent'],['late',15],['noshow'],['absent'],['late',40]],
@@ -131,7 +132,7 @@ const HISTORY_MARKS=(()=>{
   'Mia Thompson':[['absent'],['absent'],['absent'],['absent']],
   'Ethan Brooks':[['late',30],['absent']],'Chloe Martin':[['noshow'],['late',15]],'Noah Patel':[['late',10]],'Grace Kim':[['absent']]};
  for(const [n,list] of Object.entries(plan)){
-  const days=[];for(const d=new Date(2026,8,7,12);d<new Date(2026,10,23);d.setDate(d.getDate()+1)){const k=ymdOf(d);if(planOn(PATTERN[n],USUAL[n],k))days.push(k);}
+  const days=[];for(const d=new Date(2026,8,7,12);d<new Date(2026,10,23);d.setDate(d.getDate()+1)){const k=ymdOf(d);if(d.getDay()&&planOn(PATTERN[n],USUAL[n],k))days.push(k);}
   list.forEach(([kind,min],i)=>{const date=days[Math.floor((i+0.5)*days.length/list.length)];const d=new Date(date+'T07:30');
    out.push([n,date,kind,min||0,+d-(kind==='absent'?36e5*13:0),(kind==='late'?min+'分':'')+why[kind]]);});
  }
@@ -144,8 +145,10 @@ const PUNCHES=(()=>{
  const out={},nudge=(t,n)=>{const m=+t.slice(0,2)*60+ +t.slice(3,5)+n;return pad(Math.floor(m/60))+':'+pad(m%60);};
  const paid={t:+new Date(2026,11,1,10,0),by:'Alex Morgan'},ok={t:+new Date(2026,11,7,9,0),by:'Alex Morgan'};
  for(const d=new Date(2026,10,23,12);d<new Date(2026,11,7);d.setDate(d.getDate()+1)){const date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  Object.entries(USUAL).forEach(([n,week],i)=>{const s=planOn(PATTERN[n],week,date);if(!s)return;const j=(d.getDate()*7+i*3)%11-5;
-   const p={from:nudge(s.from,j),to:nudge(s.to,(j*3)%13),parts:[{kind:'break',from:'12:00',to:'12:30'}]};
+  Object.entries(USUAL).forEach(([n,week],i)=>{const s=d.getDay()&&planOn(PATTERN[n],week,date);if(!s)return;/* not on Sunday, the sample company's 定休日 */const j=(d.getDate()*7+i*3)%11-5;
+   const from=nudge(s.from,j),to=nudge(s.to,(j*3)%13);
+   // The lunch break only on a day that runs through it (not on a half-day Saturday ending at noon).
+   const p={from,to,parts:from<'12:00'&&to>'12:30'?[{kind:'break',from:'12:00',to:'12:30'}]:[]};
    if(date<'2026-11-30'){p.ok={t:paid.t-36e5,by:paid.by};p.paid={...paid};p.edits=[{t:p.ok.t,by:p.ok.by,kind:'approve'},{t:paid.t,by:paid.by,kind:'paid'}];}
    else if(n==='Alex Morgan'||n==='Priya Nair'){p.ok={...ok};p.edits=[{...ok,kind:'approve'}];}
    out[n+'|'+date]=p;});}
@@ -395,13 +398,15 @@ export const partName=x=>x.kind==='job'?JOB_KIND+(x.no?'（'+x.no+'）':''):x.na
 // The days whose record uses a type (a piece, or its timer running): a type in use is not deleted.
 export const kindUses=k=>Object.values(shiftState.punches||{}).filter(p=>(p.parts||[]).some(x=>x.kind===k)||p.run?.kind===k).length;
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
-export const breakMinutes=p=>(p?.parts||[]).filter(x=>x.kind===UNPAID_KIND).reduce((n,x)=>n+mins(x.to)-mins(x.from),0);
+// The pieces as far as they fall inside the day (a piece outside 勤務開始〜勤務終了 is not time worked nor a break taken).
+const inDay=p=>(p?.parts||[]).map(x=>({...x,from:p.from&&x.from<p.from?p.from:x.from,to:p.to&&x.to>p.to?p.to:x.to})).filter(x=>x.to>x.from);
+export const breakMinutes=p=>inDay(p).filter(x=>x.kind===UNPAID_KIND).reduce((n,x)=>n+mins(x.to)-mins(x.from),0);
 export const paidMinutes=p=>p&&p.to?Math.max(0,mins(p.to)-mins(p.from)-breakMinutes(p)):0;
 // The day cut into its pieces in time order, 勤務 filling the gaps: [{kind ('work' or a PART_KINDS key), from, to}].
 export function piecesOf(p){
  if(!p||!p.to)return [];
  const out=[];let at=p.from;
- for(const x of [...(p.parts||[])].sort((a,b)=>a.from.localeCompare(b.from))){if(x.from>at)out.push({kind:'work',from:at,to:x.from});out.push({...x});at=x.to;}
+ for(const x of inDay(p).sort((a,b)=>a.from.localeCompare(b.from))){if(x.from>at)out.push({kind:'work',from:at,to:x.from});out.push({...x});at=x.to;}
  if(at<p.to)out.push({kind:'work',from:at,to:p.to});
  return out;
 }
