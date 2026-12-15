@@ -336,7 +336,7 @@ a.rough-chat-setlink{display:inline-flex;align-items:center;height:32px;padding:
 @media(max-width:600px){.rough-chat .rough-chat-head{flex-wrap:wrap;row-gap:4px;padding:8px 10px}
  .rough-chat .rough-chat-headtools{margin-left:0;flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}}
 /* 上の確認用の帯を外した分、枠を上へ伸ばす（下の余白は今のまま） */
-@media(min-width:769px){.rough-chat .rough-chat-panel{height:calc(100vh - 102px)}}
+@media(min-width:769px){.rough-chat .rough-chat-panel{height:calc(100vh - 108px)}}
 /* 見出しのメンバーの顔：押すとメンバーの小窓（招待・通知・概要はここ） */
 .rough-chat .rough-chat-panel button.rough-chat-members{display:inline-flex;align-items:center;height:32px;min-height:0;padding:0 6px 0 10px;border:0;background:none;color:inherit}
 .rough-chat .rough-chat-panel button.rough-chat-members:hover{background:#eceff1}

@@ -63,7 +63,7 @@ function detailDialog(v,admin,role,redraw){
 // bookings, its expenses, 車両を編集・削除). 管理者権限以上 registers and updates; everyone else only looks.
 export function roughVehiclesView(me='',role='company_admin',query=new URLSearchParams()){
  const admin=role==='company_admin';
- const node=el('section',{class:'bookings-content rough-tool rough-vehicles'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'rough-docs-sum'});
+ const node=el('section',{class:'bookings-content rough-tool rough-vehicles is-cards'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'dashboard-kpis rough-docs-sum'});
  const view={q:'',due:'',car:''};
  const search=el('input',{type:'search',placeholder:'車両・項目・ナンバー・車種で検索','aria-label':'車両を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
  const carSel=el('span'),dueSel=el('span');

@@ -47,7 +47,7 @@ function copyCell(l){const f=files.get(l.id),name=l.file||l.name+'.pdf';
 export function roughLicensesView(me='',role='company_admin',query=new URLSearchParams()){
  const admin=role==='company_admin'||soloStaff();
  const focus=assets.licences.find(l=>l.id===query.get('id'))||null;
- const node=el('section',{class:'bookings-content rough-tool rough-licenses'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'rough-docs-sum'}),ready=el('div');
+ const node=el('section',{class:'bookings-content rough-tool rough-licenses is-cards'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'dashboard-kpis rough-docs-sum'}),ready=el('div');
  const view={who:admin&&focus?focus.who:'',due:'',q:''};
  const search=el('input',{type:'search',placeholder:'スタッフ・資格・番号で検索','aria-label':'資格を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
  const dueSel=el('span');

@@ -14,4 +14,4 @@
 .rough-top-period>.rough-top-range{margin:0;font-size:14px;font-weight:600;line-height:1}
 .rough-top-period>.fa-chevron-down{font-size:11px;color:var(--subtle)}
 /* The other pieces of the same rows, at the same height. */
-.rough-cal-bar>.rough-cal-sidebtn,.rough-shift-bar>.rough-dakoku-open{height:var(--top-h)}
+.rough-cal-bar>.rough-cal-sidebtn{height:var(--top-h)}

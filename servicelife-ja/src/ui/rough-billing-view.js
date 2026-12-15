@@ -1,4 +1,5 @@
 import {el,select} from './elements.js';
+import {countCards} from './rough-cards.js';
 import {clipText,payTiming} from './rough-settings-view.js';
 import {sampleBookings,money,amount,taken,bookingHref,payOf,left,owedBack,cancelToCheck} from './rough-bookings-view.js';
 
@@ -26,7 +27,7 @@ function money3(b){
  return {total,got,back,rest,state};
 }
 export function roughBillingView(){
- const node=el('section',{class:'bookings-content rough-tool rough-billing'});
+ const node=el('section',{class:'bookings-content rough-tool rough-billing is-cards'});
  const view={q:'',state:''},tbody=el('tbody'),kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),count=el('div',{class:'count',role:'status'});
  const search=el('input',{type:'search',placeholder:'顧客名・受付番号で検索','aria-label':'顧客名・受付番号で検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
  const filters=el('div',{class:'filters',role:'search','aria-label':'請求・入金を絞り込む'});
@@ -38,14 +39,14 @@ export function roughBillingView(){
   const all=sampleBookings().filter(b=>b.at).map(b=>({b,...money3(b)}));
   const shown=all.filter(r=>(!view.q||[r.b.name,r.b.no].some(x=>x.toLowerCase().includes(view.q)))&&(!view.state||r.state===view.state)).sort((a,b)=>b.b.at.localeCompare(a.b.at));
   const sum=(list,k)=>money(round2(list.reduce((n,r)=>n+r[k],0))),owing=r=>!cancelToCheck(r.b)&&(r.state==='none'||r.state==='part'||r.state==='refund'&&r.rest>0.004);
-  kpis.replaceChildren(...[['受け取り済み',sum(all,'got')],['未精算の残り',sum(all.filter(owing),'rest')],['返金',sum(all,'back')],['未精算の予約',all.filter(owing).length+'件']].map(([k,v])=>el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
+  countCards(kpis,[['受け取り済み',sum(all,'got')],['未精算の残り',sum(all.filter(owing),'rest')],['返金',sum(all,'back')],['未精算の予約',all.filter(owing).length+'件']].map(([label,value])=>({label,value})));
   tbody.replaceChildren(...shown.map(r=>el('tr',{},el('td',{},dateCell(r.b.at)),el('td',{},el('a',{href:bookingHref(r.b.no),text:r.b.no})),
    el('td',{class:'is-num',text:money(r.total)}),el('td',{class:'is-num',text:money(r.got)}),el('td',{class:'is-num',text:r.rest>0.004?money(r.rest):r.state==='owe'?'−'+money(-r.rest):'—'}),el('td',{class:'is-num',text:r.back?money(r.back):'—'}),
    el('td',{},el('span',{class:'rough-exp-state '+STATES[r.state][1]},el('i',{'aria-hidden':'true'}),STATES[r.state][0])),el('td',{},clipText(r.b.name)))));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の予約はありません。'})));
   count.textContent='全'+shown.length+'件';
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：請求・入金管理'})),kpis,filters,
+ node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：請求・入金管理'})),filters,kpis,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-exp-table rough-bill-table'},
    el('thead',{},el('tr',{},[['予約日'],['受付番号'],['金額','is-num'],['受け取り済み','is-num'],['残り','is-num'],['返金','is-num'],['支払い'],['お客様']].map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),tbody)),
   el('div',{class:'rough-bk-foot'},count));

@@ -119,11 +119,11 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   if(root.classList.contains('vp-sim')&&app){const cs=getComputedStyle(root);return {h:parseFloat(cs.getPropertyValue('--vp-height'))||innerHeight,scale:parseFloat(cs.getPropertyValue('--vp-scale'))||1,top:app.getBoundingClientRect().top,scrolled:app.scrollTop,full:()=>app.scrollHeight};}
   return {h:innerHeight,scale:1,top:0,scrolled:scrollY,full:()=>root.scrollHeight};
  }
- // The box's height: from where it starts (measured, as the legend may take two lines) to 8px above the bottom.
+ // The box's height: from where it starts to the key of the colours under it (measured, as it may take two lines), 8px above the bottom.
  function fitBox(){
   if(!node.isConnected)return 503;
   const s=screen(),top=(scroller.getBoundingClientRect().top-s.top)/s.scale+s.scrolled;
-  let h=Math.max(BOX_MIN,Math.floor(s.h-top-8));scroller.style.height=side.style.height=h+'px';
+  let h=Math.max(BOX_MIN,Math.floor(s.h-top-16-legend.offsetHeight));scroller.style.height=side.style.height=h+'px';
   const over=s.full()-s.h;if(over>0&&h>BOX_MIN){h=Math.max(BOX_MIN,h-over);scroller.style.height=side.style.height=h+'px';}
   return h;
  }
@@ -395,8 +395,8 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const setView=(v,keep=false)=>{if(!keep){const t=new Date(NOW);day=view==='week'?(inWeek(t)?t:new Date(start)):view==='month'&&inMonth(t)?t:new Date(day);day.setHours(12,0,0,0);}view=v;start=monday(day);views.mark(view);paint();};
  const views=switchGroup([['month','月'],['week','週'],['day','日']],view,v=>setView(v),'表示');
  node.append(el('div',{class:'rough-cal-bar'},sideBtn,views,...stepButtons(move),titleBtn),
-  legend,
-  el('div',{class:'rough-cal-body'},side,scroller));
+  el('div',{class:'rough-cal-body'},side,scroller),
+  legend);
  paint();
  // The size the table was laid out for; when the page or the left menu changes it, the rows and lanes are laid out again.
  function sizeKey(){const s=screen();return [s.h,node.clientWidth,scroller.clientWidth,legend.offsetHeight].join('|');}

@@ -296,7 +296,8 @@ function listView(role,me){
  const fillPicks=all=>{
   flagPick.replaceChildren(el('option',{value:''},'すべての'+WORD.flag),...flagChoices().map(x=>el('option',{value:x.key},x.name+'（'+flagCount(all,x.key)+'）')));flagPick.value=flagNow();
   markPick.replaceChildren(el('option',{value:''},'すべての'+WORD.tag),...markers().map(m=>el('option',{value:m.name},m.name+'（'+all.filter(p=>!p.archived&&p.marks.includes(m.name)).length+'）')));markPick.value=markNow();};
- const review=el('div',{class:'rough-cs-review',role:'status'});
+ // 確認事項: a button in the row of filters, shown while two customers look alike (the list below keeps its place).
+ const review=button('',()=>reviewDialog(draw),{class:'rough-side rough-cs-reviewbtn',title:'似たお客様がいます。同じ人かどうかを確認します。'});
  const body=el('div',{class:'rough-cs-tablebox'}),count=el('div',{class:'count',role:'status'}),pager=el('div',{class:'pagination'});
  const foot=el('div',{class:'rough-bk-foot'},pager,count);
  // 案D: the customer picked on the left is shown on the right.
@@ -353,8 +354,7 @@ function listView(role,me){
   badge.textContent=n?String(n):'';badge.hidden=!n;funnel.classList.toggle('is-on',!!n);clear.hidden=!n;
   fillPicks(all);
   const pairs=admin?reviewPairs(all):[];
-  review.hidden=!pairs.length;
-  review.replaceChildren(...(pairs.length?[el('span',{class:'rough-cs-reviewtext'},el('strong',{text:'確認事項'}),'似たお客様が '+pairs.length+'組 います'),button('確認する',()=>reviewDialog(draw),{class:'rough-side'})]:[]));
+  review.hidden=!pairs.length;review.replaceChildren('確認事項 '+pairs.length+'組');
   if(plan==='b'){
    const marks=state.filter.markMode==='and'?state.filter.marks:[],fl=flagNow();
    markChip.replaceChildren(el('span',{text:WORD.tag}),marks.length?el('span',{class:'rough-cs-chipvalue'},clipText(marks[0]+(marks.length>1?' ほか'+(marks.length-1):''))):icon('plus'));markChip.classList.toggle('is-on',!!marks.length);
@@ -377,11 +377,11 @@ function listView(role,me){
    button('次へ ›',()=>go(state.page+1),{disabled:state.page>=pages}),
    el('label',{},'1ページの表示件数 ',select('1ページの表示件数',PAGE_SIZES.map(value=>({value,label:String(value)})),state.size,v=>{state.size=Number(v);try{localStorage.setItem(SIZE_STORE,String(state.size));}catch{/* kept until reload */}go(1);})));
  }
- const tools=el('div',{class:'rough-cs-tools'},funnel,columns,clear,csv);
- if(plan==='a')node.append(el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,flagPick,markPick,tools),review,body,foot);
- else if(plan==='b')node.append(el('div',{class:'rough-cs-headrow'},listHead,tools),el('div',{class:'filters rough-cs-search rough-cs-chiprow',role:'search','aria-label':'お客様を探す'},markChip,flagChip,search),review,body,foot);
- else if(plan==='c')node.append(tabs,el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,markPick,tools),review,body,foot);
- else node.append(review,el('div',{class:'rough-cs-split'},el('div',{class:'rough-cs-splitlist'},el('div',{class:'filters rough-cs-search rough-cs-stack',role:'search','aria-label':'お客様を探す'},search,el('div',{class:'rough-cs-pickrow'},flagPick,markPick,tools)),body,foot),side));
+ const tools=el('div',{class:'rough-cs-tools'},review,funnel,columns,clear,csv);
+ if(plan==='a')node.append(el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,flagPick,markPick,tools),body,foot);
+ else if(plan==='b')node.append(el('div',{class:'rough-cs-headrow'},listHead,tools),el('div',{class:'filters rough-cs-search rough-cs-chiprow',role:'search','aria-label':'お客様を探す'},markChip,flagChip,search),body,foot);
+ else if(plan==='c')node.append(tabs,el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,markPick,tools),body,foot);
+ else node.append(el('div',{class:'rough-cs-split'},el('div',{class:'rough-cs-splitlist'},el('div',{class:'filters rough-cs-search rough-cs-stack',role:'search','aria-label':'お客様を探す'},search,el('div',{class:'rough-cs-pickrow'},flagPick,markPick,tools)),body,foot),side));
  draw();
  return node;
 }

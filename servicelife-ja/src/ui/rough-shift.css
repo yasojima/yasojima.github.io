@@ -181,20 +181,18 @@
 .rough-bell-news .rough-bell-text{white-space:normal;overflow:visible;text-overflow:clip;line-height:18px}
 /* The card pressed, the name search (予約一覧's box) with the kinds of a day beside it, and the tables' heads kept on top while
    the list scrolls (2026-12-13 本人). */
-.rough-shift .rough-shift-filters{gap:8px 18px;margin-bottom:10px;flex-wrap:wrap}
 .rough-shift .rough-shift-filters[hidden]{display:none}
-.rough-shift .rough-shift-filters>input[type=search]{flex:0 1 300px;width:300px;min-width:200px}
 .rough-shift .rough-shift-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;color:var(--subtle)}
 .rough-shift .rough-shift-legenditem{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rough-shift .rough-shift-cell.rough-shift-key{display:inline-block;flex:none;width:20px;height:12px;padding:0;border-radius:3px}
 .rough-shift .rough-shift-cell.rough-shift-key::after{top:-2px;right:1px;font-size:9px}
 .rough-shift .rough-shift-bar>.rough-shift-own{margin-left:auto}
-.rough-shift .booking-table thead th{position:sticky;top:0;z-index:2;background:var(--sidebar)}
+.rough-shift .booking-table thead th{position:sticky;top:0;z-index:2;background:var(--head-bg,var(--sidebar))}
 .rough-shift .booking-table thead th.is-today{background:#2e7d32}
 @media(min-width:901px){.rough-shift .table-scroll{overflow:clip}}
 /* No. (the order registered). */
 .rough-shift .booking-table th.rough-shift-no,.rough-shift .booking-table td.rough-shift-no{text-align:center;padding-left:4px;padding-right:4px;color:var(--subtle);font-variant-numeric:tabular-nums}
-.rough-shift .booking-table thead th.rough-shift-no{color:#fff;text-align:center;padding-left:4px;padding-right:4px}
+.rough-shift .booking-table thead th.rough-shift-no{color:var(--head-ink,#fff);text-align:center;padding-left:4px;padding-right:4px}
 .rough-shift .rough-shift-table thead th.rough-shift-no+th{text-align:left;padding-left:14px}
 .rough-shift .rough-shift-close .rough-shift-no,.rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. Set widths that fit a 13-inch screen with the left menu open (984px),
@@ -251,7 +249,7 @@
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-key::before{margin:0;vertical-align:2px}
 .rough-shift.rough-tool .rough-shift-cell.is-off.is-changed:not(:hover)::after{display:none}
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-key.is-changed::after{top:3px;left:7px}
-.rough-shift.rough-tool .booking-table thead th.is-today{background:var(--sidebar)}
+.rough-shift.rough-tool .booking-table thead th.is-today{background:var(--head-bg,var(--sidebar))}
 .rough-shift.rough-tool .booking-table thead th.is-today .rough-shift-date{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff;color:#1b5e20}
 .rough-shift.rough-tool .rough-shift-table td.is-today{background:#f7fbf7}
 /* The groups: 現場 green, 事務 indigo, 削除したスタッフ grey; the head row tinted with a dot and the count, and a bar on the
@@ -295,7 +293,7 @@
    ブラウザの幅によって全部見え方が変わってくる」). No. and the name stay on the left. The table has its own box that scrolls
    both ways, so the date row stays at its top, the count rows at its bottom and the sideways bar is always in sight; the
    現場・事務 band spans the row and its words ride on the left. */
-.rough-shift.rough-tool .table-scroll{overflow:auto;max-height:max(320px,calc(100vh - 268px))}
+.rough-shift.rough-tool .table-scroll{overflow:auto;max-height:max(320px,calc(100vh - 234px))}
 .rough-shift.rough-tool .rough-shift-table tr.rough-shift-group>th{position:static}
 .rough-shift.rough-tool .rough-shift-grouplabel{position:sticky;left:14px;display:inline-flex;align-items:center}
 
@@ -331,7 +329,6 @@
 .rough-shift .rough-shift-records tfoot th{text-align:left;font-weight:700}
 .rough-shift .rough-shift-records tfoot td.is-num{overflow:visible;text-overflow:clip}
 .rough-shift .rough-shift-filters select{flex:none}
-.rough-shift .rough-shift-views{flex:none;display:flex}.rough-shift .rough-shift-views:not([hidden])~input[type=search]{flex:0 1 220px;width:220px;min-width:160px}.rough-shift .rough-shift-views:not([hidden])~.rough-shift-legend{flex:1 1 0;min-width:240px;gap:4px 12px}.rough-shift .rough-shift-views[hidden]{display:none}
 .rough-shift .rough-shift-filters select[aria-label=時間の種類]{width:180px}
 .rough-shift .rough-shift-filters select[aria-label=確認]{width:220px}
 /* The 打刻 cell: the way it was punched and, for the タイムレコーダー, the photo next to it (the row stays 44px). */
@@ -440,10 +437,6 @@
 .rough-shift-paydays{font-size:11px;font-weight:500;color:var(--subtle);white-space:nowrap;font-variant-numeric:tabular-nums}
 .rough-shift-paysum.is-form{display:flex;align-items:flex-start;gap:6px;margin:0;padding:8px 12px;border-radius:8px;background:#f3f9f3;font-size:13px;font-weight:600;color:var(--ink)}
 .rough-shift-paysum.is-form p{margin:0;line-height:20px}
-.rough-shift .rough-shift-views{gap:8px}
-/* 出退勤: 打刻くんにログイン at the end of the row. */
-.rough-shift .rough-shift-bar>.rough-dakoku-open{margin-left:auto}
-.rough-shift .rough-shift-bar>.rough-dakoku-open{padding:0 10px}
 /* 打刻くん: the photo consent (asked once, on the punch screen; shown in the settings). */
 .dk-main:has(.dk-consent){max-width:900px}
 .dk-table .dk-consent{width:250px}
@@ -518,7 +511,7 @@
 .rough-shift .booking-table.rough-shift-table{table-layout:fixed;width:100%;max-width:none}
 .rough-shift .booking-table.rough-shift-table.is-long{width:auto}
 .rough-shift .rough-shift-table .is-stick{position:sticky;z-index:1;background:#fff}
-.rough-shift .rough-shift-table thead th.is-stick{z-index:3;background:var(--sidebar)}
+.rough-shift .rough-shift-table thead th.is-stick{z-index:3;background:var(--head-bg,var(--sidebar))}
 .rough-shift .rough-shift-table .is-stickend{box-shadow:inset -1px 0 0 var(--border)}
 .rough-shift .rough-shift-table tr.rough-shift-in>.is-stick:first-child.is-stickend,.rough-shift .rough-shift-table tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 .rough-shift .rough-shift-table thead th.rough-shift-colhead{padding:4px 1px;text-align:center;font-size:11px;line-height:14px;white-space:nowrap}
@@ -544,16 +537,9 @@
 .rough-shift .rough-shift-table .rough-shift-press{flex:none;height:32px;min-height:0;padding:0 6px;font-size:12px;font-weight:600}
 .rough-shift-pressbox{text-align:center}
 .rough-shift-pressbox p{margin:0 0 6px}
-/* The numbers above the table: 勤怠, 休暇の申請 and シフトの提出, each set's name and its days on a line above its cards, the
-   sets as wide as their cards; a card is its word on the left and its number on the right (the times under it, smaller). */
-.rough-shift .rough-shift-kpis{display:flex;gap:16px;margin-bottom:10px}
-.rough-shift .rough-shift-kpiset{flex:var(--n) 1 0;min-width:max-content}
-.rough-shift .rough-shift-kpihead{display:flex;align-items:center;gap:8px;margin:0 0 4px 2px;font-size:12px;line-height:16px;color:var(--subtle);white-space:nowrap}
-.rough-shift .rough-shift-kpihead strong{color:var(--ink);font-weight:700}
-.rough-shift .rough-shift-kpirow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+/* The numbers above the table (their row: ui/rough-frame.css): what needs a look in its colour. */
 .rough-shift .rough-shift-kpis .rough-shift-kpi.is-late strong.is-hot{color:var(--mk-late-ink)}
 .rough-shift .rough-shift-kpis .rough-shift-kpi.is-absent strong.is-hot{color:var(--mk-absent-ink)}
 .rough-shift .rough-shift-kpis .rough-shift-kpi.is-noshow strong.is-hot{color:var(--mk-noshow-ink)}
-@media(max-width:768px){.rough-shift .rough-shift-kpis{flex-wrap:wrap}.rough-shift .rough-shift-kpiset{flex-basis:100%}}
 /* 承認済み・支払い済み: the ✓ right after the record's time, in the words' size (2026-12-15 点検: small and floating above them). */
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell:is(.is-approved,.is-paid)::after{position:static;display:inline;margin-left:2px;font-size:12px;line-height:1}

@@ -4,6 +4,7 @@ import {figures,rangeOf,staffShares,shareOf} from './rough-reports-view.js';
 import {money,bookingHref} from './rough-bookings-view.js';
 import {STAFF,staffAvatar,workedBetween} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
+import {countCards} from './rough-cards.js';
 import {routeHash} from '../core/router.js';
 
 // Rough of スタッフの成績: スタッフ別の実績順位・業績コンテスト・自分のコンテスト成績 in one section (2026-12-15 本人「使えそうなやつは…統合」).
@@ -149,12 +150,12 @@ function contestList(){
 
 // 担当スタッフ: their own numbers and their place only (no one else's numbers), and the contests they are in.
 function mineView(me){
- const node=el('div',{class:'rough-sc-mine'}),tiles=el('div',{class:'rough-sc-tiles is-wide'}),jobs=el('div'),cbody=el('tbody');
+ const node=el('div',{class:'rough-sc-mine is-cards'}),tiles=el('div',{class:'dashboard-kpis'}),jobs=el('div'),cbody=el('tbody');
  const period=periodPick(()=>paint());
  function paint(){
   const [from,to]=period.range(),all=scoreRows(from,to),mine=all.find(r=>r.name===me)||{name:me,n:0,sum:0,list:[],hours:0};
-  tiles.replaceChildren(...METRICS.map(m=>{const place=ranked(all,m.k).find(x=>x.name===me)?.rank;
-   return el('div',{class:'rough-sc-tile'},el('small',{text:m.label}),el('strong',{text:m.text(m.of(mine))}),el('span',{text:place?all.length+'人中 '+place+'位':'—'}));}));
+  countCards(tiles,METRICS.map(m=>{const place=ranked(all,m.k).find(x=>x.name===me)?.rank;
+   return {label:m.label+(place?'（'+all.length+'人中 '+place+'位）':''),value:m.text(m.of(mine))};}));
   const list=[...mine.list].sort((a,b)=>a.at<b.at?1:-1);
   jobs.replaceChildren(el('h3',{class:'rough-sc-sub',text:'作業終了した予約（'+list.length+'件）'}),list.length?el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table rough-sc-jobs'},
    el('thead',{},el('tr',{},['受付番号','作業日','お客様','自分の分'].map((t,i)=>el('th',{scope:'col',class:['rough-sc-c-no','rough-sc-c-day','','rough-sc-c-num is-num'][i],text:t})))),
@@ -182,8 +183,10 @@ export function roughScoresView(me='',role='company_admin',query=new URLSearchPa
  if(role==='technician')node.append(mineView(me));
  else{
   const tab=path==='/contest/'?'/contest/':'/tech-team/leaderboard/';
-  node.append(el('nav',{class:'policy-tabs rough-sc-tabs',role:'tablist','aria-label':'スタッフの成績の分類'},TABS.map(([route,label])=>button(label,()=>{location.hash=routeHash(role,route,query);},{role:'tab',class:route===tab?'active':'','aria-selected':String(route===tab)}))));
-  if(tab==='/contest/'){const c=contestList();node.append(c.node);add=c.add;}else node.append(boardView());
+  // Row 1 (ui/rough-frame.css): the tabs, and on 順位 its period.
+  const nav=el('nav',{class:'rough-top-seg',role:'tablist','aria-label':'スタッフの成績の分類'},TABS.map(([route,label])=>button(label,()=>{location.hash=routeHash(role,route,query);},{role:'tab',class:'rough-top-segbtn'+(route===tab?' is-on':''),'aria-selected':String(route===tab)})));
+  const row=el('div',{class:'rough-due-row'},nav),inner=tab==='/contest/'?contestList():{node:boardView()},filters=inner.node.querySelector(':scope>.filters');
+  if(filters)row.append(filters);add=inner.add||null;node.append(row,inner.node);
  }
  return {title:'スタッフの成績',heading:' スタッフの成績',titleIcon:tab0(role,path),draft:true,node,add,addLabel:'コンテストを追加',mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

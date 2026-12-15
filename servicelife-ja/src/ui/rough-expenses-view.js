@@ -1,4 +1,5 @@
 import {el,button,icon,select} from './elements.js';
+import {countCards} from './rough-cards.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,gstIncluded,gstPaidSelect,GST_PAID_TIP,companyDay,companyNoon} from './rough-settings-view.js';
 import {sampleBookings,expensesOf,money,NOW,bookingHref,TEAMS,CARS} from './rough-bookings-view.js';
 import {soloStaff,idOf,nameOf} from './rough-staff.js';
@@ -251,30 +252,34 @@ function expenseCsv(list,from,to){
 }
 
 export function roughExpensesView(me='',role='company_admin',query=new URLSearchParams()){
- const node=el('section',{class:'bookings-content rough-tool rough-expenses'});
+ const node=el('section',{class:'bookings-content rough-tool rough-expenses is-cards'});
  const {y,m}=partsOf(NOW),first=y+'-'+pad(m)+'-01',last=y+'-'+pad(m)+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate());
  const view={from:first,to:last,kind:'',team:'',car:CARS.includes(query.get('car'))?query.get('car'):'',state:''};
- const kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),split=el('div',{class:'rough-exp-split'}),notice=el('p',{class:'rough-exp-notice',hidden:true}),invoiceNotice=el('p',{class:'rough-exp-notice',hidden:true});
+ const kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),split=el('div',{class:'rough-exp-split'});
  const withGst=gstIncluded();
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
  from.addEventListener('change',()=>{view.from=from.value;paint();});to.addEventListener('change',()=>{view.to=to.value;paint();});
+ const stateSel=select('対応状況',[{value:'',label:'すべての対応状況'},...Object.entries(STATES).map(([value,[label]])=>({value,label}))],'',v=>{view.state=v;paint();});
  const filters=el('div',{class:'filters rough-exp-filters',role:'search','aria-label':'経費を絞り込む'},el('span',{class:'rough-exp-period'},from,'〜',to),
   select('区分',[{value:'',label:'すべての経費'},{value:'booking',label:'予約の経費'},{value:'own',label:'事業の経費'}],'',v=>{view.kind=v;paint();}),
   soloStaff()?null:select('チーム',[{value:'',label:'すべてのチーム'},...Object.keys(TEAMS).map(t=>({value:t,label:t})),{value:'-',label:'チームなし'}],'',v=>{view.team=v;paint();}),
   select('車両',[{value:'',label:'すべての車両'},...CARS.map(c=>({value:c,label:c})),{value:'-',label:'車両なし'}],view.car,v=>{view.car=v;paint();}),
-  soloStaff()?null:select('対応状況',[{value:'',label:'すべての対応状況'},...Object.entries(STATES).map(([value,[label]])=>({value,label}))],'',v=>{view.state=v;paint();}));
+  soloStaff()?null:stateSel);
+ const noInvoice=r=>withGst&&needsInvoice(r.own||r);
  const match=(v,x)=>!v||(v==='-'?!x:x===v);
  const csvSlot=el('span',{class:'rough-exp-csvslot'});filters.append(csvSlot);
  function paint(){
   const all=rows(me,role).filter(r=>dayOf(r.t)>=view.from&&dayOf(r.t)<=view.to);
-  const shown=all.filter(r=>(!view.kind||(view.kind==='own'?!!r.own:!!r.no))&&match(view.team,r.team)&&match(view.car,r.car)&&(!view.state||r.state===view.state));
+  const shown=all.filter(r=>(!view.kind||(view.kind==='own'?!!r.own:!!r.no))&&match(view.team,r.team)&&match(view.car,r.car)&&(!view.state||(view.state==='noinvoice'?noInvoice(r):r.state===view.state)));
   const total=list=>money(round2(list.reduce((n,r)=>n+r.sum,0)));
-  const fixes=state.own.filter(x=>mine(x,me)&&x.state==='fix').length,waits=state.own.filter(x=>x.state==='wait').length;
-  notice.hidden=soloStaff()||!(isAdmin(role)?waits:fixes);
-  notice.textContent=isAdmin(role)?'！ 確認待ちの経費が '+waits+' 件あります。':'！ 修正を頼まれた経費が '+fixes+' 件あります。';
-  const missing=withGst?all.filter(r=>needsInvoice(r.own||r)).length:0;
-  invoiceNotice.hidden=!missing;invoiceNotice.textContent='！ Tax invoice（領収書）のない、$82.50を超える経費が '+missing+' 件あります。';
-  kpis.replaceChildren(...[['期間の経費',total(shown)],['予約の経費',total(shown.filter(r=>r.no))],['事業の経費',total(shown.filter(r=>r.own))],...(soloStaff()?[]:[['確認待ち',shown.filter(r=>r.state==='wait').length+'件']])].map(([k,v])=>el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
+  // 確認待ち (the person's own: 修正依頼) and the missing Tax invoices are cards that narrow the list, so nothing above the table
+  // comes and goes.
+  const admin=isAdmin(role),press=v=>()=>{view.state=view.state===v?'':v;stateSel.value=STATES[view.state]?view.state:'';paint();};
+  const stateCard=(key,label)=>{const n=all.filter(r=>r.state===key&&(admin||r.own&&mine(r.own,me))).length;return {label,value:n+'件',hot:n>0,on:view.state===key,press:press(key)};};
+  const missing=all.filter(noInvoice).length;
+  countCards(kpis,[{label:'期間の経費',value:total(shown)},{label:'予約の経費',value:total(shown.filter(r=>r.no))},{label:'事業の経費',value:total(shown.filter(r=>r.own))},
+   ...(soloStaff()?[]:[stateCard('wait','確認待ち'),...(admin?[]:[stateCard('fix','修正依頼')])]),
+   ...(withGst?[{label:'領収書なし',value:missing+'件',hot:missing>0,on:view.state==='noinvoice',press:press('noinvoice'),title:'Tax invoice（領収書）のない、$82.50を超える経費'}]:[])]);
   const sum=(key,label)=>{const m=new Map();for(const r of shown){const k=r[key]||'なし';m.set(k,round2((m.get(k)||0)+r.sum));}
    return el('article',{class:'dashboard-card rough-exp-sum'},el('h3',{text:label}),el('table',{class:'booking-table'},el('tbody',{},[...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>el('tr',{},el('td',{},clipText(k)),el('td',{class:'is-num',text:money(v)}))))));};
   split.replaceChildren(...(soloStaff()?[sum('car','車両別')]:[sum('team','チーム別'),sum('car','車両別')]));
@@ -289,7 +294,7 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);csvSlot.replaceChildren(expenseCsv(shown,view.from,view.to));
  }
  const heads=[['支払日'],['受付番号'],['金額','is-num'],...(withGst?[['GST','is-num']]:[]),['種類'],...(soloStaff()?[]:[['申請者'],['対応状況']]),['']];
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：経費'})),notice,invoiceNotice,kpis,filters,
+ node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：経費'})),filters,kpis,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-exp-table'+(soloStaff()?' is-solo':'')+(withGst?' has-gst':'')},
    el('thead',{},el('tr',{},heads.map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),tbody)),
   el('div',{class:'rough-bk-foot'},count),split);

@@ -83,7 +83,7 @@ function historyDialog(d,draw){
 }
 
 export function roughCompanyDocsView(){
- const node=el('section',{class:'bookings-content rough-tool rough-docs'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'rough-docs-sum'});
+ const node=el('section',{class:'bookings-content rough-tool rough-docs is-cards'}),tbody=el('tbody'),count=el('div',{class:'count',role:'status'}),sum=el('div',{class:'dashboard-kpis rough-docs-sum'});
  const view={q:'',dept:'',due:''};
  const search=el('input',{type:'search',placeholder:'書類名・番号・ファイル名で検索','aria-label':'書類を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
  const deptSel=el('span'),dueSel=el('span');

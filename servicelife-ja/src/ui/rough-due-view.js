@@ -25,6 +25,8 @@ export function roughDueView(me='',role='company_admin',query=new URLSearchParam
  const go=k=>{const q=new URLSearchParams({rough:'1'});if(k!=='licences')q.set('tab',k);location.hash=routeHash(role,'/licenses/',q);};
  const nav=el('nav',{class:'rough-top-seg rough-due-tabs',role:'tablist','aria-label':DUE_SECTION+'の分類'},
   tabs.map(([k,label])=>button([label,el('span',{class:'tab-count',text:String(counts[k])})],()=>{if(k!==tab)go(k);},{role:'tab','aria-selected':String(k===tab),class:'rough-top-segbtn'+(k===tab?' is-on':'')})));
- inner.node.prepend(nav);
+ // Row 1: the tabs and the tab's own filters (ui/rough-frame.css).
+ const filters=inner.node.querySelector(':scope>.filters'),row=el('div',{class:'rough-due-row'},nav);
+ inner.node.prepend(row);if(filters)row.append(filters);
  return {...inner,title:DUE_SECTION,heading:' '+DUE_SECTION,titleIcon:'id-card',draft:true};
 }
