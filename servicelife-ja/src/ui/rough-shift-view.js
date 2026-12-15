@@ -795,12 +795,13 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
      :el('span',{class:own?'is-own':'',text}));};
    const haveCell=gk=>d=>{if(ahead(d))return el('td',{class:at(d)});const n=have(gk,d);return el('td',{class:at(d)},closedDay(d)&&!n?none():el('b',{text:n+'人'}));};
    const gapCell=(gk,t)=>d=>{const goal=goalOn(d,gk);if(closedDay(d)||!goal||mode==='done'&&d>=today)return el('td',{class:at(d)});
-    const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even');
-    return el('td',{class:at(d)},n<0&&canSet(d)?button(text,()=>shortDialog(d,t,gk,-n),{class:'rough-shift-cell rough-shift-footcell '+cls,'aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,text}));};
+    const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even'),title='目標 '+goal+'人・出勤 '+(goal+n)+'人';
+    return el('td',{class:at(d)},n<0&&canSet(d)?button(text,()=>shortDialog(d,t,gk,-n),{title,class:'rough-shift-cell rough-shift-footcell '+cls,'aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
    const lineHead=(t,more={})=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name'),...more},t);
    const restLeft=(hours='')=>[el('td',{...cls('rough-shift-hours',stick('hours')),colspan:long?'2':'1'},hours),...(long?STATS.slice(1).map(([k])=>el('td',cls('rough-shift-stat',stick(k)))):[])];
    const dayHours=d=>g.all.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0);
-   const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(long?1+STATS.length:1)},el('span',{text}));
+   // プラス・マイナス is not written: the sign and the colour say it (2026-12-16 本人「わざわざそれを言語化する必要はない」).
+   const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(long?1+STATS.length:1)},text==='プラス・マイナス'?el('span',{role:'img','aria-label':text}):el('span',{text}));
    // At the foot only プラス・マイナス of each group stays (2026-12-16 本人「プラスマイナス、もしくは、その出勤って書いてある…その行
    // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 展開 opens 目標・出勤 and the hours.
    // With no number to show there (no goals, or nobody's day is over yet) the row kept is 出勤.
@@ -808,8 +809,10 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const tfoot=el('tfoot');
    const footBtn=()=>button([el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
     {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤・時間の行を閉じる':'目標・出勤・時間の行を開く'});
+   // 現場 and 事務 stand in the middle of the names' column, one under the other: 事務 keeps the room of the 展開 beside 現場.
+   const footRoom=()=>el('span',{class:'rough-shift-footopen is-room','aria-hidden':'true'},[el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')]);
    const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
-     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),...rest(),...(edit?[el('td',{class:'rough-shift-edit'})]:[])))),
+     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?footRoom():footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),...rest(),...(edit?[el('td',{class:'rough-shift-edit'})]:[])))),
     ...(footOpen()||!lines.length?[el('tr',{class:'rough-shift-hourrow'},lineHead(mode==='done'?'働いた時間':'予定の時間'),...restLeft(String(Math.round(g.all.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
      ...days.map(d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':hoursText(dayHours(d)))),...rest(),...(edit?[el('td',{class:'rough-shift-edit'})]:[]))]:[])];
    if(g.all.length>1)tfoot.append(...footRows());
