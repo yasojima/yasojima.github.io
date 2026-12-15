@@ -584,7 +584,7 @@
 .rough-shift .rough-shift-table .rough-bk-more:hover,.rough-shift .rough-shift-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{color:var(--subtle);font-weight:400}
 .rough-shift .rough-shift-table tbody th[scope=row]{padding-left:12px;padding-right:6px}
-.rough-shift .rough-shift-table .rough-shift-name{gap:8px}
+.rough-shift .rough-shift-table .rough-shift-name{gap:6px}
 .rough-shift .rough-shift-table tfoot td.is-stick{background:#fff}
 /* 代わりに打刻: a small grey button beside today's record on 出退勤 (24px tall, 打刻くん's words in the dialog it opens). */
 .rough-shift .rough-shift-todaybox{display:flex;align-items:flex-start;gap:4px}

@@ -691,7 +691,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // Only as wide as the numbers (2026-12-16 本人「列と列の間の余白っていうのもこんなにいらない…数字の部分だけが」), so the whole week
  // stays in sight at 13 inches beside an open menu. The English heads (Hours・Late (min)・Late・Absent・No-show) fit too, the
  // longer two on two lines.
- const W={no:28,name:144,longName:224,hours:44,late:36,lateMin:42,absent:40,noshow:36,day:92,dayMin:81,today:126,edit:32};
+ const W={no:26,name:142,longName:224,hours:42,late:36,lateMin:42,absent:40,noshow:36,day:92,dayMin:80,today:126,edit:30};
  const statCell=(t,[k,,word,unit,show=n=>n],at)=>{const n=t?t[k]:null;
   return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+show(n)+unit},n==null?'':n?String(show(n)):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};
  // A day short of people (the 確保 pressed): who of the group could come in, the people with no shift that day, no leave, no
