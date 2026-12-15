@@ -5,6 +5,7 @@ import {routeHash} from '../core/router.js';
 import {staffNotices,markRead,noticeHref,noticeTime} from './rough-staff-notices.js';
 import {shiftBellItems,shortBellItems,fixBellItems,declinedFor,markSeen,askDays,ASKS_HREF} from './rough-shift-submit.js';
 import {roughDialog} from './rough-settings-view.js';
+import {adjustBellItems} from './rough-adjust.js';
 
 // 定時レポート sent by mail: a line on 会社管理者's bell too (2026-12-13 本人; the mail stays the report itself). 集計レポート's
 // module is loaded after the screens start (it reads the bookings), so the line comes once it is there.
@@ -76,7 +77,7 @@ function bellItems(me,role){
 // The count: what needs the person, and the changes to their own times they have not read (あなたの予定の変更).
 // お知らせ: シフトの提出 and 定時レポート, a short list of their own above あなたの予定の変更, so the many lines of 対応が必要 never
 // push them out of the bell (it shows 8 of those).
-const newsItems=(me,role)=>{const list=[...shortBellItems(role),...fixBellItems(role),...shiftBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
+const newsItems=(me,role)=>{const list=[...shortBellItems(role),...fixBellItems(role),...shiftBellItems(me,role),...adjustBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
 export const roughBellCount=(me,role)=>bellItems(me,role).filter(x=>!x.read).length+newsItems(me,role).length+staffNotices(me).filter(n=>!n.read).length;
 const bellLine=(x,close)=>el('li',{class:[x.sub?'is-long':'',x.read?'is-read':''].filter(Boolean).join(' ')||null},el(x.open?'button':'a',{...(x.open?{type:'button',onclick:()=>{close();x.open();}}:{href:x.href,onclick:()=>{markAwayRead(x.awayId);close();}}),title:x.kind+'：'+x.text+(x.sub?'\n'+x.sub:'')},
  el('span',{class:'rough-bk-dot is-'+(x.color||(x.late?'red':'orange'))},x.kind),x.sub?el('span',{class:'rough-bell-text'},el('span',{text:x.text}),el('small',{text:x.sub})):el('span',{class:'rough-bell-text',text:x.text})));

@@ -46,6 +46,7 @@ const MESSAGES=[
  {room:'me',who:'',t:T('12-06 18:10'),text:'来週の見積もりは、写真が届いたものから先に返す。'},
  {room:'me',who:'',t:T('12-07 17:30'),text:'明日のHenry Wrightさん：7:30に事務所で2トン車の鍵を取る。'},
  {room:dmId('Alex Morgan','Marcus Bell'),who:'Marcus Bell',t:T('12-07 12:00'),text:'12月11日（金）、家の用事で休みをもらえますか？シフトは休みに変えてあります。'},
+ {room:dmId('Alex Morgan','Kevin Doyle'),who:'Alex Morgan',t:T('12-07 17:30'),text:'この日の出勤を、12月8日（火）に移せますか？人数が足りないためです。',ref:{type:'shift',id:idOf('Kevin Doyle')+'|2026-12-09'}},
  // Older than 60 days: deleted when the sample opens (prune), as the server would. The task that
  // the 10-02 message gave (t5 in rough-tasks.js) stays.
  {room:'all',who:'Alex Morgan',t:T('09-21 08:30'),text:'@全員 10月からの新しい料金表を、事務所の棚に置きました。'},

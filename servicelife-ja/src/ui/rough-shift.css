@@ -495,7 +495,7 @@
    黄 遅刻・打刻なし, 青 申請中, 緑✓ 承認済み; what needs no look is grey: 休暇 a grey dot, この日だけ変更・修正した記録 a grey ring,
    確定前 a dashed grey ring. The same colours on the cards, the dots, the days and the numbers beside the name (-ink: the
    darker one for words and numbers). */
-.rough-shift{--mk-noshow:#d32f2f;--mk-noshow-ink:#c62828;--mk-absent:#8e24aa;--mk-absent-ink:#7b1fa2;--mk-late:#f2b400;--mk-late-ink:#8d6e00;--mk-ask:#1e88e5;--mk-leave:#90a4ae;--mk-hand:#90a4ae;--mk-ok:#2e7d32;--mk-paid:#90a4ae}
+.rough-shift{--mk-noshow:#37474f;--mk-noshow-ink:#263238;--mk-absent:#8e24aa;--mk-absent-ink:#7b1fa2;--mk-late:#f2b400;--mk-late-ink:#8d6e00;--mk-ask:#1e88e5;--mk-leave:#90a4ae;--mk-hand:#90a4ae;--mk-ok:#2e7d32;--mk-paid:#90a4ae}
 .rough-shift .rough-shift-legend{gap:4px 16px;font-size:12px;color:var(--ink)}
 .rough-shift .rough-shift-legenditem{gap:6px;line-height:16px}
 .rough-shift .rough-shift-mark{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mk-hand)}
@@ -515,6 +515,22 @@
 .rough-shift.rough-tool :is(.rough-shift-cell.is-ask,.rough-shift-cell.is-late,.rough-shift-cell.is-absent,.rough-shift-cell.is-leave,.rough-shift-cell.is-missing):not(.is-view):hover{background:#f3f5f6;border-color:transparent;color:var(--ink)}
 .rough-shift.rough-tool .rough-shift-cell.is-noshow{color:var(--mk-noshow-ink);font-weight:600}
 .rough-shift.rough-tool .rough-shift-cell.is-noshow::before{background:var(--mk-noshow)}
+/* 無断欠勤: the whole box filled, blackish (2026-12-16 本人「背景ごと、軽く塗りつぶす…黒っぽく」). */
+.rough-shift.rough-tool .rough-shift-cell.is-absent.is-noshow,.rough-shift.rough-tool .rough-shift-cell.is-absent.is-noshow:not(.is-view):hover{background:#cfd6da;border-color:transparent;color:var(--mk-noshow-ink)}
+.rough-shift.rough-tool .rough-shift-cell.is-absent.is-noshow:not(.is-view):hover{background:#c2cace}
+/* 遅刻・返事待ち・調整中: the shift, and under it how late or what is waited for, the dot beside those words. */
+.rough-shift.rough-tool .rough-shift-cell.is-two{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);line-height:16px}
+.rough-shift.rough-tool .rough-shift-cell.is-two.is-ask{color:var(--ink)}
+.rough-shift.rough-tool .rough-shift-cell.is-two::before{display:none}
+.rough-shift .rough-shift-under{display:flex;align-items:center;gap:4px;font-size:11px;line-height:14px;font-weight:600}
+.rough-shift .rough-shift-under::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.rough-shift .is-late>.rough-shift-under{color:var(--mk-late-ink)}
+.rough-shift .is-late>.rough-shift-under::before{background:var(--mk-late)}
+.rough-shift .is-ask>.rough-shift-under{color:#1565c0}
+/* In the day's window: an ask waiting or a request sent, with its buttons on the right. */
+.rough-shift-askbox{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#f5f7f8;border-radius:6px}
+.rough-shift-askbox{margin:4px 0 8px}
+.rough-shift-askbox .rough-shift-acts{flex:none;display:flex;gap:8px}
 .rough-shift.rough-tool .rough-shift-cell.is-absent:not(.is-noshow){color:var(--mk-absent-ink)}
 .rough-shift.rough-tool .rough-shift-cell.is-absent:not(.is-noshow)::before{background:var(--mk-absent)}
 .rough-shift.rough-tool .rough-shift-cell:is(.is-late,.is-missing)::before{background:var(--mk-late)}
@@ -542,16 +558,16 @@
 .rough-shift .rough-shift-table tfoot .is-stickend{box-shadow:inset -1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
 .rough-shift .rough-shift-table tfoot tr:is(.is-have,.is-gap) .is-stickend{box-shadow:inset -1px 0 0 var(--border)}
 .rough-shift .rough-shift-table tr.rough-shift-in>.is-stick:first-child.is-stickend,.rough-shift .rough-shift-table tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
-.rough-shift .rough-shift-table thead th.rough-shift-colhead{padding:4px 1px;text-align:center;font-size:11px;line-height:14px;white-space:nowrap}
+.rough-shift .rough-shift-table thead th.rough-shift-colhead{padding:4px 0;text-align:center;font-size:11px;line-height:14px;white-space:normal;word-break:keep-all}
 .rough-shift .rough-shift-table td:is(.rough-shift-stat,.rough-shift-hours){padding-left:2px;padding-right:2px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
 .rough-shift .rough-shift-table td.rough-shift-hours{font-weight:600}
 .rough-shift .rough-shift-zero{color:#c4cacf}
 .rough-shift .rough-shift-table td.rough-shift-stat.is-late,.rough-shift .rough-shift-table td.rough-shift-stat.is-lateMin{color:var(--mk-late-ink);font-weight:700}
 .rough-shift .rough-shift-table td.rough-shift-stat.is-absent{color:var(--mk-absent-ink);font-weight:700}
 .rough-shift .rough-shift-table td.rough-shift-stat.is-noshow{color:var(--mk-noshow-ink);font-weight:700}
-.rough-shift .rough-shift-table td.rough-shift-day-cell{padding-left:1px;padding-right:1px}
-.rough-shift.rough-tool .rough-shift-table .rough-shift-cell{padding:0 2px}
-.rough-shift .rough-shift-table td.rough-shift-edit{padding:0}
+.rough-shift .rough-shift-table td.rough-shift-day-cell{padding-left:0;padding-right:0}
+.rough-shift.rough-tool .rough-shift-table .rough-shift-cell{padding:0}
+.rough-shift .rough-shift-table :is(th,td).rough-shift-edit{padding-left:0;padding-right:0;white-space:nowrap}
 /* 操作 (the row's end): 予約一覧's 「…」 (app.css .rough-bk-table .rough-bk-more), the same size and hover. */
 .rough-shift .rough-shift-table .rough-bk-more{width:28px;height:28px;font-size:14px;color:var(--subtle)}
 .rough-shift .rough-shift-table .rough-bk-more:hover,.rough-shift .rough-shift-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}

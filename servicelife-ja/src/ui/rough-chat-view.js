@@ -17,6 +17,7 @@ import {CARDS,cardName,refCard,stamp,dueText,dialog,bookingChip,fileStrip} from 
 import {shiftPicks} from './rough-shift-submit.js';
 import {readDates,dateHint,dateTag} from './rough-chat-dates.js';
 import {countryRule} from './rough-country.js';
+import {noteAdjust} from './rough-adjust.js';
 
 // Rough of 社内チャット. The layout is Chatwork's (本人 2026-12-10「その通りに並べてあげた方がわかりやすい」):
 // on top 更新・検索 and タスク管理・ファイル管理; below it チャット／TO／ブックマーク over the chats, and the
@@ -49,6 +50,7 @@ function dated(text,t){
  const list=readDates(text,companyDay(t),countryRule('dateOrder'));if(!list.length)return [text];
  const out=[];let at=0;
  for(const x of list){if(x.start>at)out.push(text.slice(at,x.start));
+  if(!x.warn&&dateTag(x)===x.word){out.push(x.word);at=x.end;continue;}
   out.push(el('span',{class:'rough-chat-dateword'},x.word),el('span',{class:'rough-chat-datetag'+(x.warn?' is-warn':''),text:x.warn?'！'+x.warn:dateTag(x)}));at=x.end;}
  if(at<text.length)out.push(text.slice(at));return out;
 }
@@ -83,7 +85,8 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  const roomTasks=id=>tasks().filter(t=>canSeeTask(t,me,role)&&(one||t.room===id||(bookingOfRoom(id)&&t.ref?.type==='booking'&&BK+t.ref.id===id)));
  const myOpenTasks=()=>tasks().filter(t=>!t.done&&canSeeTask(t,me,role)&&(one||samePerson(t.who,me)));
  let room=one?'me':known('genba')?'genba':plainRooms()[0],tab=one?'chats':query.get('tab')==='to'?'to':query.get('tab')==='bookmarks'?'bookmarks':'chats';
- let filter='all',search='',searchRoom='',onlyMine=false,showDone=false,attach=null,replyTo=null,quoteOf=null,flash='',toBottom=true,heldUnread='',sideForm=null,acting='',board=null;
+ // adjusting: the day or the ask 「チャットで相談」 of 勤怠 came with; sending its card turns it 調整中 (rough-adjust.js).
+ let adjusting=null,filter='all',search='',searchRoom='',onlyMine=false,showDone=false,attach=null,replyTo=null,quoteOf=null,flash='',toBottom=true,heldUnread='',sideForm=null,acting='',board=null;
  const pending=[],receipts=new Set();
  const node=el('section',{class:'dashboard-content rough-tool rough-chat'});
  const topbar=el('header',{class:'rough-chat-topbar'});
@@ -133,7 +136,9 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;if(chat.enter?!e.shiftKey:e.shiftKey){e.preventDefault();post();}});
  function post(){
   const text=box.value.trim();if(!text&&!attach&&!pending.length&&!quoteOf)return;
-  heldUnread='';postMessage(room,one?'':me,text,attach,takeExtra());clearBox();toBottom=true;paint();
+  heldUnread='';const m=postMessage(room,one?'':me,text,attach,takeExtra());
+  if(sameRef(attach,adjusting)){noteAdjust(attach,me,text,m.t);adjusting=null;}
+  clearBox();toBottom=true;paint();
  }
  const takeExtra=()=>{const extra={to:[...calls]};if(pending.length){extra.photos=pending.map(p=>{photos.set(p.id,p.url);return {id:p.id,name:p.name};});}
   if(replyTo){extra.reply=replyTo;const ref=caseOf(chat.messages.find(m=>m.id===replyTo));if(ref&&!sameRef(ref,attach))extra.replyRef=ref;}
@@ -457,6 +462,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  if(askRef&&CARDS[askRef[1]]?.find(askRef[2])){attach={type:askRef[1],id:askRef[2]};const x=CARDS[askRef[1]].find(askRef[2]);
   const t=askRef[1]==='expense'?x.by:askRef[1]==='licence'?x.who:'';
   if(!one&&!box.value){if(askRef[1]==='booking'&&x.staff&&!assignedTo(x).every(n=>n===I))box.value='@担当 ';else if(t&&idOf(t)!==I&&roomMembers(room).includes(idOf(t))){box.value='@'+nameOf(t)+' ';calls.add(idOf(t));}}}
+ if(query.get('adjust')&&attach&&role==='company_admin')adjusting={...attach};
  const say=query.get('say');if(say&&!box.value.trim())box.value=say;
  paintScope();paintAttach();paintDates();paint();
  const onChange=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses','rough-work','rough-staff','rough-assets'];EVENTS.forEach(e=>addEventListener(e,onChange));

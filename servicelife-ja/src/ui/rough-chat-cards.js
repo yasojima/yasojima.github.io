@@ -11,6 +11,7 @@ import {assets,dueState,latest,vehicleHref,dueHref,alerting} from './rough-asset
 import {mediaStrip} from './rough-media.js';
 import {pad} from './rough-chat-parts.js';
 import {pdfMark} from './rough-chat-taskform.js';
+import {adjustOn,adjustOfAsk} from './rough-adjust.js';
 import {askById,askDays,ASK_STATE,ASKS_HREF,listOf,shiftRef,shiftText,WEEK_HREF,periodShort,mdw,askOn,leaveKind} from './rough-shift-submit.js';
 import {idOf,nameOf,markOf,markText} from './rough-staff.js';
 
@@ -65,12 +66,12 @@ export const CARDS={
   body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink(dueHref('docs'),'会社の書類で開く')]},
  // 勤怠 (2026-12-13 本人「受け手が聞き直さなくても…この件ね」): a 休暇の申請 as it is now (返事待ち・承認・取り消し and the reason),
  // and a person's shift on a day or a period handed in. Seen by the person and 管理者権限以上, as 勤怠 shows them.
- leave:{label:'休暇の申請',icon:'calendar-alt',find:askById,see:(a,me,role)=>isAdmin(role)||a.who===idOf(me),name:a=>askDays(a)+' '+nameOf(a.who)+'・'+ASK_STATE[a.state][0],
-  state:a=>dot(a.state==='wait'?'is-wait':a.state==='ok'?'is-ok':'is-cancel',ASK_STATE[a.state][0]),
+ leave:{label:'休暇の申請',icon:'calendar-alt',find:askById,see:(a,me,role)=>isAdmin(role)||a.who===idOf(me),name:a=>askDays(a)+' '+nameOf(a.who)+'・'+(adjustOfAsk(a)?'調整中':ASK_STATE[a.state][0]),
+  state:a=>dot(a.state==='wait'?'is-wait':a.state==='ok'?'is-ok':'is-cancel',adjustOfAsk(a)?'調整中':ASK_STATE[a.state][0]),
   body:(a,me,role)=>[el('div',{class:'rough-chat-refmain',text:nameOf(a.who)+'：'+askDays(a)}),sub('種類：'+leaveKind(a)),a.note?sub('メモ：'+a.note):'',a.state==='no'?sub('取り消しの理由：'+(a.why||'書かれていません'),' is-fix'):'',
    a.state!=='wait'&&a.by?sub((a.state==='no'?'取り消した人：':a.state==='ok'?'承認した人：':'')+a.by):'',openLink(ASKS_HREF(role,listOf(a),a.id),'勤怠管理の提出・休暇で開く')]},
  shift:{label:'シフト',icon:'calendar-alt',find:shiftRef,see:(x,me,role)=>isAdmin(role)||x.who===idOf(me),name:x=>x.period?periodShort(x)+' '+nameOf(x.who)+'・シフトの提出':mdw(x.date)+' '+nameOf(x.who)+'・'+shiftText(x.shift),
-  state:x=>x.period?dot(x.sub?'is-ok':'is-wait',x.sub?'提出済み':'未提出'):markOf(x.who,x.date)?dot(markOf(x.who,x.date).kind==='late'?'is-wait':'is-cancel',markText(markOf(x.who,x.date))):dot(x.shift?'is-ok':'is-cancel',x.shift?'出勤':'休み'),
+  state:x=>x.period?dot(x.sub?'is-ok':'is-wait',x.sub?'提出済み':'未提出'):markOf(x.who,x.date)?dot(markOf(x.who,x.date).kind==='late'?'is-wait':'is-cancel',markText(markOf(x.who,x.date))):adjustOn(x.who,x.date)?dot('is-wait','調整中'):dot(x.shift?'is-ok':'is-cancel',x.shift?'出勤':'休み'),
   body:(x,me,role)=>x.period?[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+periodShort(x)+'のシフトの提出'}),x.sub?.note?sub('メモ：'+x.sub.note):'',openLink(ASKS_HREF(role,'missing'),'勤怠管理の提出・休暇で開く')]
    :[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+mdw(x.date)}),sub('シフト：'+shiftText(x.shift)),markOf(x.who,x.date)?sub('勤怠の記録：'+markText(markOf(x.who,x.date)),' is-fix'):'',askOn(x.who,x.date)?sub('休暇の申請：返事待ち',' is-fix'):'',openLink(WEEK_HREF(role,x.who,x.date),'勤怠管理のシフトで開く')]},
  // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
