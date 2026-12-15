@@ -429,6 +429,8 @@
 /* 設定 › 勤怠管理: 「打刻くんにログイン」, a link to another tab drawn as the light grey button (a way off the page's own steps). */
 .rough-dakoku-open{display:inline-flex;align-items:center;height:36px;padding:0 16px;border:1px solid #d5dbde;border-radius:7px;background:#eceff1;color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
 .rough-dakoku-open:hover{background:#e2e6e8}
+/* In the middle of the page's head, apart from the bell (2026-12-15 本人「鈴の通知の部分と、配置が結構被っちゃう…真ん中ら辺に一回配置してみようか」). */
+@media(min-width:900px){.is-rough .page-header:has(>.rough-dakoku-open){position:relative}.page-header>.rough-dakoku-open{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
 .dk-table tbody tr{height:44px}
 
 .rough-shift .rough-shift-table.is-long .rough-shift-group .rough-shift-grouplabel{position:sticky;left:14px}

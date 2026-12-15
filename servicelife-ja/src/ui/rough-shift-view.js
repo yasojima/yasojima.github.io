@@ -883,6 +883,6 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // draft: the page's head shows the small 「確認用の叩き台」 mark (app.js), so the page itself shows as it really will.
  // 打刻くん (another tab; 2026-12-15 本人「どこのページにも表示させてる方がいい」): 管理者権限以上, in the page's head, the same place on
  // every tab; light grey as a way off the page's own steps. Punching for someone is on 出退勤's table (今日の打刻).
- return {title:'勤怠管理',titleIcon:'calendar-alt',draft:true,node,headerExtra:admin?dakokuLink(DAKOKU+'にログイン',{class:'rough-dakoku-open'}):null,mount(){},
+ return {title:'勤怠管理',titleIcon:'calendar-alt',draft:true,node,headerExtra:admin?dakokuLink(DAKOKU,{class:'rough-dakoku-open'}):null,mount(){},
   dispose(){removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
