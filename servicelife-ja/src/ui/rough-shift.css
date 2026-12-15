@@ -400,8 +400,7 @@
 /* 打刻くん (dakoku-app.js): its own pages, apart from スキマくん (no left menu): the login and the staff's PINs. */
 .dk-page{position:fixed;inset:0;overflow:auto;background:#f4f6f5;color:var(--ink);z-index:5}
 .dk-top{display:flex;align-items:center;gap:14px;height:56px;padding:0 24px;background:var(--sidebar);color:#fff;position:sticky;top:0;z-index:1}
-.dk-brand{font-size:17px}
-.dk-sub{font-size:14px;opacity:.9}
+.dk-brand{font-size:19px;font-weight:800;letter-spacing:.04em}
 .dk-right{margin-left:auto;display:flex;align-items:center;gap:12px}
 .dk-who{font-size:13px}
 .dk-logout{height:32px;padding:0 14px;font-size:13px;color:var(--ink)}

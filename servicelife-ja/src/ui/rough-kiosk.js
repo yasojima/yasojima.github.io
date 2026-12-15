@@ -10,6 +10,8 @@ import {roughOn} from './rough-mode.js';
 // screen, and the photos shown in 勤怠管理.
 // The name is for now (it is checked as a trade mark before going to another country), so every word on screen reads DAKOKU.
 export const DAKOKU='打刻くん';
+// The mark at the top of 打刻くん, written like the SUKIMAKUN logo (2026-12-15 本人「DAKOKUKUN な」).
+export const DAKOKU_MARK='DAKOKUKUN';
 export const PIN_LEN=4;
 // The camera frame on the punch screen: about 14% of the screen's width, as on the big vendors' kiosks (Homebase 15%, Deputy 12%).
 const PHOTO_W=180;
