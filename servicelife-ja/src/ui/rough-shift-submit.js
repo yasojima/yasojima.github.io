@@ -144,7 +144,7 @@ export const shortDays=(today=todayNow())=>soloStaff()||!anyGoal()?[]:[...Array(
 // (https://www.fairwork.gov.au/leave ): a day off of the shift is not asked for (シフトの提出・初期設定・定休日, 2026-12-13 本人).
 export const LEAVE_KINDS=[['annual','有給休暇'],['personal','病気・介護の休暇'],['compassionate','忌引きの休暇'],['long','長期勤続休暇'],['unpaid','無給の休暇']];
 export const leaveKind=a=>(LEAVE_KINDS.find(([k])=>k===a?.kind)||LEAVE_KINDS[0])[1];
-export const ASK_STATE={wait:['返事待ち','orange'],ok:['承認','green'],no:['取り消し','grey'],drop:['取り下げ','grey']};
+export const ASK_STATE={wait:['調整中','orange'],ok:['承認','green'],no:['取り消し','grey'],drop:['取り下げ','grey']};
 // The samples (made again after 「見本を最初に戻す」): asks only for the week decided, as the next week is handed in (シフトの提出).
 function seedAsks(){
  const alex=idOf('Alex Morgan');
@@ -164,7 +164,7 @@ export const askDays=a=>a.from===a.to?mdw(a.from):mdw(a.from)+'〜'+mdw(a.to);
 export const askWork=a=>datesIn(a.from,a.to).filter(d=>shiftOf(a.who,d));
 // 勤怠's 申請 page (show=asks), on a list: wait・ok・no・missing (シフトの提出の状況); id: the ask's row, shown and marked.
 export const ASKS_HREF=(role,list='',id='')=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'asks',...(list?{list}:{}),...(id?{id}:{})}));
-// The list an ask is on (its state; one taken back is on none, so the page opens on 返事待ち).
+// The list an ask is on (its state; one taken back is on none, so the page opens on 調整中).
 export const listOf=a=>['wait','ok','no'].includes(a.state)?a.state:'wait';
 // 「チャットで相談」 (rough-chores.js leaveChatHref) talks with the other person: 管理者, the person who asked; the person who
 // asked, whoever answered it.
