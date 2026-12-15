@@ -189,5 +189,5 @@ export function roughScoresView(me='',role='company_admin',query=new URLSearchPa
   const row=el('div',{class:'rough-due-row'},nav),inner=tab==='/contest/'?contestList():{node:boardView()},filters=inner.node.querySelector(':scope>.filters');
   if(filters)row.append(filters);add=inner.add||null;refresh=inner.node.redraw;node.append(row,inner.node);
  }
- return {title:'スタッフの成績',heading:' スタッフの成績',titleIcon:tab0(role,path),draft:true,node,refresh,add,addLabel:'コンテストを追加',mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'スタッフの成績',heading:' スタッフの成績',titleIcon:tab0(role,path),node,refresh,add,addLabel:'コンテストを追加',mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

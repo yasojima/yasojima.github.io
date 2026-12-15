@@ -407,7 +407,6 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const tools=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'予約スケジュールの見本（確認用）'},el('div',{class:'menu-group',text:'予約スケジュールの見本（確認用）'}),
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect));
  const EVENTS=['vendor-settings','rough-shifts'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));addEventListener('resize',relayout);
- // draft: the page's head shows the small 「確認用の叩き台」 mark (app.js), so the page itself shows as it really will.
- return {title:'予約スケジュール',titleIcon:'calendar-alt',draft:true,node,refresh:()=>paint(),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);watch.observe(node);paint();},
+ return {title:'予約スケジュール',titleIcon:'calendar-alt',node,refresh:()=>paint(),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);watch.observe(node);paint();},
   dispose(){tools.remove();watch.disconnect();cancelAnimationFrame(waiting);EVENTS.forEach(e=>removeEventListener(e,onChange));removeEventListener('resize',relayout);removeEventListener('dragend',endDrag);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

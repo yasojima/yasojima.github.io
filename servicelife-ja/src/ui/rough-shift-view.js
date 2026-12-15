@@ -509,6 +509,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // The numbers of the week shown (2026-12-13 本人「KPIカードみたいな…タップしたら、その次のページで、その詳細」): the
  // dashboard's cards, each opening its list on the 申請 page.
  const kpis=el('div',{class:'dashboard-kpis rough-dash-kpis rough-shift-kpis'});
+ const COUNT_TIP='遅刻・当日欠勤・無断欠勤の回数です。\n・シフト、提出・休暇のタブ：表示している期間の全部の日を数えます。明日より後に付けた遅刻・欠勤も、予定として入ります。\n・出退勤のタブ：今日までの日だけを数えます。\n\n表の「遅刻」「当欠」「無欠」の列も、同じ数え方です。\n承認した休暇と「病欠」は数えません。集計レポートの「勤怠」と同じ数え方です。';
+ // Beside the page's name, so the three cards under it stay side by side with no gap (2026-12-16 本人).
+ const headTip=infoTip(COUNT_TIP,'勤怠の数え方');headTip.classList.add('rough-head-tip');
  // 名前で検索: the same box as 予約一覧's, rows narrowed as one types (Deputy's schedule has a name search). 管理者 only (the
  // others see their own row), and not for a one-person business. Kept in the page, so typing keeps the cursor.
  const search=el('input',{type:'search',placeholder:'名前で検索','aria-label':'スタッフの名前で検索',autocomplete:'off'});
@@ -558,11 +561,11 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    ...(o?[button([icon('paper-plane'),' '+(subOf(name,o.from)?'提出を直す':'シフトを提出')],()=>submitDialog(name,o,name,today,paint),{class:'primary'})]:[])]:[];
   // ‹ 今日 › as on 予約スケジュール: the same buttons in the same place, after the switches.
   ctl.replaceChildren(modes,...(kinds?[kinds]:[]),el('span',{class:'rough-shift-steps'},...stepButtons(move,yearly()?'今年':'今日')),rangeBtn);rangeBtn.disabled=yearly();rowEnd.replaceChildren(...own);
-  if(yearly()){kpis.hidden=false;filters.hidden=true;tools.replaceChildren();findBox.hidden=!admin||solo;label.textContent=yearAt+'年';return paintYear(today);}
+  if(yearly()){kpis.hidden=false;headTip.hidden=true;filters.hidden=true;tools.replaceChildren();findBox.hidden=!admin||solo;label.textContent=yearAt+'年';return paintYear(today);}
   const days=long()?datesIn(...payPeriodOf(payAt)):[...Array(7)].map((_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return ymd(d);});
   onScreen=days;
   kpis.replaceChildren(...(['plan','done','asks'].includes(mode)&&!solo?cards(days,today,o):[]));
-  kpis.hidden=listing||!kpis.childElementCount;
+  kpis.hidden=listing||!kpis.childElementCount;headTip.hidden=kpis.hidden;
   findBox.hidden=!admin||solo;
   legend.replaceChildren(...((mode==='plan'||mode==='done')&&!listing?legendOf():[]));
   filters.hidden=!listing&&!['tips','close'].includes(mode);kindSel.hidden=checkSel.hidden=!listing;
@@ -593,7 +596,6 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // What 勤怠 counts: シフト (and 提出・休暇) every day shown, the marks set for days to come as planned; 出退勤, what happened,
  // so only the days up to today (a 遅刻 told for tomorrow is not on today's record).
  const countTo=(to,today)=>mode==='done'&&to>today?today:to;
- const COUNT_TIP='遅刻・当日欠勤・無断欠勤の回数です。\n・シフト、提出・休暇のタブ：表示している期間の全部の日を数えます。明日より後に付けた遅刻・欠勤も、予定として入ります。\n・出退勤のタブ：今日までの日だけを数えます。\n\n表の「遅刻」「当欠」「無欠」の列も、同じ数え方です。\n承認した休暇と「病欠」は数えません。集計レポートの「勤怠」と同じ数え方です。';
  // The people a card picks (ids), the one list the card's number and the table read, so the two always agree.
  const ATT_KINDS=['late','absent','noshow'],ASK_KINDS=['wait','ok','no'];
  function pickedOf(k,days,today,o){
@@ -617,9 +619,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const shown=asks().filter(a=>a.from<=to&&from<=a.to&&(admin||a.who===idOf(name))),n=st=>admin?people(st):shown.filter(a=>a.state===st).length+'件';
   const askCard=(k,l,v)=>card(k,l,v,false,true);
   // The three sets in one row; a card says its set's word itself, so no line of heads stands over them.
-  const set=(t,span,cs,tip)=>el('div',{class:'rough-shift-kpiset',role:'group','aria-label':t+'（'+span+'）',style:'--n:'+cs.length},cs,tip?infoTip(tip,t+'の数え方'):null);
+  const set=(t,span,cs)=>el('div',{class:'rough-shift-kpiset',role:'group','aria-label':t+'（'+span+'）',style:'--n:'+cs.length},cs);
   // シフトの提出 counts the period open now (not the days shown), so it is a set of its own.
-  return [set('勤怠',upTo<to&&from<=upTo?periodShort({from,to:upTo}):week,attCards,COUNT_TIP),set('休暇の申請',week,[askCard('wait','休暇 調整中',n('wait')),askCard('ok','休暇 承認',n('ok')),askCard('no','休暇 取り消し',n('no'))]),
+  return [set('勤怠',upTo<to&&from<=upTo?periodShort({from,to:upTo}):week,attCards),set('休暇の申請',week,[askCard('wait','休暇 調整中',n('wait')),askCard('ok','休暇 承認',n('ok')),askCard('no','休暇 取り消し',n('no'))]),
    ...(o?[set('シフトの提出',periodShort(o),[admin?askCard('missing','シフト未提出',missing(o.from,today).length+'人'):askCard('missing','シフトの提出',subOf(name,o.from)?'提出済み':'未提出')])]:[])];
  }
  // マスの見方 (2026-12-15 本人「名称がわからないのと、アイコンも変なのと、色のバランスの悪い」): one mark for every word, the same
@@ -1014,9 +1016,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  if(!show&&/^\d{4}-\d{2}-\d{2}$/.test(day||'')){if(query.get('view')==='done')mode='done';const who=idOf(query.get('who')||'');if(admin||who===idOf(name)){markDay=who+'|'+day;monday=mondayOf(new Date(day+'T12:00'));paint();}}
  if(mark||markDay)setTimeout(()=>node.querySelector('tr.is-marked,td.is-marked')?.scrollIntoView({block:'center'}),0);
  const onChange=()=>paint();addEventListener('vendor-settings',onChange);addEventListener('rough-shifts',onChange);
- // draft: the page's head shows the small 「確認用の叩き台」 mark (app.js), so the page itself shows as it really will.
  // 打刻くん (another tab; 2026-12-15 本人「どこのページにも表示させてる方がいい」): 管理者権限以上, in the page's head, the same place on
  // every tab; light grey as a way off the page's own steps. Punching for someone is on 出退勤's table (今日の打刻).
- return {title:'勤怠管理',titleIcon:'calendar-alt',draft:true,node,refresh:onChange,headerExtra:admin?dakokuLink(DAKOKU,{class:'rough-dakoku-open'}):null,mount(){},
+ return {title:'勤怠管理',titleIcon:'calendar-alt',headTip,node,refresh:onChange,headerExtra:admin?dakokuLink(DAKOKU,{class:'rough-dakoku-open'}):null,mount(){},
   dispose(){removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

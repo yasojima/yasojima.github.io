@@ -294,7 +294,7 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);csvSlot.replaceChildren(expenseCsv(shown,view.from,view.to));
  }
  const heads=[['支払日'],['受付番号'],['金額','is-num'],...(withGst?[['GST','is-num']]:[]),['種類'],...(soloStaff()?[]:[['申請者'],['対応状況']]),['']];
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：経費'})),filters,kpis,
+ node.append(filters,kpis,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-exp-table'+(soloStaff()?' is-solo':'')+(withGst?' has-gst':'')},
    el('thead',{},el('tr',{},heads.map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),tbody)),
   el('div',{class:'rough-bk-foot'},count),split);

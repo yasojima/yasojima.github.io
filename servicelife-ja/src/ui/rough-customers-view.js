@@ -401,5 +401,5 @@ export function roughCustomersView(me='',role='company_admin',query=new URLSearc
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),
   el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
    state.filter=structuredClone(EMPTY);state.q='';state.cols=readCols(state.plan);state.sort='latest';state.dir='desc';state.sel='';redo();toast('顧客名簿の見本を最初の状態に戻しました');})));
- return {title:'顧客名簿',titleIcon:'users',draft:true,node,refresh:node.redraw,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
+ return {title:'顧客名簿',titleIcon:'users',node,refresh:node.redraw,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
 }

@@ -89,7 +89,7 @@ a.rough-chat-refopen{display:inline-flex;align-items:center;text-decoration:none
 .rough-chat .rough-chat-toolbar{flex-wrap:wrap;row-gap:4px}.rough-chat .rough-chat-toolbar>*{flex:none;white-space:nowrap}
 .rough-chat .rough-chat-pick{overflow-y:auto;overscroll-behavior:contain;align-content:start}
 /* 社内チャットのボタンは Chatwork と同じ角張った形（本人 2026-12-10）。色の決まりは今のまま。ほかの画面は変えない */
-.rough-chat .rough-chat-panel button:not(.rough-icon-button),.rough-chat .rough-chat-panel a.rough-side,.rough-chat .rough-compare-bar button{border-radius:3px}
+.rough-chat .rough-chat-panel button:not(.rough-icon-button),.rough-chat .rough-chat-panel a.rough-side{border-radius:3px}
 /* 送る欄のアイコン：1色・輪郭だけ。カーソルを当てると名前 */
 .rough-chat-line{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .rough-chat .rough-chat-toolbar{gap:2px}.rough-chat .rough-chat-tool.is-icon{width:34px;height:34px;min-height:0;padding:0;display:inline-grid;place-items:center;color:#546e7a}

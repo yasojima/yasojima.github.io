@@ -28,5 +28,5 @@ export function roughDueView(me='',role='company_admin',query=new URLSearchParam
  // Row 1: the tabs and the tab's own filters (ui/rough-frame.css).
  const filters=inner.node.querySelector(':scope>.filters'),row=el('div',{class:'rough-due-row'},nav);
  inner.node.prepend(row);if(filters)row.append(filters);
- return {...inner,title:DUE_SECTION,heading:' '+DUE_SECTION,titleIcon:'id-card',draft:true};
+ return {...inner,title:DUE_SECTION,heading:' '+DUE_SECTION,titleIcon:'id-card'};
 }

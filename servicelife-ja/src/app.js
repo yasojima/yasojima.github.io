@@ -261,13 +261,8 @@ async function render() {
       view?.headerExtra,
       view?.add ? button([icon('plus'), ' '+(view.addLabel || '予約を追加')], () => view.add(), { class: 'primary add-booking' }) : null,
       refresh, bell);
-    // A draft screen says so in the real header, so the note takes no room from the first view (2026-12-12 本人).
-    const draftBar = view?.node?.querySelector?.('.rough-compare-bar');
-    if (draftBar || view?.draft) {
-      draftBar?.querySelector(':scope > strong')?.remove();
-      if (draftBar && !draftBar.children.length && !draftBar.textContent.trim()) draftBar.remove();
-      header.querySelector('h1').append(el('span', { class: 'rough-draft-tag', text: '確認用の叩き台' }));
-    }
+    // A screen's own ⓘ stands right beside its name.
+    if (view?.headTip) header.querySelector('h1').append(view.headTip);
     const pending = el('section', { class: 'migration-notice' }, el('h2', { text: !knownPath ? 'このページはありません' : hidden ? 'この業者には出していない画面です' : canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では' + (roughLabel(place.path) || navItems.find(item => item.route === place.path)?.label || 'この画面') + 'を利用できません' }),
       // A role that cannot open the screen (CLAUDE.md 6項「権限がない部分の見せ方」).
       el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : canOpen(catalog,place) ? 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' : '権限で制限されています。管理者権限以上のスタッフに確認してください。' }));

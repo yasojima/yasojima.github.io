@@ -47,7 +47,7 @@ export function roughBillingView(){
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の予約はありません。'})));
   count.textContent='全'+shown.length+'件';
  }
- node.append(el('div',{class:'rough-compare-bar',role:'region','aria-label':'見本の説明'},el('strong',{text:'確認用の叩き台：請求・入金管理'})),filters,kpis,
+ node.append(filters,kpis,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-exp-table rough-bill-table'},
    el('thead',{},el('tr',{},[['予約日'],['受付番号'],['金額','is-num'],['受け取り済み','is-num'],['残り','is-num'],['返金','is-num'],['支払い'],['お客様']].map(([text,cls])=>el('th',{scope:'col',class:cls||'',text})))),tbody)),
   el('div',{class:'rough-bk-foot'},count));
