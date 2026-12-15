@@ -247,7 +247,7 @@ function expenseCsv(list,from,to){
   ...[...list].sort((a,b)=>a.t-b.t).map(r=>{const x=r.own||r;return [ddmmyyyy(r.t),r.own?byName(r):r.who?nameOf(r.who):'',r.kind,x.code||'',x.vendor||'',r.sum.toFixed(2),gstOf(x).toFixed(2),r.no||'',
    r.no?'予約の経費':soloStaff()?'記録済み':STATES[r.state][0]];})];
  const blob=new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
- return documentLink(el('a',{class:'rough-side rough-rep-csv',download:'経費_'+from+'_'+to+'.csv'},icon('download'),' CSVを出力'),URL.createObjectURL(blob));
+ return documentLink(el('a',{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力',download:'経費_'+from+'_'+to+'.csv'},icon('file-csv'),' CSV'),URL.createObjectURL(blob));
 }
 
 export function roughExpensesView(me='',role='company_admin',query=new URLSearchParams()){

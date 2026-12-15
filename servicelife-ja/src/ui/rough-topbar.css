@@ -7,7 +7,7 @@
 .rough-top-seg>.rough-top-segbtn+.rough-top-segbtn{border-left:1px solid #d5d9de}
 .rough-top-seg>.rough-top-segbtn:not(.is-on):hover{background:#f5f6f7}
 .rough-top-seg>.rough-top-segbtn.is-on{background:#e8f5e9;color:#1b5e20;font-weight:600}
-.rough-top-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;height:var(--top-h);padding:0 14px;border:1px solid #dfe2e6;border-radius:7px;background:#f6f7f8;font-size:13px;font-weight:400;color:var(--ink);white-space:nowrap}
+.rough-top-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:var(--top-h);padding:0 14px;border:1px solid #dfe2e6;border-radius:7px;background:#f6f7f8;font-size:13px;font-weight:400;color:var(--ink);white-space:nowrap}
 .rough-top-btn:not(:disabled):hover{background:#eceef0}
 .rough-top-btn.rough-top-step{width:var(--top-h);padding:0}
 .rough-top-period{gap:8px;padding:0 12px}

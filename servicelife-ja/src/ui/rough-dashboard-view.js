@@ -149,7 +149,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   el('td',{},r.href?el('a',{href:r.href},clipText(r.text)):clipText(r.text)));
  const node=el('section',{class:'dashboard-content rough-todo rough-tool'}),tbody=el('tbody'),moneyBody=el('tbody');
  let period='week';
- const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
+ const tabs=el('div',{class:'rough-top-seg',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
  function paint(){
   paintToday();
   // 用事 (rough-chores.js): bookings, expenses, and the due dates of vehicles, licences and papers.
@@ -182,7 +182,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
    soloStaff()?null:['自分宛ての未読',unreadToMe(me,role)+'件','#/chat/?rough=1&tab=to'],
   ].filter(Boolean).map(([k,v,href])=>href?el('a',{class:'dashboard-kpi rough-dash-kpi',href},el('small',{text:k}),el('strong',{text:v})):el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
   if(!list.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
-  tabs.replaceChildren(...PERIODS.map(([v,l])=>button(l,()=>{period=v;paint();},{class:'rough-dash-tab'+(v===period?' is-on':''),role:'tab','aria-selected':String(v===period)})));
+  tabs.replaceChildren(...PERIODS.map(([v,l])=>button(l,()=>{period=v;paint();},{class:'rough-top-segbtn'+(v===period?' is-on':''),role:'tab','aria-selected':String(v===period)})));
   // やること: from tomorrow to the end of the period (today and what is past its day are in 今日やること above).
   const to=range(period)[1],tomorrow=ymd(new Date(new Date(day0+'T12:00').getTime()+864e5));
   const rows=tomorrow<=to?dueRows(tomorrow,to,false,true):[];

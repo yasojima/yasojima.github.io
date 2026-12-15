@@ -14,7 +14,7 @@ export const dueOrder=due=>due||'9999';
 export function dueSum(node,dues,now,set){
  const keys=dues.map(d=>dueState(d).key),over=keys.filter(k=>k==='over').length,soon=keys.filter(k=>['m1','m3'].includes(k)).length;
  node.replaceChildren(...[[over,'期限切れ','over','is-over'],[soon,'3か月以内','soon','is-soon']].filter(([n])=>n).map(([n,label,f,cls])=>
-  button([el('span',{class:'rough-due '+cls},el('i',{'aria-hidden':'true'}),label),el('strong',{text:n+'件'})],()=>set(now===f?'':f),{class:'rough-docs-sumitem'+(now===f?' is-on':''),'aria-pressed':String(now===f)})));
+  button([el('small',{class:'rough-due '+cls},el('i',{'aria-hidden':'true'}),label),el('strong',{text:n+'件'})],()=>set(now===f?'':f),{class:'dashboard-kpi'+(now===f?' is-on':''),'aria-pressed':String(now===f)})));
  node.hidden=!(over||soon);
 }
 export const art=(name,size)=>el('img',{src:new URL('./icons/'+name+'.png',import.meta.url).href,width:size,height:size,alt:'',class:'rough-bk-docart'});

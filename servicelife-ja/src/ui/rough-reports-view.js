@@ -705,7 +705,7 @@ function lockDialog(redraw){
 // expense, as an accounting program (Xero) takes them in: the date as DD/MM/YYYY, the amount with GST and the GST
 // as plain numbers, and Xero's name of the tax rate). Each: {name, blob}.
 const csvBlob=lines=>new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
-const csvLink=f=>documentLink(el('a',{class:'rough-side rough-rep-csv',download:f.name},icon('download'),' CSVを出力'),URL.createObjectURL(f.blob));
+const csvLink=f=>documentLink(el('a',{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力',download:f.name},icon('file-csv'),' CSV'),URL.createObjectURL(f.blob));
 // 対応状況 in the words of 予約一覧's states (its STATUS).
 // 対応状況: 予約一覧's own words (STATUS), and キャンセル.
 const stateWord=b=>b.status==='cancelled'?'キャンセル':STATUS[statusOf(b)]?.[0]||'';
@@ -1045,7 +1045,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  preset.addEventListener('change',()=>{view.preset=preset.value;view.chosen=true;if(view.preset!=='custom'){[view.from,view.to]=rangeOf(view.preset);from.value=view.from;to.value=view.to;}view.by=null;paint();});
  const typed=()=>{if(!from.value||!to.value)return;view.chosen=true;view.from=from.value;view.to=to.value;view.preset='custom';preset.value='custom';view.by=null;paint();};
  from.addEventListener('change',typed);to.addEventListener('change',typed);
- const tabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'集計の種類'}),body=el('div',{class:'rough-rep-body'});
+ const tabs=el('div',{class:'rough-top-seg',role:'tablist','aria-label':'集計の種類'}),body=el('div',{class:'rough-rep-body'});
  const csvSlot=el('span'),basisSlot=el('div',{class:'rough-rep-basis'});
  // 勤怠 counts over its own months (直近3か月…): its choice takes the place of the period, as wide, so the tabs stay where they are.
  const attSlot=el('span',{class:'rough-rep-attperiod'});
@@ -1054,7 +1054,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  function csv(){
   if(view.tab==='gst')return csvLink(gstCsv(view.basis,view.from,view.to));
   if(view.tab==='bills')return csvLink(billsCsv());
-  if(view.tab==='sales')return el('a',{class:'rough-side rough-rep-csv',href:'#',role:'button',onclick:ev=>{ev.preventDefault();exportDialog();}},icon('download'),' CSVを出力');
+  if(view.tab==='sales')return el('a',{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力',href:'#',role:'button',onclick:ev=>{ev.preventDefault();exportDialog();}},icon('file-csv'),' CSV');
   if(view.tab==='hours')return '';
   if(view.tab==='attendance')return csvLink(attCsv());
   if(view.tab==='tips')return csvLink(csvOf('チップ_'+view.from+'_'+view.to+'.csv',[['日付','受付番号','スタッフ','区分','受け取り方法','金額','渡した日'],...tipParts(view.from,view.to).map(x=>[x.day,x.no,x.who,x.kind==='own'?'本人の受け取り（申告）':'渡す額',x.how||'',x.sum.toFixed(2),x.paid?ymd(x.paid.t):''])]));
@@ -1178,7 +1178,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   // (Jobber's Revenue chart against the year before).
   const Sp=p?slotsOf(...p,by,view.flt):null;
   const points=S.map((s,i)=>({label:s.label,short:s.short,value:s.sum,plan:s.plan,prev:Sp?Sp[i]?.sum??0:null}));
-  const byTabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'まとめ方'},[['day','日別'],['month','月別']].map(([v,l])=>button(l,()=>{view.by=v;paint();},{class:'rough-dash-tab'+(v===by?' is-on':''),role:'tab','aria-selected':String(v===by)})));
+  const byTabs=el('div',{class:'rough-top-seg',role:'tablist','aria-label':'まとめ方'},[['day','日別'],['month','月別']].map(([v,l])=>button(l,()=>{view.by=v;paint();},{class:'rough-top-segbtn'+(v===by?' is-on':''),role:'tab','aria-selected':String(v===by)})));
   const trendTip='売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金（取り消した日）。\n予定：予約が確定して、まだ作業終了していない予約の金額（予約日時で数えます）。'+(Sp?'\n前の期間の売上：1つ前の同じ長さの期間の売上を、同じ順番の日（月）に並べます。':'')+(gstIncluded()?'\n\nどちらもGST抜きの金額です。':'');
   const trend=card(by==='day'?'日別の売上':'月別の売上',byTabs,el('div',{},
    el('div',{class:'rough-rep-legend'},el('span',{class:'is-done',text:'売上（作業終了）'}),el('span',{class:'is-plan',text:'予定（確定して作業前）'}),Sp?el('span',{class:'is-prev',text:'前の期間の売上'}):null),
@@ -1296,7 +1296,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    tile('予約の金額',money(T.revenue),vs(T.revenue,w('revenue'),money),null),
    tile('ROI',roiText(T.roi),vs(T.roi,w('roi'),roiText),null),
    tile('ROAS',roasText(T.roas),vs(T.roas,w('roas'),roasText),null)];
-  const srcTabs=el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'数え方'},[['tag','リンクの印'],['answer','お客様の答え']].map(([v,l])=>button(l,()=>{view.src=v;paint();},{class:'rough-dash-tab'+(v===view.src?' is-on':''),role:'tab','aria-selected':String(v===view.src)})));
+  const srcTabs=el('div',{class:'rough-top-seg',role:'tablist','aria-label':'数え方'},[['tag','リンクの印'],['answer','お客様の答え']].map(([v,l])=>button(l,()=>{view.src=v;paint();},{class:'rough-top-segbtn'+(v===view.src?' is-on':''),role:'tab','aria-selected':String(v===view.src)})));
   const name=k=>tag?mediumName(k):k;
   const trs=rows.map(r=>el('tr',{},el('td',{},opener(name(r.k),()=>drill(name(r.k),'この'+(tag?'媒体のリンク':'答え')+'から、期間に受けた受付です（受付日で数えます）。',r.list,[...BK,['受付日',b=>slash(b.got)],['予約',b=>b.status==='cancelled'?'キャンセル':bookedAt(b)?'確定':'—'],['予約の金額',b=>b.status!=='cancelled'&&bookedAt(b)?money(earned(b)):'—','is-num']]))),
     num(r.cost==null?'—':money(r.cost)),num(r.list.length+'件'),num(r.jobs.length+'件'),num(r.avg==null?'—':money(r.avg)),num(money(r.revenue)),num(roiText(roi(r.revenue,r.cost))),num(roasText(roas(r.revenue,r.cost)))));
@@ -1522,9 +1522,9 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   bar.classList.toggle('is-att',view.tab==='attendance');if(view.tab!=='attendance')attSlot.replaceChildren();
   const lock=view.tab==='gst'?gstLock():null;
   filterSlot.replaceChildren(...filters());
-  basisSlot.replaceChildren(...(view.tab==='gst'?[el('div',{class:'rough-dash-tabs',role:'tablist','aria-label':'数え方'},BASES.map(([v,l])=>button(l,()=>{view.basis=v;paint();},{class:'rough-dash-tab'+(v===view.basis?' is-on':''),role:'tab','aria-selected':String(v===view.basis)}))),
+  basisSlot.replaceChildren(...(view.tab==='gst'?[el('div',{class:'rough-top-seg',role:'tablist','aria-label':'数え方'},BASES.map(([v,l])=>button(l,()=>{view.basis=v;paint();},{class:'rough-top-segbtn'+(v===view.basis?' is-on':''),role:'tab','aria-selected':String(v===view.basis)}))),
    el('span',{class:'rough-rep-lock'},el('span',{text:lock?'申告済み：'+slash(lock.date+'T12:00')+' まで':'申告済みの期：なし'}),role==='company_admin'?button('申告した期を記録',()=>lockDialog(paint)):null)]:[]));
-  tabs.replaceChildren(...TABS().map(([v,l])=>button(l,()=>{view.tab=v;if(v==='gst')basPeriod();paint();},{class:'rough-dash-tab'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
+  tabs.replaceChildren(...TABS().map(([v,l])=>button(l,()=>{view.tab=v;if(v==='gst')basPeriod();paint();},{class:'rough-top-segbtn'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);
   csvSlot.replaceChildren(csv());
   body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():view.tab==='tips'?tipsTab():view.tab==='bills'?billsTab():view.tab==='attendance'?attendanceTab():view.tab==='hours'?hoursTab():labour()));

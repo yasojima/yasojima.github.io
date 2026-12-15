@@ -89,8 +89,6 @@ a.rough-chat-refopen{display:inline-flex;align-items:center;text-decoration:none
 .rough-chat-about .rough-chat-ref{margin-top:0;max-width:none}
 /* ダッシュボードの「対応が必要」：「チャットで相談」を足した分、詳しくの欄を詰める。 */
 .rough-todo-card .rough-todo-table .rough-clip{max-width:130px}
-/* ダッシュボードの数字のタイル：「自分宛ての未読」を足しても1列に並べる（人数・役割でタイルの数が変わる）。 */
-@media(min-width:1101px){.rough-todo .rough-dash-kpis.dashboard-kpis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 .rough-chat .rough-chat-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rough-chat .rough-chat-main{grid-template-columns:minmax(0,1fr)}
 .rough-chat .rough-chat-toolbar{flex-wrap:wrap;row-gap:4px}.rough-chat .rough-chat-toolbar>*{flex:none;white-space:nowrap}

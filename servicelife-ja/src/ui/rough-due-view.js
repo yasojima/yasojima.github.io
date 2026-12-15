@@ -23,8 +23,8 @@ export function roughDueView(me='',role='company_admin',query=new URLSearchParam
  const admin=role==='company_admin'||soloStaff();
  const counts={licences:assets.licences.filter(l=>admin?people(me).includes(l.who):l.who===me).length,vehicles:assets.vehicles.reduce((n,v)=>n+v.items.length,0),docs:assets.docs.length};
  const go=k=>{const q=new URLSearchParams({rough:'1'});if(k!=='licences')q.set('tab',k);location.hash=routeHash(role,'/licenses/',q);};
- const nav=el('nav',{class:'policy-tabs rough-tabs rough-due-tabs',role:'tablist','aria-label':DUE_SECTION+'の分類'},
-  tabs.map(([k,label])=>button([label,el('span',{class:'tab-count',text:String(counts[k])})],()=>{if(k!==tab)go(k);},{role:'tab','aria-selected':String(k===tab),class:k===tab?'active':''})));
+ const nav=el('nav',{class:'rough-top-seg rough-due-tabs',role:'tablist','aria-label':DUE_SECTION+'の分類'},
+  tabs.map(([k,label])=>button([label,el('span',{class:'tab-count',text:String(counts[k])})],()=>{if(k!==tab)go(k);},{role:'tab','aria-selected':String(k===tab),class:'rough-top-segbtn'+(k===tab?' is-on':'')})));
  inner.node.prepend(nav);
  return {...inner,title:DUE_SECTION,heading:' '+DUE_SECTION,titleIcon:'id-card',draft:true};
 }
