@@ -66,14 +66,15 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
    place stays empty, so ‹ 今日 › never moves. The period is only as wide as its dates need, and the search takes what it leaves
    (2026-12-16 本人「名前で検索の入力欄をもっと余白を長く…日付のところを詰めて」). */
 @media(min-width:1240px){
- .is-rough .rough-shift.is-lined .rough-shift-bar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:8px;flex-wrap:nowrap;--period-w:max(112px,85%)}
+ .is-rough .rough-shift.is-lined .rough-shift-bar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:8px;flex-wrap:nowrap;--period-w:max(110px,84%)}
  .is-rough .rough-shift.is-lined .rough-shift-bar>*,.is-rough .rough-shift.is-lined .rough-shift-ctl>*{width:100%;min-width:0;max-width:none}
  .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-top-seg{grid-column:1/4}
  .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-top-seg+.rough-top-seg{grid-column:4}
  .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-shift-steps{grid-column:5}
  .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-top-period{grid-column:6;justify-self:start;width:var(--period-w);padding:0 2px;gap:5px}
  .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search{grid-column:7;justify-self:end;width:calc(200% - var(--period-w))}
- .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search>input{padding-left:10px;padding-right:40px}
+ .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search>input{padding-left:8px;padding-right:40px}
+ .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search>input::-webkit-search-cancel-button{margin:0 0 0 1px}
  .is-rough .rough-shift.is-lined .rough-shift-end:empty{display:none}
  .is-rough .rough-shift.is-lined .rough-top-seg>.rough-top-segbtn{flex:1 1 auto;padding:0}
  .is-rough .rough-shift.is-lined .rough-shift-steps>.rough-top-step{width:34px}
