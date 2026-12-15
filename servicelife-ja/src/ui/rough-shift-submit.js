@@ -1,4 +1,5 @@
 import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf} from './rough-staff.js';
+import {GOAL_GROUPS,goalState,goalOn,anyGoal} from './rough-goals.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
 import {routeHash} from '../core/router.js';
@@ -108,17 +109,15 @@ export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearc
 export const fixBellItems=role=>role==='company_admin'?fixAsks().filter(f=>f.state==='wait').map(f=>({kind:'打刻の修正の申請',
  text:nameOf(f.who)+'さん：'+mdw(f.date)+' '+hm(f.from)+'–'+hm(f.to),href:FIX_HREF(role,f.who,f.date)})):[];
 // 人員の不足 (管理者権限以上, red): each day short within the days set, opening its week; in the words of the table's foot
-// (必要・確保・○人不足).
-export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:mdw(x.date)+'：'+x.label+' 必要 '+x.min+'人・確保 '+x.count+'人・'+(x.min-x.count)+'人不足',href:WEEK_HREF(role,'',x.date),late:true})):[];
+// (目標・出勤・−○人).
+export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:mdw(x.date)+'：'+x.label+' 目標 '+x.min+'人・出勤 '+x.count+'人（−'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true})):[];
 
-// 必要な人数 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」「何日前まで
-// にその情報が欲しいのか…前日…2日前…3日前」): the field staff a day needs (min, 0 = not set) and how many days ahead to warn
-// (before). Counted: 現場 staff with a shift that day, 遅刻 counted, 当日欠勤・無断欠勤 not; 定休日・臨時休業 not warned. The
-// sample has 3 (a business starts with none, as in production).
+// 人員の不足 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」): the days
+// short of their 目標人数 (rough-goals.js), from today to the days set ahead. Counted: the staff with a shift that day, 遅刻 counted,
+// 当日欠勤・無断欠勤 not; 定休日・臨時休業 not warned.
 export const NEED_DAYS=[1,2,3,5,7,14];
-// min: 現場 (field), office: 事務 (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ、何人必要か…マイナス何人」).
-export const needSetting=()=>{const n=shiftState.need||(shiftState.need={min:3,office:1,before:3});n.office??=0;return n;};
-export const NEED_GROUPS=[['site','現場','min'],['office','事務','office']];
+// Read only by a copy of the screens still in a browser's cache from before rough-goals.js (a missing export stops the page).
+export const needSetting=()=>({min:0,office:0,before:goalState().before});
 const inGroup=(p,g)=>g==='office'?p.field===false:p.field!==false;
 // The shift shown for a day (勤怠管理's table): a day of a period not decided yet is what the person handed in (シフトの提出),
 // else the 初期設定 or the day's own change (shiftOf).
@@ -131,9 +130,9 @@ export const cameShift=(who,date,today=todayNow())=>{const s=plannedShift(who,da
 export const groupOn=(date,g)=>STAFF.filter(p=>inGroup(p,g)&&cameShift(p.id,date)).length;
 export const fieldOn=date=>groupOn(date,'site');
 // The groups short on a day: [{date, g, label, count, min}] ([] when none is short, the day is closed, or nothing is set).
-export const shortOn=date=>{const n=needSetting();if(soloStaff()||closedDay(date))return [];
- return NEED_GROUPS.filter(([,,k])=>n[k]>0).map(([g,label,k])=>({date,g,label,count:groupOn(date,g),min:n[k]})).filter(x=>x.count<x.min);};
-export const shortDays=(today=todayNow())=>{const n=needSetting();if(soloStaff()||!(n.min||n.office))return [];return [...Array(n.before+1)].flatMap((_,i)=>shortOn(dayAdd(today,i)));};
+export const shortOn=date=>{if(soloStaff()||closedDay(date))return [];
+ return GOAL_GROUPS.map(([g,label])=>({date,g,label,count:groupOn(date,g),min:goalOn(date,g)})).filter(x=>x.count<x.min);};
+export const shortDays=(today=todayNow())=>soloStaff()||!anyGoal()?[]:[...Array(goalState().before+1)].flatMap((_,i)=>shortOn(dayAdd(today,i)));
 // 休暇の申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
 // byId, at, why (取り消しの理由, may be ''), seen (the person has opened the line about it on the bell)}. Kept with the shifts.
 // Deputy's leave and Connecteam's time off (Jobber has none): 管理者 approves or declines (取り消し; Deputy, Homebase and

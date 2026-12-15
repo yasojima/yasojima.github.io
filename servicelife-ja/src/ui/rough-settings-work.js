@@ -5,7 +5,8 @@ import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
-import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT,needSetting,NEED_DAYS} from './rough-shift-submit.js';
+import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT,NEED_DAYS} from './rough-shift-submit.js';
+import {GOAL_MAX,goalState,goalGroups,weekGoals,setWeekGoals,closedWeekday} from './rough-goals.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
 // - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
@@ -184,16 +185,31 @@ function payCloseDialog(draw){
  roughDialog('給与の締め日',el('div',{class:'rough-form'},f,now),{width:440,saveLabel:'締め日を保存',onSave(){
   shiftState.payClose=Number(day.value);keepShifts();draw();toast('給与の締め日を保存しました');}});
 }
-// 必要な人数 (rough-shift-submit.js): the field staff a day needs, and how many days ahead the bell warns of a day short.
-const needText=x=>!x.min&&!x.office?'決めていない':'1日に'+[x.min?'現場 '+x.min+'人':'',x.office?'事務 '+x.office+'人':''].filter(Boolean).join('・')+'・'+(x.before===1?'前日':x.before+'日前')+'から知らせる';
-function needDialog(draw){
- const now=needSetting(),count=v=>pick([['0','決めない'],...[...Array(20)].map((_,i)=>[String(i+1),(i+1)+'人'])],String(v));
- const site=count(now.min),office=count(now.office),before=pick(NEED_DAYS.map(n=>[String(n),n===1?'前日から':n+'日前から']),String(now.before));
- const fSite=field('現場',site,292,null,'その日に、最低でも出勤している必要がある現場のスタッフの人数です。\n遅刻の人は数え、当日欠勤・無断欠勤の人は数えません。'),fOffice=field('事務',office,292,null,'その日に、最低でも出勤している必要がある事務のスタッフの人数です。\n予約に割り当てない、裏方のスタッフです。');
- const fBefore=field('知らせ始める日',before,600,null,'何日前から、足りない日を知らせるかです。\n・前日から：今日と明日の分\n・3日前から：今日から3日後までの分\n\n足りない日は、管理者の通知（ベル）に赤で出ます。\nシフトの表の一番下にも、足りない人数が「−1」のように赤で出ます。\n定休日・臨時休業の日は知らせません。');
- const sync=()=>{fBefore.hidden=site.value==='0'&&office.value==='0';};[site,office].forEach(x=>x.addEventListener('change',sync));sync();
- roughDialog('1日に必要な人数',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fSite,fOffice),fBefore),{width:480,saveLabel:'保存',tip:'1日に、最低でも出勤している必要がある人数を、現場と事務に分けて決めます。',onSave(){
-  Object.assign(needSetting(),{min:Number(site.value),office:Number(office.value),before:Number(before.value)});keepShifts();draw();toast('必要な人数を保存しました');}});
+// 目標人数の初期設定 (rough-goals.js): the people each day of the week needs, and how many days ahead the bell warns of a day short.
+// 「まとめて入れる」 fills every open day at once; a day of its own is set on 勤怠管理's table.
+const WEEK_ORDER=[1,2,3,4,5,6,0],beforeText=n=>n===1?'前日から':n+'日前から';
+function goalBaseDialog(draw){
+ const groups=goalGroups(),now=weekGoals(TODAY),open=WEEK_ORDER.filter(w=>!closedWeekday(w,TODAY));
+ const counts=[['0','決めない'],...[...Array(GOAL_MAX)].map((_,i)=>[String(i+1),(i+1)+'人'])];
+ const named=(s,label)=>{s.setAttribute('aria-label',label);return s;};
+ const days=Object.fromEntries(open.map(w=>[w,groups.map(([g,t])=>named(pick(counts,String(now[g][w])),WEEKDAYS[w]+'曜日の'+t))]));
+ const all=groups.map(([,t])=>named(pick([['','—'],...counts],''),'まとめて入れる：'+t));
+ const fill=button('全部の曜日に入れる',()=>{all.forEach((x,i)=>{if(x.value!=='')open.forEach(w=>{days[w][i].value=x.value;});x.value='';});sync();},{class:'rough-side'});
+ const before=pick(NEED_DAYS.map(n=>[String(n),beforeText(n)]),String(goalState().before));
+ const fBefore=field('知らせ始める日',before,600,null,'何日前から、足りない日を知らせるかです。\n・前日から：今日と明日の分\n・3日前から：今日から3日後までの分\n\n足りない日は、管理者の通知（ベル）に赤で出ます。\n定休日・臨時休業の日は知らせません。');
+ function sync(){fill.disabled=all.every(x=>x.value==='');fBefore.hidden=!Object.values(days).flat().some(x=>x.value!=='0');}
+ const line=(head,cells,cls='')=>el('div',{class:'rough-goal-line'+cls},el('span',{class:'rough-goal-day',text:head}),cells);
+ const body=el('div',{class:'rough-form',style:'--goal-cols:'+groups.length},line('',groups.map(([,t])=>el('span',{class:'rough-goal-head',text:t})),' is-head'),
+  el('div',{class:'rough-goal-all'},line('まとめて入れる',all),line('',fill,' is-fill')),
+  ...WEEK_ORDER.map(w=>days[w]?line(WEEKDAYS[w]+'曜日',days[w]):line(WEEKDAYS[w]+'曜日',groups.map(()=>el('span',{text:'定休日'})),' is-closed')),fBefore);
+ body.addEventListener('change',sync);sync();
+ roughDialog('目標人数の初期設定',body,{width:480,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n遅刻の人は数え、当日欠勤・無断欠勤の人は数えません。\n\nどの曜日も同じ時は、「まとめて入れる」で人数を選び、「全部の曜日に入れる」を押します。\n\n忙しい日など、その日だけ変える時は、勤怠管理の表の一番下の「目標」の数字を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
+  groups.forEach(([g],i)=>open.forEach(w=>{now[g][w]=Number(days[w][i].value);}));
+  setWeekGoals(now,Number(before.value),TODAY);draw();toast('目標人数の初期設定を保存しました');}});
+}
+function goalTable(){
+ const groups=goalGroups(),now=weekGoals(TODAY);
+ return table(['',...WEEK_ORDER.map(w=>WEEKDAYS[w])],groups.map(([g,t])=>el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:t})),...WEEK_ORDER.map(w=>el('td',{text:closedWeekday(w,TODAY)?'定休日':now[g][w]?now[g][w]+'人':'—'})))),'',[0,...Array(7).fill(72)]);
 }
 export function staffPanel(me,permsHref){
  const panel=panelOf('staff');
@@ -219,14 +235,14 @@ export function attendancePanel(){
  const panel=panelOf('attendance');
  const line=(label,text,edit)=>el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:label+'：'+text}),edit);
  const draw=()=>{
-  panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「設定」の歯車で決めます。',null),
+  panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
    subHead('給与の締め日'),line('締め日',payCloseText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
    note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と働いた時間を見ます。'),
-   ...(soloStaff()?[note('1人の事業所なので、シフトの提出と必要な人数はありません。')]:[
+   ...(soloStaff()?[note('1人の事業所なので、シフトの提出と目標人数はありません。')]:[
     subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'),
-    subHead('1日に必要な人数'),line('必要な人数',needText(needSetting()),iconBtn('edit','1日に必要な人数を編集',()=>needDialog(draw))),
-    note('1日に最低でも出勤している必要がある人数を、現場と事務に分けて決めます。足りない日は、勤怠管理の表の一番下の「確保」の行に「1人不足」のように赤で出て、管理者の通知（ベル）にも「人員の不足」と出ます。')]),
+    subHead('目標人数'),line('足りない日の知らせ',beforeText(goalState().before),iconBtn('edit','目標人数の初期設定を編集',()=>goalBaseDialog(draw))),goalTable(),
+    note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、プラス・マイナスの人数が出ます。その日だけ変える時は、表の「目標」の数字を押します。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),
