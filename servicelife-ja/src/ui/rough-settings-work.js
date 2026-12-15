@@ -6,6 +6,7 @@ import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js'
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
 import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT,NEED_DAYS} from './rough-shift-submit.js';
+import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
 import {GOAL_MAX,goalState,goalGroups,weekGoals,setWeekGoals,closedWeekday} from './rough-goals.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
@@ -173,6 +174,13 @@ function submitDialog(draw){
   if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('起点の曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}
   Object.assign(submitSetting(),x);keepShifts();draw();toast('シフトの提出を保存しました');}});
 }
+// Whether a change the staff make to their own シフトの初期設定 needs 管理者's OK (rough-shift-rules.js).
+const patternOkText=(on=patternNeedsOk())=>on?'承認が要る':'承認が要らない';
+function patternOkDialog(draw){
+ const on=pick([['off','承認が要らない'],['on','承認が要る']],patternNeedsOk()?'on':'off');
+ roughDialog('初期設定の変更の承認',el('div',{class:'rough-form'},field('スタッフが自分で変える時',on,600)),{width:440,saveLabel:'保存',tip:'スタッフが、自分のシフトの初期設定（毎週の曜日・時間・毎月休む日）を変える時の決まりです。\n\n・承認が要らない：スタッフが保存すると、すぐに変わります。\n・承認が要る：スタッフは「申請」を押します。\n管理者の通知（ベル）に出て、承認すると変わります。承認するまでは、前の形のままです。\n\n管理者が変える時は、どちらでもすぐに変わります。',onSave(){
+  setPatternNeedsOk(on.value==='on');draw();toast('初期設定の変更の承認を保存しました');}});
+}
 // 給与の締め日 (rough-staff.js payClose): 毎月◯日締め, one for the business. 勤怠管理's 締めの期間, the 月 of 締め and シフトの提出's
 // 1か月ごと follow it; 集計レポート's sales stay 1日〜末日 (2026-12-15 本人「売上のエクセルとかそういうのは1日から月末」).
 export const payCloseText=(c=payClose())=>c?'毎月'+c+'日締め（'+(c+1)+'日〜翌月'+c+'日）':'毎月末日締め（1日〜末日）';
@@ -203,7 +211,7 @@ function goalBaseDialog(draw){
   el('div',{class:'rough-goal-all'},line('まとめて入れる',all),line('',fill,' is-fill')),
   ...WEEK_ORDER.map(w=>days[w]?line(WEEKDAYS[w]+'曜日',days[w]):line(WEEKDAYS[w]+'曜日',groups.map(()=>el('span',{text:'定休日'})),' is-closed')),fBefore);
  body.addEventListener('change',sync);sync();
- roughDialog('目標人数の初期設定',body,{width:480,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n遅刻の人は数え、当日欠勤・無断欠勤の人は数えません。\n\nどの曜日も同じ時は、「まとめて入れる」で人数を選び、「全部の曜日に入れる」を押します。\n\n忙しい日など、その日だけ変える時は、勤怠管理の表の一番下の「目標」の数字を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
+ roughDialog('目標人数の初期設定',body,{width:480,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n遅刻の人は数え、当日欠勤・病欠・無断欠勤の人は数えません。\n\nどの曜日も同じ時は、「まとめて入れる」で人数を選び、「全部の曜日に入れる」を押します。\n\n忙しい日など、その日だけ変える時は、勤怠管理の表の一番下の「目標」の数字を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
   groups.forEach(([g],i)=>open.forEach(w=>{now[g][w]=Number(days[w][i].value);}));
   setWeekGoals(now,Number(before.value),TODAY);draw();toast('目標人数の初期設定を保存しました');}});
 }
@@ -234,13 +242,17 @@ export function staffPanel(me,permsHref){
 export function attendancePanel(){
  const panel=panelOf('attendance');
  const line=(label,text,edit)=>el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:label+'：'+text}),edit);
+ // The people who hand in no shifts, by name.
+ const quiet=()=>STAFF.filter(p=>!submits(p.id)).map(p=>p.name);
  const draw=()=>{
   panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
    subHead('給与の締め日'),line('締め日',payCloseText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
    note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と働いた時間を見ます。'),
-   ...(soloStaff()?[note('1人の事業所なので、シフトの提出と目標人数はありません。')]:[
+   ...(soloStaff()?[note('1人の事業所なので、シフトの提出・初期設定の承認・目標人数はありません。')]:[
     subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
-    note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'),
+    note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'+(submitSetting().on?'提出しない人は、勤怠管理の表の「操作」の「…」の「シフトの初期設定」で、一人ずつ外せます'+(quiet().length?'（今は'+quiet().join('・')+'）':'')+'。':'')),
+    subHead('シフトの初期設定'),line('スタッフが自分で変える時',patternOkText(),iconBtn('edit','初期設定の変更の承認を編集',()=>patternOkDialog(draw))),
+    note('毎週の曜日や時間（シフトの初期設定）を、スタッフが自分で変える時に、管理者の承認が要るかどうかです。'),
     subHead('目標人数'),line('足りない日の知らせ',beforeText(goalState().before),iconBtn('edit','目標人数の初期設定を編集',()=>goalBaseDialog(draw))),goalTable(),
     note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、プラス・マイナスの人数が出ます。その日だけ変える時は、表の「目標」の数字を押します。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),

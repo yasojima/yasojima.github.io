@@ -115,17 +115,18 @@ const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'}};
 // https://help.wheniwork.com/articles/how-tracking-absences-works ), Sling's Mark as no show・Mark as sick callout on the shift
 // (https://support.getsling.com/schedules/how-can-i-mark-a-shift-as-no-show ) and Tanda's (Workforce.com) No Shows: a no-show
 // counts as 0 hours, is not paid, and cannot be put on a day with a clocked time; the Attendance report counts them
-// (https://help.workforce.com/en/articles/16051364-no-shows-feature ). marks[day key] = {kind: late・absent・noshow or null (taken
+// (https://help.workforce.com/en/articles/16051364-no-shows-feature ). marks[day key] = {kind: late・absent・sick・noshow or null (taken
 // off), min (遅刻の分), edits: [{t, by, prev, next ({kind, min} or null), why}]}: the history is kept as the other corrections.
-// The samples: Priya off sick tomorrow (a booking of hers and of Cチーム that day), Jordan not come today, Alex 30 minutes late
+// The samples: Priya off tomorrow (a booking of hers and of Cチーム that day), Jordan not come today, Alex 30 minutes late
 // tomorrow (still there at the start of Cチーム's booking).
-const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,20),'体調不良のため、明日は休むと本人から電話がありました。'],
+const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,20),'水道の修理に立ち会うため、明日は休むと本人から電話がありました。'],
+ ['Henry Scott','2026-12-08','sick',0,+new Date(2026,11,7,18,5),'熱が出たため、明日は休むと本人から電話がありました。'],
  ['Jordan Rivera','2026-12-07','noshow',0,+new Date(2026,11,7,10,30),'連絡がなく、電話にも出ませんでした。'],
  ['Alex Morgan','2026-12-08','late',30,+new Date(2026,11,7,16,40),'車の点検のため、30分遅れると本人から連絡がありました。'],
  // The days of this pay period before today, so 勤怠管理's 月度 and its numbers are not all 0 (20 people, as a large business).
  ['Lucas Reid','2026-12-02','late',15,+new Date(2026,11,2,8,20),'電車が遅れたと本人から連絡がありました。'],
  ['Oscar Hughes','2026-12-02','late',10,+new Date(2026,11,2,9,15),'寝坊したと本人から連絡がありました。'],
- ['Mia Thompson','2026-12-02','absent',0,+new Date(2026,11,2,6,50),'体調不良のため休むと本人から連絡がありました。'],
+ ['Mia Thompson','2026-12-02','sick',0,+new Date(2026,11,2,6,50),'体調不良のため休むと本人から連絡がありました。'],
  ['Lucas Reid','2026-12-03','late',20,+new Date(2026,11,3,8,25),'道が混んでいたと本人から連絡がありました。'],
  ['Ethan Brooks','2026-12-03','noshow',0,+new Date(2026,11,3,10,0),'連絡がなく、電話にも出ませんでした。'],
  ['Noah Patel','2026-12-04','late',25,+new Date(2026,11,4,8,30),'子どもの送りで遅れると本人から連絡がありました。'],
@@ -134,7 +135,7 @@ const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,
 // count for the larger samples: a few people late, off or not come, each on days they had a shift (not on Sunday, the sample
 // company's 定休日: the rule of 設定 is set only after this file is read).
 const HISTORY_MARKS=(()=>{
- const out=[],why={late:'遅れると本人から連絡がありました。',absent:'体調不良のため休むと本人から連絡がありました。',noshow:'連絡がなく、電話にも出ませんでした。'};
+ const out=[],why={late:'遅れると本人から連絡がありました。',absent:'急な用事のため休むと本人から連絡がありました。',noshow:'連絡がなく、電話にも出ませんでした。'};
  const plan={'Jordan Rivera':[['late',20],['noshow'],['late',35],['absent'],['late',15],['noshow'],['absent'],['late',40]],
   'Lucas Reid':[['late',10],['late',15],['late',25],['late',10],['late',20],['late',15]],
   'Mia Thompson':[['absent'],['absent'],['absent'],['absent']],
@@ -361,7 +362,9 @@ if((addMissing()|fillDecided())&&roughOn()){try{sessionStorage.setItem(STORE,JSO
 // The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the decided period's, else the 初期設定.
 export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return baseShift(who,date);};
 // 遅刻・当日欠勤・無断欠勤 of a day: {kind, min} or null. MARK_NAME: the words of each (the dialog); markText: the word on the week.
-export const MARK_NAME={late:'遅刻',absent:'当日欠勤',noshow:'無断欠勤'};
+// 病欠 is apart from 当日欠勤 (2026-12-16 本人「当欠と病欠は別だよっていう事業所もある…風邪だったら…しょうがないねっていう場合も」;
+// Sling: sick callout apart from no show; 7shifts: Sick a flag of its own): not worked that day, but not counted with the absences.
+export const MARK_NAME={late:'遅刻',absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤'};
 export const markOf=(who,date)=>{const m=shiftState.marks?.[dayKey(who,date)];return m?.kind?{kind:m.kind,...(m.kind==='late'?{min:m.min||0}:{})}:null;};
 export const markText=m=>!m?'':m.kind==='late'?'遅刻'+m.min+'分':MARK_NAME[m.kind];
 export const markEdits=(who,date)=>shiftState.marks?.[dayKey(who,date)]?.edits||[];
@@ -371,14 +374,14 @@ export function setMark(who,date,next,why,by,t){
  (shiftState.marks||={})[k]={...(next||{kind:null}),edits:[...(was?.edits||[]),{t,by,prev,next,why}]};keepShifts();
 }
 const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return pad(Math.floor(m/60))+':'+pad(m%60);};
-// The time a person is there on a day: the shift, from the time they come when late; none when absent (欠勤・無断欠勤).
+// The time a person is there on a day: the shift, from the time they come when late; none when absent (当日欠勤・病欠・無断欠勤).
 // 予約一覧 offers people by it, and the hours planned count by it.
 export function workShift(who,date){
  const s=shiftOf(who,date),m=markOf(who,date);
  if(!s||!m)return s;if(m.kind!=='late')return null;
  const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;
 }
-// Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・noshow・
+// Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・sick・noshow・
 // leave (休暇の申請を承認した休暇)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
 // Late only when they come after the start. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
 export function awayAt(who,date,time){
@@ -388,7 +391,7 @@ export function awayAt(who,date,time){
  if(m){const at=addMin(s.from,m.min);if(time&&at>time)return {kind:'late',min:m.min,at};}
  return null;
 }
-export const AWAY_WORD={absent:'当日欠勤',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
+export const AWAY_WORD={absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
 // Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];

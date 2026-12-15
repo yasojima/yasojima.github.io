@@ -1,5 +1,6 @@
 import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf} from './rough-staff.js';
 import {GOAL_GROUPS,goalState,goalOn,anyGoal} from './rough-goals.js';
+import {submits} from './rough-shift-rules.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
 import {routeHash} from '../core/router.js';
@@ -75,7 +76,8 @@ export function decide(from,to,by,t){
  (shiftState.decided||=[]).push({from,to,at:t,by,days});keepShifts();
 }
 export const people=()=>STAFF.map(p=>p.id);
-export const missing=(from,today=todayNow())=>people().filter(id=>['wait','over'].includes(stateOf(id,from,today)));
+// Those to hand in and not yet (the ones who hand in none, rough-shift-rules.js, are not waited for).
+export const missing=(from,today=todayNow())=>people().filter(submits).filter(id=>['wait','over'].includes(stateOf(id,from,today)));
 // The reminder is on from 9:00 the day before the deadline until the period is decided.
 export const reminding=(from,today=todayNow(),clock=nowHM())=>today>remindOf(from)||today===remindOf(from)&&clock>=REMIND_AT;
 const md=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate();};
@@ -89,7 +91,7 @@ export function shiftBellItems(me,role){
  if(!submitOn())return [];
  const today=todayNow(),o=openPeriod(today);if(!o||!reminding(o.from,today))return [];
  const over=late(o.from,today),out=[],meId=idOf(me);
- if(STAFF.some(p=>p.id===meId)&&!subOf(meId,o.from))out.push({kind:over?'シフトの提出期限切れ':'シフトが未提出です',text:over?'提出期限（'+mdw(deadlineOf(o.from))+'）を過ぎています。早めにご提出ください。':'提出期限間近となっているため、期日（'+mdw(deadlineOf(o.from))+'）までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),late:over});
+ if(STAFF.some(p=>p.id===meId)&&submits(meId)&&!subOf(meId,o.from))out.push({kind:over?'シフトの提出期限切れ':'シフトが未提出です',text:over?'提出期限（'+mdw(deadlineOf(o.from))+'）を過ぎています。早めにご提出ください。':'提出期限間近となっているため、期日（'+mdw(deadlineOf(o.from))+'）までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),late:over});
  if(role==='company_admin'){const list=missing(o.from,today).filter(id=>id!==meId);
   if(list.length>3)out.push({kind:'シフトの未提出',text:list.length+'人（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});
   else for(const id of list)out.push({kind:'シフトの未提出',text:nameOf(id)+'さんがシフトをまだ提出していません（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});}
@@ -114,7 +116,7 @@ export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({
 
 // 人員の不足 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」): the days
 // short of their 目標人数 (rough-goals.js), from today to the days set ahead. Counted: the staff with a shift that day, 遅刻 counted,
-// 当日欠勤・無断欠勤 not; 定休日・臨時休業 not warned.
+// 当日欠勤・病欠・無断欠勤 not; 定休日・臨時休業 not warned.
 export const NEED_DAYS=[1,2,3,5,7,14];
 // Read only by a copy of the screens still in a browser's cache from before rough-goals.js (a missing export stops the page).
 export const needSetting=()=>({min:0,office:0,before:goalState().before});
@@ -122,7 +124,7 @@ const inGroup=(p,g)=>g==='office'?p.field===false:p.field!==false;
 // The shift shown for a day (勤怠管理's table): a day of a period not decided yet is what the person handed in (シフトの提出),
 // else the 初期設定 or the day's own change (shiftOf).
 export const plannedShift=(who,date,today=todayNow())=>{if(!shiftState.days[dayKey(who,date)]&&undecided(date,today)){const w=wishOf(who,date);if(w!==undefined)return w;}return shiftOf(who,date);};
-// The time a person comes on a day: the shift shown, from the time they come when late; none on 当日欠勤・無断欠勤, or when
+// The time a person comes on a day: the shift shown, from the time they come when late; none on 当日欠勤・病欠・無断欠勤, or when
 // they come after it ends. 勤怠管理's 出勤の人数 and hours, 予約スケジュール's 出勤◯人 and the bell's 人数が足りません all count by
 // this one, so they say the same number (予約一覧 offers people by workShift, the shift decided).
 const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
@@ -187,7 +189,7 @@ export function shiftPicks(me,today=todayNow()){
  if(soloStaff()||!STAFF.some(p=>p.id===idOf(me)))return [];
  const id=idOf(me),out=[];
  for(const a of asks())if(a.who===id&&(a.state==='wait'||['ok','no'].includes(a.state)&&a.to>=today))out.push({kind:'休暇の申請',text:askDays(a)+'・'+ASK_STATE[a.state][0],ref:{type:'leave',id:a.id}});
- const o=submitOn()?openPeriod(today):null;
+ const o=submitOn()&&submits(id)?openPeriod(today):null;
  if(o)out.push({kind:'シフトの提出',text:periodShort(o)+'・'+(subOf(id,o.from)?'提出済み':'未提出'),ref:{type:'shift',id:id+'|'+o.from+'~'+o.to}});
  for(const d of datesIn(dayAdd(today,1),dayAdd(today,7)))out.push({kind:'シフト',text:mdw(d)+' '+shiftText(shiftOf(id,d)),ref:{type:'shift',id:id+'|'+d}});
  return out;

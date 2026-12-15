@@ -5,7 +5,7 @@ import {datesIn,fixAsks,submitOn} from './rough-shift-submit.js';
 // 管理しやすい」): each person's lates, absences and the like over a period, as Deputy's Attendance and absence report counts
 // no-shows and lates per person (https://help.deputy.com/hc/en-au/articles/9849035622927). Counted only from what is already
 // kept: the marks put on the days (遅刻・当日欠勤・無断欠勤), the shifts handed in (rough-shift-submit.js) and the 打刻の修正の申請.
-// Approved leave (休暇) is not counted: in Australia, treating a person worse for taking the leave the law gives them (sick
+// Approved leave (休暇) and 病欠 (sick, its own number) are not counted in 休んだ割合: in Australia, treating a person worse for taking the leave the law gives them (sick
 // leave and the like) can be adverse action under the Fair Work Act. 集計レポート's 「勤怠」 and スキマくんAI read only this, so
 // they say the same numbers. 勤怠管理 keeps to the shifts; the counting is 集計レポート's (2026-12-14 本人「集計を取るものなんだから」).
 export const TREND_SPANS=[[1,'直近1か月'],[3,'直近3か月'],[6,'直近6か月'],[12,'直近1年']];
@@ -18,7 +18,7 @@ export function spanOf(months,today){
 }
 // One person's numbers from 'from' to 'to' ('YYYY-MM-DD').
 export function trendOf(who,from,to){
- const id=idOf(who),out={who:nameOf(id),days:0,late:0,lateMin:0,absent:0,noshow:0,subLate:0,subFix:0,punchFix:0};
+ const id=idOf(who),out={who:nameOf(id),days:0,late:0,lateMin:0,absent:0,sick:0,noshow:0,subLate:0,subFix:0,punchFix:0};
  for(const d of datesIn(from,to)){
   if(!shiftOf(id,d))continue;out.days++;
   const m=markOf(id,d);if(!m)continue;
@@ -51,4 +51,4 @@ export const TREND_TIP=['この人の勤怠の記録を、選んだ期間で数�
  '・シフトの提出の遅れ：締め切りの後に出した回数です。',
  '・提出の後の直し：出したシフトを、締め切りまでに直した回数です。',
  '・打刻の修正の申請：勤務開始・勤務終了の押し忘れなどで、申請した回数です。','',
- '承認した休暇は数えません。','オーストラリアでは、法律で認められた休み（病気の休みなど）を理由に不利に扱うと、違法になるおそれがあるためです。'].join('\n');
+ '承認した休暇と「病欠」は数えません。','オーストラリアでは、法律で認められた休み（病気の休みなど）を理由に不利に扱うと、違法になるおそれがあるためです。'].join('\n');
