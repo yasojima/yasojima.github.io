@@ -1,7 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {documentLink} from '../core/local-files.js';
 import {toast,roughDialog,field,clipText,confirmPopup,infoTip,money,withTip} from './rough-settings-view.js';
-import {sampleBookings,NOW,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,bookingHref,keepPapers,teamOf,awayBookings} from './rough-bookings-view.js';
+import {sampleBookings,NOW,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,bookingHref,keepPapers,teamOf,awayBookings,openMenu} from './rough-bookings-view.js';
 import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,formerStaff,KEEP_YEARS,nameOf,idOf,dayKey,usualWeek,soloStaff,staffAvatar,staffColor,
  PART_KINDS,WORK_KIND,JOB_KIND,UNPAID_KIND,kindLabel,partName,hourlyCostOn,timerFloor,punch,runOf,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,staffNo,payPeriodOf} from './rough-staff.js';
 import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
@@ -10,7 +10,6 @@ import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,d
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,needSetting,fixAsks,fixAskOn,plannedShift,cameShift} from './rough-shift-submit.js';
 import {trendOf,trendAll} from './rough-attendance.js';
 import {leaveChatHref} from './rough-chores.js';
-import {line} from './rough-chat-parts.js';
 import {KIOSK_WORD,DAKOKU,photoButton,punchState,punchNow,PUNCH_DONE} from './rough-kiosk.js';
 import {dakokuLink} from './dakoku-app.js';
 
@@ -573,7 +572,10 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const noHead=()=>numbered()?el('th',{scope:'col',class:'rough-shift-no',text:'No.'}):null;
  const NONE='該当するスタッフはいません。';
  const noneRow=n=>el('tr',{},el('td',{colspan:String(n),class:'rough-bk-linesempty',text:NONE}));
- const usualBtn=who=>button(line('gear'),()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint),{class:'rough-icon-button rough-shift-gear','aria-label':nameOf(who)+'のシフトの設定',title:'設定'});
+ // 操作 (the row's end), as on 予約一覧 and 顧客名簿 (2026-12-15 本人「設定のところを他のセクションと同じように操作に揃えて」):
+ // the 「…」 opens the row's menu (openMenu, the same one); シフトの初期設定 is in it.
+ const rowActs=who=>[{text:'シフトの初期設定',fn:()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint)}];
+ const actBtn=who=>button(icon('ellipsis-h'),e=>openMenu(nameOf(who)+'の操作',rowActs(who),e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':nameOf(who)+'の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'});
  // The people of the week: those on the list (管理者: everyone; the others: themself), and in 実績 those removed who
  // worked that week. Grouped as 現場 (assigned to bookings), 事務 and 削除したスタッフ, as Deputy groups by area.
  function groupsOf(days){
@@ -591,11 +593,15 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // とかさ…なんで他の案にあんのにこれにはねえんだ」): the hours of the days shown (Homebase puts them beside the name on the
  // schedule), then the person's 遅刻 (times, and the minutes late together), 当日欠勤 and 無断欠勤 in those days. Counted by
  // trendOf (rough-attendance.js), the one 集計レポート's 勤怠 and スキマくんAI read, so the three say the same numbers; approved
- // leave is not counted. One number in a cell; 0 a faint —, a number in the colour of its mark.
- const STATS=[['late','遅刻','回','遅刻','回'],['lateMin','遅れた','分','遅れた時間','分'],['absent','当日','欠勤','当日欠勤','回'],['noshow','無断','欠勤','無断欠勤','回']];
- const W={no:36,name:152,longName:228,hours:50,late:30,lateMin:36,absent:30,noshow:30,day:92,dayMin:80,today:126,edit:40};
- const statCell=(t,[k,,,word,unit],at)=>{const n=t?t[k]:null;
-  return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+n+unit},n==null?'':n?String(n):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};
+ // leave is not counted. One number in a cell; 0 a faint —, a number in the colour of its mark. The heads on one line, in
+ // the owner's words and order (2026-12-15 本人「合計(h)　遅刻(h)　遅刻　当欠　無欠」): 遅刻(h) is the minutes late in hours.
+ const STATS=[['lateMin','遅刻(h)','遅刻の時間','時間',m=>Math.round(m/60*100)/100],['late','遅刻','遅刻','回'],['absent','当欠','当日欠勤','回'],['noshow','無欠','無断欠勤','回']];
+ // Their widths are set by the English heads, the longer ones (Hours・Late (h)・Late・Absent・No-show, the words of When I Work
+ // and Deputy; 2026-12-15 本人「英語表記にしたら…長くなるから考えた方がいい」): each word in the head's bold 11px plus 6px a side,
+ // the same in Japanese, so the table looks the same in either. The days scroll sideways when they do not fit.
+ const W={no:36,name:152,longName:228,hours:52,late:36,lateMin:54,absent:52,noshow:62,day:92,dayMin:80,today:126,edit:40};
+ const statCell=(t,[k,,word,unit,show=n=>n],at)=>{const n=t?t[k]:null;
+  return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+show(n)+unit+(k==='lateMin'&&n?'（'+n+'分）':'')},n==null?'':n?String(show(n)):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};
  // 表の並べ替え (the cards above): by the number pressed, the most first, in each group; pressed again, the order of No.
  const sortKey={late:t=>t.late*1e4+t.lateMin,absent:t=>t.absent,noshow:t=>t.noshow};
  function paintWeek(days,today){
@@ -636,7 +642,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
     ...STATS.map(s=>statCell(trend.get(who),s,stick(s[0])))].filter(Boolean);
    // k: the group the row is in, its colour bar on the left as Deputy's areas.
    const row=(who,k='')=>el('tr',{class:k?'rough-shift-in '+k:'',style:'--who:'+(staffColor(nameOf(who))||'#90a4ae')},...leftCells(who),...days.map(d=>cell(who,d)),
-    ...(edit?[el('td',{class:'rough-shift-edit'},g.gone.includes(who)?null:usualBtn(who))]:[]));
+    ...(edit?[el('td',{class:'rough-shift-edit rough-bk-quick is-center is-narrow'},g.gone.includes(who)?null:actBtn(who))]:[]));
    // 現場・事務・削除したスタッフ, each with its colour (a dot and a bar), as Deputy's areas (2026-12-13 本人「色分けして分かりやすく…仕切り」).
    const GROUP_CLASS={'現場':'is-site','事務':'is-office','削除したスタッフ':'is-gone'};
    const body=g.groups.flatMap(([t,l])=>{const k=t?GROUP_CLASS[t]||'':'';return [...(t?[el('tr',{class:'rough-shift-group '+k},el('th',{scope:'rowgroup',colspan:String(span)},el('span',{class:'rough-shift-grouplabel'},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'}))))]:[]),...l.map(w=>row(w,k))];});
@@ -654,9 +660,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const foot=g.rows.length<2?[]:[...lines.map(([t,list,min])=>el('tr',{class:'rough-shift-countrow'},lineHead(t,!plain&&min?el('span',{class:'rough-shift-needof',text:'必要 '+min+'人'}):''),...restLeft(),...days.map(countCell(list,min)),...(edit?[el('td',{})]:[]))),
     el('tr',{class:'rough-shift-hourrow'},lineHead(mode==='done'?'働いた時間':'予定の時間'),...restLeft(String(Math.round(g.rows.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
      ...days.map(d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':hoursText(dayHours(d)))),...(edit?[el('td',{})]:[]))];
-   const headCell=(k,a,b)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},el('span',{},a),el('span',{},b));
+   const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t);
    const headRow=el('tr',{},numbered()?el('th',{scope:'col',...cls('rough-shift-no',stick('no'))},'No.'):null,el('th',{scope:'col',...stick('name')},'スタッフ'),
-    headCell('hours',mode==='done'?'働いた':'予定の','時間'),...STATS.map(([k,a,b])=>headCell(k,a,b)),...days.map(dayHead),...(edit?[el('th',{scope:'col',class:'rough-shift-edit',text:'設定'})]:[]));
+    headCell('hours','合計(h)'),...STATS.map(([k,t])=>headCell(k,t)),...days.map(dayHead),...(edit?[el('th',{scope:'col',class:'rough-shift-edit is-center is-narrow',text:'操作'})]:[]));
    if(!g.rows.length)body.push(noneRow(span));
    // 月度: every day at a set width, the table wider than the page. 週: the days share the rest of the width, 80px at least.
    const sum=cols.reduce((n,c)=>n+(c.w||W.dayMin),0);

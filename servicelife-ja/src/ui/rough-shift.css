@@ -201,10 +201,6 @@
 .rough-shift .booking-table thead th.rough-shift-no{color:#fff;text-align:center;padding-left:4px;padding-right:4px}
 .rough-shift .rough-shift-table thead th.rough-shift-no+th{text-align:left;padding-left:14px}
 .rough-shift .rough-shift-close .rough-shift-no,.rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
-/* 初期設定: a grey gear, a little darker under the cursor. */
-.rough-shift .rough-icon-button.rough-shift-gear{color:#546e7a;min-width:40px;min-height:40px}
-.rough-shift .rough-icon-button.rough-shift-gear:hover{opacity:1;color:#4b5563}
-.rough-shift .rough-icon-button.rough-shift-gear .rough-chat-line{width:24px;height:24px;stroke-width:1.6}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. Set widths that fit a 13-inch screen with the left menu open (984px),
    メモ taking the rest. */
 .rough-shift .rough-shift-asklist th.is-days{width:196px}
@@ -308,7 +304,6 @@
 .rough-shift.rough-tool .rough-shift-cell{height:32px;vertical-align:top;background:transparent;font-weight:400}
 .rough-shift.rough-tool .rough-shift-cell.is-leave{background:#f1f3f4}
 .rough-shift.rough-tool .rough-shift-cell.is-fixed{background:#e3f0fd}
-.rough-shift.rough-tool .rough-shift-table .rough-shift-gear{width:32px;height:32px;min-height:32px;vertical-align:top}
 .rough-shift.rough-tool .rough-shift-cell:not(.is-view):hover{background:#f3f5f6}
 .rough-shift.rough-tool :is(.rough-shift-cell.is-ask,.rough-shift-cell.is-late,.rough-shift-cell.is-absent){background:transparent;border-color:transparent;font-weight:400}
 .rough-shift.rough-tool :is(.rough-shift-cell.is-ask,.rough-shift-cell.is-late,.rough-shift-cell.is-absent):not(.is-view):hover{background:#f3f5f6}
@@ -519,7 +514,6 @@
 .rough-shift .rough-shift-table .is-stickend{box-shadow:inset -1px 0 0 var(--border)}
 .rough-shift .rough-shift-table tr.rough-shift-in>.is-stick:first-child.is-stickend,.rough-shift .rough-shift-table tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 .rough-shift .rough-shift-table thead th.rough-shift-colhead{padding:4px 1px;text-align:center;font-size:11px;line-height:14px;white-space:nowrap}
-.rough-shift .rough-shift-table thead th.rough-shift-colhead>span{display:block}
 .rough-shift .rough-shift-table td:is(.rough-shift-stat,.rough-shift-hours){padding-left:2px;padding-right:2px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
 .rough-shift .rough-shift-table td.rough-shift-hours{font-weight:600}
 .rough-shift .rough-shift-zero{color:#c4cacf}
@@ -529,6 +523,9 @@
 .rough-shift .rough-shift-table td.rough-shift-day-cell{padding-left:1px;padding-right:1px}
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell{padding:0 2px}
 .rough-shift .rough-shift-table td.rough-shift-edit{padding:0}
+/* 操作 (the row's end): 予約一覧's 「…」 (app.css .rough-bk-table .rough-bk-more), the same size and hover. */
+.rough-shift .rough-shift-table .rough-bk-more{width:28px;height:28px;font-size:14px;color:var(--subtle)}
+.rough-shift .rough-shift-table .rough-bk-more:hover,.rough-shift .rough-shift-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{color:var(--subtle);font-weight:400}
 .rough-shift .rough-shift-table tbody th[scope=row]{padding-left:12px;padding-right:6px}
 .rough-shift .rough-shift-table .rough-shift-name{gap:8px}
