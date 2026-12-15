@@ -107,8 +107,9 @@ export const fixAskOn=(who,date)=>fixAsks().find(f=>f.state==='wait'&&f.who===id
 export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who,view:'done'}));
 export const fixBellItems=role=>role==='company_admin'?fixAsks().filter(f=>f.state==='wait').map(f=>({kind:'打刻の修正の申請',
  text:nameOf(f.who)+'さん：'+mdw(f.date)+' '+hm(f.from)+'–'+hm(f.to),href:FIX_HREF(role,f.who,f.date)})):[];
-// 出勤の人数が足りません (管理者権限以上, red): each day short within the days set, opening its week.
-export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'出勤の人数が足りません',text:mdw(x.date)+'：'+x.label+' '+x.count+'人（必要 '+x.min+'人・あと'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true})):[];
+// 人員の不足 (管理者権限以上, red): each day short within the days set, opening its week; in the words of the table's foot
+// (必要・確保・○人不足).
+export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:mdw(x.date)+'：'+x.label+' 必要 '+x.min+'人・確保 '+x.count+'人・'+(x.min-x.count)+'人不足',href:WEEK_HREF(role,'',x.date),late:true})):[];
 
 // 必要な人数 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」「何日前まで
 // にその情報が欲しいのか…前日…2日前…3日前」): the field staff a day needs (min, 0 = not set) and how many days ahead to warn

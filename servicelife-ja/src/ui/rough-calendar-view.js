@@ -5,6 +5,8 @@ import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,sche
 import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {groupOn} from './rough-shift-submit.js';
+import {pickYear} from './rough-year-picker.js';
+import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
 
 // A person's day not worked, in the words of 勤怠管理 (当日欠勤・無断欠勤・休暇・休み).
 const awayWord=(who,date)=>AWAY_WORD[awayAt(who,date)?.kind]||'休み';
@@ -85,8 +87,8 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const sideBtn=button([el('span',{class:'rough-cal-sidename',text:'日時を決める予約'}),sideCount,sideArrow],()=>{folded=!folded;keepSide(folded);paint();sideBtn.blur();},{class:'rough-cal-sidebtn','aria-controls':'rough-cal-side'});
  const legend=el('div',{class:'rough-cal-legend'});
  const ghost=el('div',{class:'rough-cal-ghost',hidden:true});
- // The shown range is also the button that opens the year (Jobber: the month and year at the top open a date picker).
- const titleBtn=button([title,icon('chevron-down')],()=>pickDate(),{class:'rough-cal-titlebtn','aria-haspopup':'dialog','aria-label':'日付を選ぶ'});
+ // The shown range is also the button that opens the year (rough-topbar.js and rough-year-picker.js, shared with 勤怠管理).
+ const titleBtn=periodButton(title,()=>pickDate());
  const rows=()=>[...Array(last-first).keys()].map(i=>first+i);
  // By day the time runs across (a row per person), except in 案C (a column per person, as Google Calendar and Jobber's
  // first day view).
@@ -134,28 +136,13 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   for(const h of hours)on?full.add(date+'|'+h):full.delete(date+'|'+h);
   keepFull();paint();toast(on?'満了にしました':'満了を解除しました');
  }
- // The year at a glance (Google Calendar's Year view): January to December, each month's days Monday first (as the month
- // view), the days of the months either side faint. Today is the green circle and the days now shown are shaded. A day
- // opens the view in use (month, week or day) at that day. Only to look and move, so Esc and a press outside close it
- // without asking. Days with bookings are not marked (neither Jobber's date picker nor Google's year view marks them).
+ // The year (rough-year-picker.js): a day opens the view in use at that day: by week the 7 days from it (2026-12-15 本人「6日から
+ // 始まる週。それを9からにしたいって場合もあるじゃんね」), by day that day, by month its month.
  function pickDate(){
   const shown=view==='day'?[ymd(day)]:view==='week'?[...Array(7).keys()].map(i=>{const d=new Date(start);d.setDate(d.getDate()+i);return ymd(d);}):null;
-  const isShown=d=>shown?shown.includes(ymd(d)):d.getFullYear()===day.getFullYear()&&d.getMonth()===day.getMonth();
-  const today=ymd(new Date(NOW));let year=(view==='week'?start:day).getFullYear();
-  const yearText=el('strong',{class:'rough-cal-year'}),months=el('div',{class:'rough-cal-months'});
-  const go=d=>{day=new Date(d);day.setHours(12,0,0,0);start=monday(day);dlg.close();paint();};
-  const month=m=>{const first=new Date(year,m,1,12),from=monday(first);
-   return el('section',{class:'rough-cal-pmonth','aria-label':(m+1)+'月'},el('h3',{text:(m+1)+'月'}),
-    el('div',{class:'rough-cal-pdays'},...[...WEEK.slice(1),WEEK[0]].map(w=>el('span',{class:'rough-cal-pweek',text:w})),
-     ...[...Array(42).keys()].map(i=>{const d=new Date(from);d.setDate(d.getDate()+i);const own=d.getMonth()===m,on=own&&isShown(d);
-      return button(String(d.getDate()),()=>go(d),{class:'rough-cal-pday'+(own?'':' is-other')+(ymd(d)===today?' is-today':'')+(on?' is-shown':''),'aria-label':d.getFullYear()+'年'+dayLabel(d)+(ymd(d)===today?'（今日）':''),...(on?{'aria-current':'date'}:{})});})));};
-  const draw=()=>{yearText.textContent=year+'年';months.replaceChildren(...[...Array(12).keys()].map(month));};
-  const dlg=el('dialog',{class:'dialog rough-dialog rough-cal-picker','aria-label':'日付を選ぶ'},
-   el('header',{},button(icon('chevron-left'),()=>{year--;draw();},{class:'rough-side','aria-label':'前の年'}),yearText,button(icon('chevron-right'),()=>{year++;draw();},{class:'rough-side','aria-label':'次の年'}),
-    button('×',()=>dlg.close(),{class:'close','aria-label':'閉じる'})),months);
-  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
-  dlg.addEventListener('close',()=>{dlg.remove();titleBtn.blur();},{once:true});
-  draw();document.body.append(dlg);dlg.showModal();
+  pickYear({year:(view==='week'?start:day).getFullYear(),today:ymd(new Date(NOW)),back:titleBtn,
+   isShown:d=>shown?shown.includes(ymd(d)):d.getFullYear()===day.getFullYear()&&d.getMonth()===day.getMonth(),
+   pick:d=>{day=d;day.setHours(12,0,0,0);start=view==='week'?new Date(day):monday(day);paint();}});
  }
  function paint(){
   const days=[...Array(7).keys()].map(i=>{const d=new Date(start);d.setDate(d.getDate()+i);return d;});
@@ -403,11 +390,11 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  }
  const endDrag=()=>{dragging=null;ghost.hidden=true;};addEventListener('dragend',endDrag);
  const inWeek=t=>+start<=+t&&+t<+start+7*864e5,inMonth=t=>new Date(t).getFullYear()===day.getFullYear()&&new Date(t).getMonth()===day.getMonth();
- const move=n=>{if(view==='day'){day=new Date(day);day.setDate(day.getDate()+n);}else if(view==='month'){day=new Date(day.getFullYear(),day.getMonth()+n,1,12);}else{start=new Date(start);start.setDate(start.getDate()+n*7);}paint();};
+ const move=n=>{if(n===0){start=monday(NOW);day=new Date(NOW);day.setHours(12,0,0,0);}else if(view==='day'){day=new Date(day);day.setDate(day.getDate()+n);}else if(view==='month'){day=new Date(day.getFullYear(),day.getMonth()+n,1,12);}else{start=new Date(start);start.setDate(start.getDate()+n*7);}paint();};
  // The day the new view opens on: today when the old view shows it, else the old view's first day (or the day itself).
- const setView=(v,keep=false)=>{if(!keep){const t=new Date(NOW);day=view==='week'?(inWeek(t)?t:new Date(start)):view==='month'&&inMonth(t)?t:new Date(day);day.setHours(12,0,0,0);}view=v;start=monday(day);for(const x of viewBtns)x.setAttribute('aria-pressed',String(x.dataset.v===view));paint();};
- const viewBtns=[['month','月'],['week','週'],['day','日']].map(([v,t])=>{const x=button(t,()=>setView(v),{class:'rough-cal-view','aria-pressed':String(v===view)});x.dataset.v=v;return x;});
- node.append(el('div',{class:'rough-cal-bar'},sideBtn,el('span',{class:'rough-cal-views',role:'group','aria-label':'表示'},...viewBtns),button(icon('chevron-left'),()=>move(-1),{class:'rough-side','aria-label':'前へ'}),button('今日',()=>{start=monday(NOW);day=new Date(NOW);day.setHours(12,0,0,0);paint();},{class:'rough-side'}),button(icon('chevron-right'),()=>move(1),{class:'rough-side','aria-label':'次へ'}),titleBtn),
+ const setView=(v,keep=false)=>{if(!keep){const t=new Date(NOW);day=view==='week'?(inWeek(t)?t:new Date(start)):view==='month'&&inMonth(t)?t:new Date(day);day.setHours(12,0,0,0);}view=v;start=monday(day);views.mark(view);paint();};
+ const views=switchGroup([['month','月'],['week','週'],['day','日']],view,v=>setView(v),'表示');
+ node.append(el('div',{class:'rough-cal-bar'},sideBtn,views,...stepButtons(move),titleBtn),
   legend,
   el('div',{class:'rough-cal-body'},side,scroller));
  paint();

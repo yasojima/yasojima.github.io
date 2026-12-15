@@ -226,7 +226,7 @@ export function attendancePanel(){
     subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'),
     subHead('1日に必要な人数'),line('必要な人数',needText(needSetting()),iconBtn('edit','1日に必要な人数を編集',()=>needDialog(draw))),
-    note('1日に最低でも出勤している必要がある人数を、現場と事務に分けて決めます。足りない日は、勤怠管理の表の一番下に「−1」のように赤で出て、管理者の通知（ベル）にも出ます。')]),
+    note('1日に最低でも出勤している必要がある人数を、現場と事務に分けて決めます。足りない日は、勤怠管理の表の一番下の「確保」の行に「1人不足」のように赤で出て、管理者の通知（ベル）にも「人員の不足」と出ます。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),

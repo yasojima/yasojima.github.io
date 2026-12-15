@@ -153,6 +153,9 @@ async function render() {
     document.body.classList.remove('is-dakoku');
     const catalog = await catalogPromise;
     const place = parseRoute(location.hash);
+    // The new screens draw buttons and boxes in the page's own type (Inter), so one part looks the same on every screen;
+    // the original screens keep ServiceLife's Arial (2026-12-15 本人「共通のパーツとしてそこは統一した方がいいよ。一つの UI としてね」).
+    document.body.classList.toggle('is-rough', roughMode(place.query));
     const hidden = vendorHides(place.path);
     const owned = !hidden && canOpen(catalog, place) && supportsIndependent(catalog, place);
     const knownPath = catalog.routes.some(route => route.split('|')[1].split('?')[0] === place.path);
