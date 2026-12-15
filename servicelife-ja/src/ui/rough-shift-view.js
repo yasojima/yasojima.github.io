@@ -6,6 +6,7 @@ import {sampleBookings,NOW,tipPayouts,payTips,tipDialog,tipOpen,staffOpens,booki
 import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,formerStaff,KEEP_YEARS,nameOf,idOf,dayKey,usualWeek,soloStaff,staffAvatar,staffColor,
  PART_KINDS,WORK_KIND,JOB_KIND,UNPAID_KIND,kindLabel,partName,hourlyCostOn,timerFloor,punch,runOf,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,staffNo,payPeriodOf} from './rough-staff.js';
 import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
+import {listFace} from './rough-face.js';
 import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,markEdits,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn} from './rough-shift-submit.js';
@@ -660,7 +661,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const shownShift=plannedShift;
  // A day as a pressable box (管理者) or as text (the others); inner: what goes inside (default: the words).
  const dayBox=(m,box,inner=m.under?[el('span',{class:'rough-shift-when',text:m.text}),el('span',{class:'rough-shift-under',text:m.under})]:null)=>{const cls=box+(/^\d\d:\d\d–\d\d:\d\d$/.test(m.text)?' is-long':'');return m.open?button(inner||m.text,m.open,{class:cls,'aria-label':m.aria}):el('span',{class:cls+' is-view','aria-label':m.aria},inner||m.text);};
- const face=(who,gone,size=24,under=null)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},staffAvatar(nameOf(who),size),muted(who)),under?el('span',{class:'rough-shift-namecol'},clipText(nameOf(who)),under):clipText(nameOf(who)),
+ const face=(who,gone,under=null)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},listFace(nameOf(who)),muted(who)),under?el('span',{class:'rough-shift-namecol'},clipText(nameOf(who)),under):clipText(nameOf(who)),
   ...(gone?[el('span',{class:'rough-shift-tag',text:'削除済み'})]:[]));
  // The grey gear (a phone's settings gear, 2026-12-13 本人): the person's 初期設定.
  // No. (rough-staff.js: the order registered, counted again when someone is removed); a removed person has none.
@@ -764,7 +765,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const cols=[...left.map(k=>({k,w:width(k)})),...days.map(d=>({k:'day',w:pressing&&d===today?W.today:long?W.day:0})),...(long?[]:stats.map(k=>({k,w:width(k)}))),...(edit?[{k:'edit',w:width('edit')}]:[])];
    const span=cols.length;
    const statCells=who=>STATS.map(s=>statCell(trend.get(who),s,stick(s[0]))),rest=()=>long?[]:[el('td',{colspan:String(STATS.length)})];
-   const leftCells=who=>[noCell(who)&&el('td',cls('rough-shift-no',stick('no')),String(staffNo(who)??'—')),el('th',{scope:'row',...stick('name')},face(who,false,24,payOf(who))),
+   const leftCells=who=>[noCell(who)&&el('td',cls('rough-shift-no',stick('no')),String(staffNo(who)??'—')),el('th',{scope:'row',...stick('name')},face(who,false,payOf(who))),
     el('td',cls('rough-shift-hours',stick('hours')),(h=>h?(Math.round(h*10)/10).toString():el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}))(weekHours(who,days))),
     ...(long?statCells(who):[])].filter(Boolean);
    // k: the group the row is in, its colour bar on the left as Deputy's areas.

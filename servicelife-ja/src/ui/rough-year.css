@@ -66,7 +66,7 @@
 .rough-trend h4>small{margin-left:auto;font-size:12px;font-weight:400;color:var(--subtle)}
 .rough-trend section+section{margin-top:8px}
 .rough-trend ul{margin:0;padding:0;list-style:none}
-.rough-trend-person{display:grid;grid-template-columns:24px minmax(0,1fr) 72px 88px;align-items:center;gap:8px;height:44px;border-top:1px solid var(--border);font-size:13px}
+.rough-trend-person{display:grid;grid-template-columns:36px minmax(0,1fr) 72px 88px;align-items:center;gap:8px;height:44px;border-top:1px solid var(--border);font-size:13px}
 .rough-trend-person>.rough-spark{height:26px;margin:0}
 .rough-trend-count{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rough-trend-none{margin:0;border-top:1px solid var(--border);font-size:13px;line-height:43px;color:var(--subtle)}

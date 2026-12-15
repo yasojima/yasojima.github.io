@@ -17,6 +17,7 @@ import {spanOf,trendAll,pct as trendPct,TREND_TIP,TREND_SPANS,TREND_SPAN} from '
 import {trendCards} from './rough-trend.js';
 import {submitOn} from './rough-shift-submit.js';
 import {MEANING,SERIES,OTHER,colorAt,fold,donut,legend,hbars,vbars,radar,spark,pair} from './rough-report-charts.js';
+import {listFace} from './rough-face.js';
 import {ymd as staffDay,staffAvatar,punchOf,piecesOf,paidMinutes,PART_KINDS,WORK_KIND,JOB_KIND,shiftOf} from './rough-staff.js';
 
 // Rough of 集計レポート (売上管理), counted from the same bookings as 予約一覧 (no numbers of its own).
@@ -1469,7 +1470,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    return el('th',{scope:'col','aria-sort':dir,class:'rough-sort-th rough-rep-att-'+k+(k==='who'?'':' is-num')+(on?' is-sorted':'')},button([label,el('span',{class:'rough-sort-mark is-'+(dir==='ascending'?'up':'down'),'aria-hidden':'true'})],()=>{
     if(on)view.att.dir=view.att.dir==='asc'?'desc':'asc';else{view.att.sort=k;view.att.dir=first==='up'?'asc':'desc';}paint();document.querySelector('.rough-rep-att th.is-sorted .sort-button')?.focus();
    },{class:'sort-button','aria-label':label+'で並び替え'}));};
-  const cell=(t,[k,,text])=>k==='who'?el('td',{class:'rough-rep-att-who'},el('span',{class:'rough-rep-att-name'},staffAvatar(t.who,24),clipText(t.who))):
+  const cell=(t,[k,,text])=>k==='who'?el('td',{class:'rough-rep-att-who'},el('span',{class:'rough-rep-att-name'},listFace(t.who),clipText(t.who))):
    el('td',{class:'is-num'+(k==='noshow'&&t.noshow?' rough-rep-att-warn':'')},text(t));
   const span=el('select',{'aria-label':'期間'},TREND_SPANS.map(([v,l])=>el('option',{value:String(v)},l)));span.value=String(view.att.months);
   span.addEventListener('change',()=>{view.att.months=+span.value;paint();});

@@ -2,7 +2,8 @@ import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,askDelete} from './rough-settings-view.js';
 import {figures,rangeOf,staffShares,shareOf} from './rough-reports-view.js';
 import {money,bookingHref} from './rough-bookings-view.js';
-import {STAFF,staffAvatar,workedBetween} from './rough-staff.js';
+import {STAFF,workedBetween} from './rough-staff.js';
+import {listFace} from './rough-face.js';
 import {TODAY} from './rough-assets.js';
 import {countCards} from './rough-cards.js';
 import {routeHash} from '../core/router.js';
@@ -44,7 +45,7 @@ export function ranked(rows,k){
  return list.map(r=>({...r,rank:!v(r)?null:1+list.filter(x=>(v(x)??-1)>v(r)).length}));
 }
 const rankNode=n=>n==null?el('span',{class:'rough-sc-rank',text:'—'}):el('span',{class:'rough-sc-rank'+(n<=3?' is-top is-'+n:'')},el('i',{'aria-hidden':'true'}),n+'位');
-const person=name=>el('span',{class:'rough-sc-person'},staffAvatar(name,24),clipText(name));
+const person=name=>el('span',{class:'rough-sc-person'},listFace(name),clipText(name));
 
 // --- Contests (kept in this browser tab, as the other samples are) ---
 const CONTEST_STORE='sukimakun-preview-contests-1';

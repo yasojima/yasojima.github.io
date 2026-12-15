@@ -1,6 +1,6 @@
 import {el} from './elements.js';
 import {clipText,infoTip} from './rough-settings-view.js';
-import {staffAvatar} from './rough-staff.js';
+import {listFace} from './rough-face.js';
 import {spark} from './rough-report-charts.js';
 import {switchGroup} from './rough-topbar.js';
 import {movement,GAP} from './rough-attendance-year.js';
@@ -37,7 +37,7 @@ function lineChart(values,months,recent,word){
 export function trendCards({kind,setKind,months:n,today}){
  const word=KINDS.find(([k])=>k===kind)[1],M=movement(kind,n,today),change=p=>Math.abs(p.now-p.was);
  const pick=dir=>M.people.filter(p=>p.dir===dir).sort((a,b)=>change(b)-change(a)||b.now-a.now||a.who.localeCompare(b.who));
- const row=p=>el('li',{class:'rough-trend-person',title:p.who+'：'+word+' '+p.was+'回 → '+p.now+'回'},staffAvatar(p.who,24),clipText(p.who),spark(p.line,p.dir==='up'?UP:DOWN),el('span',{class:'rough-trend-count'},p.was+'回 → ',el('b',{text:p.now+'回'})));
+ const row=p=>el('li',{class:'rough-trend-person',title:p.who+'：'+word+' '+p.was+'回 → '+p.now+'回'},listFace(p.who),clipText(p.who),spark(p.line,p.dir==='up'?UP:DOWN),el('span',{class:'rough-trend-count'},p.was+'回 → ',el('b',{text:p.now+'回'})));
  const group=(dir,title)=>{const list=pick(dir);return el('section',{},el('h4',{class:'is-'+dir},el('span',{'aria-hidden':'true',text:dir==='up'?'▲':'▼'}),title,el('small',{text:list.length+'人'})),list.length?el('ul',{},list.map(row)):el('p',{class:'rough-trend-none',text:'いません'}));};
  const rest=M.people.filter(p=>!p.dir).length,head=(...kids)=>el('div',{class:'rough-dash-head'},...kids);
  return el('div',{class:'rough-one-lead rough-trend'},

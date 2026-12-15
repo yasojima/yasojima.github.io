@@ -1,6 +1,7 @@
 import {el,button,icon} from './elements.js';
 import {infoTip,roughDialog,field,confirmPopup,toast,clipText} from './rough-settings-view.js';
-import {STAFF,shiftState,keepShifts,keepStaff,staffAvatar} from './rough-staff.js';
+import {STAFF,shiftState,keepShifts,keepStaff} from './rough-staff.js';
+import {listFace} from './rough-face.js';
 import {roughOn} from './rough-mode.js';
 import {DAKOKU,pinOf,renewPin,punchScreen,consentOf,consentText,askConsentAgain} from './rough-kiosk.js';
 
@@ -81,7 +82,7 @@ export function dakokuApp(){
  // ② The settings: each person's PIN. The names are スキマくん's staff, in its order (No.); 打刻くん keeps only the numbers.
  function settingsPage(who){
   const rows=STAFF.map((p,i)=>el('tr',{},el('td',{class:'dk-no',text:String(i+1)}),el('td',{class:'dk-pin',text:pinOf(p.name)}),
-   el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(p.name,24),el('strong',{class:'rough-strong'},clipText(p.name)))),
+   el('td',{},el('span',{class:'rough-avatar-name'},listFace(p.name),el('strong',{class:'rough-strong'},clipText(p.name)))),
    el('td',{class:'dk-consent'},el('div',{class:'dk-consentbox'},el('span',{class:consentOf(p.name)?.ok===false?'is-no':consentOf(p.name)?'':'is-none'},consentText(consentOf(p.name))),
     consentOf(p.name)?button('聞き直す',async()=>{
      if(!await confirmPopup('写真の同意を聞き直しますか？',['「'+p.name+'」が次に番号を押した時に、もう一度聞きます。'],{go:true}))return;
