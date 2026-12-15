@@ -405,9 +405,10 @@ function lockNote(p){
  const text=p.paid?'支払い済み：'+p.paid.by+'（'+stamp(p.paid.t)+'）。直すと、承認と支払い済みが外れます。':'承認済み：'+p.ok.by+'（'+stamp(p.ok.t)+'）。直しても、承認済みのままです。';
  return el('p',{class:'rough-shift-lock'+(p.paid?' is-paid':''),role:'note'},icon('clipboard-check'),text);
 }
-// The phone app's notifications were off the last time this person opened it: a small red bell on the face.
+// The phone app's notifications were off the last time this person opened it: a red bell with a line through it, right of the
+// name (as 社内チャット marks a chat whose 通知 are off), so it covers neither the face nor the name.
 const muted=who=>{const at=staffInfo(nameOf(who))?.notify;if(!at)return null;const d=new Date(at+'T12:00'),text='最後にアプリを開いた時（'+(d.getMonth()+1)+'/'+d.getDate()+'）、スマホの通知がオフでした。\n予定の変更が届かないことがあります。';
- return withTip(el('span',{class:'rough-shift-muted',role:'img','aria-label':'スマホの通知がオフ'},icon('bell')),text);};
+ return withTip(el('span',{class:'rough-shift-muted',role:'img','aria-label':'スマホの通知がオフ'},icon('bell-slash')),text);};
 
 // 承認と締め: the pay period (週・2週・月). Fortnights count from a Monday (the sample's; in production the company's
 // first pay day), so every fortnight is the same two weeks. 月 is the pay period of 給与の締め日 (設定 › 勤怠管理; 10日締め:
@@ -663,7 +664,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const shownShift=plannedShift;
  // A day as a pressable box (管理者) or as text (the others); inner: what goes inside (default: the words).
  const dayBox=(m,box,inner=m.under?[el('span',{class:'rough-shift-when',text:m.text}),el('span',{class:'rough-shift-under',text:m.under})]:null)=>{const cls=box+(/^\d\d:\d\d–\d\d:\d\d$/.test(m.text)?' is-long':'');return m.open?button(inner||m.text,m.open,{class:cls,'aria-label':m.aria}):el('span',{class:cls+' is-view','aria-label':m.aria},inner||m.text);};
- const face=(who,gone,under=null)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},listFace(nameOf(who)),muted(who)),under?el('span',{class:'rough-shift-namecol'},clipText(nameOf(who)),under):clipText(nameOf(who)),
+ const nameLine=who=>el('span',{class:'rough-shift-nameline'},clipText(nameOf(who)),muted(who));
+ const face=(who,gone,under=null)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},listFace(nameOf(who))),under?el('span',{class:'rough-shift-namecol'},nameLine(who),under):nameLine(who),
   ...(gone?[el('span',{class:'rough-shift-tag',text:'削除済み'})]:[]));
  // The grey gear (a phone's settings gear, 2026-12-13 本人): the person's 初期設定.
  // No. (rough-staff.js: the order registered, counted again when someone is removed); a removed person has none.
@@ -705,7 +707,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // seven days and 操作 are in sight; the table scrolls sideways to the four numbers, No.・the name・the hours and 操作 staying.
  // 月度: the four numbers beside the hours, only as wide as they are. Each head keeps 8px to the next in Japanese and in English
  // (Hours・Late (min)・Late・Absent・No-show): there 遅刻(分) and the English heads of two words stand on two lines.
- const WEEK={no:32,name:150,hours:52,lateMin:56,late:52,absent:52,noshow:52,dayMin:97,today:126,edit:41};
+ const WEEK={no:32,name:164,hours:42,lateMin:56,late:52,absent:52,noshow:52,dayMin:97,today:126,edit:41};
  const W={no:26,name:142,longName:224,hours:42,late:34,lateMin:36,absent:46,noshow:38,day:92,today:126,edit:30};
  const statCell=(t,[k,,word,unit,show=n=>n],at)=>{const n=t?t[k]:null;
   return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+show(n)+unit},n==null?'':n?String(show(n)):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};

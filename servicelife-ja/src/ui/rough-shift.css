@@ -31,13 +31,14 @@
 .rough-shift .rough-shift-group th{padding:5px 14px;background:#f6f7f8;font-size:11px;font-weight:700;color:var(--subtle);text-align:left;border-bottom:1px solid var(--border)}
 .rough-shift .rough-shift-date{white-space:nowrap}
 
-/* The person: face (and the red bell when the phone's notifications were off), then the whole name. */
+/* The person: face, then the whole name (and the red bell when the phone's notifications were off). */
 .rough-shift .rough-shift-name{display:flex;align-items:center;gap:10px;min-width:0}
 .rough-shift .rough-shift-name .rough-clip{display:block;min-width:0}
 .rough-shift .rough-shift-face{position:relative;flex:none;display:inline-flex}
-/* The phone's notifications are off: a red bell on the face, big enough to point at (an unseen ring around it takes the cursor too). */
-.rough-shift-muted{position:absolute;right:-7px;bottom:-6px;width:20px;height:20px;border-radius:50%;background:#c62828;color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:10px;line-height:1;cursor:help}
-.rough-shift-muted::before{content:'';position:absolute;inset:-6px;border-radius:50%}
+/* The phone's notifications are off: a red bell with a line through it, after the name (an unseen ring around it takes the cursor too). */
+.rough-shift .rough-shift-nameline{display:flex;align-items:center;gap:4px;min-width:0}
+.rough-shift-muted{position:relative;flex:none;color:#c62828;font-size:14px;line-height:1;cursor:help}
+.rough-shift-muted::before{content:'';position:absolute;inset:-9px -4px}
 .rough-shift-tag{flex:none;font-size:11px;font-weight:600;color:var(--subtle);border:1px solid #d5d9de;border-radius:4px;padding:0 4px;line-height:16px}
 
 /* A day. 休み is a dashed box; 休みの申請 orange; 休暇 (an approved ask) grey; 予約あり on a day off red. */
@@ -603,7 +604,7 @@
 .rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{color:var(--subtle);font-weight:400}
 .rough-shift .rough-shift-table tbody th[scope=row]{padding-left:12px;padding-right:6px}
 /* Beside the No., the face and the head over it start 4px from the column's edge, so the whole name fits. */
-.rough-shift .rough-shift-table tr>.rough-shift-no+th[scope]{padding-left:4px}
+.rough-shift .rough-shift-table tr>.rough-shift-no+th[scope]{padding-left:4px;padding-right:2px}
 .rough-shift .rough-shift-table .rough-shift-name{gap:6px}
 .rough-shift .rough-shift-table tfoot td.is-stick{background:#fff}
 /* 代わりに打刻: a small grey button beside today's record on 出退勤 (24px tall, 打刻くん's words in the dialog it opens). */
