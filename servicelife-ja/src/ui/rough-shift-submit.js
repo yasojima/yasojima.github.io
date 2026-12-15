@@ -1,10 +1,10 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf} from './rough-staff.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
 import {routeHash} from '../core/router.js';
 
 // シフトの提出 (2026-12-13 本人): a business that turns it on in 設定 › 勤怠管理 has its staff hand in their shifts for each
-// period (1・2・3週間 from a weekday, or a calendar month) by a deadline some days before it starts (ダイニー's 作成周期 and
+// period (1・2・3週間 from a weekday, or a month: the pay period of 給与の締め日) by a deadline some days before it starts (ダイニー's 作成周期 and
 // 締め切り「シフトの始まりの何日前」, Eitje's and Shiftbase's days before the period; 運用記録/20261213_シフトの提出の調査).
 // The form starts filled with the person's 初期設定, so a person with nothing to change hands it in as it is. Late is still
 // handed in, marked (Airシフト: handing in after the deadline is allowed); 管理者権限以上 puts one in for anyone and corrects it
@@ -23,7 +23,7 @@ export const todayNow=()=>ymd(new Date(NOW));
 const anchorOf=s=>s.first||dayAdd('2026-01-05',((s.weekday-1)%7+7)%7);
 // The period holding a day: [from, to] ('YYYY-MM-DD').
 export function periodOf(date,s=submitSetting()){
- if(s.every==='month'){const d=new Date(date+'T12:00');return [ymd(new Date(d.getFullYear(),d.getMonth(),1,12)),ymd(new Date(d.getFullYear(),d.getMonth()+1,0,12))];}
+ if(s.every==='month')return payPeriodOf(date);
  const weeks=EVERY.find(([k])=>k===s.every)?.[2]||1,dow=new Date(date+'T12:00').getDay();
  let from=dayAdd(date,-((dow-s.weekday+7)%7));
  if(weeks>1){const n=Math.floor(gap(anchorOf(s),from)/7),off=((n%weeks)+weeks)%weeks;from=dayAdd(from,-7*off);}

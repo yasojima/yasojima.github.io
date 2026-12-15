@@ -178,6 +178,17 @@ const SUBS=(()=>{const week=n=>Object.fromEntries([...Array(7)].map((_,i)=>{cons
 const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),marks:structuredClone(MARKS),punches:structuredClone(PUNCHES),pattern:structuredClone(PATTERN),submit:structuredClone(SUBMIT),decided:structuredClone(DECIDED),subs:structuredClone(SUBS)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};
+// 給与の締め日 (2026-12-15 本人「シンプルに毎月何日から何日が締め日っていう風に」): 毎月◯日締め, 0 for 末日 or a day 1〜28 (the
+// days every month has, as ジョブカン and KING OF TIME offer). The pay period runs from the day after one cutoff to the next: 10日締め
+// is 11日〜翌月10日. One place for 勤怠管理 (締めの期間, the 月 of 締め, シフトの提出's 1か月ごと); 集計レポート's sales stay 1日〜末日.
+export const payClose=()=>{const n=Number(shiftState.payClose)||0;return n>=1&&n<=28?n:0;};
+// The pay period holding a day ('YYYY-MM-DD'): [from, to].
+export function payPeriodOf(date,close=payClose()){
+ const d=new Date(date+'T12:00'),y=d.getFullYear(),m=d.getMonth();
+ if(!close)return [ymd(new Date(y,m,1,12)),ymd(new Date(y,m+1,0,12))];
+ const end=d.getDate()>close?m+1:m;
+ return [ymd(new Date(y,end-1,close+1,12)),ymd(new Date(y,end,close,12))];
+}
 // Records kept by name (the samples, and a tab opened before the IDs) move to the person's ID once. A removed person
 // keeps their name in shiftState.former[id] = {name, pays, at}.
 const isId=k=>/^U-\d+$/.test(k);
@@ -342,7 +353,7 @@ export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if
 // 遅刻・当日欠勤・無断欠勤 of a day: {kind, min} or null. MARK_NAME: the words of each (the dialog); markText: the word on the week.
 export const MARK_NAME={late:'遅刻',absent:'当日欠勤',noshow:'無断欠勤'};
 export const markOf=(who,date)=>{const m=shiftState.marks?.[dayKey(who,date)];return m?.kind?{kind:m.kind,...(m.kind==='late'?{min:m.min||0}:{})}:null;};
-export const markText=m=>!m?'':m.kind==='late'?'遅刻'+m.min+'分':m.kind==='absent'?'欠勤':MARK_NAME[m.kind];
+export const markText=m=>!m?'':m.kind==='late'?'遅刻'+m.min+'分':MARK_NAME[m.kind];
 export const markEdits=(who,date)=>shiftState.marks?.[dayKey(who,date)]?.edits||[];
 // Puts a mark on a day, or takes it off (next null), with the reason; the earlier one stays in the history.
 export function setMark(who,date,next,why,by,t){

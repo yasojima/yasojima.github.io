@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,UNPAID_KIND,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
@@ -148,7 +148,7 @@ const WEEKDAYS='日月火水木金土';
 const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymdOf(d);};
 const jp=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEKDAYS[d.getDay()]+'）';};
-const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+(x.every==='month'?'（1日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは始まりの'+x.before+'日前';
+const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+(x.every==='month'?'（給与の締めの期間・'+(payClose()+1)+'日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは始まりの'+x.before+'日前';
 // The next period from tomorrow, its deadline and the reminder, as the setting x would make them.
 function submitNext(x){
  const today=ymdOf(new Date(NOW));let [f,t]=periodOf(plus(today,1),x);if(f<=today)[f,t]=periodOf(plus(t,1),x);
@@ -170,6 +170,18 @@ function submitDialog(draw){
   fFirst.setError('');const x=read();
   if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('起点の曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}
   Object.assign(submitSetting(),x);keepShifts();draw();toast('シフトの提出を保存しました');}});
+}
+// 給与の締め日 (rough-staff.js payClose): 毎月◯日締め, one for the business. 勤怠管理's 締めの期間, the 月 of 締め and シフトの提出's
+// 1か月ごと follow it; 集計レポート's sales stay 1日〜末日 (2026-12-15 本人「売上のエクセルとかそういうのは1日から月末」).
+export const payCloseText=(c=payClose())=>c?'毎月'+c+'日締め（'+(c+1)+'日〜翌月'+c+'日）':'毎月末日締め（1日〜末日）';
+function payCloseDialog(draw){
+ const day=pick([['0','末日'],...[...Array(28)].map((_,i)=>[String(i+1),(i+1)+'日'])],String(payClose()));
+ const f=field('締め日',day,600,null,'毎月この日までの勤務で、給料を締めます。\n期間は、締め日の次の日から、次の月の締め日までです。\n・10日締めの時：11日〜翌月10日\n・末日締めの時：1日〜末日\n\n勤怠管理のシフト・出退勤の「月度」、「締め」の「月」、シフトの提出の「1か月ごと」が、この期間で区切られます。\n期間は、締め日のある月で「12月度」のように呼びます。\n集計レポートの売上は、1日〜末日のままです。');
+ const now=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
+ const sync=()=>{const [a,b]=payPeriodOf(ymdOf(new Date(NOW)),Number(day.value));now.textContent='今日が入る期間：'+jp(a)+'〜'+jp(b);};
+ day.addEventListener('change',sync);sync();
+ roughDialog('給与の締め日',el('div',{class:'rough-form'},f,now),{width:440,saveLabel:'締め日を保存',onSave(){
+  shiftState.payClose=Number(day.value);keepShifts();draw();toast('給与の締め日を保存しました');}});
 }
 // 必要な人数 (rough-shift-submit.js): the field staff a day needs, and how many days ahead the bell warns of a day short.
 const needText=x=>!x.min&&!x.office?'決めていない':'1日に'+[x.min?'現場 '+x.min+'人':'',x.office?'事務 '+x.office+'人':''].filter(Boolean).join('・')+'・'+(x.before===1?'前日':x.before+'日前')+'から知らせる';
@@ -207,6 +219,8 @@ export function attendancePanel(){
  const line=(label,text,edit)=>el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:label+'：'+text}),edit);
  const draw=()=>{
   panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「設定」の歯車で決めます。',null),
+   subHead('給与の締め日'),line('締め日',payCloseText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
+   note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と働いた時間を見ます。'),
    ...(soloStaff()?[note('1人の事業所なので、シフトの提出と必要な人数はありません。')]:[
     subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'),

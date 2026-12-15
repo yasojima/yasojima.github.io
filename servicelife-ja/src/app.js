@@ -69,6 +69,8 @@ import { roughHelpView } from './ui/rough-help-view.js';
 import { roughMyDayView } from './ui/rough-myday-view.js';
 import { roughCustomersView } from './ui/rough-customers-view.js';
 import { roughScoresView } from './ui/rough-scores-view.js';
+import { dakokuApp, isDakoku } from './ui/dakoku-app.js';
+import { DAKOKU } from './ui/rough-kiosk.js';
 // New screens (?rough=1) that replace an original screen of the same route.
 // Each gets (signed-in name, role, query); the role decides what it shows and allows. 資格・許可証, 車両の整備 and 事業所の登録書類
 // are the tabs of one section (rough-due-view.js): the old addresses open it on their tab.
@@ -142,6 +144,13 @@ function aiDockToggle() {
 async function render() {
   const current = ++generation;
   try {
+    // 打刻くん (#/dakoku/, ui/dakoku-app.js): apart from スキマくん, so its page has no left menu, header or assistant.
+    if (isDakoku(location.hash) && roughMode(parseRoute(location.hash).query)) {
+      dispose(); assistant(null); document.querySelectorAll('dialog.dialog').forEach(node => node.close());
+      const page = dakokuApp(); dispose = page.dispose; document.body.classList.add('is-dakoku');
+      app.replaceChildren(page.node); document.title = DAKOKU; return;
+    }
+    document.body.classList.remove('is-dakoku');
     const catalog = await catalogPromise;
     const place = parseRoute(location.hash);
     const hidden = vendorHides(place.path);
