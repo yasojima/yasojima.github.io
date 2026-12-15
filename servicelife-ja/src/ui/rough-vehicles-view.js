@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
 import {sampleBookings,bookingHref,when} from './rough-bookings-view.js';
@@ -85,7 +86,7 @@ export function roughVehiclesView(me='',role='company_admin',query=new URLSearch
   count.textContent='全'+shown.length+'件（'+new Set(shown.map(r=>r.v.id)).size+'台）';
  }
  const COLS=[['期限','c-due'],['車両','c-car'],['項目',''],['ナンバー','c-plate'],['最終実施日','c-due'],['実施','c-done'],['期限の状態','c-state'],['','c-act']];
- node.append(el('div',{class:'filters rough-exp-filters',role:'search'},search,carSel,dueSel),sum,
+ node.append(el('div',{class:'filters rough-exp-filters',role:'search'},searchBox(search),carSel,dueSel),sum,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-due-table rough-veh-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),
   el('div',{class:'rough-bk-foot'},count));
  paint();

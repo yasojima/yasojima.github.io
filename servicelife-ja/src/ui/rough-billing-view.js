@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,select} from './elements.js';
 import {countCards} from './rough-cards.js';
 import {clipText,payTiming} from './rough-settings-view.js';
@@ -30,11 +31,11 @@ export function roughBillingView(){
  const node=el('section',{class:'bookings-content rough-tool rough-billing is-cards'});
  const view={q:'',state:''},tbody=el('tbody'),kpis=el('div',{class:'dashboard-kpis rough-exp-kpis'}),count=el('div',{class:'count',role:'status'});
  const search=el('input',{type:'search',placeholder:'顧客名・受付番号で検索','aria-label':'顧客名・受付番号で検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
- const filters=el('div',{class:'filters',role:'search','aria-label':'請求・入金を絞り込む'});
+ const box=searchBox(search),filters=el('div',{class:'filters',role:'search','aria-label':'請求・入金を絞り込む'});
  // 一部支払い済み is offered only to 一部入金 vendors, as in 予約一覧.
  const states=()=>Object.keys(STATES).filter(k=>k!=='part'||payTiming()==='deposit');
  const drawFilters=()=>{if(view.state&&!states().includes(view.state))view.state='';
-  filters.replaceChildren(search,select('支払いの状態',[{value:'',label:'すべての状態'},...states().map(value=>({value,label:STATES[value][0]}))],view.state,v=>{view.state=v;paint();}));};
+  filters.replaceChildren(box,select('支払いの状態',[{value:'',label:'すべての状態'},...states().map(value=>({value,label:STATES[value][0]}))],view.state,v=>{view.state=v;paint();}));};
  function paint(){
   const all=sampleBookings().filter(b=>b.at).map(b=>({b,...money3(b)}));
   const shown=all.filter(r=>(!view.q||[r.b.name,r.b.no].some(x=>x.toLowerCase().includes(view.q)))&&(!view.state||r.state===view.state)).sort((a,b)=>b.b.at.localeCompare(a.b.at));
@@ -52,5 +53,5 @@ export function roughBillingView(){
   el('div',{class:'rough-bk-foot'},count));
  drawFilters();paint();
  const onChange=()=>{drawFilters();paint();};addEventListener('vendor-settings',onChange);
- return {title:'請求・入金管理',titleIcon:'file-invoice-dollar',node,mount(){},dispose(){removeEventListener('vendor-settings',onChange);}};
+ return {title:'請求・入金管理',titleIcon:'file-invoice-dollar',node,refresh:onChange,mount(){},dispose(){removeEventListener('vendor-settings',onChange);}};
 }

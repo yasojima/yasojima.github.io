@@ -302,5 +302,5 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
  const open=query.get('id'),x=open&&state.own.find(y=>y.id===open);if(x)queueMicrotask(()=>detailDialog(x,me,role,paint));
  if(query.get('apply')==='1')queueMicrotask(()=>applyDialog(null,me,paint,{preset:{car:view.car}}));
  const onChange=()=>paint();addEventListener('rough-expenses',onChange);
- return {title:'経費',titleIcon:'receipt',node,add:()=>applyDialog(null,me,paint),addLabel:soloStaff()?'経費を追加':'経費を申請',mount(){},dispose(){removeEventListener('rough-expenses',onChange);const a=csvSlot.querySelector('a');if(a)URL.revokeObjectURL(a.href);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'経費',titleIcon:'receipt',node,refresh:onChange,add:()=>applyDialog(null,me,paint),addLabel:soloStaff()?'経費を追加':'経費を申請',mount(){},dispose(){removeEventListener('rough-expenses',onChange);const a=csvSlot.querySelector('a');if(a)URL.revokeObjectURL(a.href);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

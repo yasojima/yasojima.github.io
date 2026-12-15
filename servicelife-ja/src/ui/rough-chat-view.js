@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon} from './elements.js';
 import {toast,field,askDelete,confirmPopup,companyDay} from './rough-settings-view.js';
 import {tasks,removeTask,solo,canSeeTask,canGiveTasks,canEditTask,canCompleteTask,canDeleteTask,setTaskDone,isLate,taskOrder,reloadTasks,samePerson,personName} from './rough-tasks.js';
@@ -302,14 +303,9 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  const openBoard=()=>{board=openTaskBoard({me,role,one,now:lastTime,label,taskCard:t=>taskCard(t,{withRoom:true,edit:x=>board?.edit(x),doneLabel:'完了する'}),form:({task,onClose})=>makeForm({task,onClose})});};
  const filesCtx={me,role,seeRoom,label,openItem:x=>{if(x.msg)return jump(x.msg);const m=chat.messages.find(y=>y.ref?.type==='task'&&y.ref.id===x.task.id);m?jump(m):open(x.task.room);}};
  const openFiles=(o={})=>openFileBoard(filesCtx,o);
- // The top (Chatwork): 更新 reads the chats, tasks and files again (本人「サーバーで詰まってる可能性も
- // あったりするから、それを強制的に読み込む」); what is being written stays. Then the search of
- // チャット名 and messages (in one chat, from the 🔍 of that chat), and タスク管理・ファイル管理.
- const refresh=tool('refresh','更新',()=>{
-  if(refresh.classList.contains('is-spinning'))return;refresh.classList.add('is-spinning');const t0=Date.now();
-  try{reloadChat();reloadTasks();paint();}catch{toast('読み込めませんでした。少し待ってから、もう一度押してください');}
-  setTimeout(()=>refresh.classList.remove('is-spinning'),Math.max(0,500-(Date.now()-t0)));
- },'rough-chat-refresh');
+ // 更新 (beside the bell, ui/rough-refresh.js) reads the chats, tasks and files again; what is being written stays. The top
+ // has the search of チャット名 and messages (in one chat, from the 🔍 of that chat), and タスク管理・ファイル管理.
+ const refresh=()=>{reloadChat();reloadTasks();paint();};
  const find=el('input',{type:'search',placeholder:'チャット名、メッセージ','aria-label':'チャット名、メッセージを検索'});
  find.addEventListener('input',()=>{search=find.value;paintList();});
  const scope=el('span',{class:'rough-chat-scope',hidden:true});
@@ -318,7 +314,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  const badge=el('b',{class:'rough-chat-badge',hidden:true});
  const boardBtn=button([line('task'),badge],openBoard,{class:'rough-chat-tool is-icon rough-chat-topbtn','aria-label':'タスク管理','data-tip':'タスク管理'});
  const filesBtn=button(line('folder'),()=>openFiles(),{class:'rough-chat-tool is-icon rough-chat-topbtn','aria-label':'ファイル管理','data-tip':'ファイル管理'});
- topbar.append(refresh,one?'':el('label',{class:'rough-chat-tofind rough-chat-find'},line('search'),scope,find),el('span',{class:'rough-chat-topright'},boardBtn,filesBtn));
+ const findBox=searchBox(find,'rough-chat-find');findBox.prepend(scope);topbar.append(one?'':findBox,el('span',{class:'rough-chat-topright'},boardBtn,filesBtn));
  // 招待 (Chatwork): a group's people are 設定 › 社内チャットのグループ's (rough-work-store.js), so both
  // places change the same list. A group of everyone needs nobody; a booking's conversation calls the
  // chosen people in with @ (the way anyone comes into it).
@@ -466,5 +462,5 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  const onChange=()=>paint(),EVENTS=['rough-tasks','rough-chat','rough-expenses','rough-work','rough-staff','rough-assets'];EVENTS.forEach(e=>addEventListener(e,onChange));
  // From the dashboard's 期日を過ぎたタスク: タスク管理 opens over the chat.
  const boardFirst=query.get('board')==='tasks'||query.get('tab')==='tasks';
- return {title:'社内チャット',titleIcon:'comments',node,mount(){feed.scrollTop=feed.scrollHeight;if(attach)box.focus();if(boardFirst)openBoard();},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'社内チャット',titleIcon:'comments',node,refresh,mount(){feed.scrollTop=feed.scrollHeight;if(attach)box.focus();if(boardFirst)openBoard();},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

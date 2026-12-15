@@ -205,5 +205,5 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
    !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList))].filter(Boolean));
  paint();
  const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets','rough-chat','rough-staff-notices'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
- return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,refresh:onChange,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

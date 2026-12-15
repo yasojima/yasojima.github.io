@@ -1,6 +1,6 @@
 /* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・フラグとマーカー・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
 /* 一覧の上の並び（案A は予約一覧と同じ）：検索欄・フラグ・マーカーの選ぶ欄・漏斗（詳細検索）・表示する列、右端に CSV */
-.rough-cs-search>input[type=search]{flex:1 1 220px;width:auto;min-width:0}
+.rough-cs-search>.rough-search{flex:1 1 220px;width:auto;min-width:0}
 .rough-cs-search select.rough-cs-pick{flex:0 1 auto;width:auto;min-width:0;max-width:200px}
 .rough-cs-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
 .rough-cs-funnel{position:relative;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:var(--subtle)}
@@ -271,7 +271,7 @@
 /* 案B：Jobber の顧客一覧。見出しに人数、Tags・Status の札、右に検索。行の「…」はカーソルを当てた時だけ（指の端末はいつも） */
 .rough-cs-headrow{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .rough-cs-listhead{margin:0;font-size:18px;line-height:28px;font-weight:700}.rough-cs-listcount{margin-left:6px;font-size:13px;font-weight:400;color:var(--subtle)}
-.rough-cs-chiprow>input[type=search]{flex:0 1 320px;margin-left:auto}
+.rough-cs-chiprow>.rough-search{flex:0 1 320px;margin-left:auto}
 .rough-cs-chip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:1px solid var(--border);border-radius:19px;background:#fff;font-size:13px;font-weight:600;white-space:nowrap;max-width:240px}
 .rough-cs-chip .fa-plus{font-size:11px;color:var(--subtle)}.rough-cs-chip.is-on{background:#eef3ef;border-color:#c8d6cc}
 .rough-cs-chipvalue{font-weight:400;padding-left:8px;border-left:1px solid #c8cdd2;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -282,7 +282,7 @@
 .rough-cs-flagtabs{margin:0 0 14px}.rough-cs-flagtabs .tab-count{margin-left:6px}
 /* 案D：左に検索と一覧、右に選んだお客様の要約（ServiceTitan の受付の画面・予約一覧の案B） */
 .rough-cs-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,42%);gap:16px;align-items:start}
-.rough-cs-stack{flex-direction:column;align-items:stretch;gap:8px}.rough-cs-stack>input[type=search]{flex:none;width:100%}
+.rough-cs-stack{flex-direction:column;align-items:stretch;gap:8px}.rough-cs-stack>.rough-search{flex:none;width:100%}
 .rough-cs-pickrow{display:flex;align-items:center;gap:8px;min-width:0;width:100%;align-self:stretch}.rough-cs-pickrow select.rough-cs-pick{flex:1 1 0;max-width:none}
 .rough-cs-plan-d .rough-cs-full tbody tr{cursor:pointer}.rough-cs-plan-d .rough-cs-full tbody tr.is-selected{background:#eef5ef}
 .rough-cs-preview{position:sticky;top:12px;padding:16px 18px;border:1px solid var(--border);border-radius:8px;background:#fff}
@@ -296,4 +296,4 @@
 .rough-cs-list .rough-icon-button.rough-bk-more{width:28px;height:28px;font-size:14px;color:var(--subtle)}
 .rough-cs-list .rough-icon-button.rough-bk-more:hover,.rough-cs-list .rough-icon-button.rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-cs-previewtools .rough-icon-button.rough-bk-more{width:36px;height:36px}
-.rough-cs-search.rough-cs-stack>input[type=search]{flex:none;width:100%;max-width:none;align-self:stretch}
+.rough-cs-search.rough-cs-stack>.rough-search{flex:none;width:100%;max-width:none;align-self:stretch}

@@ -264,14 +264,23 @@
 .rough-shift tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 /* 定休日・臨時休業 (設定 › 会社情報): the word in grey with no box, on every person's square, so the closed day reads at once. */
 .rough-shift .rough-shift-cell.is-off.is-closed{color:#8a949c;font-weight:400;background:transparent;border-color:transparent}
-/* The people rows (現場 必要・確保, 事務 必要・確保): short rows (24px) so the table's foot grows by less than a row. A day
-   short: the 確保 in red and 「1人不足」 small beside it, the only red there; the cell a button that opens who can come in. */
-.rough-shift .rough-shift-table tfoot tr.rough-shift-countrow>*{height:24px;padding-top:0;padding-bottom:0;line-height:24px}
-.rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{height:24px;padding-top:0;padding-bottom:0}
-.rough-shift .rough-shift-table tfoot tr.rough-shift-countrow.is-have>th{font-weight:700}
+/* The table's foot: a row for 現場, one for 事務 (36px), then the hours (30px). Each day the people working with one seat per
+   person needed under the number: filled grey-green, empty a red frame; only a day short is red (a button: who can come in).
+   The lines between are drawn inside the cells: with a border the rows passing behind would show through. */
+.rough-shift .rough-shift-table tfoot tr>*{height:36px;padding-top:0;padding-bottom:0;vertical-align:middle;border-top:0;box-shadow:inset 0 1px 0 #e6eaec}
+.rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{height:30px}
+.rough-shift .rough-shift-countrow .rough-shift-groupname{--grp:#2e7d32}
+.rough-shift .rough-shift-countrow.is-office .rough-shift-groupname{--grp:#3f51b5}
+.rough-shift .rough-shift-table tfoot td.rough-shift-seatword{padding-right:14px;text-align:right;font-size:12px;color:var(--subtle);white-space:nowrap}
+.rough-shift-seatword>b{margin-left:16px;font-size:13px;font-weight:700;color:var(--ink)}
+.rough-shift-have{display:inline-flex;flex-direction:column;align-items:center;gap:4px;line-height:15px;vertical-align:middle}
+.rough-shift-have b{font-weight:700}
+.rough-shift-seats{display:flex;gap:2px;width:60px}
+.rough-shift-seats>i{flex:1 1 0;height:4px;border-radius:2px;background:#9fb3a3}
+.rough-shift-seats>i.is-empty{background:#fff;box-shadow:inset 0 0 0 1px #b0bec5}
+.rough-shift-shortcell .rough-shift-seats>i.is-empty{box-shadow:inset 0 0 0 1px #c62828}
 .rough-shift .rough-shift-table tfoot td.is-short{padding:0 2px}
-.rough-shift.rough-tool .rough-shift-cell.rough-shift-shortcell{display:inline-flex;align-items:baseline;justify-content:center;gap:4px;width:100%;height:22px;min-height:0;margin:0;padding:0 4px;border:0;line-height:22px;vertical-align:middle;color:#c62828}
-.rough-shift .rough-shift-shortnum{font-weight:700}
+.rough-shift.rough-tool .rough-shift-cell.rough-shift-shortcell{display:flex;align-items:center;justify-content:center;width:100%;height:34px;min-height:0;margin:0;padding:0;border:0;color:#c62828}
 .rough-shift .rough-shift-freelist{display:grid;gap:4px}
 .rough-shift-freeone{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;text-align:left;font-size:13px}
 .rough-shift-freeone:hover{background:#f3f5f6}
@@ -280,7 +289,7 @@
    so a day short of 必要な人数 is always in sight (as the date row stays at the top). */
 .rough-shift .rough-shift-table tfoot{position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--border),0 -4px 10px rgba(0,0,0,.06)}
 .rough-shift .rough-shift-table tfoot th,.rough-shift .rough-shift-table tfoot td:not(.is-short):not(.is-today){background:#fff}
-.rough-shift .rough-shift-short{font-size:11px;font-weight:600;color:#c62828;white-space:nowrap}
+.rough-shift .rough-shift-short{margin-left:4px;font-size:11px;font-weight:600;color:#c62828;white-space:nowrap}
 /* 出退勤: a record fixed (修正, 2026-12-13 本人「編集済みみたいなさ…背景色とは少し色味が変わった感じで目立つ」; freee・ダイニー
    mark the days changed the same way), the tag top left (the ✓ of 承認済み stays top right); a request waiting is the orange 申請中. */
 .rough-shift .rough-shift-cell.is-fixed{background:#e3f0fd;color:#0d47a1;position:relative}
@@ -426,9 +435,10 @@
 .dk-table .rough-avatar-name{display:flex;align-items:center;gap:8px;min-width:0}
 .dk-table .rough-avatar-name .rough-avatar{margin:-3px 0}
 .dk-renew{height:28px;padding:0 10px;margin:-5px 0;font-size:12px}
-/* 設定 › 勤怠管理: 「打刻くんにログイン」, a link to another tab drawn as the light grey button (a way off the page's own steps). */
-.rough-dakoku-open{display:inline-flex;align-items:center;height:36px;padding:0 16px;border:1px solid #d5dbde;border-radius:7px;background:#eceff1;color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
-.rough-dakoku-open:hover{background:#e2e6e8}
+/* DAKOKUKUN, the way to the sister system (another tab), in the left menu's green so it stands out from this screen's own pale
+   buttons (2026-12-16 本人「兄弟関係ではあるけど、別のシステムになる…そこを強調したかった」). */
+.rough-dakoku-open{display:inline-flex;align-items:center;height:36px;padding:0 28px;border:1px solid var(--sidebar);border-radius:7px;background:var(--sidebar);color:#fff;font-size:13px;font-weight:600;text-decoration:none}
+.rough-dakoku-open:hover{background:#164d1a}
 /* In the middle of the page's head, apart from the bell (2026-12-15 本人「鈴の通知の部分と、配置が結構被っちゃう…真ん中ら辺に一回配置してみようか」). */
 @media(min-width:900px){.is-rough .page-header:has(>.rough-dakoku-open){position:relative}.page-header>.rough-dakoku-open{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
 .dk-table tbody tr{height:44px}
@@ -515,6 +525,7 @@
 .rough-shift .rough-shift-table .is-stick{position:sticky;z-index:1;background:#fff}
 .rough-shift .rough-shift-table thead th.is-stick{z-index:3;background:var(--head-bg,var(--sidebar))}
 .rough-shift .rough-shift-table .is-stickend{box-shadow:inset -1px 0 0 var(--border)}
+.rough-shift .rough-shift-table tfoot .is-stickend{box-shadow:inset -1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
 .rough-shift .rough-shift-table tr.rough-shift-in>.is-stick:first-child.is-stickend,.rough-shift .rough-shift-table tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 .rough-shift .rough-shift-table thead th.rough-shift-colhead{padding:4px 1px;text-align:center;font-size:11px;line-height:14px;white-space:nowrap}
 .rough-shift .rough-shift-table td:is(.rough-shift-stat,.rough-shift-hours){padding-left:2px;padding-right:2px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}

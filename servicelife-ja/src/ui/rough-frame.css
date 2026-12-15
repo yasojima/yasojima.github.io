@@ -14,10 +14,29 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .is-cards .booking-table thead{background:var(--head-bg);color:var(--head-ink)}
 .is-rough .is-cards .booking-table thead th{background:var(--head-bg);color:var(--head-ink);border-bottom:0;box-shadow:inset 0 -1px #dfe3e7}
 @media(max-width:1100px){.is-rough .is-cards>.dashboard-kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+/* 検索 (rough-search.js): the box each screen had, with the button inside its right end. Place and width are the screen's. */
+.rough-search{position:relative;display:flex;min-width:0;height:var(--top-h)}
+.rough-search[hidden]{display:none}
+.rough-search.rough-search>input{flex:1;width:100%;min-width:0;height:100%;margin:0;padding-right:46px}
+.rough-search>.rough-search-go{position:absolute;top:1px;right:1px;bottom:1px;display:grid;place-items:center;width:38px;min-height:0;padding:0;border:0;border-left:1px solid #dfe4e7;border-radius:0 6px 6px 0;background:#eceff1;color:#455a64;font-size:14px}
+.rough-search>.rough-search-go:hover{background:#dfe5e8}
+.rough-search>.rough-search-go:active{background:#cfd8dc}
+.filters>.rough-search{flex:1;width:250px}
+.users-filters>.rough-search{flex:1;height:36px}
+@media(max-width:1100px){.filters>.rough-search{min-width:200px}}
+@media(max-width:768px){.filters>.rough-search{width:100%;flex:auto}.bookings-content .filters>.rough-search{width:100%;min-width:0;flex:none}.users-filters>.rough-search{flex-basis:100%}}
+/* 更新 (rough-refresh.js): left of the bell. Quiet words, the arrow turning once while it reads. */
+.rough-refresh{display:inline-flex;align-items:center;gap:7px;flex:none;height:32px;min-height:0;margin-left:auto;padding:0 8px;border:0;border-radius:7px;background:none;color:#56626a;font-size:12px;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rough-refresh>.rough-chat-line{width:17px;height:17px;flex:none}
+.rough-refresh:hover{background:#eef1f3;color:var(--ink)}
+.rough-refresh.is-turning>.rough-chat-line{animation:rough-refresh-turn .6s ease-in-out}
+@keyframes rough-refresh-turn{to{transform:rotate(360deg)}}
+@media(max-width:768px){.rough-refresh{width:40px;padding:0;justify-content:center}.rough-refresh-time{display:none}}
+@media(max-width:600px){.is-rough .rough-draft-tag{display:none}.is-rough .page-header>.bell{flex:none}.page-header>.rough-dakoku-open{padding:0 12px}}
 /* 資格・車両・書類: the tabs and the filters in one row. */
 .rough-due-row{display:flex;align-items:center;gap:10px}
 .is-rough .rough-due-row>.filters{flex:1;min-width:0;margin:0}
-.rough-due-row>.filters>input[type=search]{min-width:120px}
+.rough-due-row>.filters>.rough-search{min-width:120px}
 @media(max-width:1100px){.rough-due-row{flex-wrap:wrap}.rough-due-row>.filters{flex-basis:100%}}
 /* 顧客名簿: 確認事項 as a button in row 1, so the list never moves down. */
 .rough-cs-reviewbtn{display:inline-flex;align-items:center;gap:6px;height:var(--top-h);padding:0 10px;font-size:13px;white-space:nowrap}
@@ -33,7 +52,7 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .rough-shift .rough-shift-kpi{flex:1 1 auto;min-width:0;padding:0 10px}
 .is-rough .rough-shift .rough-shift-kpi small{flex:0 1 auto}
 .rough-shift-ctl,.rough-shift-end{display:contents}
-.rough-shift .rough-shift-bar>input[type=search]{flex:1 1 120px;width:auto;min-width:110px;max-width:260px;height:var(--top-h)}
+.rough-shift .rough-shift-bar>.rough-search{flex:1 1 120px;width:auto;min-width:110px;max-width:260px}
 .is-rough .rough-shift .rough-shift-filters{flex-wrap:nowrap;gap:8px;min-height:36px;margin:0 0 var(--card-gap)}
 .is-rough .rough-shift .rough-shift-filters>select{height:36px;padding-top:0;padding-bottom:0}
 .is-rough .rough-shift .rough-shift-tools{flex:1;min-width:0;margin:0}

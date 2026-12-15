@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon} from './elements.js';
 import {documentLink} from '../core/local-files.js';
 import {toast,roughDialog,field,clipText,confirmPopup,infoTip,money,withTip} from './rough-settings-view.js';
@@ -458,7 +459,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const kindSel=el('select',{'aria-label':'時間の種類'}),checkSel=el('select',{'aria-label':'確認'});
  kindSel.addEventListener('change',()=>{kindF=kindSel.value;paint();});checkSel.addEventListener('change',()=>{checkF=checkSel.value;paint();});
  const filters=el('div',{class:'filters rough-shift-filters',role:'search','aria-label':'勤務の記録を絞り込む'},kindSel,checkSel,tools);
- bar.append(ctl,search,rowEnd);
+ const findBox=searchBox(search);bar.append(ctl,findBox,rowEnd);
  const hits=who=>{const q=find.trim().toLowerCase();return !q||nameOf(who).toLowerCase().includes(q);};
  // 週 or 月度 (シフト・出退勤): the pay period of 給与の締め日, every day of it in one table, with each person's days and
  // hours of it (2026-12-15 本人「締め日内で、今自分が何日出勤しているかっていうのがわかる」).
@@ -492,7 +493,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   onScreen=days;
   kpis.replaceChildren(...(['plan','done','asks'].includes(mode)&&!solo?cards(days,today,o):[]));
   kpis.hidden=listing||!kpis.childElementCount;
-  search.hidden=!admin||solo;
+  findBox.hidden=!admin||solo;
   legend.replaceChildren(...((mode==='plan'||mode==='done')&&!listing?legendOf():[]));
   filters.hidden=!listing&&!['tips','close'].includes(mode);kindSel.hidden=checkSel.hidden=!listing;
   if(listing){kindSel.replaceChildren(...[['','すべての時間の種類'],['work',WORK_KIND],['job',JOB_KIND],...PART_KINDS].map(([v,l])=>el('option',{value:v},l)));kindSel.value=kindF;if(kindSel.value!==kindF)kindF=kindSel.value='';
@@ -683,29 +684,33 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // 現場・事務・削除したスタッフ, each with its colour (a dot and a bar), as Deputy's areas (2026-12-13 本人「色分けして分かりやすく…仕切り」).
    const GROUP_CLASS={'現場':'is-site','事務':'is-office','削除したスタッフ':'is-gone'};
    const body=g.groups.flatMap(([t,l])=>{const k=t?GROUP_CLASS[t]||'':'';return [...(t?[el('tr',{class:'rough-shift-group '+k},el('th',{scope:'rowgroup',colspan:String(span)},el('span',{class:'rough-shift-grouplabel'},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'}))))]:[]),...l.map(w=>row(w,k))];});
-   // The people of each day, 現場 and 事務 apart (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ」), each on two rows read
-   // ideal first, now second (2026-12-15 本人「理想とする人員の数から現状何人っていうのが分かりやすい表示にしないと」):
-   // 必要 (必要な人数, 設定 › 勤怠管理; — on a closed day or when not set) and 確保 (the people working that day). Deputy's staff
-   // coverage sets a number needed by area and day and marks the short ones red (its help would not open, read from the search
-   // summary). On シフト a day short shows the 確保 in red with 「1人不足」 beside it, and opens who can come in (the people of
-   // the group with no shift, leave or wish for a day off: When I Work's OpenShifts offer a shift to the eligible). The counts
-   // and the shortage are shortOn's (rough-shift-submit.js), the one the bell reads; everyone, whatever the name search.
-   // Then the hours of each day. On 出退勤 the 確保 is who punched in, and the days still to come are empty.
+   // The people of each day, 現場 and 事務 apart (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ」), one row each, read ideal
+   // first, now second (2026-12-15 本人「理想とする人員の数から現状何人っていうのが分かりやすい表示に」): 必要 (必要な人数, 設定 ›
+   // 勤怠管理) is said once, at the right end of the left part, as it is the same every day; each day has only the 確保 (the people
+   // working), with one seat per person needed under it, filled or empty (2026-12-16 本人「見づらい…慣れだけでは済ませたくない」; a
+   // day with a red empty seat is seen without reading the numbers). On シフト a day short is red with 「1人不足」 and opens who can
+   // come in (When I Work's OpenShifts offer a shift to the eligible). The counts and the shortage are shortOn's
+   // (rough-shift-submit.js), the one the bell reads; everyone, whatever the name search. Then the hours of each day. On 出退勤
+   // the 確保 is who punched in, its empty seats are grey, and the days still to come are empty.
    const everyone=admin?people(name):[name],sites=everyone.filter(n=>staffInfo(n)?.field!==false),offices=everyone.filter(n=>staffInfo(n)?.field===false);
    const needs=needSetting(),plain=mode!=='plan'||soloStaff(),ahead=d=>mode==='done'&&d>today;
    const lines=[['現場','site',sites,needs.min],['事務','office',offices,needs.office]].filter(([,,l])=>l.length);
-   const needCell=min=>d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':!min||closedDay(d)?el('span',{class:'rough-shift-zero',text:'—'}):min+'人');
-   const haveCell=(t,gk,list)=>d=>{if(ahead(d))return el('td',{class:d===today?'is-today':''});
+   // Over 15 seats the bar is one piece (each seat would be a hair).
+   const seats=(n,min)=>{const on=Math.min(n,min),list=min>15?[['',on],['is-empty',min-on]].filter(([,k])=>k):[...Array(min)].map((_,i)=>[i<on?'':'is-empty',1]);
+    return el('span',{class:'rough-shift-seats','aria-hidden':'true'},list.map(([c,k])=>el('i',{class:c,style:'flex-grow:'+k})));};
+   const haveCell=(t,gk,list,min)=>d=>{const at=d===today?'is-today ':'';if(ahead(d))return el('td',{class:at});
     const n=mode==='done'?workingOn(list,d):groupOn(d,gk),short=plain?null:shortOn(d).find(x=>x.g===gk),gap=short?short.min-short.count:0;
-    if(!gap)return el('td',{class:d===today?'is-today':''},closedDay(d)&&!n?el('span',{class:'rough-shift-zero',text:'—'}):n+'人');
-    return el('td',{class:(d===today?'is-today ':'')+'is-short'},button([el('span',{class:'rough-shift-shortnum',text:n+'人'}),el('span',{class:'rough-shift-short',text:gap+'人不足'})],()=>shortDialog(d,t,gk,gap),
+    if(closedDay(d)&&!n)return el('td',{class:at},el('span',{class:'rough-shift-zero',text:'—'}));
+    const bar=min&&!closedDay(d)?seats(n,min):null;
+    if(!gap)return el('td',{class:at},el('span',{class:'rough-shift-have'},el('b',{text:n+'人'}),bar));
+    return el('td',{class:at+'is-short'},button(el('span',{class:'rough-shift-have'},el('span',{},el('b',{text:n+'人'}),el('small',{class:'rough-shift-short',text:gap+'人不足'})),bar),()=>shortDialog(d,t,gk,gap),
      {class:'rough-shift-cell rough-shift-shortcell','aria-label':dayText(d)+' '+t+'：必要 '+short.min+'人・確保 '+n+'人・'+gap+'人不足（入れる人を見る）'}));};
    const lineHead=(t,extra='')=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name')},t,extra);
    const restLeft=(hours='')=>[el('td',cls('rough-shift-hours',stick('hours')),hours),...STATS.map(([k])=>el('td',cls('rough-shift-stat',stick(k))))];
    const dayHours=d=>g.all.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0);
-   const foot=g.all.length<2?[]:[...lines.flatMap(([t,gk,list,min])=>[
-     el('tr',{class:'rough-shift-countrow is-need'},lineHead(t+' 必要'),...restLeft(),...days.map(needCell(min)),...(edit?[el('td',{})]:[])),
-     el('tr',{class:'rough-shift-countrow is-have'},lineHead(t+' 確保'),...restLeft(),...days.map(haveCell(t,gk,list)),...(edit?[el('td',{})]:[]))]),
+   const foot=g.all.length<2?[]:[...lines.map(([t,gk,list,min])=>el('tr',{class:'rough-shift-countrow is-'+gk},lineHead(el('span',{class:'rough-shift-groupname',text:t})),
+     el('td',{...cls('rough-shift-seatword is-stickend',stick('hours')),colspan:String(1+STATS.length)},'必要 '+(min?min+'人':'—'),el('b',{text:'確保'})),
+     ...days.map(haveCell(t,gk,list,min)),...(edit?[el('td',{})]:[]))),
     el('tr',{class:'rough-shift-hourrow'},lineHead(mode==='done'?'働いた時間':'予定の時間'),...restLeft(String(Math.round(g.all.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
      ...days.map(d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':hoursText(dayHours(d)))),...(edit?[el('td',{})]:[]))];
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t);
@@ -883,6 +888,6 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // draft: the page's head shows the small 「確認用の叩き台」 mark (app.js), so the page itself shows as it really will.
  // 打刻くん (another tab; 2026-12-15 本人「どこのページにも表示させてる方がいい」): 管理者権限以上, in the page's head, the same place on
  // every tab; light grey as a way off the page's own steps. Punching for someone is on 出退勤's table (今日の打刻).
- return {title:'勤怠管理',titleIcon:'calendar-alt',draft:true,node,headerExtra:admin?dakokuLink(DAKOKU,{class:'rough-dakoku-open'}):null,mount(){},
+ return {title:'勤怠管理',titleIcon:'calendar-alt',draft:true,node,refresh:onChange,headerExtra:admin?dakokuLink(DAKOKU,{class:'rough-dakoku-open'}):null,mount(){},
   dispose(){removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

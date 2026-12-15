@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
 import {assets,keepAssets,nextId,dueState,latest,files,photoToPdf,TODAY} from './rough-assets.js';
@@ -107,7 +108,7 @@ export function roughCompanyDocsView(){
  }
  const COLS=[['更新期限','rough-docs-c-due'],['書類名',''],['部署','rough-docs-c-dept'],['登録・許可番号','rough-docs-c-no'],['版','rough-docs-c-ver'],['控え','rough-docs-c-copy'],['期限の状態','rough-docs-c-state'],['','rough-docs-c-act']];
  node.append(
-  el('div',{class:'filters rough-exp-filters',role:'search'},search,deptSel,dueSel),sum,
+  el('div',{class:'filters rough-exp-filters',role:'search'},searchBox(search),deptSel,dueSel),sum,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-docs-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),
   el('div',{class:'rough-bk-foot'},count));
  paint();

@@ -62,6 +62,7 @@ import { roughTodoView } from './ui/rough-dashboard-view.js';
 import { roughBellCount, roughBellPopover } from './ui/rough-bell.js';
 import { roughReportsView } from './ui/rough-reports-view.js';
 import { roughBillingView } from './ui/rough-billing-view.js';
+import { refreshButton, refreshes } from './ui/rough-refresh.js';
 import { roughMenu, roughOpens, roughLabel } from './ui/rough-menu.js';
 import { roughCalendarView } from './ui/rough-calendar-view.js';
 import { roughDueView } from './ui/rough-due-view.js';
@@ -252,11 +253,14 @@ async function render() {
       else closePopover = roughBell ? roughBellPopover(bell, accountName, place.role) : notificationPopover(bell, place.role);
     }, { class: 'bell', 'aria-label': roughBell ? '通知（' + bellCount + '件）' : '通知', 'aria-expanded':'false', disabled: !roughBell && !data });
     // Work done on the page (作業終了, 受け取りを記録…) changes the count without a move to another page, so it is read again now and then.
-    const recount = roughBell ? setInterval(() => { const n = roughBellCount(accountName, place.role), badge = bell.querySelector('.notification-count'); badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); bell.setAttribute('aria-label', '通知（' + n + '件）'); }, 2000) : null;
+    const countBell = () => { const n = roughBellCount(accountName, place.role), badge = bell.querySelector('.notification-count'); badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); bell.setAttribute('aria-label', '通知（' + n + '件）'); };
+    const recount = roughBell ? setInterval(countBell, 2000) : null;
+    // A screen without its own way to draw itself again (an opened customer…) is opened again in its place.
+    const refresh = roughBell && view && refreshes(place.path) ? refreshButton(view.refresh || render, countBell) : null;
     const header = el('header', { class: 'page-header ' + (view?.headerClass||'') + (view?.compactHeader ? ' settings-header' : '') + (place.path === '/reminders/' ? ' reminders-header' : '') }, hamburger, el('h1', {}, icon(view?.titleIcon || (['/reminders/','/notifications/'].includes(place.path) ? 'bell' : 'clipboard-list')), view?.heading || ' ' + title),
       view?.headerExtra,
       view?.add ? button([icon('plus'), ' '+(view.addLabel || '予約を追加')], () => view.add(), { class: 'primary add-booking' }) : null,
-      bell);
+      refresh, bell);
     // A draft screen says so in the real header, so the note takes no room from the first view (2026-12-12 本人).
     const draftBar = view?.node?.querySelector?.('.rough-compare-bar');
     if (draftBar || view?.draft) {

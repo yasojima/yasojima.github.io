@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon} from './elements.js';
 import {userSchedule} from './user-schedule.js';
 import {roughOn} from './rough-mode.js';
@@ -10,7 +11,7 @@ export function usersView(data){
  const field=(text,input,help='')=>el('label',{class:'user-field'},el('span',{},...({'ブラウザ電話の内線番号':'headset','固定電話の内線番号':'phone','所属拠点':'building','部署 （閲覧できる対応依頼の範囲を決めます）':'users'}[text]?[icon({'ブラウザ電話の内線番号':'headset','固定電話の内線番号':'phone','所属拠点':'building','部署 （閲覧できる対応依頼の範囲を決めます）':'users'}[text]),' ']:[]),text),input,help?el('small',{text:help}):null),row=(...children)=>el('div',{class:'user-row'},children);
  function show(title,body,footer,width=520){clearTimeout(timer);toast?.remove();cleanup();modal?.remove();const own=el('dialog',{class:'user-modal','aria-label':title,style:'width:'+width+'px'},el('header',{},el('h2',{text:title}),button('×',()=>own.close(),{'aria-label':'閉じる'})),el('div',{class:'user-modal-body'},body),footer?el('footer',{},footer):null);modal=own;own.addEventListener('close',()=>{cleanup();cleanup=()=>{};own.remove();if(modal===own)modal=null});own.addEventListener('click',e=>{if(e.target!==own)return;const r=own.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)own.close()});node.append(own);own.showModal();return own}
  const cancel=()=>button('キャンセル',()=>modal.close()),save=(label,fn)=>button([icon('check'),' '+label],fn,{class:'user-save'});
- const search=el('input',{id:'search',placeholder:'ユーザーを検索',oninput:render}),role=option('filterRole','',render),active=option('filterActive','',render);node.append(el('div',{class:'users-filters'},search,role,active),list);
+ const search=el('input',{id:'search',placeholder:'ユーザーを検索',oninput:render}),role=option('filterRole','',render),active=option('filterActive','',render);node.append(el('div',{class:'users-filters'},rough?searchBox(search):search,role,active),list);
  const actions=[['編集','edit',edit],['無効にする','ban',()=>{if(confirm('Deactivate this user?'))flash('Status updated')}],['パスワードを再設定','key',password],['勤務予定','calendar-alt',schedule],['機材','toolbox',equipment],['対応可能な作業','star-half-alt',abilities],['休暇・休み','umbrella-beach',timeoff]];
  function render(){
   const q=search.value.normalize('NFKC').trim().toLowerCase();const records=data.users.filter(u=>(!q||[u.name,u.username,u.email,u.phone].some(v=>String(v||'').normalize('NFKC').toLowerCase().includes(q)))&&(!role.value||u.role===role.value)&&(!active.value||String(u.active)===(active.value==='1'?'true':active.value==='0'?'false':active.value)));

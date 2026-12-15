@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
 import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,customFields,fieldText} from './rough-settings-view.js';
 import {money,placeLink,listWhen,openMenu} from './rough-bookings-view.js';
@@ -378,10 +379,12 @@ function listView(role,me){
    el('label',{},'1ページの表示件数 ',select('1ページの表示件数',PAGE_SIZES.map(value=>({value,label:String(value)})),state.size,v=>{state.size=Number(v);try{localStorage.setItem(SIZE_STORE,String(state.size));}catch{/* kept until reload */}go(1);})));
  }
  const tools=el('div',{class:'rough-cs-tools'},review,funnel,columns,clear,csv);
- if(plan==='a')node.append(el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,flagPick,markPick,tools),body,foot);
- else if(plan==='b')node.append(el('div',{class:'rough-cs-headrow'},listHead,tools),el('div',{class:'filters rough-cs-search rough-cs-chiprow',role:'search','aria-label':'お客様を探す'},markChip,flagChip,search),body,foot);
- else if(plan==='c')node.append(tabs,el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},search,markPick,tools),body,foot);
- else node.append(el('div',{class:'rough-cs-split'},el('div',{class:'rough-cs-splitlist'},el('div',{class:'filters rough-cs-search rough-cs-stack',role:'search','aria-label':'お客様を探す'},search,el('div',{class:'rough-cs-pickrow'},flagPick,markPick,tools)),body,foot),side));
+ const find=searchBox(search);
+ if(plan==='a')node.append(el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},find,flagPick,markPick,tools),body,foot);
+ else if(plan==='b')node.append(el('div',{class:'rough-cs-headrow'},listHead,tools),el('div',{class:'filters rough-cs-search rough-cs-chiprow',role:'search','aria-label':'お客様を探す'},markChip,flagChip,find),body,foot);
+ else if(plan==='c')node.append(tabs,el('div',{class:'filters rough-cs-search',role:'search','aria-label':'お客様を探す'},find,markPick,tools),body,foot);
+ else node.append(el('div',{class:'rough-cs-split'},el('div',{class:'rough-cs-splitlist'},el('div',{class:'filters rough-cs-search rough-cs-stack',role:'search','aria-label':'お客様を探す'},find,el('div',{class:'rough-cs-pickrow'},flagPick,markPick,tools)),body,foot),side));
+ node.redraw=draw;
  draw();
  return node;
 }
@@ -398,5 +401,5 @@ export function roughCustomersView(me='',role='company_admin',query=new URLSearc
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),
   el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
    state.filter=structuredClone(EMPTY);state.q='';state.cols=readCols(state.plan);state.sort='latest';state.dir='desc';state.sel='';redo();toast('顧客名簿の見本を最初の状態に戻しました');})));
- return {title:'顧客名簿',titleIcon:'users',draft:true,node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
+ return {title:'顧客名簿',titleIcon:'users',draft:true,node,refresh:node.redraw,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
 }

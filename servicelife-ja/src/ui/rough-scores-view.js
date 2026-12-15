@@ -124,7 +124,7 @@ function boardView(){
  }
  node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('現場に出るスタッフが、全員並びます。\n見出しを押すと、その数字の多い順に並べ替えます。\n行を押すと、その人の成績と、作業終了した予約が開きます。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'順位の説明')),
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},el('thead',{},head),tbody)),el('div',{class:'rough-bk-foot'},count));
- paint();
+ paint();node.redraw=paint;
  return node;
 }
 
@@ -144,7 +144,7 @@ function contestList(){
  }
  const COLS=[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['競う数字','rough-sc-c-k'],['1位','rough-sc-c-top'],['賞品','rough-sc-c-prize'],['','rough-sc-c-act']];
  node.append(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),el('div',{class:'rough-bk-foot'},count));
- paint();
+ paint();node.redraw=paint;
  return {node,add:()=>contestDialog(null,paint)};
 }
 
@@ -170,7 +170,7 @@ function mineView(me){
  node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('自分の数字と、現場に出るスタッフの中での自分の順位です。\nほかの人の数字は出ません。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'自分の成績の説明')),tiles,
   el('h3',{class:'rough-sc-sub',text:'参加中のコンテスト'}),el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},
    el('thead',{},el('tr',{},[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['競う数字','rough-sc-c-k'],['自分の数字','rough-sc-c-num is-num'],['自分の順位','rough-sc-c-rank2'],['賞品','rough-sc-c-prize']].map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),cbody)),jobs);
- paint();
+ paint();node.redraw=paint;
  return node;
 }
 
@@ -179,14 +179,14 @@ const TABS=[['/tech-team/leaderboard/','順位'],['/contest/','コンテスト']
 export function roughScoresView(me='',role='company_admin',query=new URLSearchParams()){
  const path=location.hash.replace(/^#[a-z_]*/,'').split('?')[0];
  const node=el('section',{class:'bookings-content rough-tool rough-sc'});
- let add=null;
- if(role==='technician')node.append(mineView(me));
+ let add=null,refresh;
+ if(role==='technician'){const mine=mineView(me);refresh=mine.redraw;node.append(mine);}
  else{
   const tab=path==='/contest/'?'/contest/':'/tech-team/leaderboard/';
   // Row 1 (ui/rough-frame.css): the tabs, and on 順位 its period.
   const nav=el('nav',{class:'rough-top-seg',role:'tablist','aria-label':'スタッフの成績の分類'},TABS.map(([route,label])=>button(label,()=>{location.hash=routeHash(role,route,query);},{role:'tab',class:'rough-top-segbtn'+(route===tab?' is-on':''),'aria-selected':String(route===tab)})));
   const row=el('div',{class:'rough-due-row'},nav),inner=tab==='/contest/'?contestList():{node:boardView()},filters=inner.node.querySelector(':scope>.filters');
-  if(filters)row.append(filters);add=inner.add||null;node.append(row,inner.node);
+  if(filters)row.append(filters);add=inner.add||null;refresh=inner.node.redraw;node.append(row,inner.node);
  }
- return {title:'スタッフの成績',heading:' スタッフの成績',titleIcon:tab0(role,path),draft:true,node,add,addLabel:'コンテストを追加',mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'スタッフの成績',heading:' スタッフの成績',titleIcon:tab0(role,path),draft:true,node,refresh,add,addLabel:'コンテストを追加',mount(){},dispose(){document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

@@ -14,13 +14,11 @@
 .rough-chat .rough-chat-tab{align-content:center;gap:2px;padding:4px 2px}
 .rough-chat-tab .rough-chat-line{width:18px;height:18px}
 .rough-chat-topbar{grid-area:top;display:flex;align-items:center;gap:6px;min-width:0;padding:6px 10px;border-bottom:1px solid var(--border);background:#fff}
-.rough-chat .rough-chat-find{flex:0 1 340px;height:34px}
-/* 見本（Chatwork）のとおり、更新はロゴの場所（左の一覧の上）、検索はチャットの列の左端から。
-   1段目を枠の列に合わせるので、左の一覧の幅が変わっても検索の左端はずれない。 */
+.rough-chat .rough-chat-find{flex:0 1 340px}.rough-chat-find>.rough-chat-scope{flex:none;align-self:center;margin-right:6px}
+/* 検索は左の一覧の上（一覧を絞り込むため）、タスク管理・ファイル管理は右の端。1段目を枠の列に合わせる。 */
 @media(min-width:769px){.rough-chat .rough-chat-panel:not(.is-solo) .rough-chat-topbar{display:grid;grid-template-columns:subgrid;column-gap:0}
- .rough-chat .rough-chat-panel:not(.is-solo) .rough-chat-topbar>.rough-chat-refresh{justify-self:start}
  .rough-chat .rough-chat-panel:not(.is-solo) .rough-chat-topbar>.rough-chat-find{justify-self:start;width:100%;max-width:340px}
- .rough-chat .rough-chat-panel:not(.is-solo) .rough-chat-topbar>.rough-chat-topright{justify-self:end;margin-left:0}}
+ .rough-chat .rough-chat-panel:not(.is-solo) .rough-chat-topbar>.rough-chat-topright{grid-column-end:-1;justify-self:end;margin-left:0}}
 .rough-chat-scope{display:inline-flex;align-items:center;gap:2px;flex:none;max-width:150px;padding:0 0 0 8px;border-radius:12px;background:#e8f5e9;color:#1b5e20;font-size:12px}
 .rough-chat-scope[hidden]{display:none}.rough-chat-scope span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rough-chat .rough-chat-scope .rough-icon-button{width:24px;height:24px;color:#1b5e20}.rough-chat-scope .rough-chat-line{width:14px;height:14px}
@@ -29,9 +27,6 @@
 .rough-chat-topbtn .rough-chat-line{width:22px;height:22px}
 .rough-chat-badge{position:absolute;top:1px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#43a047;color:#fff;font:700 10px/17px Arial,sans-serif;text-align:center}
 .rough-chat-badge[hidden]{display:none}
-.rough-chat-refresh.is-spinning .rough-chat-line{animation:rough-chat-spin .7s linear infinite}
-@keyframes rough-chat-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.rough-chat-refresh.is-spinning .rough-chat-line{animation-duration:2s}}
 .rough-chat .rough-chat-head{grid-area:head;gap:8px;min-width:0;padding:8px 10px 8px 18px}
 .rough-chat .rough-chat-head h2{flex:0 1 auto}
 .rough-chat-headtools{margin-left:auto;display:inline-flex;align-items:center;gap:2px;flex:none}

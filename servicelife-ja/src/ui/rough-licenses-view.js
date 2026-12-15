@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
 import {assets,keepAssets,dueState,licenceNames,files,licenceProblems,saveLicence} from './rough-assets.js';
@@ -52,7 +53,7 @@ export function roughLicensesView(me='',role='company_admin',query=new URLSearch
  const search=el('input',{type:'search',placeholder:'スタッフ・資格・番号で検索','aria-label':'資格を検索'});search.addEventListener('input',()=>{view.q=search.value.trim().toLowerCase();paint();});
  const dueSel=el('span');
  const setDue=v=>{view.due=v;paint();};
- const filters=el('div',{class:'filters rough-exp-filters',role:'search'},search,
+ const filters=el('div',{class:'filters rough-exp-filters',role:'search'},searchBox(search),
   admin&&!soloStaff()?select('スタッフ',[{value:'',label:'すべてのスタッフ'},...STAFF.map(s=>({value:s.name,label:s.name}))],view.who,v=>{view.who=v;paint();}):null,dueSel);
  function paint(){
   const mine=assets.licences.filter(l=>admin?people(me).includes(l.who):l.who===me);

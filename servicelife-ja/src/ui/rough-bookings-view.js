@@ -1,3 +1,4 @@
+import {searchBox} from './rough-search.js';
 import {el,button,select,icon,tileIcon} from './elements.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {withArrival,messageSheet,replyTemplates,servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,waitedSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
@@ -3956,7 +3957,7 @@ export function roughBookingsView(query=new URLSearchParams()){
  const statusHas=(b,v,need)=>v==='archived'?isArchived(b):v==='need'?need.has(b):v==='late'?b.status!=='cancelled'&&stateOf(b)[1]==='late':!isArchived(b)&&(b.status==='cancelled'?'cancelled':statusOf(b))===v;
  const countPicks=()=>{const all=visible().filter(b=>!only||b.no===only),need=new Set(needsAction().map(x=>x.b));
   STATUS_PICKS.forEach(([v,l],i)=>{statusPick.options[i+1].textContent=l+'（'+all.filter(b=>statusHas(b,v,need)).length+'）';});};
- const filters=el('div',{class:'filters',role:'search','aria-label':'予約を絞り込む'},search,
+ const filters=el('div',{class:'filters',role:'search','aria-label':'予約を絞り込む'},searchBox(search),
   el('select',{'aria-label':'割り当て',onchange:e=>change('staff',e.target.value)},el('option',{value:''},'すべての割り当て'),
    el('optgroup',{label:'チーム'},Object.keys(TEAMS).map(t=>el('option',{value:t},whoLabel(t)))),el('optgroup',{label:'個人'},staffNames.map(x=>el('option',{value:x},x))),el('option',{value:'-'},'割り当てなし')),
   statusPick,
@@ -4033,7 +4034,7 @@ const onHistory=e=>{if(parseRoute(location.hash).path!=='/appointments/'){clearT
  node.append(links,filters,body,foot);
  render();
  const onVendor=()=>render();addEventListener('vendor-settings',onVendor);addEventListener('popstate',onHistory);
- return {node,mount(){window.history.scrollRestoration='manual';document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);document.addEventListener('scroll',onScroll,true);if(ui.plan.startsWith('a')){const y=window.history.state?.[SCROLL]??null;if(ui.sel||y!=null)place(y);}},
+ return {node,refresh:()=>render(),mount(){window.history.scrollRestoration='manual';document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);document.addEventListener('scroll',onScroll,true);if(ui.plan.startsWith('a')){const y=window.history.state?.[SCROLL]??null;if(ui.sel||y!=null)place(y);}},
   dispose(){clearTimeout(saving);window.history.scrollRestoration='auto';tools.remove();removeEventListener('vendor-settings',onVendor);removeEventListener('popstate',onHistory);document.removeEventListener('scroll',onScroll,true);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
 

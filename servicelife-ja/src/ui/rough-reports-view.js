@@ -1541,5 +1541,5 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  paint();
  const events=['rough-ads','rough-expenses','vendor-settings','rough-shifts','rough-staff'],onChange=()=>paint();
  events.forEach(e=>addEventListener(e,onChange));
- return {title:'集計レポート',titleIcon:'chart-bar',draft:true,node,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools.remove();events.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'集計レポート',titleIcon:'chart-bar',draft:true,node,refresh:onChange,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);},dispose(){tools.remove();events.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
