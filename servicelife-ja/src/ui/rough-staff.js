@@ -4,7 +4,8 @@
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
-const STORE='sukimakun-preview-shifts-8';
+import {pastMarks,pastLeaveDays} from './rough-staff-past.js';
+const STORE='sukimakun-preview-shifts-9';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // field: goes out to the sites (can be assigned to a booking). notify: the phone app's
@@ -108,7 +109,8 @@ export function planOn(p,week,date){
  return week?.[d.getDay()]||null;
 }
 // A day off asked for after the bookings were assigned, so the screens show what that looks like.
-const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'}};
+const worksOn=(n,d)=>!!planOn(PATTERN[n],USUAL[n],d);
+const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'},...Object.fromEntries(pastLeaveDays(worksOn).map(([n,d,id])=>[n+'|'+d,{off:true,leave:id}]))};
 // 遅刻・当日欠勤・無断欠勤 (2026-12-13 本人): what happened on a day, put on it by 管理者権限以上, the day's shift kept as it was.
 // Copied from When I Work's attendance notices (Clocked in late, No show, Absence; a manager reports an absence on a shift,
 // also for a past one: https://help.wheniwork.com/articles/attendance-notices-computer ,
@@ -141,13 +143,13 @@ const HISTORY_MARKS=(()=>{
   'Mia Thompson':[['absent'],['absent'],['absent'],['absent']],
   'Ethan Brooks':[['late',30],['absent']],'Chloe Martin':[['noshow'],['late',15]],'Noah Patel':[['late',10]],'Grace Kim':[['absent']]};
  for(const [n,list] of Object.entries(plan)){
-  const days=[];for(const d=new Date(2026,8,7,12);d<new Date(2026,10,23);d.setDate(d.getDate()+1)){const k=ymdOf(d);if(d.getDay()&&planOn(PATTERN[n],USUAL[n],k))days.push(k);}
+  const days=[];for(const d=new Date(2026,8,7,12);d<new Date(2026,10,23);d.setDate(d.getDate()+1)){const k=ymdOf(d);if(d.getDay()&&worksOn(n,k)&&!DAYS[n+'|'+k])days.push(k);}
   list.forEach(([kind,min],i)=>{const date=days[Math.floor((i+0.5)*days.length/list.length)];const d=new Date(date+'T07:30');
    out.push([n,date,kind,min||0,+d-(kind==='absent'?36e5*13:0),(kind==='late'?min+'分':'')+why[kind]]);});
  }
  return out;
 })();
-const MARKS=Object.fromEntries([...HISTORY_MARKS,...MARK_SAMPLE].map(([n,d,kind,min,t,why])=>{const next={kind,...(min?{min}:{})};return [n+'|'+d,{...next,edits:[{t,by:'Alex Morgan',prev:null,next,why}]}];}));
+const MARKS=Object.fromEntries([...pastMarks(worksOn),...HISTORY_MARKS,...MARK_SAMPLE].map(([n,d,kind,min,t,why])=>{const next={kind,...(min?{min}:{})};return [n+'|'+d,{...next,edits:[{t,by:'Alex Morgan',prev:null,next,why}]}];}));
 // Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen). The two weeks before the
 // sample's today follow the usual week, a few minutes off; the first is approved and paid, the second approved for two.
 const PUNCHES=(()=>{

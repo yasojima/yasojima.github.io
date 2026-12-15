@@ -1,6 +1,7 @@
 import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf} from './rough-staff.js';
 import {GOAL_GROUPS,goalState,goalOn,anyGoal} from './rough-goals.js';
 import {submits} from './rough-shift-rules.js';
+import {pastLeaves} from './rough-staff-past.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
 import {routeHash} from '../core/router.js';
@@ -152,7 +153,8 @@ function seedAsks(){
   {id:'K-1',who:idOf('Marcus Bell'),from:'2026-12-11',to:'2026-12-11',kind:'annual',note:'子どもの学校の行事のため',t:+new Date(2026,11,4,18,20),state:'ok',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,5,9,10)},
   {id:'K-2',who:idOf('Kevin Doyle'),from:'2026-12-11',to:'2026-12-11',kind:'personal',note:'通院のため',t:+new Date(2026,11,6,20,5),state:'wait'},
   {id:'K-3',who:idOf('Priya Nair'),from:'2026-12-10',to:'2026-12-11',kind:'annual',note:'家族の用事',t:+new Date(2026,11,7,7,40),state:'wait'},
-  {id:'K-4',who:idOf('Jordan Rivera'),from:'2026-12-09',to:'2026-12-09',kind:'annual',note:'私用のため',t:+new Date(2026,11,3,12,0),state:'no',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,4,9,30),why:'この日は月末の締めの作業があるため、別の日でお願いします。',seen:false}];
+  {id:'K-4',who:idOf('Jordan Rivera'),from:'2026-12-09',to:'2026-12-09',kind:'annual',note:'私用のため',t:+new Date(2026,11,3,12,0),state:'no',by:'Alex Morgan',byId:alex,at:+new Date(2026,11,4,9,30),why:'この日は月末の締めの作業があるため、別の日でお願いします。',seen:false},
+  ...pastLeaves().map(({name,...a})=>({...a,who:idOf(name),note:'',t:+new Date(a.from+'T09:00')-14*864e5,state:'ok',by:'Alex Morgan',byId:alex,at:+new Date(a.from+'T09:00')-13*864e5}))];
  const k=dayKey('Marcus Bell','2026-12-11');if(shiftState.days[k]?.off)shiftState.days[k].leave='K-1';
  return shiftState.asks;
 }

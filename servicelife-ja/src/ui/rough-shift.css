@@ -1,6 +1,7 @@
 /* The row above 予約スケジュール and 勤怠管理, one part for both (rough-topbar.js). Loaded here, as app.css loads this file
    for every screen. */
 @import './rough-topbar.css';
+@import './rough-year.css';
 
 /* 勤怠 (rough-shift-view.js). The rules inside the page start with .rough-shift, so they win over the shared table rules of
    app.css, which come after this file. The dialogs (シフトを編集・勤務の記録を直す…) sit outside the page. */

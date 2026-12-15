@@ -1,0 +1,74 @@
+/* 勤怠管理's 年 (rough-shift-view.js), the month to pick a day from (rough-day-picker.js) and 集計レポート's 増減 of 勤怠
+   (rough-trend.js). Loaded by rough-shift.css for every screen. */
+:root{--most-bg:#ffe9a8;--most-ink:#6b5200;--fewest-bg:#d6e8fb;--fewest-ink:#0d47a1}
+/* 年: the cards choose the number shown, seven of the same width in the second row. */
+.is-rough .rough-shift.is-year>.rough-shift-kpis:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:8px}
+.is-rough .rough-shift.is-year .rough-shift-kpis>.rough-shift-kpi{width:100%;margin:0}
+.rough-shift .rough-top-period:disabled{opacity:1;cursor:default;color:var(--ink)}
+.rough-shift .rough-top-period:disabled>.fa-chevron-down{display:none}
+.rough-shift .booking-table.rough-year-table{min-width:900px}
+.rough-shift .rough-year-table :is(tbody,tfoot) td{padding:0 2px;text-align:center;font-variant-numeric:tabular-nums}
+.rough-shift .rough-year-num{min-width:40px;height:26px;min-height:0;padding:0 6px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.rough-shift .rough-year-num:hover{background:#eef1ef}
+.rough-shift .rough-year-num.is-max{background:var(--most-bg);color:var(--most-ink);font-weight:700}
+.rough-shift .rough-year-num.is-min{background:var(--fewest-bg);color:var(--fewest-ink);font-weight:700}
+.rough-shift .rough-year-num:is(.is-max,.is-min):hover{filter:brightness(.96)}
+.rough-shift .rough-year-table td.is-going .rough-year-num{color:var(--subtle)}
+.rough-shift .rough-year-table :is(td.rough-year-sum,tfoot td){font-weight:700}
+.rough-shift .rough-shift-table.rough-year-table tfoot tr>*{height:34px}
+.rough-shift .rough-year-table tfoot .rough-year-num{height:24px;font-weight:700}
+.rough-shift .rough-year-table thead .rough-year-month{min-height:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.rough-shift .rough-year-table thead th:not(.is-today) .rough-year-month:hover{text-decoration:underline;text-underline-offset:3px}
+.rough-year-key{display:inline-block;width:14px;height:12px;border-radius:3px}
+.rough-year-key.is-max{background:var(--most-bg)}
+.rough-year-key.is-min{background:var(--fewest-bg)}
+@media(max-width:1100px){.is-rough .rough-shift.is-year>.rough-shift-kpis:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));row-gap:8px}}
+@media(max-width:600px){.is-rough .rough-shift.is-year>.rough-shift-kpis:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The month to pick a day from. */
+.dialog.rough-day-picker{width:320px;max-width:calc(100vw - 32px)}
+.dialog.rough-day-picker>header{padding:10px 16px}
+.rough-day-title{font-size:14px}
+.rough-day-picker>header .close{margin-left:auto}
+.rough-day-steps{display:flex;gap:6px;padding:12px 16px 0}
+.rough-day-steps>.rough-side{flex:1;height:34px;min-height:0;padding:0}
+.rough-day-steps>.rough-side:not(.rough-day-step){flex:2}
+.rough-day-grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;padding:10px 16px 16px;font-variant-numeric:tabular-nums}
+.rough-day-week{font-size:11px;line-height:24px;text-align:center;color:var(--subtle)}
+.rough-day-day{height:34px;min-height:0;padding:0;border:0;background:none;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.rough-day-day:hover{background:#eef0f2;border-radius:8px}
+.rough-day-day.is-other{color:#b5bac0}
+.rough-day-day.is-shown{background:#e8f5e9;color:#1b5e20;font-weight:600}
+.rough-day-day.is-today{background:var(--today-bg);color:var(--today-ink);font-weight:700;border-radius:17px}
+/* 集計レポート 「勤怠」: the line of the months, and who went up or down. */
+.rough-trend>.dashboard-card{display:flex;flex-direction:column;min-width:0;height:430px;margin:0}
+.rough-trend .rough-dash-head{min-height:38px}
+.rough-trend-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:10px 0 4px;font-size:13px;color:var(--subtle)}
+.rough-trend-head>strong{font-size:18px;line-height:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+.rough-trend-move{font-weight:600;color:var(--ink)}
+.rough-trend-move.is-up,.rough-trend h4.is-up>span{color:#c62828}
+.rough-trend-move.is-down,.rough-trend h4.is-down>span{color:#2e7d32}
+.rough-trend-chart{flex:1;display:flex;flex-direction:column;min-height:180px;padding:26px 4px 0 26px}
+.rough-trend-plot{position:relative;flex:1}
+.rough-trend-plot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rough-trend-recent{position:absolute;top:-24px;right:0;bottom:0;border-radius:6px 6px 0 0;background:#f1f3f5;text-align:center}
+.rough-trend-recent>small{font-size:11px;line-height:20px;color:var(--subtle);white-space:nowrap}
+.rough-trend-rule{position:absolute;left:0;right:0;height:0;border-top:1px solid #e3e7ea}
+.rough-trend-rule>small{position:absolute;right:100%;top:-8px;margin-right:8px;font-size:11px;line-height:16px;color:var(--subtle);font-variant-numeric:tabular-nums}
+.rough-trend-dot{position:absolute;width:10px;height:10px;margin:0 0 -5px -5px;border:2px solid #fff;border-radius:50%;background:#5b7083}
+.rough-trend-dot>b{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);font-size:12px;line-height:16px;white-space:nowrap}
+.rough-trend-hit{position:absolute;top:0;bottom:0}
+.rough-trend-hit:hover{background:rgba(91,112,131,.1)}
+.rough-trend-months{display:flex;padding-top:6px}
+.rough-trend-months>small{flex:1;min-width:0;text-align:center;font-size:11px;line-height:16px;color:var(--subtle);white-space:nowrap}
+.rough-trend-note{margin:0;text-align:right;font-size:11px;line-height:16px;color:var(--subtle)}
+.rough-trend-list{flex:1;min-height:0;overflow-y:auto}
+.rough-trend h4{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:30px}
+.rough-trend h4>small{margin-left:auto;font-size:12px;font-weight:400;color:var(--subtle)}
+.rough-trend section+section{margin-top:8px}
+.rough-trend ul{margin:0;padding:0;list-style:none}
+.rough-trend-person{display:grid;grid-template-columns:24px minmax(0,1fr) 72px 88px;align-items:center;gap:8px;height:44px;border-top:1px solid var(--border);font-size:13px}
+.rough-trend-person>.rough-spark{height:26px;margin:0}
+.rough-trend-count{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rough-trend-none{margin:0;border-top:1px solid var(--border);font-size:13px;line-height:43px;color:var(--subtle)}
+.rough-trend-rest{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--border);font-size:12px;line-height:18px;color:var(--subtle)}
+@media(max-width:900px){.rough-trend.rough-one-lead{grid-template-columns:minmax(0,1fr)}.rough-trend>.dashboard-card{height:auto;min-height:360px}}

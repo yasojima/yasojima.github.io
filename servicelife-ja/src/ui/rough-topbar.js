@@ -13,13 +13,14 @@ export function switchGroup(list,now,set,aria){
 }
 
 // ‹ 今日 ›: step back, back to today, step on (as Jobber and Google Calendar).
-export const stepButtons=move=>[
+// now: the middle button's word (今年 on 勤怠管理's 年).
+export const stepButtons=(move,now='今日')=>[
  button(icon('chevron-left'),()=>move(-1),{class:'rough-top-btn rough-top-step','aria-label':'前へ',title:'前へ'}),
- button('今日',()=>move(0),{class:'rough-top-btn'}),
+ button(now,()=>move(0),{class:'rough-top-btn'}),
  button(icon('chevron-right'),()=>move(1),{class:'rough-top-btn rough-top-step','aria-label':'次へ',title:'次へ'})];
 
 // The shown period, a button in the same frame as 今日 so it is plainly pressable (2026-12-15 本人「うまくできんのかできない
-// のかわかんない境目のラインだから見ててすごいイライラする」), the words in title (filled in by the screen) and ⌄. It opens the
-// year (rough-year-picker.js). Jobber's schedule shows the month as bold words with ⌄ that open a date picker.
+// のかわかんない境目のラインだから見ててすごいイライラする」), the words in title (filled in by the screen) and ⌄. It opens a
+// month to pick a day from (rough-day-picker.js). Jobber's schedule shows the month as bold words with ⌄ that open a date picker.
 export const periodButton=(title,open)=>{title.classList.add('rough-top-range');
  return button([title,icon('chevron-down')],()=>open(),{class:'rough-top-btn rough-top-period','aria-haspopup':'dialog','aria-label':'日付を選ぶ'});};

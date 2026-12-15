@@ -5,7 +5,7 @@ import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,sche
 import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {groupOn} from './rough-shift-submit.js';
-import {pickYear} from './rough-year-picker.js';
+import {pickDay} from './rough-day-picker.js';
 import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
 
 // A person's day not worked, in the words of 勤怠管理 (当日欠勤・無断欠勤・休暇・休み).
@@ -87,7 +87,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const sideBtn=button([el('span',{class:'rough-cal-sidename',text:'日時を決める予約'}),sideCount,sideArrow],()=>{folded=!folded;keepSide(folded);paint();sideBtn.blur();},{class:'rough-cal-sidebtn','aria-controls':'rough-cal-side'});
  const legend=el('div',{class:'rough-cal-legend'});
  const ghost=el('div',{class:'rough-cal-ghost',hidden:true});
- // The shown range is also the button that opens the year (rough-topbar.js and rough-year-picker.js, shared with 勤怠管理).
+ // The shown range is also the button that opens a month to pick a day from (rough-topbar.js and rough-day-picker.js, shared with 勤怠管理).
  const titleBtn=periodButton(title,()=>pickDate());
  const rows=()=>[...Array(last-first).keys()].map(i=>first+i);
  // By day the time runs across (a row per person), except in 案C (a column per person, as Google Calendar and Jobber's
@@ -136,11 +136,11 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   for(const h of hours)on?full.add(date+'|'+h):full.delete(date+'|'+h);
   keepFull();paint();toast(on?'満了にしました':'満了を解除しました');
  }
- // The year (rough-year-picker.js): a day opens the view in use at that day: by week the 7 days from it (2026-12-15 本人「6日から
+ // The month to pick a day from (rough-day-picker.js): a day opens the view in use at that day: by week the 7 days from it (2026-12-15 本人「6日から
  // 始まる週。それを9からにしたいって場合もあるじゃんね」), by day that day, by month its month.
  function pickDate(){
   const shown=view==='day'?[ymd(day)]:view==='week'?[...Array(7).keys()].map(i=>{const d=new Date(start);d.setDate(d.getDate()+i);return ymd(d);}):null;
-  pickYear({year:(view==='week'?start:day).getFullYear(),today:ymd(new Date(NOW)),back:titleBtn,
+  pickDay({at:view==='week'?start:day,today:ymd(new Date(NOW)),back:titleBtn,
    isShown:d=>shown?shown.includes(ymd(d)):d.getFullYear()===day.getFullYear()&&d.getMonth()===day.getMonth(),
    pick:d=>{day=d;day.setHours(12,0,0,0);start=view==='week'?new Date(day):monday(day);paint();}});
  }

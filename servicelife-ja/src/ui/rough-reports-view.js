@@ -14,6 +14,7 @@ import {vendorSetting} from '../core/vendor-settings.js';
 import {GST_STORE,GST_ASKS,gstAsk,resetGstAsks} from './rough-gst-answers.js';
 import {documentLink} from '../core/local-files.js';
 import {spanOf,trendAll,pct as trendPct,TREND_TIP,TREND_SPANS,TREND_SPAN} from './rough-attendance.js';
+import {trendCards} from './rough-trend.js';
 import {submitOn} from './rough-shift-submit.js';
 import {MEANING,SERIES,OTHER,colorAt,fold,donut,legend,hbars,vbars,radar,spark,pair} from './rough-report-charts.js';
 import {ymd as staffDay,staffAvatar,punchOf,piecesOf,paidMinutes,PART_KINDS,WORK_KIND,JOB_KIND,shiftOf} from './rough-staff.js';
@@ -1478,7 +1479,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    el('thead',{},el('tr',{},cols.map(head))),
    el('tbody',{},list.length?list.map(t=>el('tr',{},cols.map(c=>cell(t,c)))):el('tr',{},el('td',{colspan:cols.length,class:'empty',text:'スタッフがいません。'}))))),
    TREND_TIP.replace('この人の','スタッフごとの')+'\n\n列の見出しを押すと、多い順に並べ替えます。','rough-rep-att');
-  return [...attStory(list,tools),tableCard];
+  return [trendCards({kind:view.att.kind||'late',setKind:k=>{view.att.kind=k;paint();},months:view.att.months,today:staffDay(new Date(NOW))}),...attStory(list,tools),tableCard];
  }
  // The one thing of 勤怠: who misses or is late more than the others. Each person on four measures, each per shift day so people
  // with more shifts are not counted against (遅刻・当日欠勤・無断欠勤・打刻の修正の申請), drawn as a diamond against everyone's average:

@@ -1,7 +1,7 @@
 /* The row above 予約スケジュール and 勤怠管理 (rough-topbar.js): one part, the same on both screens (2026-12-15 本人「書体も多分
    違うし、文字の大きさも違えし」). Every piece in the row is as tall as 予約一覧's filter boxes (select, measured 38px with the
    Inter of the new screens), words 13px; the period 14px, weight 600. The buttons have 今日's frame, ground and corners. */
-:root{--top-h:38px;--today-bg:var(--primary);--today-ink:var(--sidebar)}
+:root{--top-h:38px;--today-bg:var(--primary);--today-ink:#fff}
 /* 今日 on every calendar and table: the green and the ink of the main buttons (2026-12-16 本人「緑なら緑でいい…同じにした方が
    いい…統一されるし」). */
 .is-rough :is(.rough-cal-head,.rough-cal-mday).is-today .rough-cal-date strong,.is-rough .rough-cal .rough-cal-grid>.rough-cal-head.is-today .rough-cal-date strong,.is-rough .rough-cal-picker .rough-cal-pday.is-today{background:var(--today-bg);color:var(--today-ink)}
