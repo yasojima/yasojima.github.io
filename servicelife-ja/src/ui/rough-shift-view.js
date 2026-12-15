@@ -541,7 +541,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   if(solo&&mode==='asks')mode='plan';
   const close=admin&&mode==='close',o=submitOn()&&(admin||submits(name))?openPeriod(today):null;
   if(list==='missing'&&!o)list='wait';
-  node.className='dashboard-content rough-tool rough-shift is-cards is-'+mode;
+  node.className='dashboard-content rough-tool rough-shift is-cards is-'+mode+(admin&&!solo?' is-lined':'');
   const modes=tabs([['plan','シフト'],['done','出退勤'],['tips','チップ'],...(solo?[]:[['asks','提出・休暇']]),...(admin?[['close','締め']]:[])],mode,v=>{mode=v;picked.clear();mark='';paint();},'表示');
   // 週・月度: in the bar, after the tabs, in the same place for everyone; on 出退勤 also 一覧, the records one by one.
   const spans=mode==='plan'||mode==='done'?tabs([['week','週'],['pay','月度'],...(mode==='done'?[['list','一覧']]:[])],mode==='done'&&doneView==='list'?'list':periodView,
@@ -552,7 +552,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const own=!admin&&!solo&&(mode==='plan'||mode==='asks')?[button([icon('plus'),' 休暇を申請'],()=>askDialog(name,today,paint),{class:'primary rough-shift-own'}),
    ...(o?[button([icon('paper-plane'),' '+(subOf(name,o.from)?'提出を直す':'シフトを提出')],()=>submitDialog(name,o,name,today,paint),{class:'primary'})]:[])]:[];
   // ‹ 今日 › as on 予約スケジュール: the same buttons in the same place, after the switches.
-  ctl.replaceChildren(modes,...(kinds?[kinds]:[]),...stepButtons(move),rangeBtn);rowEnd.replaceChildren(...own);
+  ctl.replaceChildren(modes,...(kinds?[kinds]:[]),el('span',{class:'rough-shift-steps'},...stepButtons(move)),rangeBtn);rowEnd.replaceChildren(...own);
   const days=long()?datesIn(...payPeriodOf(payAt)):[...Array(7)].map((_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return ymd(d);});
   onScreen=days;
   kpis.replaceChildren(...(['plan','done','asks'].includes(mode)&&!solo?cards(days,today,o):[]));
@@ -785,11 +785,11 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const dayHours=d=>g.all.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0);
    const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text);
    // At the foot only プラス・マイナス of each group stays (2026-12-16 本人「プラスマイナス、もしくは、その出勤って書いてある…その行
-   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 内訳 opens 目標・出勤 and the hours.
+   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 展開 opens 目標・出勤 and the hours.
    // With no number to show there (no goals, or nobody's day is over yet) the row kept is 出勤.
    const gapDay=d=>!closedDay(d)&&!(mode==='done'&&d>=today),shut=lines.some(([gk])=>days.some(d=>gapDay(d)&&goalOn(d,gk)))?'gap':'have';
    const tfoot=el('tfoot');
-   const footBtn=()=>button(['内訳',icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
+   const footBtn=()=>button([el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
     {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤・時間の行を閉じる':'目標・出勤・時間の行を開く'});
    const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
      el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),...(edit?[el('td',{})]:[])))),

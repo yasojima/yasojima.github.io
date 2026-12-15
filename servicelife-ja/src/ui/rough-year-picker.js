@@ -16,6 +16,7 @@ const dayLabel=d=>(d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'
 // year: the year opened first; today: 'YYYY-MM-DD'; isShown(date): a day now shown (shaded); pick(date): move there;
 // back: the button to give the focus back to when it closes.
 export function pickYear({year,today,isShown,pick,back}){
+ const thisYear=Number(today.slice(0,4)),now=button('今年',()=>{year=thisYear;draw();},{class:'rough-side'});
  const yearText=el('strong',{class:'rough-cal-year'}),months=el('div',{class:'rough-cal-months'});
  const go=d=>{dlg.close();pick(new Date(d));};
  const month=m=>{const from=monday(new Date(year,m,1,12));
@@ -23,9 +24,9 @@ export function pickYear({year,today,isShown,pick,back}){
    el('div',{class:'rough-cal-pdays'},...[...WEEK.slice(1),WEEK[0]].map(w=>el('span',{class:'rough-cal-pweek',text:w})),
     ...[...Array(42).keys()].map(i=>{const d=new Date(from);d.setDate(d.getDate()+i);const own=d.getMonth()===m,on=own&&isShown(d);
      return button(String(d.getDate()),()=>go(d),{class:'rough-cal-pday'+(own?'':' is-other')+(ymd(d)===today?' is-today':'')+(on?' is-shown':''),'aria-label':d.getFullYear()+'年'+dayLabel(d)+(ymd(d)===today?'（今日）':''),...(on?{'aria-current':'date'}:{})});})));};
- const draw=()=>{yearText.textContent=year+'年';months.replaceChildren(...[...Array(12).keys()].map(month));};
+ const draw=()=>{yearText.textContent=year+'年';now.disabled=year===thisYear;months.replaceChildren(...[...Array(12).keys()].map(month));};
  const dlg=el('dialog',{class:'dialog rough-dialog rough-cal-picker','aria-label':'日付を選ぶ'},
-  el('header',{},button(icon('chevron-left'),()=>{year--;draw();},{class:'rough-side','aria-label':'前の年'}),yearText,button(icon('chevron-right'),()=>{year++;draw();},{class:'rough-side','aria-label':'次の年'}),
+  el('header',{},button(icon('chevron-left'),()=>{year--;draw();},{class:'rough-side','aria-label':'前の年'}),now,button(icon('chevron-right'),()=>{year++;draw();},{class:'rough-side','aria-label':'次の年'}),yearText,
    button('×',()=>dlg.close(),{class:'close','aria-label':'閉じる'})),months);
  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
  dlg.addEventListener('close',()=>{dlg.remove();back?.blur();},{once:true});
