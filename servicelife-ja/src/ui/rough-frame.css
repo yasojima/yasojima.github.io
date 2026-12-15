@@ -4,6 +4,9 @@
    of a list or the cards, 36px. Under cards a table starts at 186px with a light head: the green band is for a list that comes
    right after row 1, never under cards. Words a row needs (マスの見方…) go under the table. */
 :root{--row-gap:16px;--card-gap:12px}
+/* Where the scroll bar takes room (a Mac with a mouse, Windows), a screen that fits keeps that room too: the same width everywhere. */
+html:has(>body.is-rough){scrollbar-gutter:stable}
+.is-rough .sidebar .menu{overflow-x:hidden}
 .is-rough :is(.rough-shift-bar,.rough-cal-bar,.rough-due-row,.rough-rep-bar,.rough-sc-filters,.rough-cs-search,.rough-exp-filters,.rough-billing>.filters,.rough-frame-row){min-height:var(--top-h);margin:0 0 var(--row-gap)}
 .is-rough .is-cards>.dashboard-kpis{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;margin:0 0 var(--card-gap)}
 .is-rough .dashboard-kpi strong.is-hot{color:#c62828}
