@@ -809,10 +809,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const tfoot=el('tfoot');
    const footBtn=()=>button([el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
     {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤・時間の行を閉じる':'目標・出勤・時間の行を開く'});
-   // 現場 and 事務 stand in the middle of the names' column, one under the other: 事務 keeps the room of the 展開 beside 現場.
-   const footRoom=()=>el('span',{class:'rough-shift-footopen is-room','aria-hidden':'true'},[el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')]);
    const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
-     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?footRoom():footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),...rest(),...(edit?[el('td',{class:'rough-shift-edit'})]:[])))),
+     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),...rest(),...(edit?[el('td',{class:'rough-shift-edit'})]:[])))),
     ...(footOpen()||!lines.length?[el('tr',{class:'rough-shift-hourrow'},lineHead(mode==='done'?'働いた時間':'予定の時間'),...restLeft(String(Math.round(g.all.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
      ...days.map(d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':hoursText(dayHours(d)))),...rest(),...(edit?[el('td',{class:'rough-shift-edit'})]:[]))]:[])];
    if(g.all.length>1)tfoot.append(...footRows());

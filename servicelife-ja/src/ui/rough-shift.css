@@ -284,9 +284,7 @@
 .rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{height:30px}
 .rough-shift .rough-shift-table tfoot tr.is-only>*{height:30px;box-shadow:inset 0 1px 0 #e6eaec}
 .rough-shift .rough-shift-table tfoot tr.is-only.rough-shift-countrow>.is-stickend{box-shadow:inset -1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
-.rough-shift .rough-shift-foothead{display:flex;align-items:center;justify-content:center;gap:10px}
-.rough-shift .rough-shift-footopen.is-room{visibility:hidden}
-.rough-shift .rough-shift-table tfoot tr:is(.rough-shift-countrow,.rough-shift-hourrow)>th[scope]{padding-left:4px;padding-right:4px;text-align:center}
+.rough-shift .rough-shift-foothead{display:flex;align-items:center;gap:10px}
 .rough-shift.rough-tool .rough-shift-footopen{display:inline-flex;align-items:center;gap:5px;min-width:58px;min-height:24px;padding:0 4px;border:0;background:none;color:var(--ink);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
 .rough-shift .rough-shift-footopen span{text-decoration:underline;text-underline-offset:2px}
 .rough-shift .rough-shift-footopen i{font-size:10px;transform:rotate(180deg)}.rough-shift .rough-shift-footopen.is-open i{transform:none}
