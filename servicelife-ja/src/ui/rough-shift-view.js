@@ -35,10 +35,7 @@ const WEEK='日月火水木金土';
 const pad=n=>String(n).padStart(2,'0');
 const dayText=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';};
 const head=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）';};
-// The shown period at the top, in 予約スケジュール's words (the same button opens the year): a week 「12月7日 〜 12月13日」,
-// a 月度 「12月度 12/1〜12/31」. No weekday: the table's head shows each day's.
-const md=s=>Number(s.slice(5,7))+'/'+Number(s.slice(8,10)),mdj=s=>Number(s.slice(5,7))+'月'+Number(s.slice(8,10))+'日';
-const spanText=(from,to,pay)=>pay?payName(to)+' '+md(from)+'〜'+md(to):mdj(from)+' 〜 '+mdj(to);
+const md=s=>Number(s.slice(5,7))+'/'+Number(s.slice(8,10));
 const time=s=>s.replace(/^0/,'');
 const toMin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
 const hoursOf=s=>s?Math.max(0,toMin(s.to)-toMin(s.from))/60:0;
@@ -509,6 +506,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // The numbers of the week shown (2026-12-13 本人「KPIカードみたいな…タップしたら、その次のページで、その詳細」): the
  // dashboard's cards, each opening its list on the 申請 page.
  const kpis=el('div',{class:'dashboard-kpis rough-dash-kpis rough-shift-kpis'});
+ // What a card's short word stands for (its title).
+ const CARD_FULL={late:'遅刻',absent:'当日欠勤',noshow:'無断欠勤',wait:'休暇の申請が調整中',ok:'休暇の申請が承認済み',no:'休暇の申請が取り消し',missing:'シフトが未提出'};
  const COUNT_TIP='遅刻・当日欠勤・無断欠勤の回数です。\n・シフト、提出・休暇のタブ：表示している期間の全部の日を数えます。明日より後に付けた遅刻・欠勤も、予定として入ります。\n・出退勤のタブ：今日までの日だけを数えます。\n\n表の「遅刻」「当欠」「無欠」の列も、同じ数え方です。\n承認した休暇と「病欠」は数えません。集計レポートの「勤怠」と同じ数え方です。';
  // Beside the page's name, so the three cards under it stay side by side with no gap (2026-12-16 本人).
  const headTip=infoTip(COUNT_TIP,'勤怠の数え方');headTip.classList.add('rough-head-tip');
@@ -574,7 +573,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   foot.replaceChildren(...(legend.childElementCount?[legend]:[]));
   if(close)return paintClose(today);
   tools.replaceChildren();
-  label.textContent=spanText(days[0],days.at(-1),long());
+  // Short (「12/7〜12/13」, a 月度 too), so it stands in one card's width; the table's head shows each day's weekday.
+  label.textContent=periodShort({from:days[0],to:days.at(-1)});
   if(mode==='tips')return paintTips(days,today);
   if(mode==='asks')return paintRequests(days,today,o);
   if(listing)return paintRecords(days,today);
@@ -613,16 +613,16 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const press=(k,inList)=>{if(mode==='asks'&&inList){list=k;mark='';}else{if(mode==='asks')mode='plan';pick=pick===k?'':k;}paint();};
   const onOf=(k,inList)=>mode==='asks'?inList&&list===k:pick===k;
   const card=(k,l,v,hot,inList)=>{const on=admin&&onOf(k,inList),cls='dashboard-kpi rough-dash-kpi rough-shift-kpi is-'+k+(on?' is-on':''),inner=[el('small',{text:l}),num(v,hot)];
-   if(admin)return button(inner,()=>press(k,inList),{class:cls,'aria-pressed':String(on),title:on?'全員を表示':l+'の人だけを表示'});
+   if(admin)return button(inner,()=>press(k,inList),{class:cls,'aria-pressed':String(on),title:on?'全員を表示':CARD_FULL[k]+'の人だけを表示'});
    return inList?button(inner,()=>{mode='asks';list=k;mark='';paint();},{class:cls,'aria-pressed':String(mode==='asks'&&list===k)}):el('div',{class:cls},inner);};
-  const attCards=[['late','遅刻'],['absent','当日欠勤'],['noshow','無断欠勤']].map(([k,l])=>admin?card(k,l,people(k),pickedOf(k,days,today,o).size>0,false):card(k,l,mine[k]+'回',mine[k]>0,false));
+  const attCards=[['late','遅刻'],['absent','当欠'],['noshow','無欠']].map(([k,l])=>admin?card(k,l,people(k),pickedOf(k,days,today,o).size>0,false):card(k,l,mine[k]+'回',mine[k]>0,false));
   const shown=asks().filter(a=>a.from<=to&&from<=a.to&&(admin||a.who===idOf(name))),n=st=>admin?people(st):shown.filter(a=>a.state===st).length+'件';
   const askCard=(k,l,v)=>card(k,l,v,false,true);
-  // The three sets in one row; a card says its set's word itself, so no line of heads stands over them.
+  // Seven cards of one width (ui/rough-frame.css), so their words are short; the whole of each is in its title (CARD_FULL).
   const set=(t,span,cs)=>el('div',{class:'rough-shift-kpiset',role:'group','aria-label':t+'（'+span+'）',style:'--n:'+cs.length},cs);
   // シフトの提出 counts the period open now (not the days shown), so it is a set of its own.
-  return [set('勤怠',upTo<to&&from<=upTo?periodShort({from,to:upTo}):week,attCards),set('休暇の申請',week,[askCard('wait','休暇 調整中',n('wait')),askCard('ok','休暇 承認',n('ok')),askCard('no','休暇 取り消し',n('no'))]),
-   ...(o?[set('シフトの提出',periodShort(o),[admin?askCard('missing','シフト未提出',missing(o.from,today).length+'人'):askCard('missing','シフトの提出',subOf(name,o.from)?'提出済み':'未提出')])]:[])];
+  return [set('勤怠',upTo<to&&from<=upTo?periodShort({from,to:upTo}):week,attCards),set('休暇の申請',week,[askCard('wait','休暇 調整中',n('wait')),askCard('ok','承認済み',n('ok')),askCard('no','取り消し',n('no'))]),
+   ...(o?[set('シフトの提出',periodShort(o),[admin?askCard('missing','シフト未提出',missing(o.from,today).length+'人'):askCard('missing','シフト',subOf(name,o.from)?'提出済み':'未提出')])]:[])];
  }
  // マスの見方 (2026-12-15 本人「名称がわからないのと、アイコンも変なのと、色のバランスの悪い」): one mark for every word, the same
  // size at the same height, its colour by meaning: 赤 無断欠勤 (the heaviest; Deputy's Absent, When I Work's No Show), オレンジ
@@ -965,7 +965,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // Jobber's Approve Timesheets and Confirm Payroll on one table: tick the staff, then 承認 or 支払い済みにする.
  function paintClose(today){
   const range=periodOf(period,base),dates=datesOf(range),ends=[dates[0],dates.at(-1)];onScreen=dates;
-  label.textContent=spanText(ends[0],ends[1],period==='month');
+  label.textContent=periodShort({from:ends[0],to:ends[1]});
   const list=[...people(name),...formerStaff().filter(id=>dates.some(d=>punchOf(id,d)))].filter(hits);
   const sheets=list.map(w=>sheetOf(w,dates,today)),can=r=>r.days>0||r.tipDue>0;
   for(const w of [...picked])if(!sheets.some(r=>r.who===w&&can(r)))picked.delete(w);

@@ -10,7 +10,7 @@ import {trendOf} from './rough-attendance.js';
 const pad=n=>String(n).padStart(2,'0');
 const toMin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
 // [key, word, unit, low: the fewest is marked too]. Where 0 is the usual, the fewest says nothing (only the most is marked).
-export const YEAR_KINDS=[['days','出勤日数','日',true],['hours','稼働時間','時間',true],['late','遅刻','回'],['absent','当日欠勤','回'],['noshow','無断欠勤','回'],['sick','病欠','回'],['leave','休暇','日']];
+export const YEAR_KINDS=[['days','出勤日数','日',true],['hours','稼働時間','時間',true],['late','遅刻','回'],['absent','当欠','回'],['noshow','無欠','回'],['sick','病欠','回'],['leave','休暇','日']];
 // A month (1–12): {year, month, from, to, state: done・now (not over yet)・next}.
 export function monthOf(year,month,today){
  const [from,to]=payPeriodOf(year+'-'+pad(month)+'-01');

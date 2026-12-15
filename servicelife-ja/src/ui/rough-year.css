@@ -1,9 +1,6 @@
 /* 勤怠管理's 年 (rough-shift-view.js), the month to pick a day from (rough-day-picker.js) and 集計レポート's 増減 of 勤怠
    (rough-trend.js). Loaded by rough-shift.css for every screen. */
 :root{--most-bg:#ffe9a8;--most-ink:#6b5200;--fewest-bg:#d6e8fb;--fewest-ink:#0d47a1}
-/* 年: the cards choose the number shown, seven of the same width in the second row. */
-.is-rough .rough-shift.is-year>.rough-shift-kpis:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:8px}
-.is-rough .rough-shift.is-year .rough-shift-kpis>.rough-shift-kpi{width:100%;margin:0}
 .rough-shift .rough-top-period:disabled{opacity:1;cursor:default;color:var(--ink)}
 .rough-shift .rough-top-period:disabled>.fa-chevron-down{display:none}
 .rough-shift .booking-table.rough-year-table{min-width:900px}
@@ -22,8 +19,6 @@
 .rough-year-key{display:inline-block;width:14px;height:12px;border-radius:3px}
 .rough-year-key.is-max{background:var(--most-bg)}
 .rough-year-key.is-min{background:var(--fewest-bg)}
-@media(max-width:1100px){.is-rough .rough-shift.is-year>.rough-shift-kpis:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));row-gap:8px}}
-@media(max-width:600px){.is-rough .rough-shift.is-year>.rough-shift-kpis:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* The month to pick a day from. */
 .dialog.rough-day-picker{width:320px;max-width:calc(100vw - 32px)}
 .dialog.rough-day-picker>header{padding:10px 16px}
