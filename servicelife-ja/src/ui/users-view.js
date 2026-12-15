@@ -1,7 +1,9 @@
 import {el,button,icon} from './elements.js';
 import {userSchedule} from './user-schedule.js';
+import {roughOn} from './rough-mode.js';
 const blocked='This action is disabled in the read-only demo.';
 export function usersView(data){
+ const rough=roughOn(),one=text=>el('span',{class:'rough-one',text,title:text});
  const node=el('section',{class:'users-content','data-users':''}),list=el('div',{class:'users-table'});let modal=null,toast=null,timer,cleanup=()=>{};
  const flash=text=>{clearTimeout(timer);toast?.remove();toast=el('div',{class:'ticket-toast',role:'status',popover:'manual',text});node.append(toast);toast.showPopover();timer=setTimeout(()=>toast?.remove(),2500)};
  const option=(id,value,change=()=>{},key=id)=>{const n=el('select',{id,onchange:change},data.options[key].map(o=>el('option',o)));n.value=value??data.options[key][0].value;return n};
@@ -14,11 +16,18 @@ export function usersView(data){
   const q=search.value.normalize('NFKC').trim().toLowerCase();const records=data.users.filter(u=>(!q||[u.name,u.username,u.email,u.phone].some(v=>String(v||'').normalize('NFKC').toLowerCase().includes(q)))&&(!role.value||u.role===role.value)&&(!active.value||String(u.active)===(active.value==='1'?'true':active.value==='0'?'false':active.value)));
   const rows=records.map(u=>{
    const controls=actions.filter(([label])=>label!=='対応可能な作業'||['technician','senior_tech'].includes(u.role)).map(([title,glyph,fn])=>button(icon(glyph),()=>fn(u),{title,'aria-label':title,class:'user-action '+glyph}));
+   // New screens: one fact in one cell, so every row is 44px as on 予約一覧 (ui/rough-frame.css).
+   if(rough)return el('tr',{},
+    el('th',{scope:'row'},el('div',{class:'user-identity'},el('span',{class:'user-avatar',text:u.name.split(' ').map(n=>n[0]).join('')}),one(u.name))),
+    el('td',{},one(u.roleLabel)),el('td',{class:u.active?'is-on':''},u.active?'稼働中':'停止中'),el('td',{},one(u.username)),el('td',{},one(u.email)),el('td',{},one(u.phone||'—')),
+    el('td',{text:u.last_login?new Date(u.last_login).toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'}):'—'}),el('td',{},el('div',{class:'user-actions'},controls)));
    return el('tr',{},
     el('td',{},el('div',{class:'user-identity'},el('span',{class:'user-avatar',text:u.name.split(' ').map(n=>n[0]).join('')}),el('strong',{text:u.name})),el('small',{text:'@'+u.username})),
     el('td',{text:u.email}),el('td',{text:u.phone||'—'}),el('td',{},el('span',{class:'user-badge '+u.role,text:u.roleLabel})),el('td',{},el('span',{class:'user-badge',text:u.active?'稼働中':'停止中'})),
     el('td',{text:u.last_login?new Date(u.last_login).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'}):'一度もなし'}),el('td',{},el('div',{class:'user-actions'},controls)));
   });
+  if(rough){list.replaceChildren(el('table',{class:'booking-table rough-users-table'},el('thead',{},el('tr',{},['利用者','役割','稼働中','ユーザー名','メールアドレス','電話番号','最終ログイン','操作'].map(text=>el('th',{scope:'col',text})))),
+   el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:8,class:'user-empty',text:'該当する利用者はいません'})))));return;}
   list.replaceChildren(el('table',{},el('colgroup',{},[18,29,7,13,7,12,14].map(n=>el('col',{style:'width:'+n+'%'}))),el('thead',{},el('tr',{},['利用者','メールアドレス','電話番号','役割','稼働中','最終ログイン','操作'].map(text=>el('th',{text})))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:7,class:'user-empty',text:'No users found'})))));
  }
  function edit(user){const fields={};for(const spec of data.form){const attrs={id:spec.id};for(const k of ['type','placeholder','required','checked'])if(k in spec&&!(k==='required'&&!spec[k]))attrs[k]=spec[k];fields[spec.id]=spec.tag==='SELECT'?option(spec.id,spec.value):el('input',{...attrs,value:spec.value});}fields.fRole.disabled=true;if(user){const parts=user.name.split(' ');for(const [id,value] of Object.entries({fFirst:parts.shift()||'',fLast:parts.join(' '),fUsername:user.username,fEmail:user.email,fPhone:user.phone,fRole:user.role,fHomeAddress:user.home_address||'',fExtension:user.extension||'',fDeskExtension:user.desk_extension||''}))if(fields[id])fields[id].value=value||'';fields.fActive.checked=!!user.active;fields.fPassword.required=false;}const f=fields,body=el('div',{},row(field('名（必須）',f.fFirst),field('姓（必須）',f.fLast)),row(field('ユーザー名（必須）',f.fUsername,'ログインに使用します'),field('メールアドレス',f.fEmail)),row(field('自宅住所',f.fHomeAddress)),row(field('電話番号',f.fPhone),field('ブラウザ電話の内線番号',f.fExtension,'ブラウザ上の電話に使うSIP内線番号（WebRTC）')),row(field('固定電話の内線番号',f.fDeskExtension,'卓上電話などのSIP内線番号（任意）'),field('役割（必須）',f.fRole,'システム管理者以外が作成するアカウントの役割は「見込み客」に限定されます。別の役割はシステム管理者に設定を依頼してください。')),row(field('所属拠点',f.fOffice)),row(field('部署 （閲覧できる対応依頼の範囲を決めます）',f.fDept)),field(user?'新しいパスワード':'パスワード（必須）',f.fPassword,user?'Leave blank to keep current password.':'Required for new users.'),el('label',{class:'user-check'},f.fActive,' 稼働中'),el('label',{class:'user-check'},f.fChatSms,' 社内チャットのメンション・返信をSMSで通知'),el('small',{class:'user-sms-help',text:'社内チャットでこのスタッフが呼び出されたときや、メッセージに返信があったときに、上の電話番号にSMSを送ります。20時30分〜翌7時30分は送信しません。'}));

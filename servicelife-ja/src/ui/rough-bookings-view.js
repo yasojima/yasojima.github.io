@@ -4033,7 +4033,7 @@ const onHistory=e=>{if(parseRoute(location.hash).path!=='/appointments/'){clearT
  node.append(links,filters,body,foot);
  render();
  const onVendor=()=>render();addEventListener('vendor-settings',onVendor);addEventListener('popstate',onHistory);
- return {node,mount(){window.history.scrollRestoration='manual';document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);document.addEventListener('scroll',onScroll,true);if(ui.sel&&ui.plan.startsWith('a'))place(window.history.state?.[SCROLL]??null);},
+ return {node,mount(){window.history.scrollRestoration='manual';document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);document.addEventListener('scroll',onScroll,true);if(ui.plan.startsWith('a')){const y=window.history.state?.[SCROLL]??null;if(ui.sel||y!=null)place(y);}},
   dispose(){clearTimeout(saving);window.history.scrollRestoration='auto';tools.remove();removeEventListener('vendor-settings',onVendor);removeEventListener('popstate',onHistory);document.removeEventListener('scroll',onScroll,true);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
 
