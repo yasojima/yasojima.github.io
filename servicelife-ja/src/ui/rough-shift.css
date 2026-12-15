@@ -314,13 +314,13 @@
 .rough-shift.rough-tool .rough-shift-legenditem:has(>.rough-shift-key[class="rough-shift-cell rough-shift-key"]){display:none}
 
 /* 記録の一覧 (出退勤): one piece of a day per row, the fixed-length columns first and the name last, as 予約一覧. */
-.rough-shift .booking-table.rough-shift-records{table-layout:fixed;min-width:984px}
+.rough-shift .booking-table.rough-shift-records{table-layout:fixed;min-width:960px}
 .rough-shift .rough-shift-records th.is-date{width:116px}
 .rough-shift .rough-shift-records th.is-hm{width:72px}
 .rough-shift .rough-shift-records th.is-len{width:96px}
-.rough-shift .rough-shift-records th.is-kind{width:112px}
+.rough-shift .rough-shift-records th.is-kind{width:90px}
 .rough-shift .rough-shift-records th.is-no{width:100px}
-.rough-shift .rough-shift-records th.is-how{width:132px}
+.rough-shift .rough-shift-records th.is-how{width:144px}
 .rough-shift .rough-shift-records th.is-state{width:168px}
 .rough-shift .rough-shift-records .is-num{text-align:right;font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records tbody tr.is-view{cursor:default}

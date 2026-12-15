@@ -9,9 +9,8 @@ import {roughOn} from './rough-mode.js';
 // the sample through the joint in dakoku-app.js). This file keeps what both sides use: the name, the staff PINs, the punch
 // screen, and the photos shown in 勤怠管理.
 // The name is for now (it is checked as a trade mark before going to another country), so every word on screen reads DAKOKU.
-export const DAKOKU='打刻くん';
-// The mark at the top of 打刻くん, written like the SUKIMAKUN logo (2026-12-15 本人「DAKOKUKUN な」).
-export const DAKOKU_MARK='DAKOKUKUN';
+// 打刻くん is written in Roman letters wherever a screen names it, like the SUKIMAKUN logo (2026-12-15 本人「DAKOKUKUN な」「ローマ字表記のやつ」).
+export const DAKOKU='DAKOKUKUN';
 export const PIN_LEN=4;
 // The camera frame on the punch screen: about 14% of the screen's width, as on the big vendors' kiosks (Homebase 15%, Deputy 12%).
 const PHOTO_W=180;

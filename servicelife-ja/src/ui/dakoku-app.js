@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 import {infoTip,roughDialog,field,confirmPopup,toast,clipText} from './rough-settings-view.js';
 import {STAFF,shiftState,keepShifts,keepStaff,staffAvatar} from './rough-staff.js';
 import {roughOn} from './rough-mode.js';
-import {DAKOKU,DAKOKU_MARK,pinOf,renewPin,punchScreen,consentOf,consentText,askConsentAgain} from './rough-kiosk.js';
+import {DAKOKU,pinOf,renewPin,punchScreen,consentOf,consentText,askConsentAgain} from './rough-kiosk.js';
 
 // 打刻くん, the app (2026-12-15 本人「同じリポジトリ内で、入り口だけ分けてあげて、で、データは共有する」「隔離って言い方をしたけど、
 // 正確には分離だね」): its own address (#/dakoku/), without スキマくん's left menu and frame, opened in another tab from
@@ -47,7 +47,7 @@ addEventListener('storage',e=>{if(e.key===JOINT)readJoint(e.newValue);});
 // the communication guard). The new tab has nothing of this one, so the joint is written first and the new tab reads it.
 export const dakokuLink=(label,attrs={})=>el('a',{href:DAKOKU_PATH,target:'_blank',rel:'noopener',onclick:()=>writeJoint(),...attrs},label);
 
-const top=(...right)=>el('header',{class:'dk-top'},el('strong',{class:'dk-brand',text:DAKOKU_MARK,'aria-label':DAKOKU}),el('div',{class:'dk-right'},...right));
+const top=(...right)=>el('header',{class:'dk-top'},el('strong',{class:'dk-brand',text:DAKOKU,'aria-label':DAKOKU}),el('div',{class:'dk-right'},...right));
 
 export function dakokuApp(){
  try{readJoint(localStorage.getItem(JOINT));}catch{/* nothing shared yet */}

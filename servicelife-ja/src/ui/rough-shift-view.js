@@ -366,7 +366,7 @@ function payCount(who,today,at=today,over={}){
 }
 // 「12月度（11/11〜12/10）　出勤 7日・32.9時間　予定 1日（合わせて 8日）」: the hours only where there is room.
 const payText=(c,hours=true,dates=true)=>payName(c.to)+(dates?'（'+periodShort(c)+'）　':'の')+'出勤 '+c.done+'日'+(hours?'・'+hoursText(c.mins/60):'')+'　予定 '+c.plan+'日（合わせて '+(c.done+c.plan)+'日）';
-const PRESS_TIP='スタッフの代わりに、今の時刻で打刻します（スマホを忘れた時・打刻くんが使えない時など）。\n押せるのは、その人の今に合うものだけです。\n・まだ出勤していない時：出勤\n・勤務中：中抜け・退勤\n・中抜け中：戻る\n\n打刻くんで押した時と同じ記録になります（写真はありません）。\n時刻を直す時は、表のその日を押します。';
+const PRESS_TIP='スタッフの代わりに、今の時刻で打刻します（スマホを忘れた時・DAKOKUKUNが使えない時など）。\n押せるのは、その人の今に合うものだけです。\n・まだ出勤していない時：出勤\n・勤務中：中抜け・退勤\n・中抜け中：戻る\n\nDAKOKUKUNで押した時と同じ記録になります（写真はありません）。\n時刻を直す時は、表のその日を押します。';
 const PAY_TIP='給与の締めの期間（締め日は、会社が設定で決めています）の出勤です。\n\n・出勤：今日までに勤務の記録がある日です（勤務中の今日も入ります）。\n・予定：これから入っているシフトの日です（まだ始めていない今日も入ります）。\n・合わせて：出勤と予定を足した日数です。\n\n働いた時間に、休憩（払わない時間）は入りません。';
 // The pay period line of a shift form, worked out again as the form changes (read: the days the form holds now).
 function payLine(who,today,dates,read){
