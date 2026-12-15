@@ -86,6 +86,14 @@ let dispose = () => {}, generation = 0;
 // so choosing an item low in the menu does not jump the menu back to the top.
 const menuScroll = () => document.querySelector('.sidebar nav')?.scrollTop || 0;
 const keepMenuScroll = top => { const nav = document.querySelector('.sidebar nav'); if (nav) nav.scrollTop = top; };
+// A new screen opens from its top, wherever the one before was scrolled to; Back, Forward and reload (their history
+// entry has the mark) keep the place the browser returns to, and a tab of the same screen does not move.
+const OPENED = 'sukimakunOpened';
+const openFromTop = moved => {
+  if (history.state?.[OPENED]) return;
+  history.replaceState({ ...history.state, [OPENED]: true }, '');
+  if (moved) for (const box of [document.scrollingElement, app]) box.scrollTop = 0;
+};
 // The left menu can be folded to a thin strip of icons (remembered on this computer). With a mouse,
 // resting on the strip opens the full menu over the page for that moment (sidebar-fly, below); on a touch screen
 // only the button opens and folds it.
@@ -260,9 +268,9 @@ async function render() {
       // A role that cannot open the screen (CLAUDE.md 6項「権限がない部分の見せ方」).
       el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : canOpen(catalog,place) ? 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' : '権限で制限されています。管理者権限以上のスタッフに確認してください。' }));
     const foldButton = miniToggle();
-    const kept = menuScroll();
+    const kept = menuScroll(), was = app.querySelector('main')?.dataset.route;
     app.replaceChildren(sidebar, foldButton, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
-    keepMenuScroll(kept);
+    keepMenuScroll(kept); if (roughMode(place.query)) openFromTop(was !== place.role + '|' + place.path);
     view?.mount(); dispose = () => { clearInterval(recount); closePopover?.(); view?.dispose(); };
     document.title = title + '｜SUKIMAKUN';
   } catch (error) {

@@ -3989,9 +3989,10 @@ ui.open=no=>{const page=ui.plan.startsWith('a');if(page&&no&&!ui.sel){keepScroll
   ui.sel=no;ui.tab='booking';render();if(page)place();};
  // Back with a window open over the booking closes that window first (asking if something was typed), like an app;
 // the history step is put back so the page stays. Moves to another page are checked by the settings' hashchange guard.
-const onHistory=e=>{if(!ui.plan.startsWith('a'))return;
+// Leaving for another screen is that screen's to place.
+const onHistory=e=>{if(parseRoute(location.hash).path!=='/appointments/'){clearTimeout(saving);saving=0;return;}if(!ui.plan.startsWith('a'))return;
  const top=[...document.querySelectorAll('dialog[open]')].pop();
- if(top&&parseRoute(location.hash).path==='/appointments/'){ui.state={...ui.state,[SCROLL]:scroller().scrollTop};window.history.pushState(ui.state,'');if(top.classList.contains('rough-dialog')&&!top.classList.contains('rough-confirm'))top.dispatchEvent(new Event('cancel'));else top.close();return;}
+ if(top){ui.state={...ui.state,[SCROLL]:scroller().scrollTop};window.history.pushState(ui.state,'');if(top.classList.contains('rough-dialog')&&!top.classList.contains('rough-confirm'))top.dispatchEvent(new Event('cancel'));else top.close();return;}
  clearTimeout(saving);saving=0;ui.state=e.state;ui.sel=e.state?.[HIST]||only;ui.tab='booking';render();place(e.state?.[SCROLL]??null);};
  function render(){
   freezeAll();countPicks();

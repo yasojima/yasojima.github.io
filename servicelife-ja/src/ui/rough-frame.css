@@ -45,5 +45,5 @@
 .is-rough .rough-shift .rough-shift-asklist th.rough-shift-actcol.is-one{width:132px}
 @media(max-width:1100px){.is-rough .rough-shift>.rough-shift-kpis{flex-wrap:wrap;gap:8px}}
 @media(max-width:768px){.is-rough .rough-shift .rough-shift-kpiset{flex:1 1 100%}}
-.is-rough .rough-rep-basis :is(.rough-top-seg,button.rough-side){height:36px}
+.is-rough .rough-rep-basis :is(.rough-top-seg,.rough-rep-lock button){height:36px;min-height:0}
 @media(max-width:600px){.rough-due-row>.filters{flex-wrap:wrap}}
