@@ -121,7 +121,15 @@ const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'}};
 // tomorrow (still there at the start of Cチーム's booking).
 const MARK_SAMPLE=[['Priya Nair','2026-12-08','absent',0,+new Date(2026,11,7,17,20),'体調不良のため、明日は休むと本人から電話がありました。'],
  ['Jordan Rivera','2026-12-07','noshow',0,+new Date(2026,11,7,10,30),'連絡がなく、電話にも出ませんでした。'],
- ['Alex Morgan','2026-12-08','late',30,+new Date(2026,11,7,16,40),'車の点検のため、30分遅れると本人から連絡がありました。']];
+ ['Alex Morgan','2026-12-08','late',30,+new Date(2026,11,7,16,40),'車の点検のため、30分遅れると本人から連絡がありました。'],
+ // The days of this pay period before today, so 勤怠管理's 月度 and its numbers are not all 0 (20 people, as a large business).
+ ['Lucas Reid','2026-12-02','late',15,+new Date(2026,11,2,8,20),'電車が遅れたと本人から連絡がありました。'],
+ ['Oscar Hughes','2026-12-02','late',10,+new Date(2026,11,2,9,15),'寝坊したと本人から連絡がありました。'],
+ ['Mia Thompson','2026-12-02','absent',0,+new Date(2026,11,2,6,50),'体調不良のため休むと本人から連絡がありました。'],
+ ['Lucas Reid','2026-12-03','late',20,+new Date(2026,11,3,8,25),'道が混んでいたと本人から連絡がありました。'],
+ ['Ethan Brooks','2026-12-03','noshow',0,+new Date(2026,11,3,10,0),'連絡がなく、電話にも出ませんでした。'],
+ ['Noah Patel','2026-12-04','late',25,+new Date(2026,11,4,8,30),'子どもの送りで遅れると本人から連絡がありました。'],
+ ['Chloe Martin','2026-12-03','absent',0,+new Date(2026,11,3,7,0),'家族の看病のため休むと本人から連絡がありました。']];
 // The weeks before (2026-09-07 to 11-22, before the two weeks of punches), so 勤怠の傾向 (rough-attendance.js) has something to
 // count for the larger samples: a few people late, off or not come, each on days they had a shift (not on Sunday, the sample
 // company's 定休日: the rule of 設定 is set only after this file is read).
@@ -146,7 +154,9 @@ const PUNCHES=(()=>{
  const paid={t:+new Date(2026,11,1,10,0),by:'Alex Morgan'},ok={t:+new Date(2026,11,7,9,0),by:'Alex Morgan'};
  for(const d=new Date(2026,10,23,12);d<new Date(2026,11,7);d.setDate(d.getDate()+1)){const date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   Object.entries(USUAL).forEach(([n,week],i)=>{const s=d.getDay()&&planOn(PATTERN[n],week,date);if(!s)return;/* not on Sunday, the sample company's 定休日 */const j=(d.getDate()*7+i*3)%11-5;
-   const from=nudge(s.from,j),to=nudge(s.to,(j*3)%13);
+   // A day marked 当日欠勤・無断欠勤 has no record; a day marked 遅刻 starts when the person came.
+   const mk=MARKS[n+'|'+date];if(mk&&mk.kind!=='late')return;
+   const from=mk?nudge(s.from,mk.min+Math.abs(j)%3):nudge(s.from,j),to=nudge(s.to,(j*3)%13);
    // The lunch break only on a day that runs through it (not on a half-day Saturday ending at noon).
    const p={from,to,parts:from<'12:00'&&to>'12:30'?[{kind:'break',from:'12:00',to:'12:30'}]:[]};
    if(date<'2026-11-30'){p.ok={t:paid.t-36e5,by:paid.by};p.paid={...paid};p.edits=[{t:p.ok.t,by:p.ok.by,kind:'approve'},{t:paid.t,by:paid.by,kind:'paid'}];}

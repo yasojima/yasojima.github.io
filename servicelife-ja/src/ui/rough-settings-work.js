@@ -17,7 +17,8 @@ import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT,needSetting,NEED_DAYS}
 // screens read it from there.
 
 const head=(title,text,action)=>[el('h2',{text:title}),el('p',{class:'root-setting-description',text}),action?el('div',{class:'rough-sub-inline'},action):''];
-const subHead=(title,action)=>el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:title}),action||null);
+// col: the heading as wide as the table under it, so its 追加 button ends at the table's right edge (a 600px column).
+const subHead=(title,action,col=false)=>el('div',{class:'rough-sub-inline'+(col?' rough-column':'')},el('h3',{class:'rough-sub-title',text:title}),action||null);
 const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
 const addBtn=(label,run)=>button([icon('plus'),' '+label],run,{class:'primary'});
 const slot=()=>el('span',{class:'rough-icon-slot','aria-hidden':'true'});
@@ -226,7 +227,7 @@ export function attendancePanel(){
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'),
     subHead('1日に必要な人数'),line('必要な人数',needText(needSetting()),iconBtn('edit','1日に必要な人数を編集',()=>needDialog(draw))),
     note('1日に最低でも出勤している必要がある人数を、現場と事務に分けて決めます。足りない日は、勤怠管理の表の一番下に「−1」のように赤で出て、管理者の通知（ベル）にも出ます。')]),
-   subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw))),
+   subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),
    note('勤務の中の時間（移動・休憩など）を分ける種類です。ダッシュボードのタイマーと、勤怠管理の勤務の記録で選びます。どれにも入らない時間は「勤務」、予約のタイマーの時間は「作業」です。休憩は払わない時間で、変えられません。足せるのは'+ADDED_KINDS_MAX+'つまでです。'));

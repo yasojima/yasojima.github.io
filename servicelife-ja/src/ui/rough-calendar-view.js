@@ -4,6 +4,7 @@ import * as settings from './rough-settings-view.js';
 import {sampleBookings,bookingHref,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
 import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffAvatar,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
+import {groupOn} from './rough-shift-submit.js';
 
 // A person's day not worked, in the words of 勤怠管理 (当日欠勤・無断欠勤・休暇・休み).
 const awayWord=(who,date)=>AWAY_WORD[awayAt(who,date)?.kind]||'休み';
@@ -176,7 +177,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   if(view==='month')return paintMonth(all,need);
   const today=ymd(new Date(NOW));
   const heads=days.map(d=>{const date=ymd(d),closed=closedOn(d),count=all.filter(v=>!v.survey&&v.at.slice(0,10)===date).length;
-   const working=STAFF.filter(s=>s.field&&workShift(s.name,date)).length,dayFull=bookHours.every(h=>full.has(date+'|'+h)),am=bookHours.filter(h=>h<12),pm=bookHours.filter(h=>h>=12);
+   const working=groupOn(date,'site'),dayFull=bookHours.every(h=>full.has(date+'|'+h)),am=bookHours.filter(h=>h<12),pm=bookHours.filter(h=>h>=12);
    const toggle=(label,hours)=>{const on=hours.length>0&&hours.every(h=>full.has(date+'|'+h));return button(label,()=>setFull(date,hours,!on),{class:'rough-cal-full'+(on?' is-on':''),'aria-pressed':String(on),disabled:!hours.length});};
    // 案D puts the counts beside the date on one line, so they are short there (the full words are in the note).
    const counts=(plan==='d'?[count+'件',soloStaff()?'':working+'人']:['予約'+count+'件',soloStaff()?'':'出勤'+working+'人']).concat(!office&&dayFull?['満了']:[]).filter(Boolean).join(' ');
@@ -270,7 +271,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const teams=Object.keys(TEAMS).filter(t=>mine.some(v=>v.staff===t));
   const people=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>office||n===me).filter(n=>workShift(n,date)||mine.some(v=>v.staff===n));
   const whos=[...(office?['']:[]),...teams,...people];
-  const count=mine.filter(v=>!v.survey).length,working=STAFF.filter(s=>s.field&&workShift(s.name,date)).length;
+  const count=mine.filter(v=>!v.survey).length,working=groupOn(date,'site');
   const out=[el('div',{class:'rough-cal-corner rough-cal-daymeta'+(closed?' is-closed':'')},clipText(closed||['予約'+count+'件',soloStaff()?'':'出勤'+working+'人'].filter(Boolean).join(' '))),
    el('div',{class:'rough-cal-hours'},...rows().map(h=>el('div',{class:'rough-cal-time'+(bookHours.includes(h)?'':' is-off'),text:h+':00'})))];
   for(const who of whos){

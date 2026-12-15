@@ -119,7 +119,15 @@ export const NEED_DAYS=[1,2,3,5,7,14];
 export const needSetting=()=>{const n=shiftState.need||(shiftState.need={min:3,office:1,before:3});n.office??=0;return n;};
 export const NEED_GROUPS=[['site','現場','min'],['office','事務','office']];
 const inGroup=(p,g)=>g==='office'?p.field===false:p.field!==false;
-export const groupOn=(date,g)=>STAFF.filter(p=>inGroup(p,g)&&shiftOf(p.id,date)).filter(p=>{const m=markOf(p.id,date);return !m||m.kind==='late';}).length;
+// The shift shown for a day (勤怠管理's table): a day of a period not decided yet is what the person handed in (シフトの提出),
+// else the 初期設定 or the day's own change (shiftOf).
+export const plannedShift=(who,date,today=todayNow())=>{if(!shiftState.days[dayKey(who,date)]&&undecided(date,today)){const w=wishOf(who,date);if(w!==undefined)return w;}return shiftOf(who,date);};
+// The time a person comes on a day: the shift shown, from the time they come when late; none on 当日欠勤・無断欠勤, or when
+// they come after it ends. 勤怠管理's 出勤の人数 and hours, 予約スケジュール's 出勤◯人 and the bell's 人数が足りません all count by
+// this one, so they say the same number (予約一覧 offers people by workShift, the shift decided).
+const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+export const cameShift=(who,date,today=todayNow())=>{const s=plannedShift(who,date,today),m=s?markOf(who,date):null;if(!m)return s;if(m.kind!=='late')return null;const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;};
+export const groupOn=(date,g)=>STAFF.filter(p=>inGroup(p,g)&&cameShift(p.id,date)).length;
 export const fieldOn=date=>groupOn(date,'site');
 // The groups short on a day: [{date, g, label, count, min}] ([] when none is short, the day is closed, or nothing is set).
 export const shortOn=date=>{const n=needSetting();if(soloStaff()||closedDay(date))return [];
