@@ -139,6 +139,10 @@ function patternText(p,week){
  const off=[1,2,3,4,5,6,0].filter(i=>!week[i]).map(i=>WEEK[i]),month=(p?.monthly||[]).length?'毎月'+p.monthly.join('・')+'日':'';
  return p?.how==='cycle'?[p.on+'勤'+p.off+'休（'+md(p.start)+'から、'+time(p.from)+'–'+time(p.to)+'）',month&&month+'が休み'].filter(Boolean).join('・'):'休み：'+([off.length?off.join('・')+'曜日':'',month].filter(Boolean).join('・')||'なし');
 }
+// The rows at the foot of the week's table, opened or not, kept on this device.
+const FOOT_STORE='sukimakun-shift-foot';
+const footOpen=()=>{try{return localStorage.getItem(FOOT_STORE)==='1';}catch{return footNow;}};let footNow=false;
+const keepFoot=open=>{footNow=open;try{open?localStorage.setItem(FOOT_STORE,'1'):localStorage.removeItem(FOOT_STORE);}catch{/* kept until reload */}};
 const nextDays=today=>[...Array(14)].map((_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);return ymd(d);});
 // 14 days of a 初期設定; was: the days that differ from it are marked.
 const previewDays=(days,planOf,was=null)=>el('div',{class:'rough-shift-preview-days'},days.map(d=>{const v=planOf(d),moved=was&&JSON.stringify(v)!==JSON.stringify(was(d));
@@ -780,10 +784,18 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const restLeft=(hours='')=>[el('td',{...cls('rough-shift-hours',stick('hours')),colspan:'2'},hours),...STATS.slice(1).map(([k])=>el('td',cls('rough-shift-stat',stick(k))))];
    const dayHours=d=>g.all.reduce((n,w)=>n+(mode==='done'?paidMinutes(punchOf(w,d))/60:hoursOf(cameShift(w,d))),0);
    const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text);
-   const foot=g.all.length<2?[]:[...lines.flatMap(([gk,t])=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].map(([k,word,cell],i)=>
-     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k},i?null:lineHead(el('span',{class:'rough-shift-groupname',text:t}),{rowspan:'3',scope:'rowgroup'}),footWord(word),...days.map(cell),...(edit?[el('td',{})]:[])))),
-    el('tr',{class:'rough-shift-hourrow'},lineHead(mode==='done'?'働いた時間':'予定の時間'),...restLeft(String(Math.round(g.all.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
-     ...days.map(d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':hoursText(dayHours(d)))),...(edit?[el('td',{})]:[]))];
+   // At the foot only プラス・マイナス of each group stays (2026-12-16 本人「プラスマイナス、もしくは、その出勤って書いてある…その行
+   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 内訳 opens 目標・出勤 and the hours.
+   // With no number to show there (no goals, or nobody's day is over yet) the row kept is 出勤.
+   const gapDay=d=>!closedDay(d)&&!(mode==='done'&&d>=today),shut=lines.some(([gk])=>days.some(d=>gapDay(d)&&goalOn(d,gk)))?'gap':'have';
+   const tfoot=el('tfoot');
+   const footBtn=()=>button(['内訳',icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
+    {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤・時間の行を閉じる':'目標・出勤・時間の行を開く'});
+   const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
+     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),...(edit?[el('td',{})]:[])))),
+    ...(footOpen()||!lines.length?[el('tr',{class:'rough-shift-hourrow'},lineHead(mode==='done'?'働いた時間':'予定の時間'),...restLeft(String(Math.round(g.all.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
+     ...days.map(d=>el('td',{class:d===today?'is-today':''},ahead(d)?'':hoursText(dayHours(d)))),...(edit?[el('td',{})]:[]))]:[])];
+   if(g.all.length>1)tfoot.append(...footRows());
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));
    const headRow=el('tr',{},numbered()?el('th',{scope:'col',...cls('rough-shift-no',stick('no'))},'No.'):null,el('th',{scope:'col',...stick('name')},'スタッフ'),
     headCell('hours','稼働 計'),...STATS.map(([k,t])=>headCell(k,t)),...days.map(dayHead),...(edit?[el('th',{scope:'col',class:'rough-shift-edit is-center is-narrow',text:'操作'})]:[]));
@@ -791,7 +803,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // 月度: every day at a set width, the table wider than the page. 週: the days share the rest of the width, 80px at least.
    const sum=cols.reduce((n,c)=>n+(c.w||(mode==='plan'?W.dayMin:W.day)),0);
    return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-table'+(long?' is-long':''),style:(long?'width:':'min-width:')+sum+'px'},
-    el('colgroup',{},cols.map(c=>el('col',{class:'rough-shift-col-'+c.k,...(c.w?{style:'width:'+c.w+'px'}:{})}))),el('thead',{},headRow),el('tbody',{},body),foot.length?el('tfoot',{},foot):''));
+    el('colgroup',{},cols.map(c=>el('col',{class:'rough-shift-col-'+c.k,...(c.w?{style:'width:'+c.w+'px'}:{})}))),el('thead',{},headRow),el('tbody',{},body),g.all.length>1?tfoot:''));
   }
  }
  // 代わりに打刻: the punches that fit the person now (打刻くん's words and order), kept at the time now with who pressed it.
