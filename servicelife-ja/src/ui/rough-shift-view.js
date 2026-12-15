@@ -650,7 +650,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 予定 of a day not decided yet (シフトの提出): what the person handed in, else their 初期設定 (shiftOf). The day's own change first.
  const shownShift=plannedShift;
  // A day as a pressable box (管理者) or as text (the others); inner: what goes inside (default: the words).
- const dayBox=(m,cls,inner=m.under?[el('span',{class:'rough-shift-when',text:m.text}),el('span',{class:'rough-shift-under',text:m.under})]:null)=>m.open?button(inner||m.text,m.open,{class:cls,'aria-label':m.aria}):el('span',{class:cls+' is-view','aria-label':m.aria},inner||m.text);
+ const dayBox=(m,box,inner=m.under?[el('span',{class:'rough-shift-when',text:m.text}),el('span',{class:'rough-shift-under',text:m.under})]:null)=>{const cls=box+(/^\d\d:\d\d–\d\d:\d\d$/.test(m.text)?' is-long':'');return m.open?button(inner||m.text,m.open,{class:cls,'aria-label':m.aria}):el('span',{class:cls+' is-view','aria-label':m.aria},inner||m.text);};
  const face=(who,gone,size=24,under=null)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},staffAvatar(nameOf(who),size),muted(who)),under?el('span',{class:'rough-shift-namecol'},clipText(nameOf(who)),under):clipText(nameOf(who)),
   ...(gone?[el('span',{class:'rough-shift-tag',text:'削除済み'})]:[]));
  // The grey gear (a phone's settings gear, 2026-12-13 本人): the person's 初期設定.

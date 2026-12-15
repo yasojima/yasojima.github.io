@@ -598,3 +598,6 @@
 .rough-shift .rough-shift-kpis .rough-shift-kpi.is-noshow strong.is-hot{color:var(--mk-noshow-ink)}
 /* 承認済み・支払い済み: the ✓ right after the record's time, in the words' size (2026-12-15 点検: small and floating above them). */
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell:is(.is-approved,.is-paid)::after{position:static;display:inline;margin-left:2px;font-size:12px;line-height:1}
+/* 12:00–20:00 (two digits on both sides) is as wide as a day of シフト at 13 inches: closer digits keep a gap to the next day. The size stays the same. */
+.rough-shift .rough-shift-cell.is-long{letter-spacing:-.5px}
+.rough-shift .rough-shift-cell.is-long .rough-shift-under{letter-spacing:normal}
