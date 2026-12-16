@@ -3,7 +3,9 @@
    row 1 (search, filters, tabs, the period) starts at 84px and is 38px tall; row 2 starts at 138px and is either the green band
    of a list or the cards, 36px. Under cards a table starts at 186px with a light head: the green band is for a list that comes
    right after row 1, never under cards. Words a row needs (マスの見方…) go under the table. */
-:root{--row-gap:16px;--card-gap:12px}
+:root{--row-gap:16px;--card-gap:12px;--on-primary:#08280c}
+/* The word on the green button, on every new screen (2026-12-16 本人): a darker green than the menu, so it reads on the green. */
+body.is-rough button.primary.primary:not(.rough-kiosk-act),body.is-rough button.primary.primary:not(.rough-kiosk-act) i{color:var(--on-primary)}
 /* Where the scroll bar takes room (a Mac with a mouse, Windows), a screen that fits keeps that room too: the same width everywhere. */
 html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .sidebar .menu{overflow-x:hidden}
@@ -18,6 +20,11 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .rough-search{position:relative;display:flex;min-width:0;height:var(--top-h)}
 .rough-search[hidden]{display:none}
 .rough-search.rough-search>input{flex:1;width:100%;min-width:0;height:100%;margin:0;padding-right:46px}
+.rough-search.rough-search>input:not(:placeholder-shown){padding-right:74px}
+.rough-search>input::-webkit-search-cancel-button{display:none}
+.rough-search>.rough-search-clear{position:absolute;top:calc(50% - 14px);right:43px;display:grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:#455a64;font-size:18px;line-height:1}
+.rough-search>.rough-search-clear:hover{background:#eceff1}
+.rough-search>input:placeholder-shown~.rough-search-clear{display:none}
 .rough-search>.rough-search-go{position:absolute;top:1px;right:1px;bottom:1px;display:grid;place-items:center;width:38px;min-height:0;padding:0;border:0;border-left:1px solid #dfe4e7;border-radius:0 6px 6px 0;background:#eceff1;color:#455a64;font-size:14px}
 .rough-search>.rough-search-go:hover{background:#dfe5e8}
 .rough-search>.rough-search-go:active{background:#cfd8dc}
@@ -48,38 +55,14 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .rough-cal>.rough-cal-legend{margin:8px 0 0}
 /* 集計レポート: 絞り込み is row 2 on the tabs that have it. */
 .is-rough :is(.rough-rep-filter,.rough-rep-basis:not(:empty)){min-height:36px;margin:0 0 var(--card-gap)}
-/* 勤怠管理: the seven cards, all of one width on every tab, 年 too (2026-12-16 本人「7枚のカードね。それを同じ幅で統一」). Their words
-   are short enough for the English ones to stand whole as well. */
-.is-rough .rough-shift>.rough-shift-kpis:not([hidden]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+/* 勤怠管理 */
 .is-rough .rough-shift .rough-shift-kpiset{display:contents}
 .is-rough .rough-shift .rough-shift-kpi{width:100%;min-width:0;margin:0;padding:0 9px;gap:6px}
 .is-rough .rough-shift .rough-shift-kpi small{flex:0 1 auto}
 @media(max-width:1279px){.is-rough .rough-shift .rough-shift-kpi{padding:0 6px;gap:4px}}
-@media(max-width:1239px){.is-rough .rough-shift .rough-shift-kpi{padding:0 9px}.is-rough .rough-shift>.rough-shift-kpis:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){.is-rough .rough-shift>.rough-shift-kpis:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rough-shift-ctl,.rough-shift-end{display:contents}
 .rough-shift .rough-shift-bar>.rough-search{flex:1 1 120px;width:auto;min-width:110px;max-width:260px}
 .rough-shift .rough-shift-steps{display:inline-flex;gap:8px}
-/* Row 1 of 管理者権限以上 stands on the cards' seven columns, so every box begins and ends at the same line as the card under
-   it (2026-12-16 本人「その下の下段に合わせてる今の状態の方が、俺は綺麗だと思う…整列されていて」): シフト〜締め over 遅刻〜無欠, then
-   週・月度, ‹ 今日 ›, the period and the search over one card each. The same on every tab; where a tab has no 週・月度 its
-   place stays empty, so ‹ 今日 › never moves. The period is only as wide as its dates need, and the search takes what it leaves
-   (2026-12-16 本人「名前で検索の入力欄をもっと余白を長く…日付のところを詰めて」). */
-@media(min-width:1240px){
- .is-rough .rough-shift.is-lined .rough-shift-bar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:8px;flex-wrap:nowrap;--period-w:max(110px,84%)}
- .is-rough .rough-shift.is-lined .rough-shift-bar>*,.is-rough .rough-shift.is-lined .rough-shift-ctl>*{width:100%;min-width:0;max-width:none}
- .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-top-seg{grid-column:1/4}
- .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-top-seg+.rough-top-seg{grid-column:4}
- .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-shift-steps{grid-column:5}
- .is-rough .rough-shift.is-lined .rough-shift-ctl>.rough-top-period{grid-column:6;justify-self:start;width:var(--period-w);padding:0 2px;gap:5px}
- .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search{grid-column:7;justify-self:end;width:calc(200% - var(--period-w))}
- .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search>input{padding-left:8px;padding-right:40px}
- .is-rough .rough-shift.is-lined .rough-shift-bar>.rough-search>input::-webkit-search-cancel-button{margin:0 0 0 1px}
- .is-rough .rough-shift.is-lined .rough-shift-end:empty{display:none}
- .is-rough .rough-shift.is-lined .rough-top-seg>.rough-top-segbtn{flex:1 1 auto;padding:0}
- .is-rough .rough-shift.is-lined .rough-shift-steps>.rough-top-step{width:34px}
- .is-rough .rough-shift.is-lined .rough-shift-steps>.rough-top-btn:not(.rough-top-step){flex:1;min-width:0;padding:0}
-}
 .is-rough .rough-shift .rough-shift-filters{flex-wrap:nowrap;gap:8px;min-height:36px;margin:0 0 var(--card-gap)}
 .is-rough .rough-shift .rough-shift-filters>select{height:36px;padding-top:0;padding-bottom:0}
 .is-rough .rough-shift .rough-shift-tools{flex:1;min-width:0;margin:0}
@@ -93,6 +76,11 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .rough-shift .rough-shift-asklist th.rough-shift-actcol.is-one{width:132px}
 .is-rough .rough-rep-basis :is(.rough-top-seg,.rough-rep-lock button){height:36px;min-height:0}
 @media(max-width:600px){.rough-due-row>.filters{flex-wrap:wrap}}
+/* 集計レポート's チップ › 渡し済みにする */
+.rough-rep-handbtn{height:36px;min-height:0;padding:0 14px}
+.rough-rep-hand .booking-table .is-pick{width:44px;padding-left:0;padding-right:0;text-align:center;text-overflow:clip}.rough-rep-hand .is-pick input{width:18px;height:18px;min-height:18px;margin:0;vertical-align:middle;accent-color:var(--primary);cursor:pointer}
+.rough-rep-hand .table-scroll{max-height:352px;overflow:auto}.rough-rep-hand thead th{position:sticky;top:0;z-index:1}
+.rough-rep-handsum{margin:12px 14px 0;text-align:right;font-size:13px}
 /* Every list: 44px a row; what is longer than its cell ends in … (the whole on hover). */
 .is-rough :is(.rough-due-table,.rough-docs-table,.rough-sc-table,.rough-cs-full,.rough-exp-table,.rough-users-table,.rough-notice-table,.admin-audit-table>.booking-table)>tbody>tr>:is(td,th){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
 .rough-one{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -114,7 +102,7 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .admin-audit-log .primary{background:var(--primary);border-color:var(--primary);color:var(--sidebar);font-weight:600}
 /* 勤怠管理: the same 39px head and 44px rows on every tab (the row of a team's name stays thin). */
 .is-rough .rough-shift.rough-tool .booking-table thead th.is-today .rough-shift-date{margin:-5px -6px;padding:0 10px;border-radius:13px;line-height:25px;vertical-align:top}
-.is-rough .rough-shift .booking-table>tbody>tr:has(>.rough-shift-no)>:is(td,th),.is-rough .rough-shift :is(.rough-shift-close,.rough-shift-asklist)>tbody>tr>:is(td,th){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
+.is-rough .rough-shift .booking-table>tbody>tr:has(>.rough-shift-no)>:is(td,th),.is-rough .booking-table.rough-pay-table>tbody>tr>:is(td,th),.is-rough .rough-shift .rough-shift-asklist>tbody>tr>:is(td,th){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
 .is-rough .rough-shift.rough-tool .rough-shift-table>thead>tr>th{height:39px;padding-top:0;padding-bottom:0;vertical-align:middle}
 /* 社内チャット: its own bar is row 1, so the tabs and the head of the talk start at 138px as row 2 does elsewhere. */
 @media(min-width:769px){.is-rough .rough-chat .rough-chat-topbar{height:53px}}

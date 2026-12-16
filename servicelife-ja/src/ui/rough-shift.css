@@ -2,6 +2,9 @@
    for every screen. */
 @import './rough-topbar.css';
 @import './rough-year.css';
+@import './rough-beside.css';
+@import './rough-shift-board.css';
+@import './rough-slot.css';
 
 /* 勤怠 (rough-shift-view.js). The rules inside the page start with .rough-shift, so they win over the shared table rules of
    app.css, which come after this file. The dialogs (シフトを編集・勤務の記録を直す…) sit outside the page. */
@@ -82,29 +85,29 @@
 
 .rough-shift .rough-shift-band-head{padding:8px 10px 8px 14px;font-size:11px;font-weight:700;color:var(--subtle);background:#f6f7f8;border-top:1px solid var(--border);line-height:16px}
 
-/* 承認と締め・チップ */
-.rough-shift .booking-table.rough-shift-close{table-layout:fixed;min-width:900px}
-.rough-shift .rough-shift-close .is-pick{width:44px;text-align:center}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(4){width:96px}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(n+5):nth-child(-n+7){width:76px}
+/* 締め (集計レポート › 勤務時間, rough-payroll.js) */
+.booking-table.rough-pay-table{table-layout:fixed;min-width:900px}
+.booking-table.rough-pay-table .is-pick{width:44px;text-align:center}
+.booking-table.rough-pay-table th:nth-child(4){width:96px}
+.booking-table.rough-pay-table th:nth-child(n+5):nth-child(-n+7){width:76px}
 /* 働いた時間 holds a month's hours (101.5時間) since the 月 follows 給与の締め日. */
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th.is-num:nth-child(6){width:100px}
-.rough-shift .rough-shift-close:not(.rough-shift-tips) th:nth-child(n+8){width:104px}
-.rough-shift .booking-table.rough-shift-tips th:nth-child(1){width:140px}
-.rough-shift .booking-table.rough-shift-tips th:nth-child(2){width:150px}
-.rough-shift .booking-table.rough-shift-tips th:nth-child(3),.rough-shift .booking-table.rough-shift-tips th:nth-child(4){width:112px}
-.rough-shift .booking-table.rough-shift-tips th.is-pick{width:44px}
-.rough-shift .booking-table.rough-shift-tips th:nth-child(n+6){width:auto}
-.rough-shift .rough-shift-close tbody th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);background:#fff}
-.rough-shift .rough-shift-close td{padding:11px 8px;font-size:13px}
-.rough-shift .rough-shift-close thead th{text-align:left;padding-left:8px}
-.rough-shift .rough-shift-close thead th.is-num{text-align:right;padding-right:14px}
-.rough-shift .rough-shift-close thead th.is-pick{text-align:center;padding:0}
-.rough-shift .rough-shift-close tbody tr:last-child th{border-bottom:0}
-.rough-shift .rough-shift-close .is-num{text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
-.rough-shift .rough-shift-close tbody tr{cursor:default}
-.rough-shift .rough-shift-close tbody tr:hover{background:none}
-.rough-shift .rough-shift-close input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#2e7d32}
+.booking-table.rough-pay-table th.is-num:nth-child(6){width:100px}
+.booking-table.rough-pay-table th:nth-child(n+8){width:104px}
+.booking-table.rough-pay-table tbody th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);background:#fff}
+.booking-table.rough-pay-table td{padding:11px 8px;font-size:13px}
+.booking-table.rough-pay-table thead th{text-align:left;padding-left:8px}
+.booking-table.rough-pay-table .rough-pay-no{width:52px;padding-left:4px;padding-right:4px;text-align:center;font-variant-numeric:tabular-nums}
+.booking-table.rough-pay-table td.rough-pay-no{color:var(--subtle)}
+.rough-pay-name{display:flex;align-items:center;gap:8px;min-width:0}
+.rough-rep-attperiod>.rough-pay-period{display:flex;gap:8px;width:100%}.rough-pay-period>.rough-top-seg>.rough-top-segbtn{padding:0 9px}.rough-pay-period>.rough-pay-stepset{display:inline-flex;gap:6px}.rough-pay-period .rough-top-step{width:34px}.rough-pay-period>.rough-top-period{flex:1;min-width:0;padding:0 4px}
+.rough-pay-picked{margin-left:auto;font-size:13px;color:var(--subtle)}
+.booking-table.rough-pay-table thead th.is-num{text-align:right;padding-right:14px}
+.booking-table.rough-pay-table thead th.is-pick{text-align:center;padding:0}
+.booking-table.rough-pay-table tbody tr:last-child th{border-bottom:0}
+.booking-table.rough-pay-table .is-num{text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
+.booking-table.rough-pay-table tbody tr{cursor:default}
+.booking-table.rough-pay-table tbody tr:hover{background:none}
+.booking-table.rough-pay-table input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#2e7d32}
 
 /* The dialogs. */
 .rough-shift-who{margin:0;font-size:14px}
@@ -204,7 +207,7 @@
 .rough-shift .booking-table th.rough-shift-no,.rough-shift .booking-table td.rough-shift-no{text-align:center;padding-left:4px;padding-right:4px;color:var(--subtle);font-variant-numeric:tabular-nums}
 .rough-shift .booking-table thead th.rough-shift-no{color:var(--head-ink,#fff);text-align:center;padding-left:4px;padding-right:4px}
 .rough-shift .rough-shift-table thead th.rough-shift-no+th{text-align:left;padding-left:14px}
-.rough-shift .rough-shift-close .rough-shift-no,.rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
+.rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. Set widths that fit a 13-inch screen with the left menu open (984px),
    メモ taking the rest. */
 .rough-shift .rough-shift-asklist th.is-days{width:196px}
@@ -354,14 +357,27 @@
 .rough-shift.rough-tool .rough-shift-legenditem:has(>.rough-shift-key[class="rough-shift-cell rough-shift-key"]){display:none}
 
 /* 記録の一覧 (出退勤): one piece of a day per row, the fixed-length columns first and the name last, as 予約一覧. */
-.rough-shift .booking-table.rough-shift-records{table-layout:fixed;min-width:960px}
+.rough-shift .booking-table.rough-shift-daylist{table-layout:fixed;min-width:940px}
+.rough-shift .rough-shift-daylist thead th{text-align:left}
+.rough-shift .rough-shift-daylist :is(th.rough-shift-no,td.rough-shift-no){width:40px;text-align:center}
+.rough-shift .rough-shift-daylist th.is-when{width:104px}.rough-shift .rough-shift-daylist th.is-hm{width:64px}.rough-shift .rough-shift-daylist th.is-away{width:82px}.rough-shift .rough-shift-daylist th.is-back{width:64px}.rough-shift .rough-shift-daylist th.is-len{width:84px;text-align:right}.rough-shift .rough-shift-daylist th.is-state{width:124px}.rough-shift .rough-shift-daylist th.is-press{width:64px}
+.rough-shift .rough-shift-daylist :is(thead th,td){padding-left:8px;padding-right:8px}
+.rough-shift .rough-shift-daylist :is(.is-time,.is-num){font-variant-numeric:tabular-nums}.rough-shift .rough-shift-daylist td.is-num{text-align:right}
+.rough-shift .rough-shift-daylist :is(th.is-state,td.is-num+td:not(.is-num)){padding-left:20px}
+.rough-shift .rough-shift-daylist tbody th[scope=row]{text-align:left;padding:0 8px;font-size:13px;border-bottom:1px solid var(--border)}
+.rough-shift .rough-shift-daylist tbody tr.is-view{cursor:default}
+.rough-shift .rough-shift-daylist .rough-shift-press{height:32px;min-height:0;padding:0 8px;font-size:12px;font-weight:600}
+.rough-shift .rough-shift-daylist tfoot :is(th,td){position:sticky;bottom:0;height:36px;padding-top:0;padding-bottom:0;background:#fff;box-shadow:0 -1px 0 var(--border);font-size:13px;font-weight:600;text-align:left}
+.rough-shift .rough-shift-daylist tfoot td.is-num{font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-daylist tfoot th{padding-left:14px}
+.rough-shift .booking-table.rough-shift-records{table-layout:fixed;min-width:940px}
 .rough-shift .rough-shift-records th.is-date{width:116px}
 .rough-shift .rough-shift-records th.is-hm{width:72px}
 .rough-shift .rough-shift-records th.is-len{width:96px}
 .rough-shift .rough-shift-records th.is-kind{width:90px}
 .rough-shift .rough-shift-records th.is-no{width:100px}
-.rough-shift .rough-shift-records th.is-how{width:144px}
-.rough-shift .rough-shift-records th.is-state{width:168px}
+.rough-shift .rough-shift-records th.is-how{width:132px}
+.rough-shift .rough-shift-records th.is-state{width:144px}
 .rough-shift .rough-shift-records .is-num{text-align:right;font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records tbody tr.is-view{cursor:default}
 .rough-shift .rough-shift-records tbody tr.is-view:hover{background:none}
@@ -514,17 +530,6 @@
 .rough-shift{--mk-noshow:#37474f;--mk-noshow-ink:#263238;--mk-absent:#8e24aa;--mk-absent-ink:#7b1fa2;--mk-late:#f2b400;--mk-late-ink:#8d6e00;--mk-ask:#1e88e5;--mk-leave:#90a4ae;--mk-hand:#90a4ae;--mk-ok:#2e7d32;--mk-paid:#90a4ae}
 .rough-shift .rough-shift-legend{gap:4px 16px;font-size:12px;color:var(--ink)}
 .rough-shift .rough-shift-legenditem{gap:6px;line-height:16px}
-.rough-shift .rough-shift-mark{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mk-hand)}
-.rough-shift .rough-shift-mark.is-noshow{background:var(--mk-noshow)}
-.rough-shift .rough-shift-mark.is-absent{background:var(--mk-absent)}
-.rough-shift .rough-shift-mark:is(.is-late,.is-missing){background:var(--mk-late)}
-.rough-shift .rough-shift-mark.is-ask{background:var(--mk-ask)}
-.rough-shift .rough-shift-mark.is-leave{background:var(--mk-leave)}
-.rough-shift .rough-shift-mark:is(.is-changed,.is-fixed){background:transparent;box-shadow:inset 0 0 0 1.5px var(--mk-hand)}
-.rough-shift .rough-shift-mark.is-draft{background:transparent;border:1.5px dashed var(--mk-hand);box-sizing:border-box}
-.rough-shift .rough-shift-mark:is(.is-approved,.is-paid){width:10px;height:10px;background:none;border-radius:0;position:relative}
-.rough-shift .rough-shift-mark:is(.is-approved,.is-paid)::before{content:'✓';position:absolute;inset:0;font-size:11px;line-height:10px;text-align:center;font-weight:700;color:var(--mk-ok)}
-.rough-shift .rough-shift-mark.is-paid::before{color:var(--mk-paid)}
 /* The days: the same dot before the words. */
 .rough-shift.rough-tool :is(.rough-shift-cell.is-ask,.rough-shift-cell.is-late,.rough-shift-cell.is-absent,.rough-shift-cell.is-leave,.rough-shift-cell.is-missing){background:transparent;border:1px solid transparent;font-weight:400;color:var(--ink)}
 .rough-shift.rough-tool :is(.rough-shift-cell.is-ask,.rough-shift-cell.is-late,.rough-shift-cell.is-absent,.rough-shift-cell.is-leave,.rough-shift-cell.is-missing)::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0;background:var(--mk-hand)}
@@ -538,11 +543,6 @@
 .rough-shift.rough-tool .rough-shift-cell.is-two{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);line-height:16px}
 .rough-shift.rough-tool .rough-shift-cell.is-two.is-ask{color:var(--ink)}
 .rough-shift.rough-tool .rough-shift-cell.is-two::before{display:none}
-.rough-shift .rough-shift-under{display:flex;align-items:center;gap:4px;font-size:11px;line-height:14px;font-weight:600}
-.rough-shift .rough-shift-under::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
-.rough-shift .is-late>.rough-shift-under{color:var(--mk-late-ink)}
-.rough-shift .is-late>.rough-shift-under::before{background:var(--mk-late)}
-.rough-shift .is-ask>.rough-shift-under{color:#1565c0}
 /* In the day's window: an ask waiting or a request sent, with its buttons on the right. */
 .rough-shift-askbox{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#f5f7f8;border-radius:6px}
 .rough-shift-askbox{margin:4px 0 8px}
@@ -608,8 +608,6 @@
 .rough-shift .rough-shift-table .rough-shift-name{gap:6px}
 .rough-shift .rough-shift-table tfoot td.is-stick{background:#fff}
 /* 代わりに打刻: a small grey button beside today's record on 出退勤 (24px tall, 打刻くん's words in the dialog it opens). */
-.rough-shift .rough-shift-todaybox{display:flex;align-items:flex-start;gap:4px}
-.rough-shift .rough-shift-todaybox>.rough-shift-cell{flex:1;min-width:0}
 .rough-shift .rough-shift-table .rough-shift-press{flex:none;height:32px;min-height:0;padding:0 6px;font-size:12px;font-weight:600}
 .rough-shift-pressbox{text-align:center}
 .rough-shift-pressbox p{margin:0 0 6px}
@@ -621,4 +619,3 @@
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell:is(.is-approved,.is-paid)::after{position:static;display:inline;margin-left:2px;font-size:12px;line-height:1}
 /* 12:00–20:00 (two digits on both sides) is as wide as a day of シフト at 13 inches: closer digits keep a gap to the next day. The size stays the same. */
 .rough-shift .rough-shift-cell.is-long{letter-spacing:-.5px}
-.rough-shift .rough-shift-cell.is-long .rough-shift-under{letter-spacing:normal}

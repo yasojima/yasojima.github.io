@@ -768,7 +768,7 @@ async function howtoAnswer(askModel,c,text,trace){
  const check=g=>g.none?'':!(g.step_ids||[]).length?'step_ids が空です。当たる手順がなければ none を true にしてください。':!said(g.words,text)?'words「'+g.words+'」は質問の文にありません。質問の文の言葉をそのまま書いてください。':'';
  const r=await fill(askModel,[{role:'system',content:prompt},{role:'user',content:'質問：'+text}],obj({step_ids:{type:'array',maxItems:2,items:{type:'string',enum:ids}},words:S,none:{type:'boolean'}}),check,trace);
  if(!r.ok)return r;
- // Steps of two screens (チップ is recorded in 予約一覧 and in 勤怠): the first one's screen only.
+ // Steps of two screens: the first one's screen only.
  const g=r.data,chosen=all.filter(x=>(g.step_ids||[]).includes(x.id)),picks=chosen.filter(x=>x.tp.path===chosen[0]?.tp.path);
  if(g.none||!picks.length||r.problem)return notFound();
  // A Japanese question must share a word with what was chosen, and use no word the help never uses

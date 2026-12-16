@@ -5,11 +5,11 @@
 /* 今日 on every calendar and table: the green and the ink of the main buttons (2026-12-16 本人「緑なら緑でいい…同じにした方が
    いい…統一されるし」). */
 .is-rough :is(.rough-cal-head,.rough-cal-mday).is-today .rough-cal-date strong,.is-rough .rough-cal .rough-cal-grid>.rough-cal-head.is-today .rough-cal-date strong,.is-rough .rough-cal-picker .rough-cal-pday.is-today{background:var(--today-bg);color:var(--today-ink)}
-.rough-top-seg{display:inline-flex;flex:none;height:var(--top-h);border:1px solid #d5d9de;border-radius:7px;overflow:hidden;background:#fff}
-.rough-top-seg>.rough-top-segbtn{height:100%;padding:0 12px;border:0;border-radius:0;background:#fff;font-size:13px;font-weight:400;color:var(--ink);white-space:nowrap}
-.rough-top-seg>.rough-top-segbtn+.rough-top-segbtn{border-left:1px solid #d5d9de}
-.rough-top-seg>.rough-top-segbtn:not(.is-on):hover{background:#f5f6f7}
-.rough-top-seg>.rough-top-segbtn.is-on{background:#e8f5e9;color:#1b5e20;font-weight:600}
+/* The switch above a screen looks like the one inside the windows (rough-switch.js): a light ground, the chosen one white and bold. */
+.rough-top-seg{display:inline-flex;flex:none;gap:2px;height:var(--top-h);padding:3px;border:0;border-radius:19px;background:#e9ecf0;box-sizing:border-box}
+.rough-top-seg>.rough-top-segbtn{height:100%;min-height:0;padding:0 12px;border:0;border-radius:16px;background:none;font-size:13px;font-weight:400;color:#4b5661;white-space:nowrap}
+.rough-top-seg>.rough-top-segbtn:not(.is-on):hover{background:#dadee5}
+.rough-top-seg>.rough-top-segbtn.is-on{background:#fff;color:#1f2937;font-weight:700;box-shadow:0 1px 3px rgba(20,30,40,.18)}
 .rough-top-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:var(--top-h);padding:0 14px;border:1px solid #dfe2e6;border-radius:7px;background:#f6f7f8;font-size:13px;font-weight:400;color:var(--ink);white-space:nowrap}
 .rough-top-btn:not(:disabled):hover{background:#eceef0}
 .rough-top-btn.rough-top-step{width:var(--top-h);padding:0}
@@ -19,3 +19,18 @@
 /* The other pieces of the same rows, at the same height. */
 .rough-cal-bar>.rough-cal-sidebtn{height:var(--top-h)}
 .rough-cal-picker>header>.rough-side{height:34px;min-height:0}
+
+/* Every piece of the top row is round, on every screen (2026-12-16 本人, from 勤怠管理's sheet): the search, the lists to choose from,
+   the dates, the buttons; the number cards under it too. ‹ 今日 › and the period are words without a frame. */
+.is-rough .rough-search>input{border-radius:19px;padding-left:16px}
+.is-rough .rough-search.rough-search>.rough-search-go{border-left:0;border-radius:0 18px 18px 0;background:none}
+.is-rough .rough-search>.rough-search-go:hover{background:#eef0f3}
+.is-rough :is(.filters,.rough-sc-period,.rough-exp-period,.rough-cs-search,.rough-due-row) :is(select,input[type=date],input[type=search]):not(dialog *){border-radius:19px;padding-left:14px}
+.is-rough :is(.rough-cs-tools,.rough-exp-csvslot,.filters)>.rough-side,.is-rough .filters .rough-rep-csv,.is-rough .rough-cal-bar>.rough-cal-sidebtn{border-radius:19px}
+.is-rough .is-cards>.dashboard-kpis>.dashboard-kpi{border-radius:18px}
+.is-rough .rough-rep-ask select{border-radius:16px;padding-left:12px}
+.rough-top-btn{border-radius:19px}
+.rough-top-btn.rough-top-btn{border-color:transparent;background:none;font-weight:600;color:#37474f}
+.rough-top-btn.rough-top-btn:not(:disabled):hover{background:#e6e9ee}
+.rough-top-period>.rough-top-range.rough-top-range{font-size:18px;font-weight:700;letter-spacing:-.2px;font-variant-numeric:tabular-nums;color:#1f2937}
+.rough-top-period:disabled>.fa-chevron-down{display:none}

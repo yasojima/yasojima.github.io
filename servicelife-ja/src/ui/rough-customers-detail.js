@@ -1,4 +1,5 @@
 import {el,button,icon,tileIcon} from './elements.js';
+import {sw} from './rough-switch.js';
 import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,mailLabel,confirmPopup,PAY_TERMS,termsName,invoiceRule} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import * as booking from './rough-bookings-view.js';
@@ -44,7 +45,7 @@ function moreRows(list,types,kind,label){
 const EDIT_TIP='これからの表示と連絡に使います。\n前の名前・連絡先は「これまでの連絡先」に残ります。\nこれまでの予約・送ったメール・書類の名前や連絡先は変わりません。\n\n・電話番号とメール：どちらか1つは要ります。ほかの番号やメールは「＋」で足せます。お知らせのメールは、上のメールに送ります。\n・会社：会社名とABN（法人番号）は、取引明細書の宛名に使います。\n・きっかけ：初めは、最初の予約の広告の媒体です。紹介や電話で来たお客様は、ここで選びます。';
 function editDialog(p,redraw){
  const name=el('input',{type:'text',value:p.name}),phone=el('input',{type:'tel',value:p.phone}),mail=el('input',{type:'email',value:p.mail});
- const kind=el('select',{'aria-label':'種類'},el('option',{value:'person'},'個人'),el('option',{value:'company'},'会社'));kind.value=p.org?'company':'person';
+ const kind=sw(el('select',{'aria-label':'種類'},el('option',{value:'person'},'個人'),el('option',{value:'company'},'会社')));kind.value=p.org?'company':'person';
  const company=el('input',{type:'text',value:p.org?.company||''}),abn=el('input',{type:'text',inputmode:'numeric',value:p.org?.abn||'',placeholder:'12 345 678 901'});
  const phones=moreRows(p.phones,PHONE_TYPES,'tel','電話番号'),mails=moreRows(p.mails,MAIL_TYPES,'email','メール');
  const auto=p.list[0]?mediumName(p.list[0].via):'CSVの取り込み';
@@ -101,7 +102,7 @@ function billDialog(p,redraw){
 // a refund) always go, as they are the booking itself.
 const COMMS_TIP='このお客様に送る自動のメールのうち、止められるものです。\n「送らない」にすると、そのメールはこのお客様に届きません。\n予約一覧の経過には「'+booking.OFF_WORD+'」と残ります。\n\n・予約日時の前のお知らせ：予約日時と下見の前のお知らせです。現場の連絡先に送る設定の予約は、現場の連絡先には届きます。\n・お返事のお願い：日時や見積書への「はい」を待つ時のお願いです。\n・支払いの催促：請求書と1か月分の請求の、期日を過ぎた時の催促です。期日を過ぎると、ダッシュボードの「対応が必要」に出ます。取引明細書のメールも、ここで止まります。\n\n予約の確定・請求書・領収書・返金などのメールは、いつも送ります。';
 function commsDialog(p,redraw){
- const c=commsOf(p),boxes=booking.CLIENT_MAILS.map(x=>{const s=el('select',{'aria-label':x.name},el('option',{value:'on'},'送る'),el('option',{value:'off'},'送らない'));s.value=c[x.k]===false?'off':'on';return [x,s];});
+ const c=commsOf(p),boxes=booking.CLIENT_MAILS.map(x=>{const s=sw(el('select',{'aria-label':x.name},el('option',{value:'on'},'送る'),el('option',{value:'off'},'送らない')));s.value=c[x.k]===false?'off':'on';return [x,s];});
  roughDialog('連絡の設定',el('div',{class:'rough-form'},boxes.map(([x,s])=>field(x.name,s,600))),{width:440,saveLabel:'保存',tip:COMMS_TIP,onSave(){
   const o=own(p.id),off=Object.fromEntries(boxes.filter(([,s])=>s.value==='off').map(([x])=>[x.k,false]));
   if(Object.keys(off).length)o.comms=off;else delete o.comms;keep();redraw();toast('連絡の設定を保存しました');}});

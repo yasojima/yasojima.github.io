@@ -4,7 +4,7 @@ import {el,button,icon} from './elements.js';
 // common part on every screen, the same font, size, weight, height, frame and movement; only where it sits may differ).
 // Styles in rough-topbar.css. Every piece is as tall as 予約一覧's filter boxes.
 
-// A switch of views (月・週・日, シフト・出退勤…, 週・月度): one of them on (green).
+// A switch of views (月・週・日 …): one of them on.
 export function switchGroup(list,now,set,aria){
  const btns=list.map(([v,t])=>{const b=button(t,()=>set(v),{class:'rough-top-segbtn',role:'tab'});b.dataset.v=v;return b;});
  const node=el('span',{class:'rough-top-seg',role:'tablist','aria-label':aria},...btns);

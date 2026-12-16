@@ -18,6 +18,8 @@ import {trendCards} from './rough-trend.js';
 import {submitOn} from './rough-shift-submit.js';
 import {MEANING,SERIES,OTHER,colorAt,fold,donut,legend,hbars,vbars,radar,spark,pair} from './rough-report-charts.js';
 import {listFace} from './rough-face.js';
+import {payrollPanel} from './rough-payroll.js';
+import {switchGroup} from './rough-topbar.js';
 import {ymd as staffDay,staffAvatar,punchOf,piecesOf,paidMinutes,PART_KINDS,WORK_KIND,JOB_KIND,shiftOf} from './rough-staff.js';
 
 // Rough of 集計レポート (売上管理), counted from the same bookings as 予約一覧 (no numbers of its own).
@@ -663,7 +665,7 @@ const TIP={
  payouts:'決済会社が、受け取ったお金から手数料を引いて、業者の銀行へ振り込んだ額です（入金日で数えます）。\n銀行の入金の明細と、1行ずつ照らし合わせられます。\n\n・入金予定：まだ銀行に届いていないもの（入金日は予定の日）\n・入金済み：銀行に届いたもの\n\n総額＝受け取ったお金、入金額＝総額－手数料',
  payDays:'入金までの日数＝期間に支払われた請求書の、発行した日から支払われた日までの日数の平均です。\n作業の後の請求書・1か月ごとの請求・キャンセル料の請求書で数えます（その場で受け取った領収書は入りません）。',
  projected:'まだ受け取っていない請求書を、支払いの期日がいつ来るかで分けます（期日の前のものだけ）。\nこの先に入る見込みのお金です。',
- tips:'お客様から受け取ったチップです（受け取った日で数えます）。\n売上・入金・GSTには入りません。\n業績（売上の順位など）とは別に数えます。\n\n・渡す額：業者が受け取ったチップ（カードなど）を、担当のスタッフに分けた額です。勤怠管理の「締め」で渡します。\n・うち渡し済み：そのうち、もう渡した額です。\n・本人の受け取り（申告）：スタッフが直接受け取ったチップ（現金など）で、本人のものです。\n\nこのタブは、管理者権限以上の人だけに出ます。',
+ tips:'お客様から受け取ったチップです（受け取った日で数えます）。\n売上・入金・GSTには入りません。\n業績（売上の順位など）とは別に数えます。\n\n・渡す額：業者が受け取ったチップ（カードなど）を、担当のスタッフに分けた額です。\n・うち渡し済み：そのうち、もう渡した額です。渡した後に「渡し済みにする」で印を付けます。\n・本人の受け取り（申告）：スタッフが直接受け取ったチップ（現金など）で、本人のものです。\n\nこのタブは、管理者権限以上の人だけに出ます。',
  schedule:()=>['決めたレポートを、期間の最後の日にメールで送ります。',...EVERY().map(([,l,when,what])=>'・'+l+'：'+when+'に、'+what),'',
   '初めは、日報と週報を、会社情報のメールアドレスへ送ります。','時刻は、営業の終わりの2時間前です（変えられます）。','',
   'メールの上の方に短いまとめ、その下に大事な数字と、1つ前の期間との比べ（例：+3件（+12%））があります。','ほかの数字と、くわしい表は、添付のPDFとCSVです。','',
@@ -1040,7 +1042,9 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  // チップ: who took how much, for 管理者権限以上 only (not shown to the others at all).
  // 勤怠: everyone's 勤怠の傾向 side by side, for 管理者権限以上 only, and not for a business of one.
  const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],['bills','請求書'],...(admin?[['tips','チップ']]:[]),...(admin?[['hours','勤務時間']]:[]),...(admin&&!soloStaff()?[['attendance','勤怠']]:[]),...(gstIncluded()?[['gst','GST']]:[])];
- const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false,flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc',who:''},job:{sort:'at',dir:'desc'}};
+ const view={preset:'month',from:f0,to:t0,tab:TABS().some(([k])=>k===query.get('tab'))?query.get('tab'):'sales',by:null,src:'tag',basis:gstAsk('basis'),chosen:false,flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc',who:''},job:{sort:'at',dir:'desc'},hours:query.get('view')==='close'?'close':'sum'};
+ // 締め: a pay period's hours by person, approved, marked paid and written out (rough-payroll.js), beside 勤務時間's charts.
+ const payroll=payrollPanel({me,paint:()=>paint()});let closing=null;
  const basPeriod=()=>{if(view.chosen)return;view.preset=BAS_PRESET[gstAsk('period')];[view.from,view.to]=rangeOf(view.preset);preset.value=view.preset;from.value=view.from;to.value=view.to;};
  const preset=el('select',{'aria-label':'期間'},PRESETS.map(([v,l])=>el('option',{value:v},l)));preset.value=view.preset;
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
@@ -1057,7 +1061,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   if(view.tab==='gst')return csvLink(gstCsv(view.basis,view.from,view.to));
   if(view.tab==='bills')return csvLink(billsCsv());
   if(view.tab==='sales')return el('a',{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力',href:'#',role:'button',onclick:ev=>{ev.preventDefault();exportDialog();}},icon('file-csv'),' CSV');
-  if(view.tab==='hours')return '';
+  if(view.tab==='hours')return view.hours==='close'?closing.csv:'';
   if(view.tab==='attendance')return csvLink(attCsv());
   if(view.tab==='tips')return csvLink(csvOf('チップ_'+view.from+'_'+view.to+'.csv',[['日付','受付番号','スタッフ','区分','受け取り方法','金額','渡した日'],...tipParts(view.from,view.to).map(x=>[x.day,x.no,x.who,x.kind==='own'?'本人の受け取り（申告）':'渡す額',x.how||'',x.sum.toFixed(2),x.paid?ymd(x.paid.t):''])]));
   return csvLink(salesCsv(view.from,view.to));
@@ -1134,6 +1138,23 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const extra={title:'未払いの請求書（期日からの日数）',tip:'今日の時点で払われていない請求書の残りを、期日から何日たったかで分けます。\n\n'+TIP.bills,node:vbars(ages)};
   return [...story({head,figs:tiles,parts,ranks:plan==='a'?null:ranks,extra,main:'parts',side:'extra'}),tbl];
  }
+ // 渡し済みにする: the people still to be handed their part of the period's tips, ticked; the business hands the money over
+ // itself (Jobber: tips are not paid out to employees through it), and the mark fixes how each tip was split.
+ const toHand=r=>round2(r.company-r.paid);
+ function handTips(rows){
+  const due=rows.filter(r=>toHand(r)>0.004),tick=label=>{const x=el('input',{type:'checkbox','aria-label':label});x.checked=true;return x;};
+  const all=tick('すべて選ぶ'),boxes=due.map(r=>tick(r.who+'を選ぶ')),total=el('strong'),chosen=()=>due.filter((r,i)=>boxes[i].checked);
+  const sync=()=>{all.checked=chosen().length===due.length;total.textContent=money(sum(chosen(),toHand));};
+  all.addEventListener('change',()=>{boxes.forEach(x=>{x.checked=all.checked;});sync();});boxes.forEach(x=>x.addEventListener('change',sync));sync();
+  const list=table([['','is-pick'],['スタッフ'],['まだ渡していない額','is-num']],due.map((r,i)=>el('tr',{},el('td',{class:'is-pick'},boxes[i]),el('td',{},clipText(r.who)),num(money(toHand(r))))),'');
+  list.querySelector('th').replaceChildren(all);
+  roughDialog('チップを渡し済みにする',el('div',{class:'rough-rep-hand'},el('p',{class:'rough-rep-count',text:coverText(view.from,view.to)}),list,el('p',{class:'rough-rep-handsum'},'合計 ',total)),{width:480,saveLabel:'渡し済みにする',
+   tip:'スタッフにチップを渡した後に、印を付けます。\nスキマくんからは、お金を渡しません。\n\n・渡すのは、業者が受け取ったチップを分けた額です。\n・本人が受け取ったチップは、本人のものなので入りません。\n\n渡し済みにすると、チップの分け方は変えられません。',
+   async onSave(){
+    const go=chosen();if(!go.length)return '渡したスタッフを選んでください。';
+    if(!await confirmPopup('渡し済みの確認',[(go.length===1?go[0].who:go[0].who+'ほか'+(go.length-1)+'人')+'の、チップ '+money(sum(go,toHand))+' を渡し済みにします。','チップの分け方は、この後は変えられません。','元に戻すことはできません。']))return false;
+    bookings.payTips(go.map(r=>r.who),view.from,view.to,me,NOW);paint();toast(go.length+'人のチップを渡し済みにしました');}});
+ }
  // チップ (Square's tips by team member, with cash tips the person declares apart): per person 渡す額 (the business took
  // it and hands it on; how much is handed already), 本人の受け取り (申告), the total and the number of tips. Apart from
  // 売上 and GST, and from the work rankings (業績).
@@ -1147,7 +1168,8 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    tile('渡す額',money(company),'うち渡し済み '+money(paid),null),
    tile('本人の受け取り（申告）',money(own),'\u00a0',null),
    tile('件数',N.tipN+'件',vs(N.tipN,was?.tipN,n=>n+'件'),null)];
-  const tableCard=card(soloStaff()?'自分のチップの一覧':'スタッフ別のチップの一覧',null,table([['スタッフ'],['渡す額','is-num'],['うち渡し済み','is-num'],['本人の受け取り','is-num'],['合計','is-num'],['件数','is-num']],
+  const hand=button('渡し済みにする',()=>handTips(rows),{class:'primary rough-rep-handbtn'});hand.disabled=!rows.some(r=>toHand(r)>0.004);
+  const tableCard=card(soloStaff()?'自分のチップの一覧':'スタッフ別のチップの一覧',hand,table([['スタッフ'],['渡す額','is-num'],['うち渡し済み','is-num'],['本人の受け取り','is-num'],['合計','is-num'],['件数','is-num']],
    rows.map(r=>el('tr',{},el('td',{},opener(r.who,()=>drill(r.who+'のチップ',TIP.tips,mine(r.who),cols))),num(money(r.company)),num(money(r.paid)),num(money(r.own)),num(money(r.sum)),num(r.n+'件'))),'この期間のチップはありません。'),TIP.tips,'rough-rep-wide');
   const tipParts0={title:'チップの内訳',tip:TIP.tips,items:[['渡し済み',paid,SERIES[2]],['まだ渡していない',round2(company-paid),SERIES[1]],['本人の受け取り（申告）',own,SERIES[0]]].map(([label,value,color])=>({label,value,color,text:money(value)})),center:{label:'チップの合計',value:money(N.tipSum)}};
   const ranks={title:soloStaff()?'自分のチップ':'スタッフ別のチップ',tip:TIP.tips,items:rows.map(r=>({label:r.who,value:r.sum,color:MEANING.チップ,text:r.n+'件・'+money(r.sum)}))};
@@ -1521,15 +1543,17 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  function paint(){
   if(view.tab==='gst'&&!gstIncluded())view.tab='sales';
   if(['attendance','hours'].includes(view.tab)&&!TABS().some(([k])=>k===view.tab))view.tab='sales';
-  bar.classList.toggle('is-att',view.tab==='attendance');if(view.tab!=='attendance')attSlot.replaceChildren();
+  closing=view.tab==='hours'&&view.hours==='close'?payroll.draw():null;
+  bar.classList.toggle('is-att',view.tab==='attendance'||!!closing);if(view.tab!=='attendance')attSlot.replaceChildren(...(closing?[closing.span]:[]));
   const lock=view.tab==='gst'?gstLock():null;
   filterSlot.replaceChildren(...filters());
   basisSlot.replaceChildren(...(view.tab==='gst'?[el('div',{class:'rough-top-seg',role:'tablist','aria-label':'数え方'},BASES.map(([v,l])=>button(l,()=>{view.basis=v;paint();},{class:'rough-top-segbtn'+(v===view.basis?' is-on':''),role:'tab','aria-selected':String(v===view.basis)}))),
    el('span',{class:'rough-rep-lock'},el('span',{text:lock?'申告済み：'+slash(lock.date+'T12:00')+' まで':'申告済みの期：なし'}),role==='company_admin'?button('申告した期を記録',()=>lockDialog(paint)):null)]:[]));
+  if(view.tab==='hours')basisSlot.replaceChildren(switchGroup([['sum','集計'],['close','締め']],view.hours,v=>{view.hours=v;paint();},'勤務時間の見方'),...(closing?closing.tools:[]));
   tabs.replaceChildren(...TABS().map(([v,l])=>button(l,()=>{view.tab=v;if(v==='gst')basPeriod();paint();},{class:'rough-top-segbtn'+(v===view.tab?' is-on':''),role:'tab','aria-selected':String(v===view.tab)})));
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);
   csvSlot.replaceChildren(csv());
-  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():view.tab==='tips'?tipsTab():view.tab==='bills'?billsTab():view.tab==='attendance'?attendanceTab():view.tab==='hours'?hoursTab():labour()));
+  body.replaceChildren(...(view.tab==='sales'?sales():view.tab==='ads'?ads():view.tab==='gst'?gst():view.tab==='tips'?tipsTab():view.tab==='bills'?billsTab():view.tab==='attendance'?attendanceTab():view.tab==='hours'?(closing?[closing.node]:hoursTab()):labour()));
  }
  // 見比べる案, in the left menu under 業者の設定（確認用）, as on 予約一覧, so nothing sits above the page. The GST answers are
  // the vendor's own, in 設定「会社情報」.

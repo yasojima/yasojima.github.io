@@ -1,5 +1,6 @@
 import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
+import {sw} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
 import {sampleBookings,bookingHref,when} from './rough-bookings-view.js';
 import {routeHash} from '../core/router.js';
@@ -27,7 +28,7 @@ function vehicleDialog(v,redraw){
 
 function itemDialog(v,it,redraw){
  const name=input(it?.name,{placeholder:'例：タイヤの交換'}),last=input(it?.last,{type:'date'}),due=input(it?.due,{type:'date'});
- const state=el('select',{},Object.entries(ITEM_STATES).map(([k,l])=>el('option',{value:k},l)));state.value=it?.state||'todo';
+ const state=sw(el('select',{},Object.entries(ITEM_STATES).map(([k,l])=>el('option',{value:k},l))));state.value=it?.state||'todo';
  const fn=field('項目',name,600),fd=field('期限',due,292,null,'期限の6か月前・3か月前・1か月前に、ダッシュボードの「対応が必要」に出ます。');
  roughDialog(it?'期限の項目を編集':'期限の項目を追加',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:v.label}),fn,el('div',{class:'root-setting-row'},field('最終実施日',last,292),fd),
   field('実施の状態',state,292,null,'・未実施：この期間の分が、まだ済んでいない時。\n・更新済み：更新して、次の期限を入れた時。\n・完了：点検などを済ませた時。\n\n期限を過ぎたまま「完了」の項目は、期限の更新を確かめるよう知らせます。')),{width:600,quietOnTop:true,saveLabel:'保存',onSave(){

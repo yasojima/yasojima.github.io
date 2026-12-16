@@ -1,4 +1,5 @@
 import {el,button,icon} from './elements.js';
+import {sw} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
 import {bookingHref,when,sampleBookings,NOW,money,moneyDues,dueSpan,dueDot,seriesEnds,statusOf,teamOf,placeLink,staffBookingPage,staffOpens,memoCell,lengthOf} from './rough-bookings-view.js';
 import {soloStaff,staffInfo,shiftOf,punchOf,punch,runOf,partName} from './rough-staff.js';
@@ -72,7 +73,7 @@ function range(p){
 }
 
 function reminderDialog(r){
- const text=el('input',{type:'text'}),due=el('input',{type:'date'}),repeat=el('select',{},REPEATS.map(([v,l])=>el('option',{value:v},l)));
+ const text=el('input',{type:'text'}),due=el('input',{type:'date'}),repeat=sw(el('select',{},REPEATS.map(([v,l])=>el('option',{value:v},l))));
  text.value=r?.text||'';due.value=r?nextReminder(r)||r.due:ymd(new Date(NOW));repeat.value=r?.repeat||'none';
  const fText=field('内容',text,600),fDue=field('期日',due,600);
  roughDialog(r?'リマインダーを編集':'リマインダーを追加',el('div',{class:'rough-form'},fText,el('div',{class:'root-setting-row'},fDue,field('繰り返し',repeat,600))),{width:520,saveLabel:'保存',tip:'期日の日から、ダッシュボードの「今日やること」に出ます（その前は「この先のやること」）。\n繰り返しにすると、済んだ後に次の期日で出てきます。',onSave(){

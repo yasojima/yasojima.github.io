@@ -56,7 +56,7 @@ export function timerChoice(who,date,current){
 export async function startFor(who,key,{at=nowHM(),date=todayOf(),mine=true}={}){
  const p=punchOf(who,date),name=keyName(who,date,key),[kind,no]=parse(key);
  if(p?.to){toast(nameOf(who)+'：今日の勤務は終わっています');return false;}
- if(!p&&!await confirmPopup('勤務を開始していません',[(mine?'':nameOf(who)+'は、')+'今日の勤務をまだ開始していません。',kind==='work'?'勤務を開始します（'+time(at)+'）。':'勤務を開始して、'+name+'のタイマーを始めます（'+time(at)+'）。'],{go:true,tip:'タイマーは、今日の勤務の中で使います。\n勤務を開始すると、勤怠管理の出退勤に今日の勤務が入ります。\n終える時は、ダッシュボードの「勤務終了」を押します。'}))return false;
+ if(!p&&!await confirmPopup('勤務を開始していません',[(mine?'':nameOf(who)+'は、')+'今日の勤務をまだ開始していません。',kind==='work'?'勤務を開始します（'+time(at)+'）。':'勤務を開始して、'+name+'のタイマーを始めます（'+time(at)+'）。'],{go:true,tip:'タイマーは、今日の勤務の中で使います。\n勤務を開始すると、勤怠管理に今日の勤務が入ります。\n終える時は、ダッシュボードの「勤務終了」を押します。'}))return false;
  startTimer(who,date,kind,no,at);
  toast((mine?'':nameOf(who)+'：')+(kind!=='work'?name+'のタイマーを始めました':p?'勤務に戻しました':'勤務を開始しました')+'（'+time(at)+'）');return true;
 }

@@ -1,0 +1,17 @@
+/* The window beside what was pressed and the switch (rough-beside.js): one part for every section. */
+.rough-dialog.is-beside{position:fixed;margin:0;width:348px!important;max-height:calc(100vh - 24px);border:0;border-radius:14px;box-shadow:0 2px 6px rgba(20,40,30,.12),0 16px 48px rgba(20,40,30,.24);animation:rough-beside .14s ease-out}
+.rough-dialog.is-beside::backdrop{background:transparent}
+@keyframes rough-beside{from{opacity:0;transform:translateY(4px)}}
+.rough-dialog.is-beside>header{padding:12px 16px}.rough-dialog.is-beside>header h2{font-size:15px}
+.rough-dialog.is-beside>.dialog-body{padding:12px 16px}.rough-dialog.is-beside>footer{padding:10px 16px}
+.rough-dialog.is-beside .root-setting-field{margin-bottom:10px}.rough-dialog.is-beside .root-setting-field input:not([type=checkbox]){height:36px}.rough-dialog.is-beside .rough-form{gap:0}
+.rough-press{display:flex;box-sizing:border-box;height:40px;gap:4px;padding:3px;border-radius:10px;background:#eef0f3}
+.rough-press.rough-press.rough-press>button{flex:1 1 auto;min-width:0;height:100%;min-height:0;padding:0 4px;border:0;border-radius:8px;background:none;font-size:13px;color:#56616b;white-space:nowrap}
+.rough-press.rough-press.rough-press>button:hover{background:#e2e5ea}
+.rough-press.rough-press.rough-press>button[aria-pressed=true]{background:#fff;color:#1f2937;font-weight:700;box-shadow:0 1px 3px rgba(20,40,30,.18)}
+.is-rough select[hidden]{display:none!important}
+.is-rough select.is-invalid+.rough-press{box-shadow:0 0 0 1px #c62828}
+@media(max-width:600px){.rough-dialog.is-beside.is-beside{left:12px!important;width:calc(100vw - 24px)!important}}
+.rough-dialog.is-beside .rough-press{height:36px}
+/* Nothing chosen yet (はい・いいえ of a checklist): both stand as buttons, so the empty switch does not read as a grey box. */
+.rough-press.rough-press.rough-press:not(:has(>[aria-pressed=true]))>button{background:#fff;color:#1f2937}

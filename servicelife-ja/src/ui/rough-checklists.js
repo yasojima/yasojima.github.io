@@ -1,4 +1,5 @@
 import {el,button,icon} from './elements.js';
+import {sw,asList} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete,servicePrices} from './rough-settings-view.js';
 
 // チェックリスト (Jobber's Checklists, once Job forms): forms the vendor makes in 設定 and the staff fill in on site.
@@ -31,7 +32,7 @@ const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-
 const slot=()=>el('span',{class:'rough-icon-slot','aria-hidden':'true'});
 const actions=(...b)=>el('div',{class:'rough-actions'},...b.map(x=>x||slot()));
 const note=text=>el('p',{class:'root-setting-help',text});
-const pick=(options,value,label)=>{const s=el('select',{'aria-label':label},options.map(([v,l])=>el('option',{value:v},l)));s.value=value;return s;};
+const pick=(options,value,label)=>{const s=el('select',{'aria-label':label},options.map(([v,l])=>el('option',{value:v},l)));s.value=value;return sw(s);};
 const attachText=k=>k.all?'すべての予約':k.services.length===1?k.services[0]:'サービス '+k.services.length+'件';
 function listDialog(k,draw){
  const name=el('input',{type:'text',maxlength:'40',placeholder:'例：作業前後の確認'});name.value=k?.name||'';
@@ -48,7 +49,7 @@ function listDialog(k,draw){
   const label=el('input',{type:'text',maxlength:'60','aria-label':'項目'+(i+1),placeholder:'例：作業の後に、現場を片付けた'});label.value=x.label;
   const req=el('input',{type:'checkbox','aria-label':'項目'+(i+1)+'を必須にする'});req.checked=!!x.required;
   const move=d=>{read();const j=i+d;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];paint();};
-  return el('div',{class:'rough-cl-item'},label,pick(Object.entries(CHECK_TYPES),x.type,'項目'+(i+1)+'の答えの形'),el('label',{class:'rough-check rough-cl-req'},req),
+  return el('div',{class:'rough-cl-item'},label,asList(pick(Object.entries(CHECK_TYPES),x.type,'項目'+(i+1)+'の答えの形')),el('label',{class:'rough-check rough-cl-req'},req),
    actions(iconBtn('arrow-up','上へ',()=>move(-1)),iconBtn('arrow-down','下へ',()=>move(1)),rows.length>1?iconBtn('times','この項目を外す',()=>{read();rows.splice(i,1);paint();},'rough-icon-delete'):null));}));
  paint();
  const fName=field('名前',name,680),fAttach=field('付ける予約',attach,600,null,'・すべての予約：作業を始める前の予約に、いつも付きます。\n・選んだサービスの予約：サービス、または明細の品目が、選んだサービスの予約に付きます。\n\n作業が終わった予約には付きません（終わった時のチェックリストのまま残ります）。'),fSvc=field('サービス',svc,680);

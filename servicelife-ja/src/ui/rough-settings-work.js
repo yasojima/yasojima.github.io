@@ -1,4 +1,5 @@
 import {el,button,icon} from './elements.js';
+import {sw,asList} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
 import {listFace} from './rough-face.js';
 import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
@@ -34,7 +35,7 @@ function table(cols,rows,empty,widths=[]){
 }
 const panelOf=key=>el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':key});
 const text=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value??'';return x;};
-const pick=(options,value)=>{const s=el('select',{},options.map(([v,l])=>el('option',{value:v},l)));s.value=value;return s;};
+const pick=(options,value)=>{const s=el('select',{},options.map(([v,l])=>el('option',{value:v},l)));s.value=value;return sw(s);};
 // Check boxes for people; the box list keeps its own scroll so a long roster stays inside the window.
 function peopleBoxes(names,chosen){
  const boxes=names.map(n=>{const b=el('input',{type:'checkbox',value:n});b.checked=chosen.includes(n);return b;});
@@ -51,7 +52,7 @@ function personDialog(p,draw,me){
  const name=text(p?.name,{maxlength:'40',placeholder:'例：Sam Lee'}),role=pick(Object.entries(ROLE_NAMES),p?.role||'technician');
  const dept=pick([['','なし'],...departmentNames().map(d=>[d,d])],p?.dept||''),fieldBox=el('input',{type:'checkbox'});fieldBox.checked=p?p.field:true;
  const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'}),since=el('input',{type:'date'});since.value=TODAY;
- const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',dept,292);
+ const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',asList(dept),292);
  const fField=field('現場',el('label',{class:'rough-check'},fieldBox,'現場に出る（予約に割り当てられる）'),292);
  const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠管理の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
  // A pay changed applies from a day: the days worked before it keep the pay they had (rough-staff.js setPay).
@@ -182,12 +183,12 @@ function patternOkDialog(draw){
  roughDialog('初期設定の変更の承認',el('div',{class:'rough-form'},field('スタッフが自分で変える時',on,600)),{width:440,saveLabel:'保存',tip:'スタッフが、自分のシフトの初期設定（毎週の曜日・時間・毎月休む日）を変える時の決まりです。\n\n・承認が要らない：スタッフが保存すると、すぐに変わります。\n・承認が要る：スタッフは「申請」を押します。\n管理者の通知（ベル）に出て、承認すると変わります。承認するまでは、前の形のままです。\n\n管理者が変える時は、どちらでもすぐに変わります。',onSave(){
   setPatternNeedsOk(on.value==='on');draw();toast('初期設定の変更の承認を保存しました');}});
 }
-// 給与の締め日 (rough-staff.js payClose): 毎月◯日締め, one for the business. 勤怠管理's 締めの期間, the 月 of 締め and シフトの提出's
+// 給与の締め日 (rough-staff.js payClose): 毎月◯日締め, one for the business. 勤怠管理's 月度, the 月 of 集計レポート's 締め and シフトの提出's
 // 1か月ごと follow it; 集計レポート's sales stay 1日〜末日 (2026-12-15 本人「売上のエクセルとかそういうのは1日から月末」).
 export const payCloseText=(c=payClose())=>c?'毎月'+c+'日締め（'+(c+1)+'日〜翌月'+c+'日）':'毎月末日締め（1日〜末日）';
 function payCloseDialog(draw){
  const day=pick([['0','末日'],...[...Array(28)].map((_,i)=>[String(i+1),(i+1)+'日'])],String(payClose()));
- const f=field('締め日',day,600,null,'毎月この日までの勤務で、給料を締めます。\n期間は、締め日の次の日から、次の月の締め日までです。\n・10日締めの時：11日〜翌月10日\n・末日締めの時：1日〜末日\n\n勤怠管理のシフト・出退勤の「月度」、「締め」の「月」、シフトの提出の「1か月ごと」が、この期間で区切られます。\n期間は、締め日のある月で「12月度」のように呼びます。\n集計レポートの売上は、1日〜末日のままです。');
+ const f=field('締め日',day,600,null,'毎月この日までの勤務で、給料を締めます。\n期間は、締め日の次の日から、次の月の締め日までです。\n・10日締めの時：11日〜翌月10日\n・末日締めの時：1日〜末日\n\n勤怠管理の「月度」、集計レポートの「締め」の「月」、シフトの提出の「1か月ごと」が、この期間で区切られます。\n期間は、締め日のある月で「12月度」のように呼びます。\n集計レポートの売上は、1日〜末日のままです。');
  const now=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
  const sync=()=>{const [a,b]=payPeriodOf(ymdOf(new Date(NOW)),Number(day.value));now.textContent='今日が入る期間：'+jp(a)+'〜'+jp(b);};
  day.addEventListener('change',sync);sync();

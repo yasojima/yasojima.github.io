@@ -7,6 +7,7 @@ import {routeHash} from '../core/router.js';
 import {groupOn} from './rough-shift-submit.js';
 import {pickDay} from './rough-day-picker.js';
 import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
+import {periodTitle} from './rough-period.js';
 
 // A person's day not worked, in the words of 勤怠管理 (当日欠勤・無断欠勤・休暇・休み).
 const awayWord=(who,date)=>AWAY_WORD[awayAt(who,date)?.kind]||'休み';
@@ -146,7 +147,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  }
  function paint(){
   const days=[...Array(7).keys()].map(i=>{const d=new Date(start);d.setDate(d.getDate()+i);return d;});
-  const end=days[6];title.textContent=(start.getMonth()+1)+'月'+start.getDate()+'日 〜 '+(end.getMonth()+1)+'月'+end.getDate()+'日';
+  title.textContent=periodTitle(ymd(start),ymd(days[6]));
   const all=visits(),need=new Set(needsAction().map(x=>x.b.no));
   paintSide();paintLegend(all);
   grid.className='rough-cal-grid is-'+(view==='day'&&!across()?'daycol':view)+(office?'':' is-staff');

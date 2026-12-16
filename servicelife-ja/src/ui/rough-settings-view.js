@@ -1,4 +1,5 @@
 import {el,button,icon} from './elements.js';
+import {sw} from './rough-switch.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
 import {staffPanel,attendancePanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
 import {checklistsPanel} from './rough-checklists.js';
@@ -538,7 +539,7 @@ function payItems(p,redraw){
   env.push(editButton(env[0]+'を編集',()=>payValueDialog(p,env[0],choice([['production',p.rows[1][1]+'（本番用）'],['sandbox',p.sandbox+'（テスト用）']],link.environment||'production'),()=>'',v=>{link.environment=v;},redraw,'通常は本番用を選びます。テスト用では、実際のお支払いを受け取れません。')));
  }
  if(p.locations){
-  const sel=choice(PAY_DEMO_LOCATIONS.map(([id,name])=>[id,name+'（'+id+'）']),link.location);sel.setAttribute('aria-label','Location ID');
+  const sel=pickFrom(PAY_DEMO_LOCATIONS.map(([id,name])=>[id,name+'（'+id+'）']),link.location);sel.setAttribute('aria-label','Location ID');
   sel.addEventListener('change',async()=>{const now=link.location,name=sel.selectedOptions[0].textContent;if(!await askChange('支払いを受け取る Location を「'+name+'」に変えますか？')){sel.value=now;return;}link.location=sel.value;delete link.tested;redraw();toast('Location を「'+name+'」に変更しました');});
   location=field('Location ID',el('div',{class:'rough-pay-location'},sel),600,help('お客様からの支払いを受け取る店舗・拠点です。Squareに登録されている正式名称が表示されます。'));
  }
@@ -554,7 +555,7 @@ let payPicked='square';
 const payProvider=()=>PROVIDERS.find(x=>x.key===payPicked);
 const payStatusText=p=>p.name+(payLink(p)?'（接続済み）':'');
 function paySelect(redraw){
- const sel=choice(PROVIDERS.map(x=>[x.key,payStatusText(x)]),payPicked);sel.setAttribute('data-pay-focus','pick');
+ const sel=pickFrom(PROVIDERS.map(x=>[x.key,payStatusText(x)]),payPicked);sel.setAttribute('data-pay-focus','pick');
  sel.addEventListener('change',()=>{payPicked=sel.value;redraw();});
  return field('接続先サービス',sel,292);
 }
@@ -745,7 +746,7 @@ function payRulesPanel(templatesHref){
    payStep(1,'催促メールの自動送信',false,help('お客様は、メールに表示されている決済ボタンを選択するか、予約のキャンセルを選択できます。'),f.remind,mails['payment-remind'].node),
    payStep(2,'それでも決済がない場合',false,el('div',{class:'root-setting-row'},f.unpaid,f.cancelAfter),ex(cancelExample),mails['auto-cancel'].node)))]:[]),...(recurring?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'定期のお客様の支払い'}),ahead?[el('div',{class:'root-setting-row'},f.cycle,f.lead,f.payDay),el('div',{class:'root-setting-row'},f.auto)]:[el('div',{class:'root-setting-row'},f.cycle,f.billDay),el('div',{class:'root-setting-row'},f.auto)],el('div',{class:'rough-pay-example'},recurringExample),mails['month-remind']?.node,mails['month-fail']?.node,ahead?null:mails['auto-fail']?.node)]:[]),
   ...(quoteOnly?[el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'見積書の承認'}),help('見積書を添付して「はい」を待つメールでは、お客様は「はい」か「変更を頼む」を選べます。\n「変更を頼む」で届いた依頼は、予約一覧の受付の「お客様からの返信」とダッシュボードに出ます。見積書を直して送り直すと、お客様にもう一度確認のメールが届きます。\n「求める」にすると、お客様は「はい」の後にお名前とサインを入れます。サインは見積書（PDF）の下に残ります。'),f.sign)]:[]),
-  el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'チップ'}),help('「受け取る」にすると、お客様が請求書を決済リンクで払う時に、チップを足せます（全部のお客様に同じです）。\n候補の%は、GST（消費税）を除いた金額で数えます。お客様は、金額を入れることもできます。\n現金などで受け取ったチップは、スタッフが予約か勤怠管理で記録します。\n業者が受け取ったチップは、下の分け方で担当のスタッフに分け、勤怠管理の「締め」に「渡す額」として出します。\nスタッフが自分で受け取ったチップは、本人の申告として別に出します。'),el('div',{class:'root-setting-row'},f.tips,f.tipRates),el('div',{class:'root-setting-row'},f.tipSplit)),
+  el('div',{class:'rough-column rough-pay-rule'},el('h3',{text:'チップ'}),help('「受け取る」にすると、お客様が請求書を決済リンクで払う時に、チップを足せます（全部のお客様に同じです）。\n候補の%は、GST（消費税）を除いた金額で数えます。お客様は、金額を入れることもできます。\n現金などで受け取ったチップは、スタッフか管理者が、その予約で記録します。\n業者が受け取ったチップは、下の分け方で担当のスタッフに分け、集計レポートの「チップ」に「渡す額」として出します。\nスタッフが自分で受け取ったチップは、本人の申告として別に出します。'),el('div',{class:'root-setting-row'},f.tips,f.tipRates),el('div',{class:'root-setting-row'},f.tipSplit)),
   ...(before||vendorSetting('quote')!=='on'?[]:[el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'見積書で金額を直した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('写真・動画を見て、予約フォームの金額から見積書で金額を直した場合だけ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'お客様へ、見積書と、日時・金額の確認が自動送信',false,help('見積書（PDF）を添付したメールの直後に、「こちらの内容でよろしいですか？」のメールが届きます。お客様の返事の期日は、下の「他の日時を提案した場合」と同じです。'),mails['quote-yes'].node),
    payStep(2,'お客様の「はい」の後、予約が自動で確定',false,help('上の手順2と同じメールが届きます。'))))]),
@@ -783,7 +784,10 @@ export function field(label,control,width,help,tip=''){
  return box;
 }
 const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value;return x;};
-function choice(options,value){const s=el('select',{},options.map(([v,label])=>el('option',{value:v},label)));s.value=value;return s;}
+// choice: a fixed short set, shown as a switch when it fits (rough-switch.js). pickFrom: what the vendor adds to (signatures,
+// accounts) or a table's cell; it stays a list, so it never outgrows its place.
+function pickFrom(options,value){const s=el('select',{},options.map(([v,label])=>el('option',{value:v},label)));s.value=value;return s;}
+const choice=(options,value)=>sw(pickFrom(options,value));
 // Native time input with the browser's own clock button, as in the existing
 // 勤務予定 screen, so a click on the icon always opens the picker.
 const timeBox=value=>{const x=input(value,{type:'time',step:'300'});return [x,el('div',{class:'rough-time'},x)];};
@@ -874,7 +878,7 @@ function signaturesPanel(companyHref){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'signatures'});
  const draw=()=>{
   const sigRows=state.signatures.map(s=>{const used=usersOf(s);return el('tr',{},el('td',{},el('strong',{class:'rough-strong',text:s.name}),s.standard?el('span',{class:'rough-tag',text:'標準'}):null),el('td',{text:used.length?used.map(([,l])=>l).join('・'):'使われていません'}),el('td',{},rowActions(editButton(s.name+'を編集',()=>signatureDialog(s,draw)),s.standard?null:deleteButton(s.name+'を削除',()=>deleteSignature(s,draw)))));});
-  const typeRows=mailTypes().map(([type,label])=>{const sel=choice(state.signatures.map(s=>[s.id,s.name]),signatureOf(type).id);sel.setAttribute('aria-label',label+'で使う署名');sel.addEventListener('change',async()=>{const now=signatureOf(type),next=state.signatures.find(s=>s.id===sel.value);if(!await askChange('「'+label+'」の署名を「'+next.name+'」に変えますか？')){sel.value=now.id;return;}state.mailSignature[type]=next.id;toast('「'+label+'」の署名を「'+signatureOf(type).name+'」に変更しました');draw();});return el('tr',{},el('td',{text:label}),el('td',{},sel),el('td',{},button('確認',()=>mailPreviewDialog(type),{class:'rough-row-button rough-side'})));});
+  const typeRows=mailTypes().map(([type,label])=>{const sel=pickFrom(state.signatures.map(s=>[s.id,s.name]),signatureOf(type).id);sel.setAttribute('aria-label',label+'で使う署名');sel.addEventListener('change',async()=>{const now=signatureOf(type),next=state.signatures.find(s=>s.id===sel.value);if(!await askChange('「'+label+'」の署名を「'+next.name+'」に変えますか？')){sel.value=now.id;return;}state.mailSignature[type]=next.id;toast('「'+label+'」の署名を「'+signatureOf(type).name+'」に変更しました');draw();});return el('tr',{},el('td',{text:label}),el('td',{},sel),el('td',{},button('確認',()=>mailPreviewDialog(type),{class:'rough-row-button rough-side'})));});
   const issuerRows=ISSUER_FIELDS.map(([key,label])=>{const source=COMPANY_FIELDS.find(([k])=>k===key)[1];return el('tr',{},el('td',{text:label}),el('td',{},linked(state.company[key]||'（未入力）','会社情報の「'+source+'」')),el('td',{class:'rough-muted-cell',text:'会社情報の「'+source+'」'}));});
   panel.replaceChildren(
    el('h2',{text:'署名・発行者情報'}),el('p',{class:'root-setting-description',text:'お客様に送るメールの最後に付く「メール署名」と、見積書・請求書などのPDFに載る「発行者情報」を確認・設定します。'}),
@@ -924,7 +928,7 @@ function usersPanel(usersHref){
 function roleDialog(role,redraw){
  if(role.id==='company_admin'){roughDialog('会社管理者の範囲',el('div',{},help(role.note),help('会社管理者の範囲は変更できません。誤って全員が設定を変えられなくなることを防ぐためです。')),{});return;}
  const selects={};
- const rows=ACCESS_SECTIONS.map(([key,label])=>{const fixed=FIXED[key];const sel=choice(LEVELS,accessOf(role,key));sel.disabled=!!fixed;selects[key]=sel;return el('tr',{},el('td',{},label,fixed?el('small',{text:fixed.reason}):null),el('td',{},sel));});
+ const rows=ACCESS_SECTIONS.map(([key,label])=>{const fixed=FIXED[key];const sel=pickFrom(LEVELS,accessOf(role,key));sel.disabled=!!fixed;selects[key]=sel;return el('tr',{},el('td',{},label,fixed?el('small',{text:fixed.reason}):null),el('td',{},sel));});
  const body=el('div',{},help(role.name+'（'+role.tier+'）が使える範囲を機能ごとに選びます。今の値は初期値の案で、まだ確定していません。'),el('table',{class:'root-settings-table rough-role-table'},el('thead',{},el('tr',{},el('th',{text:'機能'}),el('th',{text:'使える範囲'}))),el('tbody',{},rows)));
  roughDialog(role.name+'の範囲を編集',body,{width:640,onSave(){state.roleAccess[role.id]=Object.fromEntries(Object.entries(selects).filter(([k])=>!FIXED[k]).map(([k,s])=>[k,s.value]));redraw();toast(role.name+'の範囲を変更しました');}});
 }
@@ -1152,7 +1156,7 @@ function closureDialog(item,redraw){
 }
 
 async function deleteSignature(sig,redraw){
- const used=usersOf(sig),others=state.signatures.filter(s=>s!==sig),repl=choice(others.map(s=>[s.id,s.name]),'standard');
+ const used=usersOf(sig),others=state.signatures.filter(s=>s!==sig),repl=pickFrom(others.map(s=>[s.id,s.name]),'standard');
  const extra=used.length?el('div',{class:'rough-form'},field('代わりに使う署名',repl,292)):null;
  if(!await askDelete(sig.name,used.length?'「'+used.map(([,l])=>l).join('」「')+'」で使われています。':'',extra))return;
  for(const [type] of used)state.mailSignature[type]=repl.value;
@@ -1325,7 +1329,7 @@ export const companySnapshot=()=>({...state.company});
 const GST_RATE=10;
 export const gstIncluded=(c=state.company)=>!!c.gst;
 // An expense paid: whether its amount includes GST ('' included, 'none' not), for the expenses screen and a booking's expenses.
-export const gstPaidSelect=v=>{const x=el('select',{'aria-label':'GST'},el('option',{value:''},'含まれている'),el('option',{value:'none'},'含まれていない'));x.value=v==='none'?'none':'';return x;};
+export const gstPaidSelect=v=>{const x=el('select',{'aria-label':'GST'},el('option',{value:''},'含まれている'),el('option',{value:'none'},'含まれていない'));x.value=v==='none'?'none':'';return sw(x);};
 // The GST inside an amount with GST in it, as money text ('$330.00' → '$30.00').
 export const gstText=total=>gstOf(total);
 export const GST_PAID_TIP='支払った金額に、GST（消費税）が含まれているかどうかです。\n含まれている時は、金額の11分の1を「仕入れのGST」として、集計レポートで数えます。\n\n$82.50を超える経費は、Tax invoice（GSTの書かれた領収書）を下に付けてください。\nないと、そのGSTを差し引けません。';

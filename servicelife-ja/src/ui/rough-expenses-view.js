@@ -1,4 +1,5 @@
 import {el,button,icon,select} from './elements.js';
+import {sw} from './rough-switch.js';
 import {countCards} from './rough-cards.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,gstIncluded,gstPaidSelect,GST_PAID_TIP,companyDay,companyNoon} from './rough-settings-view.js';
 import {sampleBookings,expensesOf,money,NOW,bookingHref,TEAMS,CARS} from './rough-bookings-view.js';
@@ -164,7 +165,7 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
  const ad=el('select',{},el('option',{value:''},'選んでください'),media().map(m=>el('option',{value:m.key},m.name)));ad.value=x?.ad||'';
  const day=el('input',{type:'date'}),sum=el('input',{type:'number',min:'0.01',step:'0.01'});day.value=dayOf(x?.t||NOW);sum.value=x?String(x.sum):'';
  const route=el('select',{},el('option',{value:''},'選んでください'),ROUTES.map(r=>el('option',{value:r},r)));route.value=x?.route||'';
- const pay=el('select',{},PAYS.map(r=>el('option',{value:r},r)));pay.value=x?.pay||PAYS[0];
+ const pay=sw(el('select',{},PAYS.map(r=>el('option',{value:r},r))));pay.value=x?.pay||PAYS[0];
  const memo=el('textarea',{rows:'3',placeholder:'買ったもの・業務の目的など'});memo.value=x?.memo||'';
  const listId='rough-exp-vendors-'+(++lists),vendor=el('input',{type:'text',maxlength:'80',list:listId,autocomplete:'off',placeholder:'例：Bunnings Alexandria'});vendor.value=x?.vendor||'';
  const vendorList=el('datalist',{id:listId},vendors().map(v=>el('option',{value:v})));
