@@ -443,7 +443,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const kpis=el('div',{class:'dashboard-kpis rough-dash-kpis rough-shift-kpis'});
  // What a card's short word stands for (its title).
  const CARD_FULL={late:'遅刻',absent:'当日欠勤',noshow:'無断欠勤',wait:'休暇の申請が調整中',ok:'休暇の申請が承認済み',no:'休暇の申請が取り消し',missing:'シフトが未提出'};
- const COUNT_TIP='遅刻・当日欠勤・無断欠勤の回数です。\n・週・月度・申請：表示している期間の全部の日を数えます。明日より後に付けた遅刻・欠勤も、予定として入ります。\n・日・記録：今日までの日だけを数えます。\n\n表の「遅刻」「当欠」「無欠」の列も、同じ数え方です。\n承認した休暇と「病欠」は数えません。集計レポートの「勤怠」と同じ数え方です。';
+ const COUNT_TIP='遅刻・当日欠勤・無断欠勤の回数です。\n・週・月度・申請：表示している期間の全部の日を数えます。明日より後に付けた遅刻・欠勤も、予定として入ります。\n・日・記録：今日までの日だけを数えます。\n\n表の「遅刻」「当欠」「無欠」の列も、同じ数え方です。\n承認した休暇と「病欠」は数えません。集計レポートの「遅刻・欠勤」と同じ数え方です。';
  // Beside the page's name, so the three cards under it stay side by side with no gap (2026-12-16 本人).
  const headTip=infoTip(COUNT_TIP,'勤怠の数え方');headTip.classList.add('rough-head-tip');
  // 名前で検索: the same box as 予約一覧's, rows narrowed as one types (Deputy's schedule has a name search). 管理者 only (the
@@ -857,7 +857,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const all=byDay?dayRows:pieces,list=all.filter(r=>(byDay||kindF==='each'||r.x.kind===kindF)&&fits(r));
   const need=all.filter(r=>r.check).length;
   tools.replaceChildren(el('span',{class:'rough-shift-picked',text:list.length+'件の記録'+(need?' ・ 確認が必要な記録 '+need+'件':'')}),
-   infoTip('表示している期間の出退勤です。\n\n・1日ごと：1人の1日を1行にまとめます。\n・1件ずつ：勤務の中の時間（作業・移動・休憩など）を、1行ずつ並べます。\n\n・中抜け・戻る：2回以上の日は「+1」が付き、カーソルで全部出ます。\n・遅刻：管理者が付けた遅刻の時間です。\n・早退：退勤の打刻が、シフトの終わりより'+EARLY_FROM+'分以上早い日に、その時間が自動で出ます。\n\n確認が必要な記録：\n・16時間を超えて勤務中：勤務終了の押し忘れかもしれません。\n・0分の記録：開始と終了が同じ時刻です。\n・打刻の修正の申請中：スタッフから、時間を直す申請が来ています。\n\n'+(admin?'行を押すと、その日の勤務の記録を開いて直せます（承認と支払い済みは、集計レポートの「勤務時間」の「締め」です）。':'行を押すと、打刻の修正を申請できます。')+'\n\n打刻：\n・アプリ：スタッフのスマホのアプリで押した記録です。\n・'+DAKOKU+'：スタッフが共有する場所に置いた端末の'+DAKOKU+'で、暗証番号を押した記録です。\n打刻の時に撮った写真は、横の写真のアイコンで見ます。\n・修正：管理者が直した記録です。','記録の一覧の説明'));
+   infoTip('表示している期間の出退勤です。\n\n・1日ごと：1人の1日を1行にまとめます。\n・1件ずつ：勤務の中の時間（作業・移動・休憩など）を、1行ずつ並べます。\n\n・中抜け・戻る：2回以上の日は「+1」が付き、カーソルで全部出ます。\n・遅刻：管理者が付けた遅刻の時間です。\n・早退：退勤の打刻が、シフトの終わりより'+EARLY_FROM+'分以上早い日に、その時間が自動で出ます。\n\n確認が必要な記録：\n・16時間を超えて勤務中：勤務終了の押し忘れかもしれません。\n・0分の記録：開始と終了が同じ時刻です。\n・打刻の修正の申請中：スタッフから、時間を直す申請が来ています。\n\n'+(admin?'行を押すと、その日の勤務の記録を開いて直せます（承認と支払い済みは、集計レポートの「スタッフ」の「締め」です）。':'行を押すと、打刻の修正を申請できます。')+'\n\n打刻：\n・アプリ：スタッフのスマホのアプリで押した記録です。\n・'+DAKOKU+'：スタッフが共有する場所に置いた端末の'+DAKOKU+'で、暗証番号を押した記録です。\n打刻の時に撮った写真は、横の写真のアイコンで見ます。\n・修正：管理者が直した記録です。','記録の一覧の説明'));
   const n=v=>el('span',{class:'rough-bk-num',text:String(v)});
   const dateCell=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':head(d)},n(x.getMonth()+1),'/',n(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
   const hmCell=t=>{const h=+t.slice(0,2);return el('span',{class:'rough-bk-listwhen'},n(h),':'+t.slice(3,5));};

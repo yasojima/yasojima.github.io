@@ -84,7 +84,7 @@ export function checkAnswer(a,c,me){
  // Anything that does not is not shown: the person is sent to the report instead.
  // 勤怠の傾向: 管理者権限以上 only, and each person's numbers as rough-attendance.js gives them now.
  if(a.job==='attendance'&&a.ok){
-  const A=c.attendance,off='勤怠の数字が、集計レポートの「勤怠」の数字と合いません。集計レポートで確かめてください。';
+  const A=c.attendance,off='勤怠の数字が、集計レポートの「遅刻・欠勤」の数字と合いません。集計レポートで確かめてください。';
   if(!A)out.denied='勤怠の傾向は、管理者権限以上の人だけが見られます。';
   else{const [from,to]=A.span(a.period?.months||A.months),keys=['days','late','lateMin','absent','noshow','off','subLate','subFix','punchFix'];
    if(a.period?.from!==from||a.period?.to!==to||(a.rows||[]).some(r=>{const x=A.one(r.who,from,to);return !x||keys.some(k=>x[k]!==r[k]);}))out.denied||=off;}

@@ -2026,7 +2026,7 @@ export function payTips(names,from,to,by,t){
 export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
 const TIP_HOW=['現金','カード（店頭の端末）','その他'];
 const TIP_TAKEN=[['company','業者が受け取った'],['own','本人が受け取った']];
-const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、集計レポートの「チップ」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、集計レポートの「チップ」に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
+const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、集計レポートの「スタッフ」の「チップ」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、集計レポートの「スタッフ」の「チップ」に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
 // When a tip is kept: today's at the moment it is recorded; an earlier day's at noon. The sample's clock is the page's own (NOW
 // and every time shown are read in it, as the company's), so the day typed is placed on that clock, not converted from Sydney.
 const tipAt=v=>v===companyDay(NOW)?NOW:+new Date(v+'T12:00');

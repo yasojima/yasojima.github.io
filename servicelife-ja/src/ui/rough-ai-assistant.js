@@ -389,7 +389,7 @@ export function roughAssistant(){
     a.pay?.list.length?[head(a.what==='late'?'支払いの期日切れ（作業の前の決済リンク）':'期日が近い支払い（作業の前の決済リンク）'),
      grid(['受付番号','お客様','期日','金額'],a.pay.list.slice(0,10).map(x=>[noCell(x.no),cell(x.name),cell(day(x.due),true),cell(signed(x.sum),true)]))]:'',
     a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','本人の受け取り','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
-    el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求書」と同じ分け方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
+    el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求と入金」と同じ分け方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
  // 勤怠の傾向 (rough-attendance.js; 管理者権限以上 only): the people at the top in words, the table, and the button to
@@ -411,7 +411,7 @@ export function roughAssistant(){
    :r.length?grid(['スタッフ',...ATT_COLS[a.what].map(([h])=>h)],r.map(x=>[el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},x.who),...ATT_COLS[a.what].map(([,f])=>cell(f(x),true))])):'';
   return bubble('ai',el('p',{text:said}),
    el('div',{class:'rough-ai-card'},a.what==='person'?el('p',{style:'margin:0 0 4px;font-weight:600'},r[0].who):'',table,
-    el('p',{class:'rough-ai-sub',text:when+'で数えました（今日は入りません）。集計レポートの「勤怠」と同じ数え方です。承認した休暇は数えません。'}),
+    el('p',{class:'rough-ai-sub',text:when+'で数えました（今日は入りません）。集計レポートの「遅刻・欠勤」と同じ数え方です。承認した休暇は数えません。'}),
     el('div',{class:'rough-ai-acts'},attButton())));
  }
  // 「なぜ減った？」: the reason is not guessed; the numbers that moved are shown, from the same parts as the reports.
