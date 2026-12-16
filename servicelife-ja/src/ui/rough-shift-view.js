@@ -480,7 +480,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // One sheet that holds the bar, the numbers and the table; シフト and 打刻 in one table (rough-shift-board.js; 2026-12-16 本人
  // 「カーソルはあっちにもこっちにも」). 日 and 申請: where they are used (日 for 管理者権限以上; 申請 not for a one-person business).
  const sheet=el('div',{class:'rough-board'});
- const boardViews=solo=>[...(admin&&!solo?[['day','日']]:[]),['week','週'],['pay','月度'],['year','年'],['list','記録'],...(solo?[]:[['asks','申請']])];
+ const boardViews=solo=>[...(admin&&!solo?[['day','日']]:[]),['week','週'],['pay','月度'],['year','年'],...(solo?[]:[['asks','申請']])];
+ // 出退勤 (the punches one by one) stands apart: the colour cards above the table do not count or pick its rows (2026-12-16 本人「グループが2つ必要」).
+ const LIST_VIEW=[['list','出退勤']];
  const boardView=()=>mode==='asks'?'asks':mode==='done'?doneView:periodView;
  const goBoard=v=>{mode=v==='asks'?'asks':v==='day'||v==='list'?'done':'plan';doneView=mode==='done'?v:'list';if(v==='year'&&periodView!=='year')yearAt=Number((onScreen.at(-1)||ymd(new Date(NOW))).slice(0,4));
   if(['week','pay','year'].includes(v))periodView=v;else if(periodView==='year')periodView='week';mark=markDay='';paint();};
@@ -495,7 +497,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   // The person's own steps (担当スタッフ): ask for days off, and hand in the next period, at the end of the row.
   const own=!admin&&!solo&&(mode==='plan'||mode==='asks')?[button([icon('plus'),' 休暇を申請'],()=>askDialog(name,today,paint),{class:'primary rough-shift-own'}),
    ...(o?[button([icon('paper-plane'),' '+(subOf(name,o.from)?'提出を直す':'シフトを提出')],()=>submitDialog(name,o,name,today,paint),{class:'primary'})]:[])]:[];
-  ctl.replaceChildren(rangeBtn,el('span',{class:'rough-shift-steps'},...stepButtons(move,yearly()?'今年':'今日')));rangeBtn.disabled=yearly();rowEnd.replaceChildren(...own,tabs(boardViews(solo),boardView(),goBoard,'表示'));
+  ctl.replaceChildren(rangeBtn,el('span',{class:'rough-shift-steps'},...stepButtons(move,yearly()?'今年':'今日')));rangeBtn.disabled=yearly();rowEnd.replaceChildren(...own,tabs(boardViews(solo),boardView(),goBoard,'表示'),tabs(LIST_VIEW,boardView(),goBoard,'出退勤'));
   if(yearly()){kpis.hidden=false;headTip.hidden=true;filters.hidden=true;tools.replaceChildren();findBox.hidden=!admin||solo;label.textContent=yearAt+'年';return paintYear(today);}
   const days=daily()?[dayAt]:long()?datesIn(...payPeriodOf(payAt)):[...Array(7)].map((_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return ymd(d);});
   onScreen=days;

@@ -1049,7 +1049,6 @@ a.rough-dash-kpi{color:inherit;text-decoration:none}a.rough-dash-kpi:hover{backg
 .rough-cal-legend{display:inline-flex;gap:12px;margin-left:auto;font-size:12px;flex-wrap:wrap}
 .rough-cal-key{display:inline-flex;align-items:center;gap:5px}.rough-cal-key i{width:10px;height:10px;border-radius:2px;background:#ccc}
 .rough-cal-key.is-waiting i{background:#fff4d6;border:1px solid #f9a825}.rough-cal-key.is-done i{background:#e8f5e9;border:1px solid #43a047}.rough-cal-key.is-finished i{background:#f1f1f1;border:1px solid #9e9e9e}.rough-cal-key.is-full i{background:repeating-linear-gradient(45deg,#eceff1 0 4px,#cfd8dc 4px 8px)}
-.rough-cal-pending{margin:0 0 8px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap}.rough-cal-pending:empty{display:none}
 .rough-cal-scroll{overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
 .rough-cal-grid{display:grid;grid-template-columns:52px repeat(7,minmax(128px,1fr));grid-template-rows:auto 1fr;min-width:960px}
 .rough-cal-corner{border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;z-index:3}
@@ -1060,18 +1059,9 @@ a.rough-dash-kpi{color:inherit;text-decoration:none}a.rough-dash-kpi:hover{backg
 .rough-cal-meta{display:flex;gap:8px;color:var(--subtle);flex-wrap:wrap}
 .rough-cal-fulltag{color:#455a64;font-weight:600}
 .rough-cal-closed{display:flex;gap:8px;color:#c62828;font-weight:600}.rough-cal-closed a{font-weight:400}
-.rough-cal-fulls{display:flex;align-items:center;gap:4px}.rough-cal-fulls small{color:var(--subtle);margin-right:2px}
-.rough-cal-full{height:24px;min-width:34px;padding:0 6px;font-size:11px;border:1px solid #d5d9de;background:#fff;border-radius:5px;cursor:pointer}
-.rough-cal-full.is-on{background:#455a64;border-color:#455a64;color:#fff}
-.rough-cal-full:disabled{opacity:.5;cursor:default}
-.rough-cal-times{display:grid;grid-auto-rows:var(--cal-row,46px)}
 .rough-cal-time{font-size:11px;color:var(--subtle);text-align:right;padding:2px 6px 0 0;border-top:1px solid #f0f0f0}
-.rough-cal-col{position:relative;display:grid;grid-auto-rows:var(--cal-row,46px);border-left:1px solid var(--border)}
-.rough-cal-col.is-closed{background:#f5f5f5}
 .rough-cal-cell{border-top:1px solid #f0f0f0;position:relative}
 .rough-cal-cell.is-full{background:repeating-linear-gradient(45deg,#eceff1 0 6px,#e0e5e8 6px 12px)}
-.rough-cal-hour{position:absolute;inset:0;border:0;background:none;cursor:pointer;font-size:11px;color:#455a64;text-align:right;padding:2px 4px;display:block}
-.rough-cal-hour:hover{background:rgba(69,90,100,.06)}
 .rough-cal-event{position:absolute;z-index:2;border-radius:6px;padding:3px 6px;font-size:11px;line-height:15px;overflow:hidden;border:1px solid #9e9e9e;background:#f1f1f1;display:grid;align-content:start;gap:1px}
 .rough-cal-event.is-waiting{background:#fff4d6;border-color:#f9a825}.rough-cal-event.is-done{background:#e8f5e9;border-color:#43a047}.rough-cal-event.is-finished{background:#f1f1f1;border-color:#9e9e9e}
 .rough-cal-line{display:flex;gap:4px;align-items:center;min-width:0;white-space:nowrap}.rough-cal-line.is-sub{color:#555}
@@ -1090,7 +1080,6 @@ a.rough-dash-kpi{color:inherit;text-decoration:none}a.rough-dash-kpi:hover{backg
 .rough-dash-more{display:flex;justify-content:center}.rough-dash-more:empty{display:none}.rough-dash-moreb{margin-top:8px;height:32px;padding:0 14px;font-size:12px;background:#f1f3f4;border:1px solid #dfe3e7;color:var(--ink)}
 .booking-table.rough-dash-todaytasks{margin-top:14px}.rough-dash-todaytasks th:nth-child(2){width:140px}.rough-dash-visits .rough-bk-placelink{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .rough-cal-line .fa-phone{flex:none;font-size:10px;color:#555}
-.rough-cal-fulls small{white-space:nowrap}
 .rough-dialog .rough-veh-items,.rough-dialog .booking-table{width:100%}
 /* 予約を開いたページ：13インチ（高さ760px以下）で、受付と日時の候補まで最初の画面に入るよう余白を詰める。並びは変えない */
 @media (max-height:760px){
@@ -1431,13 +1420,7 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-cal-date:hover strong{text-decoration:underline}
 .rough-cal-whoname{display:flex;align-items:center;gap:6px;min-width:0}.rough-cal-whoname strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rough-cal-cell.is-closed{background:#f5f5f5}
-/* 13インチで、横の一覧と7日分の列が並んでも、満了のボタンが切れないように折り返す。 */
 .rough-cal-side{width:168px}
-.rough-cal-fulls{flex-wrap:wrap;row-gap:3px}
-.rough-cal-fulls small{width:100%}
-.rough-cal-full{min-width:30px;padding:0 5px}
-.rough-cal-fulls{flex-wrap:nowrap;gap:3px}.rough-cal-fulls small{display:none}
-.rough-cal-full{min-width:0;height:22px;padding:0 5px}
 /* 予約スケジュール：日時を決める予約の一覧を畳むボタン（一覧の見出しを兼ねる）、凡例の行、担当の色（予約の左の帯だけ）、月の表示。 */
 .rough-cal-sidebtn{flex:none;display:inline-flex;align-items:center;gap:6px;width:168px;height:32px;padding:0 8px 0 10px;border:1px solid #d5d9de;border-radius:6px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:inherit}
 .rough-cal-sidebtn:hover{background:#f5f6f7}
@@ -1470,7 +1453,6 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-cal-mneed{flex:none;width:14px;height:14px;border-radius:50%;background:#c62828;color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center}
 .rough-cal-more{align-self:flex-start;height:22px;border:0;background:none;padding:0 2px;font:inherit;font-size:11px;color:#1a56b0;cursor:pointer}
 .rough-cal-more:hover{text-decoration:underline}
-.rough-cal-grid.is-week .rough-cal-full{flex:1 1 0;width:auto;min-width:0;padding:0 2px}
 /* 予約スケジュール：13インチの最初の1画面に収める。日付の欄はどの日も同じ高さと並び（日付・件数・満了）、表の中だけ縦にスクロール（高さは画面から計る）、営業時間の外は薄く、重なる予約は横に並べて入らない分は右の「+○」、「!」は1行目の右端。 */
 .rough-cal-side{max-height:none}
 .rough-cal-grid>.rough-cal-head{height:var(--cal-head,76px);padding:4px 6px;grid-template-rows:20px 16px 24px;gap:4px;align-content:start;min-width:0}
@@ -1480,9 +1462,6 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-cal-grid>.rough-cal-head .rough-cal-meta{display:block;min-width:0;font-size:11px;line-height:16px}
 .rough-cal-grid>.rough-cal-head .rough-cal-meta .rough-clip{word-spacing:3px}
 .rough-cal-grid>.rough-cal-head .rough-cal-meta.is-closed{color:#c62828;font-weight:600}
-.rough-cal-grid>.rough-cal-head .rough-cal-fulls{height:24px;min-width:0}
-.rough-cal-grid>.rough-cal-head .rough-cal-full{height:24px;padding:0 1px;white-space:nowrap;overflow:hidden}
-.rough-cal-dayoff{display:block;font-size:12px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rough-cal-cell.is-off{background:#f7f8f8}
 .rough-cal-time.is-off{color:#a0a6ab}
 .rough-cal-event .rough-cal-line{height:15px}
@@ -1490,8 +1469,6 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-cal-line.is-time{font-weight:600;font-variant-numeric:tabular-nums}
 .rough-cal-line .rough-cal-mneed,.rough-cal-mitem .rough-cal-mneed{margin-left:auto}
 .rough-cal-line.is-name a{color:#1a56b0}
-.rough-cal-plus{position:absolute;right:1px;width:24px;height:24px;padding:0;border:1px solid #9e9e9e;border-radius:12px;background:#fff;font-size:11px;font-weight:600;line-height:22px;color:#333;z-index:3;cursor:pointer}
-.rough-cal-plus:hover{background:#f1f1f1}
 .rough-cal-line.is-wish{gap:6px;color:#555;font-variant-numeric:tabular-nums}
 .rough-cal-wishhead{flex:none;width:2em;color:var(--subtle)}
 .rough-cal-grid.is-month{grid-auto-rows:var(--cal-mrow,104px)}
@@ -1539,91 +1516,9 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-bookings .rough-bk-parttools>.rough-cl-report{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px;border:none;background:none;font-size:13px}
 .rough-cl-fill .rough-cl-form+.rough-cl-form{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}.rough-cl-fill h3{display:flex;align-items:center;gap:10px;font-size:14px;margin:0 0 8px}
 .rough-cl-field{--field-width:680px}.rough-cl-items{display:grid;gap:6px;margin:4px 0 6px}.rough-cl-svc .rough-check input{flex:none}
-/* 予約スケジュールの見比べる案（確認用・未採用）。機能は同じで、見た目と情報のまとめ方だけを変える。 */
-.rough-cal-dot,.rough-cal-chip{display:none}
 /* 1時間ほどの細い箱では、1行目の札（下見・状態）を出さない（途中で切れるため。中身は吹き出しと点線の枠で分かる）。 */
 .rough-cal-event{container-type:inline-size}
-@container (max-width:66px){.rough-cal-line.is-time .rough-cal-tag,.rough-cal-line.is-time .rough-cal-chip{display:none!important}}
-/* 案B：Housecall Pro・Jobber 風。箱を担当の色で塗り、白い文字。名前→地区→時間。返事待ち・支払い待ちは斜線、作業終了は薄く。 */
-.rough-cal.is-plan-b .rough-cal-event,.rough-cal.is-plan-b .rough-cal-event[style*="--who"]{background:var(--who,#78909c);border:0;border-radius:4px;color:#fff}
-.rough-cal.is-plan-b .rough-cal-event .rough-cal-line.is-sub,.rough-cal.is-plan-b .rough-cal-event .fa-phone{color:rgba(255,255,255,.92)}
-.rough-cal.is-plan-b .rough-cal-event .rough-cal-line.is-name a{color:#fff;font-weight:700}
-.rough-cal.is-plan-b .rough-cal-event.is-waiting,.rough-cal.is-plan-b .rough-cal-mitem.is-waiting{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px)}
-.rough-cal.is-plan-b .rough-cal-event.is-finished,.rough-cal.is-plan-b .rough-cal-mitem.is-finished{opacity:.5}
-.rough-cal.is-plan-b .rough-cal-event.is-survey,.rough-cal.is-plan-b .rough-cal-event.is-survey[style*="--who"]{background:#fff;color:#333;border:2px dashed var(--who,#78909c)}
-.rough-cal.is-plan-b .rough-cal-event.is-survey .rough-cal-line.is-sub{color:#555}
-.rough-cal.is-plan-b .rough-cal-event.is-survey .rough-cal-line.is-name a{color:#1a56b0}
-.rough-cal.is-plan-b .rough-cal-mneed{box-shadow:0 0 0 1.5px #fff}
-.rough-cal.is-plan-b .rough-cal-grid>.rough-cal-head{justify-items:center;text-align:center}
-.rough-cal.is-plan-b .rough-cal-grid>.rough-cal-head .rough-cal-date strong{font-size:16px}
-.rough-cal.is-plan-b .rough-cal-grid>.rough-cal-head .rough-cal-fulls,.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head .rough-cal-fulls{width:100%}
-.rough-cal.is-plan-b .rough-cal-mitem,.rough-cal.is-plan-b .rough-cal-mitem[style*="--who"]{background:var(--who,#78909c);border:0;border-radius:3px;color:#fff}
-.rough-cal.is-plan-b .rough-cal-mitem a{color:#fff;font-weight:600}
-.rough-cal.is-plan-b .rough-cal-mitem.is-survey{background:#fff;color:#333;border:1px dashed var(--who,#78909c)}
-.rough-cal.is-plan-b .rough-cal-mitem.is-survey a{color:#1a56b0}
-.rough-cal.is-plan-b .rough-cal-key:not(.is-who):not(.is-full):not(.is-survey) i{border:0;background:#78909c}
-.rough-cal.is-plan-b .rough-cal-key.is-waiting i{background:repeating-linear-gradient(135deg,#78909c 0 3px,#b0bec5 3px 6px)}
-.rough-cal.is-plan-b .rough-cal-key.is-finished i{opacity:.5}
-.rough-cal.is-plan-b .rough-cal-key.is-who i{width:10px;height:10px}
-/* 案C：Google カレンダー風。線の少ない白い面、曜日の下に大きな日付、薄い色の角の丸い箱（担当の色の丸）。返事待ちは白い箱に色の枠、作業終了は薄く。日は担当ごとの列。 */
-.rough-cal.is-plan-c .rough-cal-scroll{border-color:#e6e8ea}
-.rough-cal.is-plan-c .rough-cal-col{border-left-color:#eef0f1}
-.rough-cal.is-plan-c .rough-cal-cell,.rough-cal.is-plan-c .rough-cal-time{border-top-color:#eef0f1}
-.rough-cal.is-plan-c .rough-cal-cell.is-off{background:#fafbfb}
-.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head{border-left-color:transparent;border-bottom-color:#e6e8ea;justify-items:center;text-align:center;grid-template-rows:40px 14px 22px;gap:2px}
-.rough-cal.is-plan-c .rough-cal-grid.is-staff>.rough-cal-head{grid-template-rows:40px 14px}
-.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head .rough-cal-date{flex-direction:column;align-items:center;gap:0;height:40px}
-.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head .rough-cal-date span{font-size:11px;line-height:11px;margin-bottom:1px;color:var(--subtle)}
-.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head .rough-cal-date strong{width:26px;height:26px;margin-top:2px;border-radius:50%;padding:0;font-size:18px;font-weight:500;line-height:26px;text-align:center}
-.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head.is-today .rough-cal-date strong{background:#2e7d32;color:#fff}
-.rough-cal.is-plan-c .rough-cal-grid>.rough-cal-head .rough-cal-meta{line-height:14px}
-.rough-cal-grid.is-daycol>.rough-cal-head{grid-template-rows:22px 16px;padding:4px 8px}
-.rough-cal.is-plan-c .rough-cal-grid.is-daycol>.rough-cal-head{justify-items:start;text-align:left;grid-template-rows:22px 16px}
-.rough-cal.is-plan-c .rough-cal-event,.rough-cal.is-plan-c .rough-cal-event[style*="--who"]{border:0;border-radius:6px;background:color-mix(in srgb,var(--who,#90a4ae) 18%,#fff)}
-.rough-cal.is-plan-c .rough-cal-event.is-waiting,.rough-cal.is-plan-c .rough-cal-event.is-waiting[style*="--who"]{background:#fff;border:1px solid var(--who,#90a4ae)}
-.rough-cal.is-plan-c .rough-cal-event.is-finished,.rough-cal.is-plan-c .rough-cal-mitem.is-finished{opacity:.55}
-.rough-cal.is-plan-c .rough-cal-event.is-survey,.rough-cal.is-plan-c .rough-cal-event.is-survey[style*="--who"]{background:#fff;border:1px dashed var(--who,#90a4ae)}
-.rough-cal.is-plan-c .rough-cal-line.is-name a{color:#1a1a1a;font-weight:600}
-.rough-cal.is-plan-c .rough-cal-line.is-time{font-weight:400;color:#444}
-.rough-cal.is-plan-c .rough-cal-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--who,#90a4ae)}
-.rough-cal.is-plan-c .rough-cal-mitem,.rough-cal.is-plan-c .rough-cal-mitem[style*="--who"]{background:none;border:0;padding:0 2px}
-.rough-cal.is-plan-c .rough-cal-mitem a{color:#1a1a1a}
-.rough-cal.is-plan-c .rough-cal-mitem.is-waiting .rough-cal-dot,.rough-cal.is-plan-c .rough-cal-mitem.is-survey .rough-cal-dot{background:#fff;box-shadow:inset 0 0 0 1.5px var(--who,#90a4ae)}
-.rough-cal.is-plan-c .rough-cal-mitem:hover{background:#f1f3f4}
-.rough-cal.is-plan-c .rough-cal-grid.is-month>.rough-cal-mday,.rough-cal.is-plan-c .rough-cal-mweek{border-color:#eef0f1}
-.rough-cal.is-plan-c .rough-cal-key:not(.is-who):not(.is-full) i{border-radius:3px;border:0;background:color-mix(in srgb,#90a4ae 30%,#fff)}
-.rough-cal.is-plan-c .rough-cal-key.is-waiting i{background:#fff;border:1px solid #90a4ae}
-.rough-cal.is-plan-c .rough-cal-key.is-finished i{opacity:.55}
-.rough-cal.is-plan-c .rough-cal-key.is-survey i{background:#fff;border:1px dashed #90a4ae}
-.rough-cal.is-plan-c .rough-cal-key.is-who i{width:10px;height:10px;border-radius:50%}
-/* 案D：ServiceM8 の配車ボード風。太い担当の帯、状態は1行目の札（色は丸・札だけ）、日付の欄は1行にまとめ、灰色の見出し。日は行を交互に色分け。 */
-.rough-cal.is-plan-d .rough-cal-event,.rough-cal.is-plan-d .rough-cal-event[style*="--who"]{padding:3px 4px;background:#f4f7fa;border:1px solid #d5dbe0;border-left:6px solid var(--who,#b0bec5);border-radius:3px}
-.rough-cal.is-plan-d .rough-cal-event.is-survey{background:#fff;border-style:dashed;border-left-style:solid}
-.rough-cal.is-plan-d .rough-cal-chip{display:block;flex:none;white-space:nowrap;font-size:10px;font-weight:600;line-height:13px;padding:0 3px;border-radius:7px;border:1px solid #bdbdbd;background:#f1f1f1;color:#555}
-.rough-cal.is-plan-d .rough-cal-chip.is-waiting{background:#fff4d6;border-color:#f9a825;color:#8a5a00}
-.rough-cal.is-plan-d .rough-cal-chip.is-done{background:#e8f5e9;border-color:#43a047;color:#1b5e20}
-.rough-cal.is-plan-d .rough-cal-chip.is-survey{background:#fff;border-style:dashed}
-.rough-cal.is-plan-d .rough-cal-line.is-time .rough-cal-at{flex:none}
-.rough-cal.is-plan-d .rough-cal-corner,.rough-cal.is-plan-d .rough-cal-times,.rough-cal.is-plan-d .rough-cal-hours,.rough-cal.is-plan-d .rough-cal-daymeta,.rough-cal.is-plan-d .rough-cal-mweek{background:#f3f5f7}
-.rough-cal.is-plan-d .rough-cal-grid>.rough-cal-head{background:#f3f5f7;grid-template-columns:auto minmax(0,1fr);grid-template-rows:22px 24px;column-gap:4px;align-items:center;padding:4px}
-.rough-cal.is-plan-d .rough-cal-grid.is-staff>.rough-cal-head{grid-template-rows:22px}
-.rough-cal.is-plan-d .rough-cal-grid>.rough-cal-head .rough-cal-meta{text-align:right}
-.rough-cal.is-plan-d .rough-cal-grid>.rough-cal-head.is-today .rough-cal-date strong{padding:0 4px}
-.rough-cal.is-plan-d .rough-cal-grid>.rough-cal-head .rough-cal-meta .rough-clip{word-spacing:0}
-.rough-cal.is-plan-d .rough-cal-grid>.rough-cal-head .rough-cal-fulls{grid-column:1/-1}
-.rough-cal.is-plan-d .rough-cal-grid.is-day>.rough-cal-head{display:grid;grid-template-columns:1fr;grid-template-rows:22px 16px;align-items:start;padding:6px 8px 6px 12px;background:color-mix(in srgb,var(--who,#b0bec5) 12%,#fff)}
-.rough-cal.is-plan-d .rough-cal-grid.is-day>.rough-cal-head .rough-cal-meta{text-align:left}
-.rough-cal.is-plan-d .rough-cal-grid.is-day>.rough-cal-who[style*="--who"]{box-shadow:inset 6px 0 0 var(--who)}
-.rough-cal.is-plan-d .rough-cal-grid.is-day>.rough-cal-track:nth-child(4n){background-color:#fafbfc}
-.rough-cal.is-plan-d .rough-cal-mitem,.rough-cal.is-plan-d .rough-cal-mitem[style*="--who"]{background:#f4f7fa;border:1px solid #d5dbe0;border-left:4px solid var(--who,#b0bec5);border-radius:2px}
-.rough-cal.is-plan-d .rough-cal-mtime{font-weight:700;display:inline-flex;align-items:center;gap:3px}
-.rough-cal.is-plan-d .rough-cal-mtime::before{content:'';width:6px;height:6px;border-radius:50%;background:#9e9e9e}
-.rough-cal.is-plan-d .rough-cal-mitem.is-waiting .rough-cal-mtime::before{background:#f9a825}
-.rough-cal.is-plan-d .rough-cal-mitem.is-done .rough-cal-mtime::before{background:#43a047}
-.rough-cal.is-plan-d .rough-cal-key:not(.is-who):not(.is-full):not(.is-survey) i{width:9px;height:9px;border-radius:50%;border:0;background:#9e9e9e}
-.rough-cal.is-plan-d .rough-cal-key.is-waiting i{background:#f9a825}
-.rough-cal.is-plan-d .rough-cal-key.is-done i{background:#43a047}
-.rough-cal.is-plan-d .rough-cal-key.is-who i{width:6px}
+@container (max-width:66px){.rough-cal-line.is-time .rough-cal-tag{display:none!important}}
 .rough-cl-itemhead,.rough-cl-item{display:grid;grid-template-columns:minmax(0,1fr) 140px 44px 104px;gap:8px;align-items:center}
 .rough-cl-itemhead{font-size:12px;font-weight:600;color:var(--subtle)}.rough-cl-item .rough-cl-req{margin:0;justify-content:center}
 .rough-ph-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--border)}.rough-ph-row:first-of-type{border-top:none}

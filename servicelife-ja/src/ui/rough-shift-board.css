@@ -4,6 +4,8 @@
 .is-board .rough-board>.rough-shift-bar .rough-top-period{padding:0 8px 0 4px;margin-right:4px;gap:7px}
 .is-board .rough-board>.rough-shift-bar .rough-shift-steps{gap:2px}
 .is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;min-width:130px;max-width:240px;margin-left:auto}
+/* 担当スタッフ has no search box: the two groups stay at the right end whether or not the own buttons stand before them. */
+.is-board .rough-shift-bar:has(>.rough-search[hidden]) .rough-shift-end>.rough-top-seg:first-of-type{margin-left:auto}
 /* The labels: the number, the colour's meaning and the filter in one. */
 .is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:8px 16px 10px}
 .is-board .rough-board .rough-shift-kpiset{display:contents}
