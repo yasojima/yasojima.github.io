@@ -268,8 +268,8 @@
 .rough-shift.rough-tool .rough-shift-table td.is-today{background:#f7fbf7}
 /* The groups: 現場 green, 事務 indigo, 削除したスタッフ grey; the head row tinted with a dot and the count, and a bar on the
    left of each row of the group, as Deputy's areas (2026-12-13 本人). */
-.rough-shift :is(.rough-shift-group,.rough-shift-in).is-site{--grp:#2e7d32;--grp-bg:#eef6ef}
-.rough-shift :is(.rough-shift-group,.rough-shift-in).is-office{--grp:#3f51b5;--grp-bg:#eef0f9}
+.rough-shift :is(.rough-shift-group,.rough-shift-in).is-site{--grp:#2e7d32;--grp-bg:#f3f4f6}
+.rough-shift :is(.rough-shift-group,.rough-shift-in).is-office{--grp:#3f51b5;--grp-bg:#f3f4f6}
 .rough-shift :is(.rough-shift-group,.rough-shift-in).is-gone{--grp:#9e9e9e;--grp-bg:#f3f4f5}
 .rough-shift .rough-shift-group[class*=is-] th{padding:7px 14px;background:var(--grp-bg);box-shadow:inset 4px 0 0 var(--grp);font-size:12px;color:var(--ink);border-top:1px solid var(--border)}
 .rough-shift .rough-shift-groupname{display:inline-flex;align-items:center;gap:7px;font-weight:700}
@@ -379,6 +379,12 @@
 .rough-shift .rough-shift-records th.is-no{width:100px}
 .rough-shift .rough-shift-records th.is-how{width:132px}
 .rough-shift .rough-shift-records th.is-state{width:144px}
+.rough-shift .rough-shift-records.is-days{min-width:940px}
+.rough-shift .rough-shift-records.is-days :is(th,td){padding-left:8px;padding-right:8px}
+.rough-shift .rough-shift-records.is-days :is(th,td):first-child{padding-left:14px}
+.rough-shift .rough-shift-records.is-days th.is-date{width:108px}.rough-shift .rough-shift-records.is-days th.is-hm{width:62px}.rough-shift .rough-shift-records.is-days th.is-away{width:66px}.rough-shift .rough-shift-records.is-days th.is-brk{width:64px}.rough-shift .rough-shift-records.is-days th.is-len{width:88px}.rough-shift .rough-shift-records.is-days th.is-min{width:62px}.rough-shift .rough-shift-records.is-days th.is-how{width:100px;padding-left:16px}.rough-shift .rough-shift-records.is-days th.is-state{width:106px}
+.rough-shift .rough-shift-records.is-days td.is-num+td:not(.is-num){padding-left:16px}
+.rough-shift .rough-shift-records.is-days .is-time{font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records .is-num{text-align:right;font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records tbody tr.is-view{cursor:default}
 .rough-shift .rough-shift-records tbody tr.is-view:hover{background:none}

@@ -18,6 +18,7 @@ import {KIOSK_WORD,DAKOKU,photoButton,punchState,punchNow,PUNCH_DONE} from './ro
 import {dakokuLink} from './dakoku-app.js';
 import {pickDay} from './rough-day-picker.js';
 import {YEAR_KINDS,monthsOf,monthCount,marksOf} from './rough-attendance-year.js';
+import {earlyMin,awaysOf,EARLY_FROM} from './rough-early.js';
 import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
 import {periodTitle} from './rough-period.js';
 import {boardDay,boardCell,dayLine,besideCell} from './rough-shift-board.js';
@@ -425,7 +426,7 @@ function payLine(who,today,dates,read){
  draw();return {node:box,draw};
 }
 // 記録の一覧's 確認 choice (作業時間の記録's 確認条件: Stale, Zero-duration, Needs review).
-const CHECKS=[['','すべての記録'],['need','確認が必要な記録（すべて）'],['stale','16時間を超えて勤務中'],['zero','0分の記録'],['ask','打刻の修正の申請中']];
+const CHECKS=[['','すべての記録'],['need','確認が必要な記録（すべて）'],['stale','16時間を超えて勤務中'],['zero','0分の記録'],['ask','打刻の修正の申請中'],['late','遅刻した日'],['early','早退した日']];
 
 export function roughShiftView(name='',role='company_admin',query=new URLSearchParams()){
  const admin=role==='company_admin';
@@ -457,7 +458,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   pick:d=>{if(daily())dayAt=ymd(d);else if(long())payAt=ymd(d);else{monday=new Date(d);monday.setHours(12,0,0,0);}mark=markDay='';paint();}}));
  const legend=el('div',{class:'rough-shift-legend',role:'list','aria-label':'マスの見方'});
  // 記録: the time types and the records to look at, as 作業時間の記録 had (種類・確認条件).
- const kindSel=el('select',{'aria-label':'時間の種類'}),checkSel=el('select',{'aria-label':'確認'});
+ const kindSel=el('select',{'aria-label':'並べ方'}),checkSel=el('select',{'aria-label':'確認'});
  kindSel.addEventListener('change',()=>{kindF=kindSel.value;paint();});checkSel.addEventListener('change',()=>{checkF=checkSel.value;paint();});
  const filters=el('div',{class:'filters rough-shift-filters',role:'search','aria-label':'勤務の記録を絞り込む'},kindSel,checkSel,tools);
  const findBox=searchBox(search);bar.append(ctl,findBox,rowEnd);
@@ -505,7 +506,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   kpis.hidden=listing||!kpis.childElementCount;headTip.hidden=kpis.hidden;
   findBox.hidden=!admin||solo;
   filters.hidden=!listing;
-  if(listing){kindSel.replaceChildren(...[['','すべての時間の種類'],['work',WORK_KIND],['job',JOB_KIND],...PART_KINDS].map(([v,l])=>el('option',{value:v},l)));kindSel.value=kindF;if(kindSel.value!==kindF)kindF=kindSel.value='';
+  if(listing){kindSel.replaceChildren(...[['','1日ごと'],['each','1件ずつ（すべて）'],...[['work',WORK_KIND],['job',JOB_KIND],...PART_KINDS].map(([v,l])=>[v,'1件ずつ：'+l])].map(([v,l])=>el('option',{value:v},l)));kindSel.value=kindF;if(kindSel.value!==kindF)kindF=kindSel.value='';
    checkSel.replaceChildren(...CHECKS.map(([v,l])=>el('option',{value:v},l)));checkSel.value=checkF;}
   foot.replaceChildren();
   tools.replaceChildren();
@@ -791,24 +792,25 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 日 (2026-12-16 本人「シフトのところで、例えば9時から18時で入ってて、打刻で8時50分ぐらいで、昼ぐらいで休憩で一回押す…戻ってきたら
  // 戻ってきたで押す」; Jobber's Timesheets by day, a row a person): the shift, then 出勤・中抜け・戻る・退勤 as pressed on DAKOKUKUN,
  // the 休憩 and the hours they make. More than one 中抜け: the first, with how many more; all of them on hover.
+ const dash=()=>el('span',{class:'rough-bk-none',text:'—'});
+ const awayCell=(aways,i)=>{if(!aways.length)return dash();const first=aways[0][i]?time(aways[0][i]):'—';
+  return aways.length>1?withTip(el('span',{text:first+(i?'':' +'+(aways.length-1))}),aways.map(([a,b])=>time(a)+'〜'+(b?time(b):'中抜け中')).join('\n')):el('span',{text:first});};
  function paintDay(d,today){
   const g=groupsOf([d]),keep=admin&&pick?pickedOf(pick,[d],today,submitOn()?openPeriod(today):null):null;
   const groups=keep?g.groups.map(([t,l])=>[t,l.filter(w=>keep.has(idOf(w)))]).filter(([,l])=>l.length):g.groups;
-  const dash=()=>el('span',{class:'rough-bk-none',text:'—'}),at=t=>t?el('span',{text:time(t)}):dash();
+  const at=t=>t?el('span',{text:time(t)}):dash();
   const HEADS=[['No.','rough-shift-no'],['スタッフ','is-name'],['シフト','is-when'],['出勤','is-hm'],['中抜け','is-away'],['戻る','is-back'],['退勤','is-hm'],['休憩','is-len'],['働いた時間','is-len'],['状態','is-state'],...(d===today?[['','is-press']]:[])];
   let came=0,mins=0,brk=0;
   const row=who=>{
    const p=punchOf(who,d),s=plannedShift(who,d,today),m=dayModel(who,d,today),mk=s?markOf(who,d):null,gone=g.gone.includes(who),run=p?.run?.kind===UNPAID_KIND?p.run:null;
-   const aways=[...(p?.parts||[]).filter(x=>x.kind===UNPAID_KIND&&x.to>p.from&&(!p.to||x.from<p.to)).map(x=>[x.from,x.to]),...(run?[[run.from,'']]:[])].sort((a,b)=>a[0].localeCompare(b[0]));
-   const more=aways.length>1?' +'+(aways.length-1):'',all=aways.map(([a,b])=>time(a)+'〜'+(b?time(b):'中抜け中')).join('\n');
-   const awayCell=i=>!aways.length?dash():more?withTip(el('span',{text:(aways[0][i]?time(aways[0][i]):'—')+(i?'':more)}),all):at(aways[0][i]);
+   const aways=awaysOf(p),early=earlyMin(who,d,p,today);
    if(p)came++;if(p?.to){mins+=paidMinutes(p);brk+=breakMinutes(p);}
-   const lv=leaveOn(who,d),[t,c]=m.state==='ask'?['修正の申請中','orange']:p&&!p.to?run?['中抜け中','orange']:['勤務中','green']:p?mk?.kind==='late'?[markText(mk),'orange']:p.paid?['支払い済み','grey']:p.ok?['承認済み','green']:['未承認','grey']
+   const lv=leaveOn(who,d),[t,c]=m.state==='ask'?['修正の申請中','orange']:p&&!p.to?run?['中抜け中','orange']:['勤務中','green']:p?mk?.kind==='late'||early?[[mk?.kind==='late'?markText(mk):'',early?'早退'+early+'分':''].filter(Boolean).join('・'),'orange']:p.paid?['支払い済み','grey']:p.ok?['承認済み','green']:['未承認','grey']
     :lv?['休暇','grey']:m.state==='missing'?['打刻なし','red']:mk&&mk.kind!=='late'?[markText(mk),mk.kind==='sick'?'grey':'red']:s?['出勤前','grey']:['休み','grey'];
    const st=d===today&&!gone?punchState(nameOf(who)):null,press=st?.acts.length>0&&(st.state!=='none'||!!cameShift(who,d,today));
    return el('tr',{class:m.open?'':'is-view',...(m.open?{tabindex:'0','aria-label':m.aria,onclick:e=>{if(!e.target.closest('button,a'))m.open();},onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)m.open();}}:{})},
-    noCell(who),el('th',{scope:'row'},face(who,gone)),el('td',{},s?el('span',{text:time(s.from)+'–'+time(s.to)}):dash()),el('td',{class:'is-time'},at(p?.from)),el('td',{class:'is-time'},awayCell(0)),el('td',{class:'is-time'},awayCell(1)),el('td',{class:'is-time'},at(p?.to)),
-    el('td',{class:'is-num'},p?.to&&breakMinutes(p)?hoursText(breakMinutes(p)/60):dash()),el('td',{class:'is-num'},p?.to?el('strong',{text:hoursText(paidMinutes(p)/60)}):dash()),el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),
+    noCell(who),el('th',{scope:'row'},face(who,gone)),el('td',{},s?el('span',{text:time(s.from)+'–'+time(s.to)}):dash()),el('td',{class:'is-time'},at(p?.from)),el('td',{class:'is-time'},awayCell(aways,0)),el('td',{class:'is-time'},awayCell(aways,1)),el('td',{class:'is-time'},at(p?.to)),
+    el('td',{class:'is-num'},p?.to&&breakMinutes(p)?hoursText(breakMinutes(p)/60):dash()),el('td',{class:'is-num'},p?.to?el('strong',{text:hoursText(paidMinutes(p)/60)}):dash()),el('td',{},el('span',{class:'rough-bk-dot is-'+c},clipText(t))),
     ...(d===today?[el('td',{class:'is-press'},press?button('打刻',()=>pressDialog(who),{class:'rough-side rough-shift-press','aria-label':nameOf(who)+'の打刻'}):null)]:[]));};
   const body=groups.flatMap(([t,l])=>[...(t?[el('tr',{class:'rough-shift-group '+({'現場':'is-site','事務':'is-office','削除したスタッフ':'is-gone'}[t]||'')},el('th',{scope:'rowgroup',colspan:String(HEADS.length)},el('span',{class:'rough-shift-grouplabel'},el('span',{class:'rough-shift-groupname',text:t}),el('span',{class:'rough-shift-groupcount',text:l.length+'人'}))))]:[]),...l.map(row)]);
   grid.replaceChildren(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-daylist'+(d===today?' is-now':'')},
@@ -839,11 +841,22 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
     out.push({who,date:d,p,x,going,min,check});}}
   return out.sort((a,b)=>a.date.localeCompare(b.date)||(staffNo(a.who)??99)-(staffNo(b.who)??99)||a.x.from.localeCompare(b.x.from));
  }
+ // 出退勤 opens with one row per person and day (出勤・中抜け・戻る・退勤, then 休憩・働いた時間・遅刻・早退; 2026-12-16 本人「休憩、
+ // 中抜け、戻る、早退…一覧の中にあってもいい」; freee's and HRMOS's day lists). 1件ずつ lists the pieces of each day as before.
+ function dayRecords(pieces,today){
+  const out=new Map();
+  for(const r of pieces){const k=r.who+'|'+r.date,d=out.get(k);if(d){d.check=d.check||r.check;d.going=d.going||r.going;continue;}
+   const mk=markOf(r.who,r.date);
+   out.set(k,{...r,late:mk?.kind==='late'?mk.min:0,early:earlyMin(r.who,r.date,r.p,today)});}
+  return [...out.values()];
+ }
  function paintRecords(days,today){
-  const all=recordsOf(days,today),list=all.filter(r=>(!kindF||r.x.kind===kindF)&&(!checkF||(checkF==='need'?!!r.check:r.check===checkF)));
+  const pieces=recordsOf(days,today),byDay=!kindF,dayRows=dayRecords(pieces,today),about=new Map(dayRows.map(d=>[d.who+'|'+d.date,d]));
+  const fits=r=>!checkF||(checkF==='need'?!!r.check:checkF==='late'||checkF==='early'?about.get(r.who+'|'+r.date)[checkF]>0:r.check===checkF);
+  const all=byDay?dayRows:pieces,list=all.filter(r=>(byDay||kindF==='each'||r.x.kind===kindF)&&fits(r));
   const need=all.filter(r=>r.check).length;
   tools.replaceChildren(el('span',{class:'rough-shift-picked',text:list.length+'件の記録'+(need?' ・ 確認が必要な記録 '+need+'件':'')}),
-   infoTip('表示している期間の、勤務の記録を1件ずつ並べます。\n勤務の中の時間（作業・移動・休憩など）も、1行ずつです。\n\n確認が必要な記録：\n・16時間を超えて勤務中：勤務終了の押し忘れかもしれません。\n・0分の記録：開始と終了が同じ時刻です。\n・打刻の修正の申請中：スタッフから、時間を直す申請が来ています。\n\n'+(admin?'行を押すと、その日の勤務の記録を開いて直せます（承認と支払い済みは、集計レポートの「勤務時間」の「締め」です）。':'行を押すと、打刻の修正を申請できます。')+'\n\n打刻：\n・アプリ：スタッフのスマホのアプリで押した記録です。\n・'+DAKOKU+'：スタッフが共有する場所に置いた端末の'+DAKOKU+'で、暗証番号を押した記録です。\n打刻の時に撮った写真は、横の写真のアイコンで見ます。\n・修正：管理者が直した記録です。','記録の一覧の説明'));
+   infoTip('表示している期間の出退勤です。\n\n・1日ごと：1人の1日を1行にまとめます。\n・1件ずつ：勤務の中の時間（作業・移動・休憩など）を、1行ずつ並べます。\n\n・中抜け・戻る：2回以上の日は「+1」が付き、カーソルで全部出ます。\n・遅刻：管理者が付けた遅刻の時間です。\n・早退：退勤の打刻が、シフトの終わりより'+EARLY_FROM+'分以上早い日に、その時間が自動で出ます。\n\n確認が必要な記録：\n・16時間を超えて勤務中：勤務終了の押し忘れかもしれません。\n・0分の記録：開始と終了が同じ時刻です。\n・打刻の修正の申請中：スタッフから、時間を直す申請が来ています。\n\n'+(admin?'行を押すと、その日の勤務の記録を開いて直せます（承認と支払い済みは、集計レポートの「勤務時間」の「締め」です）。':'行を押すと、打刻の修正を申請できます。')+'\n\n打刻：\n・アプリ：スタッフのスマホのアプリで押した記録です。\n・'+DAKOKU+'：スタッフが共有する場所に置いた端末の'+DAKOKU+'で、暗証番号を押した記録です。\n打刻の時に撮った写真は、横の写真のアイコンで見ます。\n・修正：管理者が直した記録です。','記録の一覧の説明'));
   const n=v=>el('span',{class:'rough-bk-num',text:String(v)});
   const dateCell=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':head(d)},n(x.getMonth()+1),'/',n(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
   const hmCell=t=>{const h=+t.slice(0,2);return el('span',{class:'rough-bk-listwhen'},n(h),':'+t.slice(3,5));};
@@ -851,6 +864,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const how=p=>p.edits?.some(e=>!e.kind)?'修正':p.kiosk?.length?DAKOKU:p.proxy?.length?'代わりに打刻':'アプリ';
   const state=r=>r.check==='ask'?['打刻の修正の申請中','orange']:r.check==='stale'?['16時間を超えて勤務中','red']:r.check==='zero'?['0分の記録','red']:r.going?['勤務中','grey']
    :r.p.paid?['支払い済み','green']:r.p.ok?['承認済み','green']:['未承認','grey'];
+  if(byDay)return paintDayRecords(list,today,{dateCell,hmCell,length,how,state});
   const COLS=[['日付','is-date'],['開始','is-hm'],['終了','is-hm'],['時間','is-num is-len'],['時間の種類','is-kind'],['受付番号','is-no'],['打刻','is-how'],['状態','is-state'],['スタッフ','']];
   const rows=list.map(r=>{const m=dayModel(r.who,r.date,today),[t,c]=state(r);
    return el('tr',{class:m.open?'':'is-view',...(m.open?{tabindex:'0',onclick:e=>{if(!e.target.closest('a'))m.open();},onkeydown:e=>{if(e.key==='Enter')m.open();}}:{})},
@@ -862,6 +876,20 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),
    el('tbody',{},rows.length?rows:[el('tr',{},el('td',{colspan:String(COLS.length),class:'rough-bk-linesempty',text:find.trim()||kindF||checkF?'該当する記録はありません。':'この週の勤務の記録はありません。'}))]),
    rows.length?el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:'3',text:'働いた時間（休憩を除く）'}),el('td',{class:'is-num',text:length(total)}),el('td',{colspan:'5'}))):'')));
+ }
+ function paintDayRecords(list,today,{dateCell,hmCell,length,how,state}){
+  const COLS=[['日付','is-date'],['出勤','is-hm'],['中抜け','is-away'],['戻る','is-hm'],['退勤','is-hm'],['休憩','is-num is-brk'],['働いた時間','is-num is-len'],['遅刻','is-num is-min'],['早退','is-num is-min'],['打刻','is-how'],['状態','is-state'],['スタッフ','']];
+  const num=(v,strong)=>el('td',{class:'is-num'},v?el(strong?'strong':'span',{text:length(v)}):dash());
+  const rows=list.map(r=>{const m=dayModel(r.who,r.date,today),aways=awaysOf(r.p),[t,c]=r.check==='ask'?['修正の申請中','orange']:!r.check&&r.p.run?.kind===UNPAID_KIND?['中抜け中','orange']:state(r),s=plannedShift(r.who,r.date,today);
+   return el('tr',{class:m.open?'':'is-view',...(m.open?{tabindex:'0','aria-label':m.aria,onclick:e=>{if(!e.target.closest('a,button'))m.open();},onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)m.open();}}:{})},
+    el('td',{},dateCell(r.date)),el('td',{},hmCell(r.p.from)),el('td',{class:'is-time'},awayCell(aways,0)),el('td',{class:'is-time'},awayCell(aways,1)),
+    el('td',{},r.p.to?s?withTip(hmCell(r.p.to),'シフト '+time(s.from)+'〜'+time(s.to)):hmCell(r.p.to):dash()),num(r.p.to?breakMinutes(r.p):0),num(paidMinutes(r.p),true),...['late','early'].map(k=>el('td',{class:'is-num'},r[k]?el('span',{text:r[k]+'分'}):dash())),
+    el('td',{},el('span',{class:'rough-kiosk-how'},clipText(how(r.p)),photoButton(r.who,r.date,r.p))),el('td',{},el('span',{class:'rough-bk-dot is-'+c},clipText(t))),el('td',{},clipText(nameOf(r.who))));});
+  const sum=f=>list.reduce((a,r)=>a+f(r),0),times=k=>{const n=list.filter(r=>r[k]).length;return n?n+'回':'—';};
+  grid.replaceChildren(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-records is-days'},
+   el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),
+   el('tbody',{},rows.length?rows:[el('tr',{},el('td',{colspan:String(COLS.length),class:'rough-bk-linesempty',text:find.trim()||checkF?'該当する記録はありません。':'この期間の出退勤の記録はありません。'}))]),
+   rows.length?el('tfoot',{},el('tr',{},el('th',{scope:'row',colspan:'5',text:'合計'}),el('td',{class:'is-num',text:length(sum(r=>r.p.to?breakMinutes(r.p):0))}),el('td',{class:'is-num',text:length(sum(r=>paidMinutes(r.p)))}),el('td',{class:'is-num',text:times('late')}),el('td',{class:'is-num',text:times('early')}),el('td',{colspan:'3'}))):'')));
  }
  // シフトの提出 on the 申請 page (the period handed in now): 管理者 sees everyone's state (弥生勤怠 Next's 提出状況), puts one in
  // for someone and decides the period; a person sees theirs (handed in from the top row).

@@ -165,6 +165,8 @@ const PUNCHES=(()=>{
    if(date<'2026-11-30'){p.ok={t:paid.t-36e5,by:paid.by};p.paid={...paid};p.edits=[{t:p.ok.t,by:p.ok.by,kind:'approve'},{t:paid.t,by:paid.by,kind:'paid'}];}
    else if(n==='Alex Morgan'||n==='Priya Nair'){p.ok={...ok};p.edits=[{...ok,kind:'approve'}];}
    out[n+'|'+date]=p;});}
+ // Three days someone left early (早退 on 勤怠管理's 出退勤).
+ for(const [k,to] of [['Olivia Chen|2026-12-02','14:30'],['Noah Patel|2026-12-03','15:45'],['Ava Nguyen|2026-12-04','13:30']])if(out[k])out[k].to=to;
  return {...out,'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08',parts:[{kind:'drive',from:'07:56',to:'08:30'},{kind:'break',from:'12:00',to:'12:30'}]},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}};
 })();
 // シフトの提出 (rough-shift-submit.js): the business's setting, the wishes handed in per period (subs[from][id]) and the periods
