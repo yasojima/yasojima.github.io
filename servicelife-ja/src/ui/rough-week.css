@@ -1,14 +1,15 @@
-/* 予約スケジュールの週 (adopted 2026-12-16): a column of cards per day, 午前 and 午後 apart. Neutral grounds, the green only on
-   today; the left edge is the colour of who goes; a thin amber frame waits for the customer. */
+/* 予約スケジュールの週 (2026-12-16): the hours down the left and a column per day, each booking a card at its time. Neutral grounds,
+   the green only on today; the left edge is the colour of who goes; a thin amber frame waits for the customer. The days keep a
+   width to read and go on sideways; the hours and the days' heads stay. */
 .rough-cal-scroll:has(>.is-week){border:0;border-radius:0;background:none}
 .rough-cal-body{position:relative}
-.rough-cal-grid.is-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;gap:6px;min-width:0;min-height:100%}
-.rough-wk-day{display:flex;flex-direction:column;gap:6px;min-width:0;padding:0 4px 8px;border-radius:12px;background:#e9ecf0}
+.rough-cal-grid.is-week{display:grid;grid-template-rows:auto;gap:6px;min-width:0}
+.rough-wk-day{min-width:0;border-radius:12px;background:#eceff2}
 .rough-wk-day.is-closed{background:repeating-linear-gradient(135deg,#eceef1 0 7px,#f3f4f6 7px 14px)}
-.rough-wk-head{position:sticky;top:0;z-index:2;flex:none;height:var(--wk-head);margin:0 -4px;padding:7px 8px 0}
+.rough-wk-head{position:sticky;top:0;z-index:5;height:var(--wk-head);padding:6px 8px 0}
 /* The page's colour behind the round corners, so a card passing under the head does not show there. */
 .rough-wk-head::before,.rough-wk-head::after{content:'';position:absolute;z-index:-1;inset:0;background:var(--page)}
-.rough-wk-head::after{border-radius:12px 12px 0 0;background:#e9ecf0}
+.rough-wk-head::after{border-radius:12px 12px 0 0;background:#eceff2}
 .rough-wk-day.is-closed>.rough-wk-head::after{background:repeating-linear-gradient(135deg,#eceef1 0 7px,#f3f4f6 7px 14px)}
 .rough-wk-date{display:flex;align-items:center;justify-content:space-between;height:24px}
 .rough-wk-date>button{display:flex;align-items:center;gap:5px;height:24px;min-height:0;padding:0;border:0;background:none;color:var(--subtle);font-size:12px}
@@ -16,19 +17,24 @@
 .rough-wk-date>button:hover>strong{text-decoration:underline}
 .rough-wk-day.is-today .rough-wk-date strong{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--today-bg);color:var(--today-ink);font-size:14px}
 .rough-wk-date>b{font-size:12px;font-weight:600;white-space:nowrap}
-.rough-wk-meta{display:flex;justify-content:space-between;gap:4px;font-size:11px;line-height:16px;color:var(--subtle);white-space:nowrap}
+.rough-wk-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;height:24px;margin-top:2px;font-size:11px;line-height:16px;color:var(--subtle);white-space:nowrap}
 .rough-wk-meta .is-off{min-width:0;color:#c62828;font-weight:600}
-.rough-wk-set{padding:2px 4px;font-size:11px;line-height:16px;color:#1a56b0}
-.rough-wk-half{display:grid;gap:6px}
-.rough-wk-half+.rough-wk-half{margin-top:4px}
-.rough-wk-sub{display:flex;align-items:center;justify-content:space-between;height:24px;padding:0 0 0 4px;font-size:11px;font-weight:600;color:#4b5661}
-.rough-wk-half button.rough-wk-state,.rough-wk-state.is-word{display:inline-flex;align-items:center;gap:5px;height:24px;min-height:0;padding:0 8px;border:1px solid #d3d9de;border-radius:12px;background:#fff;color:#37424a;font-size:11px;font-weight:400;white-space:nowrap}
+.rough-wk-set{flex:none;font-size:11px;line-height:16px;color:#1a56b0}
+.rough-wk-times{position:sticky;left:0;z-index:6;background:var(--page);box-shadow:6px 0 0 var(--page)}
+.rough-wk-times>.rough-wk-head::after{display:none}
+.rough-wk-hourlist{display:grid}
+.rough-wk-hourlist>span{padding-right:6px;font-size:11px;line-height:14px;text-align:right;color:#56616a;font-variant-numeric:tabular-nums}
+.rough-wk-hourlist>.is-off{color:#a0a8ae}
+.rough-wk-body{position:relative;display:grid;overflow:hidden;border-radius:0 0 12px 12px}
+.rough-wk-body>.rough-cal-cell{border-top:1px solid #d6dbe0}.rough-wk-body>.rough-cal-cell.is-off{background:#e3e7eb}
+.rough-wk-body>.rough-cal-cell.is-full{background:repeating-linear-gradient(135deg,#d3d9de 0 5px,#e0e4e8 5px 10px)}
+.rough-wk-day.is-closed .rough-cal-cell{background:none}
+.rough-wk-meta button.rough-wk-state,.rough-wk-state.is-word{display:inline-flex;align-items:center;gap:5px;height:24px;min-height:0;padding:0 8px;border:1px solid #d3d9de;border-radius:12px;background:#fff;color:#37424a;font-size:11px;font-weight:400;white-space:nowrap}
 button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translateY(-1px) rotate(45deg);opacity:.7}
-.rough-wk-half button.rough-wk-state:hover,.rough-wk-half button.rough-wk-state.is-opened{border-color:#8a959d}
-.rough-wk-half .rough-wk-state.is-full.is-full{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
-.rough-wk-half .rough-wk-state.is-part.is-part{gap:3px;padding:0 6px;border-color:#4b5358;font-weight:600}
-.rough-wk-part{margin:0;padding:3px 6px;border-radius:7px;background:repeating-linear-gradient(135deg,#d9dee2 0 5px,#e3e7ea 5px 10px);font-size:11px;line-height:15px;color:#37424a;font-variant-numeric:tabular-nums}
-.rough-wk-card{min-width:0;padding:6px 6px 6px 7px;border:1px solid transparent;border-left:3px solid var(--who,#b6bfc6);border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(20,30,40,.08)}
+.rough-wk-meta button.rough-wk-state:hover,.rough-wk-meta button.rough-wk-state.is-opened{border-color:#8a959d}
+.rough-wk-meta .rough-wk-state.is-full.is-full{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
+.rough-wk-meta .rough-wk-state.is-part.is-part{gap:3px;padding:0 6px;border-color:#4b5358;font-weight:600}
+.rough-wk-card{position:absolute;z-index:2;box-sizing:border-box;overflow:hidden;padding:3px 5px 3px 7px;border:1px solid transparent;border-left:3px solid var(--who,#b6bfc6);border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(20,30,40,.1)}
 .rough-wk-card.is-waiting{border-top-color:#e6a23a;border-right-color:#e6a23a;border-bottom-color:#e6a23a}
 .rough-wk-card.is-finished{background:#f4f5f7;box-shadow:none}
 .rough-wk-card.is-survey{border-top:1px dashed #7d8890;border-right:1px dashed #7d8890;border-bottom:1px dashed #7d8890}
@@ -37,7 +43,9 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-wk-line{display:flex;align-items:center;gap:4px;min-width:0;height:16px;font-size:11px;white-space:nowrap;color:#56616a}
 .rough-wk-line>.rough-clip{min-width:0}
 .rough-wk-line.is-time{font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-.rough-wk-card{position:relative}.rough-wk-line.is-time>.rough-cal-mneed{position:absolute;top:-4px;right:-3px;margin:0}
+.rough-wk-line.is-time>.rough-cal-mneed{position:absolute;top:3px;right:3px;margin:0}
+.rough-wk-line.is-state.is-who{font-weight:400}
+.rough-wk-one{flex:0 1 auto;margin-right:2px;font-weight:400;color:var(--ink)}.rough-wk-one.is-none{color:#9a5b00;font-weight:600}
 .rough-wk-line.is-name{height:18px;font-size:13px;font-weight:600}.rough-wk-line.is-name>a{color:#1a56b0}
 .rough-wk-line.is-who{color:var(--ink)}.rough-wk-line.is-who.is-none{color:#9a5b00;font-weight:600}
 .rough-wk-line .fa-phone{flex:none;font-size:10px}
@@ -45,25 +53,17 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .is-waiting>.is-state{color:#9a5b00}.is-waiting>.is-state>i{background:#e08a00}
 .is-finished>.rough-wk-line,.is-finished>.is-name>a.rough-clip{color:#6f7a82}.is-finished>.is-state>i{background:#9aa3a9}
 /* 日時を決める予約, at the side as before: the same cards as the week's. */
-.rough-cal .rough-cal-side{padding:0;border:0;border-radius:0;background:none}
-.rough-cal .rough-cal-waititem{gap:1px;padding:7px 8px 7px 9px;border:1px solid #e6a23a;border-radius:9px;background:#fff;line-height:16px;box-shadow:0 1px 2px rgba(20,30,40,.08)}
+.rough-cal .rough-cal-side{width:200px;padding:0;border:0;border-radius:0;background:none}
+.rough-cal .rough-cal-waititem{gap:2px;padding:9px 10px 9px 11px;font-size:12px;border:1px solid #e6a23a;border-radius:9px;background:#fff;line-height:16px;box-shadow:0 1px 2px rgba(20,30,40,.08)}
 .rough-cal .rough-cal-waititem:hover{box-shadow:0 3px 10px rgba(20,30,40,.16)}
 .rough-cal-waititem .is-name{font-size:13px;font-weight:600}
 /* The key under the week: the states as the cards show them, a dot before the word. */
 .rough-cal:has(.rough-cal-grid.is-week) .rough-cal-key:is(.is-waiting,.is-done,.is-finished) i{width:7px;height:7px;border:0;border-radius:50%;background:#2e9e4f}
 .rough-cal:has(.rough-cal-grid.is-week) .rough-cal-key.is-waiting i{background:#e08a00}.rough-cal:has(.rough-cal-grid.is-week) .rough-cal-key.is-finished i{background:#9aa3a9}
-/* Held: the hours of each day over its cards. */
-.rough-wk-rails{position:absolute;z-index:3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;animation:rough-wk-in .15s ease-out}
-.rough-wk-rails[hidden]{display:none}
-@keyframes rough-wk-in{from{opacity:0}}
-.rough-wk-rail{position:relative;display:grid;overflow:hidden;border:1px solid #cfd6db;border-radius:0 0 12px 12px;background:#fff}
-.rough-wk-rail>.rough-cal-cell{border-top:1px solid #e6eaed;padding-left:5px;font-size:11px;line-height:15px;color:#7a858d;font-variant-numeric:tabular-nums}
-.rough-wk-rail>.rough-cal-cell:first-child{border-top:0}
-.rough-wk-busy,.rough-wk-wish{position:absolute;overflow:hidden;padding:1px 5px;border-radius:6px;font-size:11px;line-height:15px;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
-.rough-wk-busy{border-left:3px solid var(--who,#b6bfc6);background:#e6eaee;color:#37424a}
-.rough-wk-busy.is-held{border:1px dashed #7d8890;background:none;color:#7d8890}
-.rough-wk-wish{left:38px;right:3px;border:1.5px solid #e6a23a;background:#fff8ea;color:#8a5200;font-weight:600}
-.rough-wk-rail>.rough-cal-ghost{left:38px;right:3px;z-index:4;padding:1px 5px;border:2px solid #2e7d32;border-radius:6px;background:#e3f2e5;font-size:12px;line-height:15px;white-space:pre}
+/* Held: the cards step back, the customer's wished times come forward. */
+.rough-cal-grid.is-holding .rough-wk-card{opacity:.45;pointer-events:none}
+.rough-wk-wish{position:absolute;z-index:3;left:3px;right:3px;overflow:hidden;padding:2px 7px;border:1.5px solid #e6a23a;border-radius:8px;background:#fff8ea;color:#8a5200;font-size:12px;line-height:16px;font-weight:600;pointer-events:none}
+.rough-wk-body>.rough-cal-ghost{left:3px;right:3px;z-index:4;padding:2px 7px;border:2px solid #2e7d32;border-radius:8px;background:rgba(227,242,229,.92);font-size:12px;line-height:16px;white-space:pre}
 /* The window of 満了. */
 .rough-wk-quick,.rough-wk-hours{display:grid;gap:6px}
 .rough-wk-quick{grid-template-columns:repeat(3,1fr);margin-bottom:10px}.rough-wk-hours{grid-template-columns:repeat(5,1fr)}
@@ -72,3 +72,5 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button:hover{border-color:#8a959d}
 .rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button[aria-pressed=true]{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
 .rough-wk-note{margin:10px 0 0;font-size:12px;line-height:18px;color:var(--subtle)}
+
+.rough-cal .rough-cal-sidebtn{width:200px}

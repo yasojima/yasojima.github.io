@@ -1,3 +1,4 @@
+import './rough-steady.js';
 import {el,button,icon} from './elements.js';
 import {sw} from './rough-switch.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';

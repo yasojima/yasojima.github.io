@@ -1,5 +1,6 @@
 // Shared by every section (first made for 勤怠管理): the small window beside what was pressed.
 import {askLeave} from './rough-settings-view.js';
+import {frame} from './rough-steady.js';
 
 const values=box=>[...box.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?x.checked:x.value).join('|');
 
@@ -14,11 +15,16 @@ export function openBeside(anchor,open,prepare){
  box.addEventListener('click',e=>{const r=box.getBoundingClientRect(),out=e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
   if(out||e.target.closest('.close')||['キャンセル','閉じる'].includes(e.target.closest('footer button:not(.primary)')?.textContent))leave(e);},true);
  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing)leave(e);},true);
- let moved=null;
- const r=anchor.getBoundingClientRect(),put=()=>{if(moved)return place(moved.x,moved.y);const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight,right=r.right+8+w<=W-12;
-  box.style.left=Math.max(12,right?r.right+8:r.left-8-w)+'px';box.style.top=Math.max(12,Math.min(r.top-12,H-h-12))+'px';};
+ // Placed again only until it is first worked in: after that its top stays, and a longer window scrolls inside (rough-steady.js).
+ // With a switch in it, it opens a little higher, so what the switch adds has room.
+ let moved=null,held=false;const f=frame(),gap=12*f.scale;
+ const hold=()=>{held=true;};box.addEventListener('pointerdown',hold,{capture:true,once:true});box.addEventListener('keydown',hold,{capture:true,once:true});
+ const r=anchor.getBoundingClientRect(),put=()=>{if(moved)return place(moved.x,moved.y);if(held)return;
+  const w=box.offsetWidth*f.scale,h=box.offsetHeight*f.scale,room=box.querySelector('.rough-press')?96*f.scale:0,right=r.right+8+w<=f.right-gap;
+  const top=Math.max(f.top+gap,Math.min(r.top-gap,f.bottom-h-room-gap));
+  box.style.left=Math.max(f.left+gap,right?r.right+8:r.left-8-w)+'px';box.style.top=top+'px';box.style.maxHeight=(f.bottom-top-gap)/f.scale+'px';};
  // It may go past the edges as far as its head can still be taken.
- const place=(x,y)=>{moved={x:Math.max(120-box.offsetWidth,Math.min(x,innerWidth-120)),y:Math.max(0,Math.min(y,innerHeight-56))};box.style.left=moved.x+'px';box.style.top=moved.y+'px';};
+ const place=(x,y)=>{box.style.maxHeight='';moved={x:Math.max(f.left+120-box.offsetWidth*f.scale,Math.min(x,f.right-120)),y:Math.max(f.top,Math.min(y,f.bottom-56))};box.style.left=moved.x+'px';box.style.top=moved.y+'px';};
  const head=box.querySelector(':scope>header');
  head?.addEventListener('pointerdown',e=>{
   if(e.button||innerWidth<=600||e.target.closest('button,a,[role=button],.rough-tip'))return;

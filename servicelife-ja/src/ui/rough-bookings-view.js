@@ -1097,7 +1097,7 @@ function itemsEditor(b,start,{extras=[],onChange=()=>{},optional=false}={}){
  const read=r=>({name:r.name.value.trim(),desc:r.desc.value.trim(),qty:Number(r.qty.value),unit:round2(Number(r.unit.value)),cost:r.cost.value===''?0:round2(Number(r.cost.value)),...(r.svc?{svc:true}:{}),...(r.free?.checked?{gst:false}:{}),...(r.opt?.checked?{opt:true,pick:!!r.pick.checked}:{})});
  // 値引き: $ or %, on the subtotal of the lines (the added dates' too), as Jobber's Add a Discount.
  const d0=start.find(isDiscount)?.discount;
- const discKind=el('select',{'aria-label':'値引きの単位'},[['$','$'],['%','%']].map(([v,t])=>el('option',{value:v},t)));discKind.value=d0?.kind||'$';
+ const discKind=sw(el('select',{'aria-label':'値引きの単位'},[['$','$'],['%','%']].map(([v,t])=>el('option',{value:v},t))));discKind.value=d0?.kind||'$';
  const discValue=num(d0?.v??'',{min:'0',step:'0.01','aria-label':'値引き','placeholder':'0'}),discSum=el('span',{class:'rough-li-sum'}),discErr=el('p',{class:'rough-field-error rough-li-err',role:'alert',hidden:true});
  const subtotal=()=>itemsTotal([...rows.map(read).filter(picked),...extras]);
  const discLine=()=>{const v=Number(discValue.value),base=subtotal();if(discValue.value===''||!(v>0))return null;const d={kind:discKind.value,v:round2(v)};
@@ -1209,7 +1209,7 @@ function attachment(b,again){
  const on=b.quote!=null,fresh=on&&justAttached===b.no,hint=!on&&nudgeQuote===b.no;justAttached=null;nudgeQuote=null;
  const say=on?'添付した見積書（押すと明細を直せます）':'見積書を添付する';
  return el('div',{class:'rough-attach-row'},
-  button([docArt('quote',40),on?el('span',{class:'rough-bk-pdfbadge is-on is-drawn'},doneMark()):el('span',{class:'rough-bk-pdfbadge',text:'+'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':'')+(hint?' is-nudge':''),'aria-label':say,title:say}),
+  button([docArt('quote',47),on?el('span',{class:'rough-bk-pdfbadge is-on is-drawn'},doneMark()):el('span',{class:'rough-bk-pdfbadge',text:'+'})],e=>quoteDialog(b,again.redraw,reopen(e,again)),{class:'rough-bk-pdfmark rough-attach'+(fresh?' is-new':'')+(hint?' is-nudge':''),'aria-label':say,title:say}),
   el('span',{class:'rough-attach-said'+(on?'':' is-off')+(fresh?' is-new':''),text:on?'見積書を添付しました':'見積書を添付'}));
 }
 
@@ -1346,7 +1346,7 @@ async function choose(b,s,redraw){
 function propose(b,redraw,typed={}){
  const quoted=b.quote!=null;
  const date=el('input',{type:'date',min:'2026-12-08',value:typed.date||''}),time=el('input',{type:'time',step:'300',value:typed.time||''}),preview=el('div',{class:'rough-preview-slot'});
- const f=[field('日付',date,200),field('時刻',time,200)],why=reasonSwitch(typed.why||'vendor',()=>sync()),fw=field('変更の理由',why.node,292),type=()=>why.value()==='customer'?'date-ask':'date-confirm';
+ const f=[field('日付',date,292),field('時刻',time,292)],why=reasonSwitch(typed.why||'vendor',()=>sync()),fw=field('変更の理由',why.node,292),type=()=>why.value()==='customer'?'date-ask':'date-confirm';
  const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailWith(b,type(),QUOTE_FILES(quoted),{...baseOf(b),offered:new Date(later(b)+MAIL_WAIT)},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'}));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  const again={redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value,why:why.value()})};
@@ -1357,13 +1357,11 @@ function propose(b,redraw,typed={}){
   const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました（'+why.text()+'）','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.declined=null;sendDate(b,quoted,t,type());redraw();
   offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
 }
-// 変更の理由: whose wish the new date is picks the mail's words (2026-12-12 本人). Two buttons, both always in view, as the
-// sidebar's 業者の設定: one press, and which one is on shows at a glance.
+// 変更の理由: whose wish the new date is picks the mail's words (2026-12-12 本人), as a switch.
 const REASONS=[['customer','お客様の都合'],['vendor','事業所の都合']];
 function reasonSwitch(first,changed){
- let v=first;const btns=REASONS.map(([k,t])=>button(t,()=>{v=k;paint();changed();},{'aria-pressed':String(k===v)}));
- const paint=()=>btns.forEach((x,i)=>x.setAttribute('aria-pressed',String(REASONS[i][0]===v)));
- return {node:el('div',{class:'rough-seg',role:'group','aria-label':'変更の理由'},...btns),value:()=>v,text:()=>REASONS.find(x=>x[0]===v)[1]};
+ const list=sw(el('select',{'aria-label':'変更の理由'},REASONS.map(([k,t])=>el('option',{value:k},t))));list.value=first;list.addEventListener('change',()=>changed());
+ return {node:list,value:()=>list.value,text:()=>REASONS.find(x=>x[0]===list.value)[1]};
 }
 const mailEmpty=()=>el('div',{class:'rough-bk-mailempty','aria-label':'まだメールはありません',text:'—'});
 // Change a decided date (a wrong click, or the customer asks). Another of the
@@ -1379,9 +1377,9 @@ function changeDate(b,redraw,preset=null){
  const future=()=>canPlan&&alsoAfter.checked;
  const target=c=>c==='other'?(date.value&&time.value?date.value+'T'+time.value:null):c?.at||null;
  const planOf=c=>{const to=target(c),a=to?+new Date(to):null,d=a?moving.map((x,i)=>stepDays(a,i*s.every)):[];return {a,d,v:planVals(s,+new Date(old),s.every,a,moving,d)};};
- const pickers=others.map((x,i)=>el('input',{type:'radio',name:group,value:String(i)})),otherPick=el('input',{type:'radio',name:group,value:'other'});
+ const pickers=others.map((x,i)=>el('input',{type:'radio',name:group,value:String(i)})),otherPick=el('input',{type:'radio',name:group,value:'other',checked:!others.length});
  const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'});
- const fd=field('日付',date,200),ft=field('時刻',time,200),otherBox=el('div',{class:'root-setting-row rough-bk-otherdate'},fd,ft);
+ const fd=field('日付',date,292),ft=field('時刻',time,292),otherBox=el('div',{class:'root-setting-row rough-bk-otherdate'},fd,ft);
  const choiceError=el('p',{class:'rough-cust-error',hidden:true}),preview=el('div',{class:'rough-preview-slot'});
  const why=reasonSwitch('customer',()=>sync()),fw=field('変更の理由',why.node,292),asked=()=>why.value()==='customer';
  // Notify client? (Jobber asks it when a visit is rescheduled, https://help.getjobber.com/hc/en-us/articles/7924045219479-Visits ):
@@ -1405,7 +1403,8 @@ function changeDate(b,redraw,preset=null){
  roughDialog('日時を変更',el('div',{class:'rough-form'},
   el('p',{class:'rough-bk-nowdate',text:'今の予約日時：'+when(old)}),fw,
   el('h3',{text:'変更先'}),
-  el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'変更先'},
+  // No other wish of the customer's: nothing to choose, only the date to fill in.
+  el('div',{class:'rough-bk-changeopts'+(others.length?'':' is-one'),role:'radiogroup','aria-label':'変更先'},
    ...others.map((x,i)=>option(pickers[i],when(x.at),'お客様の第'+(b.slots.indexOf(x)+1)+'希望・'+'出勤：'+(onShift(x.at).join('・')||'なし'),!onShift(x.at).length)),
    option(otherPick,'お客様の希望にない日時',''),otherBox),
   choiceError,
@@ -1444,14 +1443,13 @@ const PAY_LATER='作業の後に、まとめてお支払いください',PAY_FIR
 const extraVals=(x)=>({'追加の予約日時':x.at?when(x.at):'（選んだ日時）','追加の料金':x.add>0?money(x.add):'なし','追加の料金のお支払い':!(x.add>0)?'なし':x.pay==='before'?PAY_FIRST:PAY_LATER});
 function addDate(b,redraw){
  const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'}),add=el('input',{type:'number',min:'0',step:'0.01',placeholder:'0'});
- const fd=field('日付',date,200),ft=field('時刻',time,200),fa=field('追加の料金（$'+inGst('・GST込み')+'）',add,200,null,'追加の日で料金が増える時だけ、増える分の金額を入れます。\n増えない時は、空のままにします。');
- const upfront=takesUpfront(),group='rough-add-pay-'+b.no,picks=[['before','追加の日時の前に決済'],['after','作業の後に支払い']].map(([v,t])=>[el('input',{type:'radio',name:group,value:v,checked:v==='before'}),t]);
- const payBox=el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'追加の料金の支払い'},...picks.map(([i,t])=>el('label',{class:'rough-bk-changeopt'},i,el('span',{},el('strong',{text:t})))));
- const payPart=upfront?el('div',{},el('h3',{text:'追加の料金の支払い'}),payBox):el('div',{});
+ const fd=field('日付',date,292),ft=field('時刻',time,292),fa=field('追加の料金（$'+inGst('・GST込み')+'）',add,292,null,'追加の日で料金が増える時だけ、増える分の金額を入れます。\n増えない時は、空のままにします。');
+ const upfront=takesUpfront(),pays=sw(el('select',{'aria-label':'追加の料金の支払い'},[['before','日時の前に決済'],['after','作業の後に支払い']].map(([v,t])=>el('option',{value:v},t))));
+ const payPart=upfront?field('追加の料金の支払い',pays,292):el('div',{});
  const preview=el('div',{class:'rough-preview-slot'});
- const now=()=>({at:date.value&&time.value?date.value+'T'+time.value:null,add:Number(add.value)||0,pay:upfront?picks.find(([i])=>i.checked)[0].value:'after'});
+ const now=()=>({at:date.value&&time.value?date.value+'T'+time.value:null,add:Number(add.value)||0,pay:upfront?pays.value:'after'});
  const sync=()=>{for(const f of [fd,ft,fa])f.setError('');const x=now();payPart.hidden=!(x.add>0);preview.replaceChildren(mailWith(b,'date-add',[],baseOf(b),{...values(b),...extraVals(x)},false));};
- for(const x of [date,time,add,...picks.map(([i])=>i)])x.addEventListener('input',sync);sync();
+ for(const x of [date,time,add,pays])x.addEventListener('input',sync);sync();
  roughDialog('日時を追加',el('div',{class:'rough-form'},
   el('p',{class:'rough-bk-nowdate',text:'今の予約日時：'+[b.at,...(b.extra||[]).map(x=>x.at)].map(when).join('、')}),
   el('div',{class:'root-setting-row'},fd,ft),fa,payPart,el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'送る',tip:'作業が1日で終わらない時に、同じ予約のまま日時を足します。\n受付番号と請求は1つのままです。\n\nお客様に、下のメールが届きます。\nお客様が「はい」を押すと、その日時に決まります。',onSave(){
@@ -2345,14 +2343,14 @@ function surveyDialog(b,r){
  const was=b.survey,at0=was?.at||'';
  const date=el('input',{type:'date',min:keyDay(NOW),value:at0.slice(0,10)}),time=el('input',{type:'time',step:'300',value:at0.slice(11,16)});
  const len=lenSelect(was?.len??1,'下見の長さ'),who=el('select',{'aria-label':'担当'}),none=el('p',{class:'root-setting-help',hidden:true}),preview=el('div',{class:'rough-preview-slot'});
- const fd=field('日付',date,200),ft=field('時刻',time,200),fw=field('担当',who,292);
+ const fd=field('日付',date,292),ft=field('時刻',time,292),fw=field('担当',who,292);
  const atOf=()=>date.value&&time.value?date.value+'T'+time.value:null;
  // The people free follow the date, the time and the length.
  const refill=()=>{const v=who.value||was?.staff||'',at=atOf();who.replaceChildren(...staffSelect(b,at,Number(len.value)).childNodes);who.value=[...who.options].some(o=>o.value===v)?v:'';
   none.textContent=at&&who.options.length<2?'この日時に、この長さで働ける人がいません。':'';none.hidden=!none.textContent;};
  const sync=()=>{for(const f of [fd,ft,fw])f.setError('');refill();const at=atOf();preview.replaceChildren(mailWith(b,'survey-fixed',[],baseOf(b),{...values(b),'下見の日時':at?when(at):'（選んだ日時）'},false));};
  for(const x of [date,time])x.addEventListener('input',sync);len.addEventListener('change',sync);sync();
- roughDialog(was?'下見を変更':'下見を決める',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,ft),field('下見の長さ',len,292),fw,none,el('h3',{text:'お客様に届く自動メール'}),preview),
+ roughDialog(was?'下見を変更':'下見を決める',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,ft),el('div',{class:'root-setting-row'},field('下見の長さ',len,292),fw),none,el('h3',{text:'お客様に届く自動メール'}),preview),
   {width:640,saveLabel:was?'変更':'確定',tip:'写真・動画だけでは見積もれない時に、見積書を作る前に現地を見に行く日時を決めます。\n\n1. お客様に、下のメールが自動で届きます。\n2. 下見が終わったら、下見の「終了」を押します。\n3. 見積書を付けて、予約日時を決めます。\n\n担当は、下見の長さの間ずっと働けて、ほかの予約や下見に入っていない人だけを選べます。'+(was?'\n日時を変えた時は、新しい日時でもう一度メールが届きます。\n担当や長さだけを変えた時は、メールを送りません。':''),onSave(){
   const at=atOf();fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');fw.setError(who.value?'':'担当を選んでください。');
   const bad=!date.value?date:!time.value?time:!who.value?who:null;if(bad){bad.focus();return '入力を確認してください。';}
@@ -3047,8 +3045,8 @@ function laborDialog(b,r){
  const who=el('select',{'aria-label':'人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,b.staff&&!teamOf(b.staff)?b.staff:ME);
  const base=b.at?new Date(b.at):new Date(NOW),day=el('input',{type:'date'}),from=el('input',{type:'time'}),to=el('input',{type:'time'}),memo=el('input',{type:'text'});
  day.value=base.getFullYear()+'-'+pad(base.getMonth()+1)+'-'+pad(base.getDate());from.value=pad(base.getHours())+':'+pad(base.getMinutes());to.value=pad(base.getHours()+2)+':'+pad(base.getMinutes());
- const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,140),fTo=field('終えた時刻',to,140),fMemo=field('メモ',memo,600);
- roughDialog('作業時間を追加',el('div',{class:'rough-form'},fWho,fDay,el('div',{class:'rough-bk-pair'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、設定の「スタッフとチーム」の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
+ const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,292),fTo=field('終えた時刻',to,292),fMemo=field('メモ',memo,600);
+ roughDialog('作業時間を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fWho,fDay),el('div',{class:'root-setting-row'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、設定の「スタッフとチーム」の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
   [fDay,fFrom,fTo].forEach(f=>f.setError(''));
   const t=x=>+new Date(day.value+'T'+x.value);
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
@@ -3098,7 +3096,7 @@ function expenseDialog(b,r){
  const fVendor=field('仕入れ先',el('div',{},vendor,vendorList),292),fCode=field('勘定科目',code,292,null,'会計ソフト（Xero・MYOB）の勘定科目です。\n品目に経費の種類（設定の「経費の種類と承認先」）を入れると、その種類の勘定科目が入ります。\nこの経費だけ変えることもできます。');
  // The same choices and values as the expenses screen (gst: '' included / 'none', receipt: the file's name).
  const gst=gstIncluded()?gstPaidSelect(''):null,file=el('input',{type:'file',accept:'application/pdf,image/jpeg,image/png'});
- roughDialog('経費を追加',el('div',{class:'rough-form'},fItem,fMemo,el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fVendor,fCode),gst?field('GST',gst,292,null,GST_PAID_TIP):null,field('領収書（PDF・JPEG・PNG）',file,600)),{saveLabel:'保存',onSave(){
+ roughDialog('経費を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fItem,fCode),fMemo,el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fVendor,gst?field('GST',gst,292,null,GST_PAID_TIP):null),field('領収書（PDF・JPEG・PNG）',file,600)),{saveLabel:'保存',onSave(){
   [fItem,fDay,fSum].forEach(f=>f.setError(''));const v=Number(sum.value);
   if(!item.value.trim()){fItem.setError('品目を入れてください。');item.focus();return '入力を確認してください。';}
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
@@ -3598,10 +3596,10 @@ function changeSchedule(b,r){
  let ref=moving[0]?+new Date(moving[0].at):nextVisit({...s,until:null});if(ref!=null)while(ref<cut)ref=stepDays(ref,s.every);
  const every=sw(el('select',{'aria-label':'頻度'},[7,14,28].map(n=>el('option',{value:String(n)},everyText({every:n})))));every.value=String(s.every);
  const date=el('input',{type:'date',min:keyDay(cut),value:keyDay(ref)}),time=el('input',{type:'time',step:'300',value:localAt(ref).slice(11)});
- const fe=field('頻度',every,200),fd=field('最初の予約日',date,200,null,'この日から新しい予定になります。\n曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から変えられます。':'')),ft=field('時刻',time,200);
+ const fe=field('頻度',every,292),fd=field('最初の予約日',date,292,null,'この日から新しい予定になります。\n曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から変えられます。':'')),ft=field('時刻',time,292);
  // The end day: none (Jobber: Never), or a date; past it the server makes no more visits.
  const endWay=sw(el('select',{'aria-label':'定期の終わり'},el('option',{value:''},'なし（続ける）'),el('option',{value:'date'},'日付で終わる'))),endDay=el('input',{type:'date',min:keyDay(Math.max(kept,...moving.map(x=>+new Date(x.at))))});
- endWay.value=s.until?'date':'';endDay.value=s.until||'';const fw=field('定期の終わり',endWay,200,null,'・なし：定期を終えるまで、続けて予約を作ります。\n・日付で終わる：その日までの予約を作り、その後は作りません。\n終わりの日を過ぎると、定期は終わります（作ってある予約は残ります）。'),fu=field('終わりの日',endDay,200);
+ endWay.value=s.until?'date':'';endDay.value=s.until||'';const fw=field('定期の終わり',endWay,292,null,'・なし：定期を終えるまで、続けて予約を作ります。\n・日付で終わる：その日までの予約を作り、その後は作りません。\n終わりの日を過ぎると、定期は終わります（作ってある予約は残ります）。'),fu=field('終わりの日',endDay,292);
  const until=()=>endWay.value==='date'&&endDay.value?endDay.value:null;
  const anchor=()=>date.value&&time.value?+new Date(date.value+'T'+time.value):null,n=()=>Number(every.value);
  const dates=()=>moving.map((x,i)=>stepDays(anchor(),i*n()));
@@ -3635,7 +3633,7 @@ function reopenPlan(b,r){
  let ref=last?stepDays(last.at,s.every):cut;while(ref<cut)ref=stepDays(ref,s.every);
  const every=sw(el('select',{'aria-label':'頻度'},[7,14,28].map(n=>el('option',{value:String(n)},everyText({every:n})))));every.value=String(s.every);
  const date=el('input',{type:'date',min:keyDay(cut),value:keyDay(ref)}),time=el('input',{type:'time',step:'300',value:localAt(ref).slice(11)});
- const fe=field('頻度',every,200),fd=field('再開後の最初の予約日',date,200,null,'この日から定期を再開します。\n曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から選べます。':'')),ft=field('時刻',time,200);
+ const fe=field('頻度',every,292),fd=field('再開後の最初の予約日',date,292,null,'この日から定期を再開します。\n曜日は、この日の曜日になります。'+(paidTo?'\n'+monthName(paidTo)+'分まではお支払いが済んでいるため、'+md(cut)+'から選べます。':'')),ft=field('時刻',time,292);
  const anchor=()=>date.value&&time.value?+new Date(date.value+'T'+time.value):null,n=()=>Number(every.value);
  const vals=()=>{const a=anchor();return {'再開後の予定':a?planText(n(),a):'（選んだ予定）','再開後の最初の予約日時':a?when(a):'（選んだ日時）'};};
  const preview=el('div',{class:'rough-preview-slot'}),sync=()=>{fd.setError('');ft.setError('');preview.replaceChildren(mailWith(b,'plan-reopen',[],baseOf(b),{...values(b),...vals()}));};

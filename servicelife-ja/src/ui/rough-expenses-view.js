@@ -182,7 +182,7 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
  const follow=()=>{if(!codePicked)code.value=kind.value==='other'?'':codeFor(kind.value);};kind.addEventListener('change',follow);
  const reason=x?.state==='fix'?el('p',{class:'rough-exp-reason',role:'note'},el('strong',{text:'修正の理由：'}),x.reason):null;
  const fGst=gst?field('GST',gst,292,null,GST_PAID_TIP):null;
- const body=el('div',{class:'rough-form'},reason,el('div',{class:'root-setting-row'},fKind,fOther),fAd,el('div',{class:'root-setting-row'},fDay,fSum),fGst,el('div',{class:'root-setting-row'},fVendor,fCode),
+ const body=el('div',{class:'rough-form'},reason,el('div',{class:'root-setting-row'},fKind,fCode),el('div',{class:'root-setting-row'},fOther,fAd),el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fVendor,fGst),
   el('div',{class:'root-setting-row'},field('支払方法',pay,292),solo?null:fRoute),field('用途・備考',memo,600),
   el('div',{class:'root-setting-row'},solo?null:field('チーム',team,292),field('車両',car,292)),field('領収書（PDF・JPEG・PNG）',el('div',{},file,fileNow),600));
  const aiNote=el('p',{class:'rough-ai-note',hidden:true,role:'note',text:'スキマくんAIの下書きです。内容を確かめてから'+(solo?'保存':'申請')+'してください。'});body.prepend(aiNote);

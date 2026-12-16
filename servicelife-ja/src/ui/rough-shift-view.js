@@ -77,7 +77,8 @@ function dayDialog(who,date,redraw,today,me,role){
  const markRows=el('div',{class:'rough-shift-markbox'},el('div',{class:'root-setting-row'},fMark,fMin),fWhy);
  const markNow=()=>mark.value?{kind:mark.value,...(mark.value==='late'?{min:Math.round(Number(min.value))}:{})}:null;
  const markChanged=()=>JSON.stringify(markNow())!==JSON.stringify(was);
- const sync=()=>{times.hidden=work.value==='off';markRows.hidden=work.value==='off'||!markable;fMin.hidden=mark.value!=='late';fWhy.hidden=!markChanged();};
+ // 休み keeps the rows of 出勤 in their places, not to be filled in, so nothing under the switch moves.
+ const sync=()=>{const off=work.value==='off';from.disabled=to.disabled=off;if(mark.disabled!==off)mark.disabled=off;markRows.hidden=!markable;fMin.hidden=off||mark.value!=='late';fWhy.hidden=off||!markChanged();};
  work.addEventListener('change',sync);mark.addEventListener('change',sync);min.addEventListener('input',sync);
  const sub=wish!==undefined?subOf(who,openPeriod().from):null;
  const adj=adjustOn(who,date),can=canAdjust(who,date,today,me),say=el('textarea',{rows:'2',placeholder:'例：この日は人数が足りているので、12日（土）に移れますか？'});
@@ -498,7 +499,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   // The person's own steps (担当スタッフ): ask for days off, and hand in the next period, at the end of the row.
   const own=!admin&&!solo&&(mode==='plan'||mode==='asks')?[button([icon('plus'),' 休暇を申請'],()=>askDialog(name,today,paint),{class:'primary rough-shift-own'}),
    ...(o?[button([icon('paper-plane'),' '+(subOf(name,o.from)?'提出を直す':'シフトを提出')],()=>submitDialog(name,o,name,today,paint),{class:'primary'})]:[])]:[];
-  ctl.replaceChildren(rangeBtn,el('span',{class:'rough-shift-steps'},...stepButtons(move,yearly()?'今年':'今日')));rangeBtn.disabled=yearly();rowEnd.replaceChildren(...own,tabs(boardViews(solo),boardView(),goBoard,'表示'),tabs(LIST_VIEW,boardView(),goBoard,'出退勤'));
+  ctl.replaceChildren(rangeBtn,el('span',{class:'rough-shift-steps'},...stepButtons(move,yearly()?'今年':'今日')));rangeBtn.disabled=yearly();rowEnd.replaceChildren(...own,tabs(LIST_VIEW,boardView(),goBoard,'出退勤'),tabs(boardViews(solo),boardView(),goBoard,'表示'));
   if(yearly()){kpis.hidden=false;headTip.hidden=true;filters.hidden=true;tools.replaceChildren();findBox.hidden=!admin||solo;label.textContent=yearAt+'年';return paintYear(today);}
   const days=daily()?[dayAt]:long()?datesIn(...payPeriodOf(payAt)):[...Array(7)].map((_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return ymd(d);});
   onScreen=days;

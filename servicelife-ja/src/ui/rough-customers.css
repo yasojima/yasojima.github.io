@@ -26,13 +26,13 @@
 .rough-cs-full .rough-marker.rough-cs-markcell{display:block;width:auto;min-width:0;max-width:100%;padding:0;background:none;text-align:left;font-size:inherit;line-height:inherit}
 .rough-cs-full .rough-marker.rough-cs-markcell.is-blue{color:#222}
 /* 詳細検索 */
-.rough-cs-filter{display:grid;gap:4px}
+.rough-cs-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:4px 16px}.rough-dialog .rough-cs-filter>.root-setting-field{width:100%;min-width:0;margin-left:0;margin-right:0}.rough-cs-filter>.root-setting-field:first-child{grid-column:1/-1}@media(max-width:600px){.rough-cs-filter{grid-template-columns:minmax(0,1fr)}}
 .rough-cs-checks{display:flex;flex-wrap:wrap;gap:0 18px}
 .rough-cs-checks.is-column{flex-direction:column;gap:0}
 .rough-cs-checks[hidden]{display:none}
-.rough-cs-radios{display:flex;flex-wrap:wrap;gap:0 18px}
 .rough-cs-range{display:flex;align-items:center;gap:8px}
-.rough-cs-range input{width:110px!important}
+.rough-cs-range input{flex:1 1 0;min-width:0;width:auto!important}
+.rough-cs-filter .rough-cs-range.is-date{gap:4px}.rough-cs-filter .rough-cs-range.is-date input{padding:0 4px 0 7px;font-size:13px}
 /* 詳細検索の選ぶ欄は青（仕様：顧客名簿「青いラジオボタン・チェックボックス」） */
 .rough-dialog .rough-cs-filter .rough-check input{accent-color:#1565c0}
 /* 詳細：名前の帯（予約のページの見出しと同じ太い緑の線）→ タブ → 本体と右の欄 */
@@ -129,7 +129,6 @@
 .rough-cs-importtable tr.is-same td,.rough-cs-importtable tr.is-bad td{color:var(--subtle)}
 .rough-cs-importtable tr.is-bad td:last-child{color:#c62828}
 .rough-cs-importdialog .table-scroll{max-height:240px;overflow:auto}
-.rough-cs-filter .rough-cs-range.is-date input{width:160px!important}
 /* 詳細の上のカード（仕様：項目名11px・数値22px・間6px。同じ幅で中央。ServiceTitan の Customer Summary） */
 .rough-cs-info{display:grid;gap:16px}
 .rough-cs-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
@@ -149,8 +148,6 @@
 .rough-cs-due{color:#c25700}
 /* メモ：絞り込み（Housecall Pro の All・Customer・Job）、ピン留めは一番上 */
 .rough-cs-notepick{display:flex;gap:4px;margin:0 0 8px}
-.rough-cs-notepick>button{height:28px;padding:0 10px;font-size:12px;border-radius:14px;background:#fff}
-.rough-cs-notepick>button.is-on{background:#e8f5e9;border-color:#a5d6a7;color:#1b5e20;font-weight:600}
 .rough-cs-notelist{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .rough-cs-notelist>li{padding:8px 0;border-bottom:1px solid var(--border)}
 .rough-cs-notelist>li:last-child{border-bottom:0}

@@ -13,8 +13,19 @@
 .is-rough select.is-invalid+.rough-press{box-shadow:0 0 0 1px #c62828}
 @media(max-width:600px){.rough-dialog.is-beside.is-beside{left:12px!important;width:calc(100vw - 24px)!important}}
 .rough-dialog.is-beside .rough-press{height:36px}
+/* In a window the switch is at most as wide as a half field, however wide its field is. */
+.rough-dialog:not(.is-beside) .rough-press{max-width:292px}
+/* The review's 画面サイズ: placed by rough-beside.js, scaled from its corner. */
+html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-origin:0 0}
 /* Nothing chosen yet (はい・いいえ of a checklist): both stand as buttons, so the empty switch does not read as a grey box. */
 .rough-press.rough-press.rough-press:not(:has(>[aria-pressed=true]))>button{background:#fff;color:#1f2937}
 /* The head moves the window. */
 .rough-dialog.is-beside>header{cursor:grab;user-select:none;touch-action:none}.rough-dialog.is-beside.is-moving>header{cursor:grabbing}
 @media(max-width:600px){.rough-dialog.is-beside>header{cursor:auto;touch-action:auto}}
+/* A window in the middle of the screen: a field narrower than the window, and the line above the fields, stand in the middle (2026-12-16 本人). */
+.rough-dialog:not(.is-beside) .rough-form>.root-setting-field{margin-left:auto;margin-right:auto}
+.rough-dialog:not(.is-beside) .rough-form>.root-setting-row{justify-content:center;margin-left:auto;margin-right:auto}
+.rough-dialog:not(.is-beside) .rough-form>:is(.rough-bk-nowdate,.root-setting-help:first-child){text-align:center}
+.rough-dialog:not(.is-beside) .rough-form>:is(.rough-bk-changeopts,.rough-bk-stats){justify-content:center}
+/* The scroll bar's place is kept, so a switch does not step aside when the window's content gets shorter; on both sides, so the middle stays the middle. */
+.rough-dialog:not(.is-beside)>.dialog-body:has(.rough-press){scrollbar-gutter:stable both-edges}
