@@ -83,6 +83,7 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-cal-grid.is-month>.rough-cal-mday.rough-cal-mday{min-height:var(--cal-mrow);overflow:visible;border-color:var(--cal-line);background:#fff}
 .rough-cal-grid.is-month>.rough-cal-mday:is(.is-other,.is-closed){background:var(--cal-off)}
 /* A long name goes on to a second line, as in Jobber's month. */
+.rough-cal-grid.is-month .rough-cal-mlist{grid-template-columns:minmax(0,1fr)}
 .rough-cal-grid.is-month .rough-cal-mitem.rough-cal-mitem{display:block;padding:1px 4px 2px 5px;border-radius:5px;font-size:12px;line-height:16px;white-space:normal}
 .rough-cal-grid.is-month .rough-cal-mitem>.rough-cal-mneed{float:right;margin:1px 0 0 3px}
 .rough-cal-grid.is-month .rough-cal-mtime{margin-right:5px;font-size:11px;font-weight:600}
