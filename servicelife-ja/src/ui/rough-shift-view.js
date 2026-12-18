@@ -631,10 +631,10 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // like are in 出退勤 and 集計レポート.
  const DAYS_COL=['plans','日数','シフトの日','日'];
  // 週 (2026-12-16 本人「収まるのと綺麗に整列されてるのって話が違う」「一番は、目で見て、情報がちゃんと読み取れるかどうか」): the days
- // come right after the hours, wide enough to read. At 13 inches beside an open menu the seven days and 操作 are in sight with no
- // sideways scroll. Each head keeps 8px to the next in Japanese and in English.
- const COLS={no:32,name:160,hours:46,plans:38,dayMin:90,edit:41};
- const W={no:26,name:214,hours:46,day:92,edit:30};
+ // come right after the hours, wide enough to read, and 操作 has room to press (2026-12-19 本人「無理に詰めて見づらくなったり、操作しづらい…のであれば、
+ // 横スクロールさせる方が全然いい」): at 13 inches beside an open menu the days scroll sideways a little, 操作 stays at the right. Each head keeps 8px to the next in Japanese and in English.
+ const COLS={no:32,name:160,hours:46,plans:38,dayMin:92,edit:72};
+ const W={no:26,name:214,hours:46,day:92,edit:72};
  const statCell=(t,[k,,word,unit,show=n=>n],at)=>{const n=t?t[k]:null;
   return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+show(n)+unit},n==null?'':n?String(show(n)):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};
  // A day short of people (the 確保 pressed): who of the group could come in, the people with no shift that day, no leave, no

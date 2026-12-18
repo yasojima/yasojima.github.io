@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "implementation": "independent",
-  "review": "勤怠管理のシフトと打刻を分ける、タブの中の切り替え",
+  "review": "勤怠管理の「操作」の列を広げる（72c9b0ba）",
   "files": {
     "brand.svg": "a925c818826626b8f99c57328c41d7b9470ef80e34dae3ba587cbbbb8522bff9",
     "data/admin-tools.json": "54bb3f202070249ec22ada3d095fdf210419ba82036927bc2b9d2ade698754bd",
@@ -133,7 +133,7 @@
     "lib/quill.snow.min.css": "caef0fed92b61c4a1c45b6c40b66094d0296ece46b195d096f8a1657675c7959",
     "lib/webfonts/fa-solid-900.woff2": "9fc85f3a4544ab0d570c7f8f9bbb88db8d92c359b2707580ea8b07c75673eae2",
     "lib/webfonts/inter-latin.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-    "manifest.json": "6e4372463d509ad73c6e157a0a8f466f53b4301957ea72a920da7859d613b904",
+    "manifest.json": "3a2f34af078a9275af4538f3e87b9be8e9f63dca05bd9bb272908f829c01fa8f",
     "src/app.js": "8c37c5d56d22e2c0ae3c4253a4d09df55b96c02816a75d066ed804d0920706ae",
     "src/core/approved-data.js": "9e3aa48f092e6d091bb18fba7378fa657ab8bc79c1d1890959f60b0d009f5f99",
     "src/core/data-reader.js": "5e368af7adb72e200e0d32b7bfcfbb04b3d7647d9003ab0e68d9e5fe55b3d409",
@@ -395,7 +395,7 @@
     "src/ui/rough-shift-days.js": "8664bc438657a97bd3f58d00ef39f97219041bec0d8d83c7ca9f8eaa255657c0",
     "src/ui/rough-shift-rules.js": "af962d0e710e5d0fe6e2f62dc8dd9dc8789e94436ab0bb4268943db0f0333321",
     "src/ui/rough-shift-submit.js": "2a48afcc1e482627e93ab9572bd7c3e7f384f378cf532cf2a6b70a8b3987a195",
-    "src/ui/rough-shift-view.js": "170d838f13466d3f5c820a1e2d089cb0e4abf26c2225421d375862428db74ba9",
+    "src/ui/rough-shift-view.js": "fa5af22c130a36cf46fff167569cf8c5314d91e2c744912cb71875f77ee17e45",
     "src/ui/rough-shift.css": "1ec22efee93dafeefc026e2ad9ab75b3b4951d2a9d747a977f24242fc23abbac",
     "src/ui/rough-slot.css": "4b6e8d5cda52f546240dd9b7030274a71b4e0d6ddd106ed9ca7f3e2aa24f4155",
     "src/ui/rough-staff-notices.js": "06a82f196b373ec9caa8a279a5828da232468edaba842195f096675236f9f76c",
@@ -586,6 +586,7 @@
     "940fe38985e8303bbfea53578b59ac050771216a899f151c457694ede1c154bc",
     "94f7cea13f33858713c94f8baa4a029580bea499548c31c1ee31632327f41513",
     "9575e9e9b01670da54494f8a54dd54b2dae889c27239c1fd03f53396840ab059",
+    "9585b50dd430ab51d1320028d2b89d55062c150cd0ae3ba3e5f7060102d80c08",
     "96d11775baf3b85f381a87b5fd1a8c3711058afb00d13df04b21fe9ede0c129f",
     "983f9e7c2809d68c3e42f622f81b27bcf66acd136b6bea55a87e1999eac22da1",
     "9b6d4a5ce07c2fec3a7f7076f25151aea52776ca0883e709364b4dfb6c8dff0d",
@@ -680,7 +681,6 @@
     "fa989be7feb1bbd4e0bf49ae79379a0868403d681067e041ab3e921ee9fcbde5",
     "fb0aa4a6c0282f07b8b63ca7c7457b63429bce1bd3d4dbff75379dc1e209f6bb",
     "fbc95c575b1aa1ed328c1858a57a988b53e27ee815e51205945529f78909fcd7",
-    "fc58f90360f737016d3467ab18ca4b7d4708e554fd708b503c841f843e1ecca2",
     "ff9aae2d315b5d1c0fa38781b2c9aa81a3a20a3ac85bcfd556147028b0ca7ed8"
   ],
   "virtual_links": []
