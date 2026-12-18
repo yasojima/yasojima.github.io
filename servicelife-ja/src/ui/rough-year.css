@@ -1,24 +1,6 @@
-/* 勤怠管理's 年 (rough-shift-view.js), the month to pick a day from (rough-day-picker.js) and 集計レポート's 増減 of 勤怠
+/* The colours of 集計レポート's 月ごと (rough-report-year.js), the month to pick a day from (rough-day-picker.js) and 集計レポート's 増減 of 勤怠
    (rough-trend.js). Loaded by rough-shift.css for every screen. */
 :root{--most-bg:#ffe9a8;--most-ink:#6b5200;--fewest-bg:#d6e8fb;--fewest-ink:#0d47a1}
-.rough-shift .rough-top-period:disabled{opacity:1;cursor:default;color:var(--ink)}
-.rough-shift .rough-top-period:disabled>.fa-chevron-down{display:none}
-.rough-shift .booking-table.rough-year-table{min-width:900px}
-.rough-shift .rough-year-table :is(tbody,tfoot) td{padding:0 2px;text-align:center;font-variant-numeric:tabular-nums}
-.rough-shift .rough-year-num{min-width:40px;height:26px;min-height:0;padding:0 6px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;color:inherit;cursor:pointer}
-.rough-shift .rough-year-num:hover{background:#eef1ef}
-.rough-shift .rough-year-num.is-max{background:var(--most-bg);color:var(--most-ink);font-weight:700}
-.rough-shift .rough-year-num.is-min{background:var(--fewest-bg);color:var(--fewest-ink);font-weight:700}
-.rough-shift .rough-year-num:is(.is-max,.is-min):hover{filter:brightness(.96)}
-.rough-shift .rough-year-table td.is-going .rough-year-num{color:var(--subtle)}
-.rough-shift .rough-year-table :is(td.rough-year-sum,tfoot td){font-weight:700}
-.rough-shift .rough-shift-table.rough-year-table tfoot tr>*{height:34px}
-.rough-shift .rough-year-table tfoot .rough-year-num{height:24px;font-weight:700}
-.rough-shift .rough-year-table thead .rough-year-month{min-height:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
-.rough-shift .rough-year-table thead th:not(.is-today) .rough-year-month:hover{text-decoration:underline;text-underline-offset:3px}
-.rough-year-key{display:inline-block;width:14px;height:12px;border-radius:3px}
-.rough-year-key.is-max{background:var(--most-bg)}
-.rough-year-key.is-min{background:var(--fewest-bg)}
 /* The month to pick a day from. */
 .dialog.rough-day-picker{width:320px;max-width:calc(100vw - 32px)}
 .dialog.rough-day-picker>header{padding:10px 16px}

@@ -6,7 +6,7 @@
 // as who and how many; a press shows those tasks in the list. Chatwork's official pages say only
 // 「タスクの期日をカレンダー上でひと目で確認できる」, so what a press does is the draft's choice.
 import {el,button} from './elements.js';
-import {switchGroup} from './rough-topbar.js';
+import {partSwitch} from './rough-part-switch.js';
 import {roughDialog} from './rough-settings-view.js';
 import {tasks,canSeeTask,isLate,taskOrder,samePerson,personName} from './rough-tasks.js';
 import {line,monthDays,weekNames,ymd} from './rough-chat-parts.js';
@@ -37,7 +37,7 @@ export function openTaskBoard(ctx){
   const open=list.filter(t=>!t.done).sort(taskOrder),closed=list.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const shown=(done?closed:open).filter(t=>!dayF||t.due===dayF);
   return [el('div',{class:'rough-tb-listbar'},
-    switchGroup([['open','未完了',open],['done','完了済み',closed]].map(([v,l,x])=>[v,l+'（'+x.filter(t=>!dayF||t.due===dayF).length+'）']),done?'done':'open',v=>{done=v==='done';paint();},'未完了と完了済み'),
+    partSwitch([['open','未完了',open],['done','完了済み',closed]].map(([v,l,x])=>[v,l+'（'+x.filter(t=>!dayF||t.due===dayF).length+'）']),done?'done':'open',v=>{done=v==='done';paint();},'未完了と完了済み'),
     form?'':button([line('plus'),' タスクを追加'],()=>{form=ctx.form({onClose:()=>{form=null;paint();}});paint();form.focusText?.();},{class:'rough-tb-add'})),
    form||'',
    el('ul',{class:'rough-chat-tasklist rough-tb-list'},shown.length?shown.map(t=>ctx.taskCard(t)):el('li',{class:'rough-chat-empty',text:done?'完了済みのタスクはありません。':'未完了のタスクはありません。'}))];
@@ -62,7 +62,7 @@ export function openTaskBoard(ctx){
   const list=filtered(),rooms=[...new Set(base().map(t=>t.room))],people=[...new Set(base().map(other))].filter(Boolean).sort();
   main.replaceChildren(
    el('div',{class:'rough-tb-top'},el('h3',{text:who==='mine'?'自分のタスク':'依頼したタスク'}),
-    switchGroup([['list','リスト'],['calendar','カレンダー']],view,v=>{view=v;paint();},'リストとカレンダー')),
+    partSwitch([['list','リスト'],['calendar','カレンダー']],view,v=>{view=v;paint();},'リストとカレンダー')),
    el('div',{class:'rough-tb-filters'},
     select('チャットを選択',[['','チャットを選択'],...rooms.map(r=>[r,ctx.label(r)])],room,v=>{room=v;}),
     ctx.one?'':select(who==='mine'?'依頼者を選択':'担当者を選択',[['',who==='mine'?'依頼者を選択':'担当者を選択'],...people.map(n=>[n,n])],person,v=>{person=v;}),

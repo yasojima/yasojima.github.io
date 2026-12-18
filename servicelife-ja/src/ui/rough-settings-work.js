@@ -9,6 +9,7 @@ import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
 import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT,NEED_DAYS} from './rough-shift-submit.js';
 import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
+import {GAP_CHOICES,gapFrom,setGapFrom} from './rough-gap.js';
 import {GOAL_MAX,goalState,goalGroups,weekGoals,setWeekGoals,closedWeekday} from './rough-goals.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
@@ -125,7 +126,7 @@ async function removeTeam(name,draw){
 // https://help.getjobber.com/en/articles/track-time-categories-and-breaks/ ): the types a day's work is split into on 勤怠 and
 // chosen on the timers. 休憩 stays, unpaid. A name changed applies to the time recorded after it, as in Jobber ("Renaming
 // applies to new entries only"). A type used in a record is not deleted (the records are kept 7 years, Fair Work).
-const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠管理の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、働いた時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
+const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠管理の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、稼働時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
 function timeKindDialog(item,draw){
  const box=text(item?.[1]||'',{maxlength:'20',placeholder:'例：機材の積み込み'}),f=field('名前',box,600,null,TIME_KIND_TIP);
  roughDialog(item?'時間の種類を編集':'時間の種類を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'時間の種類を保存',onSave(){
@@ -182,6 +183,12 @@ function patternOkDialog(draw){
  const on=pick([['off','承認が要らない'],['on','承認が要る']],patternNeedsOk()?'on':'off');
  roughDialog('初期設定の変更の承認',el('div',{class:'rough-form'},field('スタッフが自分で変える時',on,600)),{width:440,saveLabel:'保存',tip:'スタッフが、自分のシフトの初期設定（毎週の曜日・時間・毎月休む日）を変える時の決まりです。\n\n・承認が要らない：スタッフが保存すると、すぐに変わります。\n・承認が要る：スタッフは「申請」を押します。\n管理者の通知（ベル）に出て、承認すると変わります。承認するまでは、前の形のままです。\n\n管理者が変える時は、どちらでもすぐに変わります。',onSave(){
   setPatternNeedsOk(on.value==='on');draw();toast('初期設定の変更の承認を保存しました');}});
+}
+// From how many minutes off the shift 早出・残業・早退 count (rough-gap.js), one answer for the three.
+function gapDialog(draw){
+ const from=pick(GAP_CHOICES.map(n=>[String(n),n+'分']),String(gapFrom()));
+ roughDialog('早出・残業・早退の数え方',el('div',{class:'rough-form'},field('何分から数えるか',from,600)),{width:440,saveLabel:'保存',tip:'シフトの時刻と打刻が、この分数以上ずれた日に、早出・残業・早退として数えます。\n\n・早出：シフトの始まりより早く出勤した時間\n・残業：シフトの終わりより遅く退勤した時間\n・早退：シフトの終わりより早く退勤した時間\n\n例：「15分」で、17:00までのシフトの時\n・17:08に退勤：数えない\n・17:38に退勤：残業38分\n\n稼働時間は、打刻のとおりに数えます。ここを変えても変わりません。\n割増の金額は計算しません。給与ソフトか税理士の方で決めてください。',onSave(){
+  setGapFrom(Number(from.value));draw();toast('早出・残業・早退の数え方を保存しました');}});
 }
 // 給与の締め日 (rough-staff.js payClose): 毎月◯日締め, one for the business. 勤怠管理's 月度, the 月 of 集計レポート's 締め and シフトの提出's
 // 1か月ごと follow it; 集計レポート's sales stay 1日〜末日 (2026-12-15 本人「売上のエクセルとかそういうのは1日から月末」).
@@ -249,7 +256,9 @@ export function attendancePanel(){
  const draw=()=>{
   panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
    subHead('給与の締め日'),line('締め日',payCloseText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
-   note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と働いた時間を見ます。'),
+   note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と稼働時間を見ます。'),
+   subHead('早出・残業・早退'),line('何分から数えるか',gapFrom()+'分',iconBtn('edit','早出・残業・早退の数え方を編集',()=>gapDialog(draw))),
+   note('シフトの時刻と打刻が、この分数以上ずれた日に数えます。勤怠管理の「出退勤」に、時間だけが出ます。'),
    ...(soloStaff()?[note('1人の事業所なので、シフトの提出・初期設定の承認・目標人数はありません。')]:[
     subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'+(submitSetting().on?'提出しない人は、勤怠管理の表の「操作」の「…」の「シフトの初期設定」で、一人ずつ外せます'+(quiet().length?'（今は'+quiet().join('・')+'）':'')+'。':'')),

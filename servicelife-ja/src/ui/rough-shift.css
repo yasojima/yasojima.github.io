@@ -200,7 +200,6 @@
 .rough-shift .rough-shift-legenditem{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rough-shift .rough-shift-cell.rough-shift-key{display:inline-block;flex:none;width:20px;height:12px;padding:0;border-radius:3px}
 .rough-shift .rough-shift-cell.rough-shift-key::after{top:-2px;right:1px;font-size:9px}
-.rough-shift .rough-shift-bar>.rough-shift-own{margin-left:auto}
 .rough-shift .booking-table thead th{position:sticky;top:0;z-index:2;background:var(--head-bg,var(--sidebar))}
 .rough-shift .booking-table thead th.is-today{background:#2e7d32}
 @media(min-width:901px){.rough-shift .table-scroll{overflow:clip}}
@@ -361,8 +360,8 @@
 .rough-shift .booking-table.rough-shift-daylist{table-layout:fixed;min-width:940px}
 .rough-shift .rough-shift-daylist thead th{text-align:left}
 .rough-shift .rough-shift-daylist :is(th.rough-shift-no,td.rough-shift-no){width:40px;text-align:center}
-.rough-shift .rough-shift-daylist th.is-when{width:104px}.rough-shift .rough-shift-daylist th.is-hm{width:64px}.rough-shift .rough-shift-daylist th.is-away{width:82px}.rough-shift .rough-shift-daylist th.is-back{width:64px}.rough-shift .rough-shift-daylist th.is-len{width:84px;text-align:right}.rough-shift .rough-shift-daylist th.is-state{width:124px}.rough-shift .rough-shift-daylist th.is-press{width:64px}
-.rough-shift .rough-shift-daylist :is(thead th,td){padding-left:8px;padding-right:8px}
+.rough-shift .rough-shift-daylist th.is-when{width:96px}.rough-shift .rough-shift-daylist th.is-hm{width:50px}.rough-shift .rough-shift-daylist th.is-away{width:62px}.rough-shift .rough-shift-daylist th.is-back{width:50px}.rough-shift .rough-shift-daylist :is(th.is-len,th.is-brk,th.is-gap){text-align:right}.rough-shift .rough-shift-daylist th.is-len{width:84px}.rough-shift .rough-shift-daylist th.is-brk{width:50px}.rough-shift .rough-shift-daylist th.is-gap{width:66px}.rough-shift .rough-shift-daylist th.is-state{width:104px}.rough-shift .rough-shift-daylist th.is-press{width:72px}
+.rough-shift .rough-shift-daylist :is(thead th,td){padding-left:6px;padding-right:6px}
 .rough-shift .rough-shift-daylist :is(.is-time,.is-num){font-variant-numeric:tabular-nums}.rough-shift .rough-shift-daylist td.is-num{text-align:right}
 .rough-shift .rough-shift-daylist :is(th.is-state,td.is-num+td:not(.is-num)){padding-left:20px}
 .rough-shift .rough-shift-daylist tbody th[scope=row]{text-align:left;padding:0 8px;font-size:13px;border-bottom:1px solid var(--border)}
@@ -380,15 +379,16 @@
 .rough-shift .rough-shift-records th.is-how{width:132px}
 .rough-shift .rough-shift-records th.is-state{width:144px}
 .rough-shift .rough-shift-records.is-days{min-width:940px}
-.rough-shift .rough-shift-records.is-days :is(th,td){padding-left:8px;padding-right:8px}
+.rough-shift .rough-shift-records.is-days :is(th,td){padding-left:6px;padding-right:6px}
 .rough-shift .rough-shift-records.is-days :is(th,td):first-child{padding-left:14px}
-.rough-shift .rough-shift-records.is-days th.is-date{width:108px}.rough-shift .rough-shift-records.is-days th.is-hm{width:62px}.rough-shift .rough-shift-records.is-days th.is-away{width:66px}.rough-shift .rough-shift-records.is-days th.is-brk{width:64px}.rough-shift .rough-shift-records.is-days th.is-len{width:88px}.rough-shift .rough-shift-records.is-days th.is-min{width:62px}.rough-shift .rough-shift-records.is-days th.is-how{width:100px;padding-left:16px}.rough-shift .rough-shift-records.is-days th.is-state{width:106px}
+.rough-shift .rough-shift-records.is-days th.is-date{width:100px}.rough-shift .rough-shift-records.is-days th.is-hm{width:50px}.rough-shift .rough-shift-records.is-days th.is-away{width:58px}.rough-shift .rough-shift-records.is-days th.is-brk{width:46px}.rough-shift .rough-shift-records.is-days th.is-len{width:80px}.rough-shift .rough-shift-records.is-days th.is-min{width:60px}.rough-shift .rough-shift-records.is-days th.is-how{width:86px;padding-left:16px}.rough-shift .rough-shift-records.is-days th.is-state{width:90px}
 .rough-shift .rough-shift-records.is-days td.is-num+td:not(.is-num){padding-left:16px}
 .rough-shift .rough-shift-records.is-days .is-time{font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records .is-num{text-align:right;font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records tbody tr.is-view{cursor:default}
 .rough-shift .rough-shift-records tbody tr.is-view:hover{background:none}
 .rough-shift .rough-shift-records tfoot th,.rough-shift .rough-shift-records tfoot td{font-size:13px;padding:10px 14px;border-top:1px solid var(--border);background:#fff;font-variant-numeric:tabular-nums}
+.rough-shift .rough-shift-records tfoot :is(th,td){position:sticky;bottom:0;box-shadow:0 -1px 0 var(--border)}
 .rough-shift .rough-shift-records tfoot th{text-align:left;font-weight:700}
 .rough-shift .rough-shift-records tfoot td.is-num{overflow:visible;text-overflow:clip}
 .rough-shift .rough-shift-filters select{flex:none}
@@ -626,3 +626,6 @@
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell:is(.is-approved,.is-paid)::after{position:static;display:inline;margin-left:2px;font-size:12px;line-height:1}
 /* 12:00–20:00 (two digits on both sides) is as wide as a day of シフト at 13 inches: closer digits keep a gap to the next day. The size stays the same. */
 .rough-shift .rough-shift-cell.is-long{letter-spacing:-.5px}
+/* 担当スタッフ's own steps (休暇を申請・シフトを提出), at the top of the page on every tab. */
+.rough-shift-ownrow{display:flex;gap:8px;white-space:nowrap}.rough-shift-ownrow>button.primary{height:36px;min-height:0;padding:0 16px;border-radius:19px;font-size:13px}
+@media(min-width:900px){.is-rough .page-header:has(>.rough-shift-ownrow){position:relative}.page-header>.rough-shift-ownrow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}

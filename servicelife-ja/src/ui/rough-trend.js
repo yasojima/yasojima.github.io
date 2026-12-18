@@ -2,7 +2,7 @@ import {el} from './elements.js';
 import {clipText,infoTip} from './rough-settings-view.js';
 import {listFace} from './rough-face.js';
 import {spark} from './rough-report-charts.js';
-import {switchGroup} from './rough-topbar.js';
+import {partSwitch} from './rough-part-switch.js';
 import {movement,GAP} from './rough-attendance-year.js';
 
 // 集計レポート 「勤怠」: is it getting better or worse (2026-12-16 本人「増加傾向にあるとか…低下している場合もある…低下しているのはもちろん
@@ -15,7 +15,7 @@ const NS='http://www.w3.org/2000/svg';
 const spanName=list=>{const a=list[0],b=list.at(-1),y=a.year!==b.year;return (y?a.year+'年':'')+a.month+'月'+(a===b?'':'〜'+(y?b.year+'年':'')+b.month+'月');};
 const TIP=n=>['直近'+n+'か月の回数を、その前の'+n+'か月の回数と比べます。比べる長さは、左上の期間で変わります。','',
  '・増えている：前より'+GAP+'回以上多い時です。','・減っている：前より'+GAP+'回以上少ない時です。','・差が1回までの時は、たまたまのことがあるため、どちらにも入れません。','',
- 'まだ終わっていない月は入れません。','月は、給与の締め日で区切った「月度」です（勤怠管理の「年」と同じ数え方）。','承認した休暇と「病欠」は数えません。'].join('\n');
+ 'まだ終わっていない月は入れません。','月は、給与の締め日で区切った「月度」です（集計レポートの「月ごと」と同じ数え方）。','承認した休暇と「病欠」は数えません。'].join('\n');
 const move=dir=>dir==='up'?el('span',{class:'rough-trend-move is-up',text:'▲ 増えている'}):dir==='down'?el('span',{class:'rough-trend-move is-down',text:'▼ 減っている'}):el('span',{class:'rough-trend-move',text:'大きな変化なし'});
 
 // A line by the month: the recent months shaded, the most and the last with their number, every month's on the pointer.
@@ -41,7 +41,7 @@ export function trendCards({kind,setKind,months:n,today}){
  const group=(dir,title)=>{const list=pick(dir);return el('section',{},el('h4',{class:'is-'+dir},el('span',{'aria-hidden':'true',text:dir==='up'?'▲':'▼'}),title,el('small',{text:list.length+'人'})),list.length?el('ul',{},list.map(row)):el('p',{class:'rough-trend-none',text:'いません'}));};
  const rest=M.people.filter(p=>!p.dir).length,head=(...kids)=>el('div',{class:'rough-dash-head'},...kids);
  return el('div',{class:'rough-one-lead rough-trend'},
-  el('article',{class:'dashboard-card'},head(el('h3',{},'全員の増減',infoTip(TIP(n),'全員の増減の説明')),switchGroup(KINDS,kind,setKind,'数える記録')),
+  el('article',{class:'dashboard-card'},head(el('h3',{},'全員の増減',infoTip(TIP(n),'全員の増減の説明')),partSwitch(KINDS,kind,setKind,'数える記録')),
    el('div',{class:'rough-trend-head'},el('strong',{text:M.all.now+'回'}),move(M.all.dir),el('span',{text:spanName(M.now)+'の合計。前の'+n+'か月（'+spanName(M.before)+'）は'+M.all.was+'回'})),
    lineChart(M.all.line,M.line,n,word)),
   el('article',{class:'dashboard-card'},head(el('h3',{text:'スタッフ別の増減（'+word+'）'})),el('p',{class:'rough-trend-note',text:'前の'+n+'か月 → 直近'+n+'か月'}),

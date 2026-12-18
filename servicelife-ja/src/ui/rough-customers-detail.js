@@ -1,6 +1,6 @@
 import {el,button,icon,tileIcon} from './elements.js';
 import {sw} from './rough-switch.js';
-import {switchGroup} from './rough-topbar.js';
+import {partSwitch} from './rough-part-switch.js';
 import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,mailLabel,confirmPopup,PAY_TERMS,termsName,invoiceRule} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import * as booking from './rough-bookings-view.js';
@@ -239,7 +239,7 @@ let noteShow='all';
 function noteCard(p,redraw){
  const mine=p.notes.map(n=>({...n,mine:true})),onBookings=p.list.flatMap(b=>(b.notes||[]).map(n=>({...n,b})));
  const all=[...mine,...onBookings].filter(n=>noteShow==='all'||(noteShow==='mine')===!!n.mine).sort((x,y)=>(y.pin?1:0)-(x.pin?1:0)||y.t-x.t);
- const pick=el('div',{class:'rough-cs-notepick'},switchGroup([['all','すべて'],['mine','お客様'],['booking','予約']],noteShow,k=>{noteShow=k;redraw();},'メモの絞り込み'));
+ const pick=el('div',{class:'rough-cs-notepick'},partSwitch([['all','すべて'],['mine','お客様'],['booking','予約']],noteShow,k=>{noteShow=k;redraw();},'メモの絞り込み'));
  const item=n=>el('li',{class:n.pin?'is-pinned':''},
   el('div',{class:'rough-cs-notehead'},n.pin?el('span',{class:'rough-cs-pin','aria-label':'ピン留め'},icon('thumbtack')):null,
    el('span',{class:'rough-cs-notemeta',text:stamp(n.t)+'・'+(n.who||'—')}),n.b?el('a',{href:bookingHref(n.b.no),text:n.b.no}):null,

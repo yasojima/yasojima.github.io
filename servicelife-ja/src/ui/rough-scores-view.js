@@ -3,6 +3,7 @@ import {toast,roughDialog,field,clipText,infoTip,askDelete} from './rough-settin
 import {figures,rangeOf,staffShares,shareOf} from './rough-reports-view.js';
 import {money,bookingHref} from './rough-bookings-view.js';
 import {STAFF,workedBetween} from './rough-staff.js';
+import {hoursText as lengthOf} from './rough-shift-days.js';
 import {listFace} from './rough-face.js';
 import {TODAY} from './rough-assets.js';
 import {countCards} from './rough-cards.js';
@@ -18,14 +19,14 @@ import {routeHash} from '../core/router.js';
 // in the same numbers: a name, a period, the number to compete on and the prize.
 // Routes: /tech-team/leaderboard/ (順位), /contest/ (コンテスト) for 会社管理者; /my-contest/ (自分の成績) for 担当スタッフ.
 const ymdSlash=s=>s?s.replaceAll('-','/'):'—';
-const hoursText=h=>h==null?'—':(Math.round(h*10)/10)+'時間';
+const hoursText=h=>h==null?'—':lengthOf(h);
 const countText=n=>(Number.isInteger(n)?n:Math.round(n*10)/10)+'件';
 // The numbers compared, in one place: the table's columns, the contests' choice and 自分の成績's tiles.
 export const METRICS=[
  {k:'sales',label:'売上',of:r=>r.sum,text:v=>money(v),tip:'作業終了した予約の売上（集計レポートの「スタッフ別の売上」と同じ数字）。\nチームの予約は、メンバーで同じ割合に分けます（2人なら半分ずつ）。'},
  {k:'done',label:'作業終了',of:r=>r.n,text:countText,tip:'期間に作業終了した予約の数。\nチームの予約は、メンバーで同じ割合に分けます（2人なら0.5件ずつ）。'},
  {k:'avg',label:'平均単価',of:r=>r.n?Math.round(r.sum/r.n*100)/100:null,text:v=>v==null?'—':money(v),tip:'平均単価＝売上÷作業終了。'},
- {k:'hours',label:'勤務時間',of:r=>r.hours,text:hoursText,tip:'勤怠管理と同じ数え方です。\n打刻がある日は打刻の時間（無給の休憩を除く）、ない日はシフトの時間。\n今日より後の日は数えません。'},
+ {k:'hours',label:'稼働時間',of:r=>r.hours,text:hoursText,tip:'勤怠管理と同じ数え方です。\n打刻がある日は打刻の時間（無給の休憩を除く）、ない日はシフトの時間。\n今日より後の日は数えません。'},
 ];
 const metric=k=>METRICS.find(m=>m.k===k)||METRICS[0];
 const PERIODS=[['30','過去30日'],['week','今週'],['lastweek','先週'],['month','今月'],['lastmonth','先月'],['quarter','今の四半期'],['year','今年']];

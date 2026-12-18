@@ -1,11 +1,11 @@
-import {STAFF,nameOf,dayKey,payPeriodOf,shiftState} from './rough-staff.js';
+import {STAFF,nameOf,dayKey,payPeriodOf,shiftState,punchOf,paidMinutes} from './rough-staff.js';
 import {datesIn,cameShift} from './rough-shift-submit.js';
 import {trendOf} from './rough-attendance.js';
 
 // 勤怠 by the month, in one place for 勤怠管理's 年 and 集計レポート's 折れ線, so the two say the same numbers (2026-12-16 本人「要約した
 // その要点の部分だけを表示させる」). One number a person a month, as RotaCloud's year of leave has
 // (https://help.rotacloud.com/en/articles/9375309-how-do-i-see-my-requested-and-approved-holiday ). Late, absent, no-show and
-// sick come from trendOf; the days and hours from the shifts (cameShift), as 勤怠管理's 月度 counts them.
+// sick come from trendOf; the days from the shifts (cameShift); the hours from the punches where there are any, else the shift; today's once clocked out.
 // A month is the pay period ending in it (給与の締め日; the end of the month when none is set), as 月度.
 const pad=n=>String(n).padStart(2,'0');
 const toMin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
@@ -26,7 +26,7 @@ export function lastMonths(n,today,skip=0){
 export function monthCount(who,m,today){
  if(m.state==='next')return null;
  const to=m.to<today?m.to:today,t=trendOf(who,m.from,to);let days=0,mins=0,leave=0;
- for(const d of datesIn(m.from,to)){const s=cameShift(who,d,today);if(s){days++;mins+=Math.max(0,toMin(s.to)-toMin(s.from));}else if(shiftState.days[dayKey(who,d)]?.leave)leave++;}
+ for(const d of datesIn(m.from,to)){const s=cameShift(who,d,today);const p=punchOf(who,d);if(p?.to)mins+=paidMinutes(p);else if(s&&d<today)mins+=Math.max(0,toMin(s.to)-toMin(s.from));if(s)days++;else if(shiftState.days[dayKey(who,d)]?.leave)leave++;}
  return {days,hours:mins/60,late:t.late,absent:t.absent,noshow:t.noshow,sick:t.sick,leave};
 }
 // Which months to mark (2026-12-16 本人「最小値はこれ、最大値はこれ」): 'max', 'min' or '' for each. Every month equal to the most (or

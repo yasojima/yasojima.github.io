@@ -6,7 +6,8 @@ import {keepShifts,people,formerStaff,shiftOf,punchOf,ymd,nameOf,idOf,JOB_KIND,U
 import {periodShort,fixAsks} from './rough-shift-submit.js';
 import {listFace} from './rough-face.js';
 import {pickDay} from './rough-day-picker.js';
-import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
+import {stepButtons,periodButton} from './rough-topbar.js';
+import {partSwitch} from './rough-part-switch.js';
 import {dayText,toMin,hoursText,pieceName,mondayOf,datesOf,leaveOn} from './rough-shift-days.js';
 
 // 締め, in 集計レポート's 勤務時間 (2026-12-16 本人「締め作業…その勤怠のポイントで、こことここをピックアップし、集計レポートの方で…
@@ -86,17 +87,17 @@ export function payrollPanel({me='',paint}){
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分を支払い済みにしました');},{class:'primary'});
   approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok);
   const csv=button([icon('file-csv'),' CSV'],()=>exportCsv(list,dates,today,ends),{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力'});
-  const tools=[el('span',{class:'rough-pay-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,
-   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n働いた時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、勤怠の記録と0時間の行で出ます）。\n給与と残業は、会社の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を時間の種類ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「日」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
+  const tools=[partSwitch(PERIODS,period,v=>{period=v;picked.clear();paint();},'締めの期間'),el('span',{class:'rough-pay-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,
+   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n稼働時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、勤怠の記録と0時間の行で出ます）。\n給与と残業は、会社の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を時間の種類ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「出退勤」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
   const pick=r=>{const box=el('input',{type:'checkbox','aria-label':nameOf(r.who)+'を選ぶ'});box.checked=picked.has(r.who);box.disabled=!can(r);box.addEventListener('change',()=>{box.checked?picked.add(r.who):picked.delete(r.who);paint();});return box;};
   const gone=w=>!people(name).includes(w);
   const node=el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-pay-table'},
-   el('thead',{},el('tr',{},el('th',{scope:'col',class:'rough-pay-no',text:'No.'}),el('th',{scope:'col',class:'is-pick'},all),el('th',{scope:'col',text:'スタッフ'}),el('th',{scope:'col',text:'状態'}),el('th',{scope:'col',class:'is-num',text:'勤務日数'}),el('th',{scope:'col',class:'is-num',text:'働いた時間'}),el('th',{scope:'col',class:'is-num',text:'休憩'}),el('th',{scope:'col',class:'is-num',text:'休暇'}))),
+   el('thead',{},el('tr',{},el('th',{scope:'col',class:'rough-pay-no',text:'No.'}),el('th',{scope:'col',class:'is-pick'},all),el('th',{scope:'col',text:'スタッフ'}),el('th',{scope:'col',text:'状態'}),el('th',{scope:'col',class:'is-num',text:'勤務日数'}),el('th',{scope:'col',class:'is-num',text:'稼働時間'}),el('th',{scope:'col',class:'is-num',text:'休憩'}),el('th',{scope:'col',class:'is-num',text:'休暇'}))),
    el('tbody',{},sheets.map(r=>{const [t,c]=STATE_OF(r);
     return el('tr',{},el('td',{class:'rough-pay-no',text:String(staffNo(r.who)??'—')}),el('td',{class:'is-pick'},pick(r)),el('th',{scope:'row'},el('div',{class:'rough-pay-name'},listFace(nameOf(r.who)),clipText(nameOf(r.who)),gone(r.who)?el('span',{class:'rough-shift-tag',text:'削除済み'}):null)),
      el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{class:'is-num',text:r.days?r.days+'日':'—'}),el('td',{class:'is-num',text:r.mins?hoursText(r.mins/60):'—'}),el('td',{class:'is-num',text:r.brk?hoursText(r.brk/60):'—'}),
      el('td',{class:'is-num',text:r.leave?r.leave+'日':'—'}));}).concat(sheets.length?[]:[el('tr',{},el('td',{colspan:'8',class:'rough-bk-linesempty',text:'スタッフがいません。'}))]))));
-  return {span:el('span',{class:'rough-pay-period'},switchGroup(PERIODS,period,v=>{period=v;picked.clear();paint();},'締めの期間'),el('span',{class:'rough-pay-stepset'},...stepButtons(move)),rangeBtn),csv,tools,node};
+  return {span:el('span',{class:'rough-pay-period'},rangeBtn,el('span',{class:'rough-pay-stepset'},...stepButtons(move))),csv,tools,node};
  }
  return {draw};
 }

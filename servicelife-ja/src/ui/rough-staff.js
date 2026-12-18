@@ -165,8 +165,9 @@ const PUNCHES=(()=>{
    if(date<'2026-11-30'){p.ok={t:paid.t-36e5,by:paid.by};p.paid={...paid};p.edits=[{t:p.ok.t,by:p.ok.by,kind:'approve'},{t:paid.t,by:paid.by,kind:'paid'}];}
    else if(n==='Alex Morgan'||n==='Priya Nair'){p.ok={...ok};p.edits=[{...ok,kind:'approve'}];}
    out[n+'|'+date]=p;});}
- // Three days someone left early (早退 on 勤怠管理's 出退勤).
+ // Three days someone left early, and some days of 早出 and 残業 (勤怠管理's 出退勤).
  for(const [k,to] of [['Olivia Chen|2026-12-02','14:30'],['Noah Patel|2026-12-03','15:45'],['Ava Nguyen|2026-12-04','13:30']])if(out[k])out[k].to=to;
+ for(const [k,from,to] of [['Liam Walker|2026-12-01','','16:42'],['Ethan Brooks|2026-12-02','05:48',''],['Alex Morgan|2026-12-03','','18:25'],['Marcus Bell|2026-12-04','06:30','17:50'],['Priya Nair|2026-12-04','','17:38']]){const p=out[k];if(p){if(from)p.from=from;if(to)p.to=to;}}
  return {...out,'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08',parts:[{kind:'drive',from:'07:56',to:'08:30'},{kind:'break',from:'12:00',to:'12:30'}]},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}};
 })();
 // シフトの提出 (rough-shift-submit.js): the business's setting, the wishes handed in per period (subs[from][id]) and the periods
@@ -370,7 +371,7 @@ export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if
 // Sling: sick callout apart from no show; 7shifts: Sick a flag of its own): not worked that day, but not counted with the absences.
 export const MARK_NAME={late:'遅刻',absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤'};
 export const markOf=(who,date)=>{const m=shiftState.marks?.[dayKey(who,date)];return m?.kind?{kind:m.kind,...(m.kind==='late'?{min:m.min||0}:{})}:null;};
-export const markText=m=>!m?'':m.kind==='late'?'遅刻'+m.min+'分':MARK_NAME[m.kind];
+export const markText=m=>!m?'':m.kind==='late'?'遅刻 '+(m.min<60?m.min+'m':Math.floor(m.min/60)+'h'+(m.min%60?'\u00a0'+pad(m.min%60)+'m':'')):MARK_NAME[m.kind];
 export const markEdits=(who,date)=>shiftState.marks?.[dayKey(who,date)]?.edits||[];
 // Puts a mark on a day, or takes it off (next null), with the reason; the earlier one stays in the history.
 export function setMark(who,date,next,why,by,t){

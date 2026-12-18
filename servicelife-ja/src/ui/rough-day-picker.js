@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 
 // One month to pick a day from, opened by the shown period at the top of 予約スケジュール and 勤怠管理 (rough-topbar.js's periodButton),
 // as Jobber's date picker (2026-12-16 本人: a panel of twelve months that only moves and picks a day is too much 「こんなパネル
-// みたいなのにする必要ないじゃん」; the year itself is 勤怠管理's 年). Monday first; today in its green, the days now shown shaded.
+// みたいなのにする必要ないじゃん」). Monday first; today in its green, the days now shown shaded.
 // A day calls pick(date) and closes. Only to look and move, so Esc and a press outside close it without asking.
 const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());

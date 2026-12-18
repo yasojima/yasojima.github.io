@@ -11,7 +11,8 @@ export const md=s=>Number(s.slice(5,7))+'/'+Number(s.slice(8,10));
 export const time=s=>s.replace(/^0/,'');
 export const toMin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
 export const hoursOf=s=>s?Math.max(0,toMin(s.to)-toMin(s.from))/60:0;
-export const hoursText=h=>(Math.round(h*10)/10)+'時間';
+// A length of time, written 8h 32m in every language (2026-12-18 本人「時間を H で、分が…省略文字」), as Deputy and Connecteam do.
+export const hoursText=h=>{const m=Math.round(Math.abs(h)*60),r=m%60;return m<60?m+'m':Math.floor(m/60)+'h'+(r?'\u00a0'+pad(r)+'m':'');};
 export const pieceName=x=>x.kind==='work'?WORK_KIND:partName(x);
 export const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
 export const mondayOf=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;};

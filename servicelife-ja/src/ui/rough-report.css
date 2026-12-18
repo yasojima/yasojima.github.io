@@ -99,3 +99,7 @@
 .rx-dates+.rx-empty{margin:6px 0 0;color:#c62828}.rx-dates~button{width:100%;height:36px;margin-top:10px}
 @media(max-width:1100px){.rough-rx .rx-bar{flex-wrap:wrap}}
 @media(max-width:900px){.rx-row.is-three,.rx-row.is-two,.rx-halves{grid-template-columns:minmax(0,1fr)}.rx-halves>*+*{border-left:0;border-top:1px solid var(--rx-line)}.rx-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-head{flex-wrap:wrap}.rx-bar .rough-top-seg{max-width:100%;overflow-x:auto}}
+.rx-table .is-mid{padding:0 2px;text-align:center;font-variant-numeric:tabular-nums}.rx-table th.is-now{color:#1b5e20;font-weight:700}
+.rx-yearbar{display:flex;align-items:center;gap:8px 12px;min-height:32px;margin-top:8px;font-size:12px;color:var(--rx-sub)}.rx-year-steps{display:inline-flex;align-items:center;gap:2px}.rx-year-steps>b{min-width:60px;font-size:14px;text-align:center;color:var(--rx-ink)}
+.rx-table td a.rx-year-num{display:inline-block;min-width:40px;padding:0 6px;border-radius:6px;line-height:26px;box-sizing:border-box;color:inherit;text-decoration:none}.rx-table td a.rx-year-num:hover{background:#e8edf2;text-decoration:none}
+.rx-table td a.rx-year-num.is-max{background:var(--most-bg);color:var(--most-ink);font-weight:700}.rx-table td a.rx-year-num.is-min{background:var(--fewest-bg);color:var(--fewest-ink);font-weight:700}.rx-table td.is-going a.rx-year-num{color:var(--rx-sub)}.rx-year-none{color:#b0b8be}

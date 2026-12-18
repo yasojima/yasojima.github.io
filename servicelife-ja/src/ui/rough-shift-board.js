@@ -2,7 +2,8 @@ import {el,button} from './elements.js';
 import {openBeside} from './rough-beside.js';
 import {asSwitch} from './rough-switch.js';
 import {punchOf,paidMinutes,UNPAID_KIND} from './rough-staff.js';
-import {time,toMin,hoursText,WEEK} from './rough-shift-days.js';
+import {time,toMin,WEEK} from './rough-shift-days.js';
+import {beforeMin,overMin,lengthText} from './rough-gap.js';
 
 // 勤怠管理's table (2026-12-16 本人「それぞれが全部分離してる…あっちもこっちもクリックしなきゃいけない…カーソルはあっちにもこっちにも」):
 // シフト and 打刻 in one table, the numbers as small labels that are also the colours' key and the filter, and a day's window beside
@@ -15,7 +16,7 @@ export const boardDay=(date,today)=>{const [m,d,w]=part(date);return el('span',{
 export function boardCell(p,d,open){
  const shift=p.from&&['work','late','absent','sick','noshow','ask'].includes(p.state)&&p.text!=='休み'?p.plain:'';
  let kind='plan',top=shift,under='';
- if(d.state==='ask'){kind='ask';top=d.punch||'打刻なし';under='修正の申請中';}
+ if(d.state==='ask'){kind='ask';top=d.punch||'打刻なし';under='申請中';}
  else if(d.state==='work'||d.state==='open'){kind=p.state==='late'?'late':d.state==='open'?'open':'came';top=d.state==='open'?d.punch:d.text;under=p.state==='late'?p.under:d.state==='open'?'勤務中':shift?'予定 '+shift:'シフトなし';}
  else if(['absent','sick','noshow'].includes(p.state)){kind=p.state;top=p.text;under='予定 '+shift;}
  else if(p.state==='leave'){kind='leave';top='休暇';}
@@ -33,8 +34,8 @@ export function boardCell(p,d,open){
 // The day drawn on one line: the shift as a pale bar, the hours worked over it with 中抜け left open, and the four times under it.
 // press: the punches for someone from today's window (代わりに打刻).
 export function dayLine(who,date,shift,now,fix,press){
- const p=punchOf(who,date),acts=el('div',{class:'rough-board-acts'},button(p?'打刻を直す':'打刻を足す',fix,{class:'rough-board-fix'}),press?button('代わりに打刻',press,{class:'rough-side'}):null,
-  p?el('span',{class:'rough-board-state',text:[p.edits?.some(e=>!e.kind)?'修正した記録':'',p.paid?'支払い済み':p.ok?'承認済み':p.to?'未承認':''].filter(Boolean).join('・')}):null);
+ const p=punchOf(who,date),acts=el('div',{class:'rough-board-acts'},fix?button(p?'打刻を直す':'打刻を足す',fix,{class:'rough-board-fix'}):null,press?button('代わりに打刻',press,{class:'rough-side'}):null,
+  p?el('span',{class:'rough-board-state',text:[...[['早出',beforeMin(who,date,p,date)],['残業',overMin(who,date,p,date)]].map(([t,n])=>n?t+' '+lengthText(n):''),p.edits?.some(e=>!e.kind)?'修正した記録':'',p.paid?'支払い済み':p.ok?'承認済み':p.to?'未承認':''].filter(Boolean).join('・')}):null);
  if(!p&&!shift)return el('div',{class:'rough-board-line'},acts);
  const end=p?p.to||now||p.from:'',run=p?.run?.kind===UNPAID_KIND?p.run:null;
  const aways=p?[...(p.parts||[]).filter(x=>x.kind===UNPAID_KIND&&x.to>p.from&&x.from<end).map(x=>[x.from,x.to]),...(run?[[run.from,'']]:[])].sort((a,b)=>a[0].localeCompare(b[0])):[];
@@ -45,7 +46,7 @@ export function dayLine(who,date,shift,now,fix,press){
  return el('div',{class:'rough-board-line'},
   el('div',{class:'rough-board-track','aria-hidden':'true'},shift?bar(shift.from,shift.to,'is-shift'):null,...worked.map(([a,b])=>bar(a,b,'is-worked'))),
   el('div',{class:'rough-board-scale','aria-hidden':'true'},el('span',{text:time(String(lo/60).padStart(2,'0')+':00')}),el('span',{text:time(String(hi/60).padStart(2,'0')+':00')})),
-  p?el('div',{class:'rough-board-times'},cell('出勤',time(p.from)),cell('中抜け',aways[0]?time(aways[0][0])+(aways.length>1?' +'+(aways.length-1):''):''),cell('戻る',aways[0]?.[1]?time(aways[0][1]):''),cell('退勤',p.to?time(p.to):''),cell('働いた時間',p.to?hoursText(paidMinutes(p)/60):'勤務中')):null,
+  p?el('div',{class:'rough-board-times'},cell('出勤',time(p.from)),cell('中抜け',aways[0]?time(aways[0][0])+(aways.length>1?' +'+(aways.length-1):''):''),cell('戻る',aways[0]?.[1]?time(aways[0][1]):''),cell('退勤',p.to?time(p.to):''),cell('稼働時間',p.to?lengthText(paidMinutes(p)):'勤務中')):null,
   acts);
 }
 

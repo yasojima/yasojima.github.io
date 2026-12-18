@@ -69,10 +69,10 @@ export const CARDS={
  leave:{label:'休暇の申請',icon:'calendar-alt',find:askById,see:(a,me,role)=>isAdmin(role)||a.who===idOf(me),name:a=>askDays(a)+' '+nameOf(a.who)+'・'+(adjustOfAsk(a)?'調整中':ASK_STATE[a.state][0]),
   state:a=>dot(a.state==='wait'?'is-wait':a.state==='ok'?'is-ok':'is-cancel',adjustOfAsk(a)?'調整中':ASK_STATE[a.state][0]),
   body:(a,me,role)=>[el('div',{class:'rough-chat-refmain',text:nameOf(a.who)+'：'+askDays(a)}),sub('種類：'+leaveKind(a)),a.note?sub('メモ：'+a.note):'',a.state==='no'?sub('取り消しの理由：'+(a.why||'書かれていません'),' is-fix'):'',
-   a.state!=='wait'&&a.by?sub((a.state==='no'?'取り消した人：':a.state==='ok'?'承認した人：':'')+a.by):'',openLink(ASKS_HREF(role,listOf(a),a.id),'勤怠管理の申請で開く')]},
+   a.state!=='wait'&&a.by?sub((a.state==='no'?'取り消した人：':a.state==='ok'?'承認した人：':'')+a.by):'',openLink(ASKS_HREF(role,listOf(a),a.id),'勤怠管理の'+(isAdmin(role)?'承認':'申請')+'で開く')]},
  shift:{label:'シフト',icon:'calendar-alt',find:shiftRef,see:(x,me,role)=>isAdmin(role)||x.who===idOf(me),name:x=>x.period?periodShort(x)+' '+nameOf(x.who)+'・シフトの提出':mdw(x.date)+' '+nameOf(x.who)+'・'+shiftText(x.shift),
   state:x=>x.period?dot(x.sub?'is-ok':'is-wait',x.sub?'提出済み':'未提出'):markOf(x.who,x.date)?dot(markOf(x.who,x.date).kind==='late'?'is-wait':'is-cancel',markText(markOf(x.who,x.date))):adjustOn(x.who,x.date)?dot('is-wait','調整中'):dot(x.shift?'is-ok':'is-cancel',x.shift?'出勤':'休み'),
-  body:(x,me,role)=>x.period?[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+periodShort(x)+'のシフトの提出'}),x.sub?.note?sub('メモ：'+x.sub.note):'',openLink(ASKS_HREF(role,'missing'),'勤怠管理の申請で開く')]
+  body:(x,me,role)=>x.period?[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+periodShort(x)+'のシフトの提出'}),x.sub?.note?sub('メモ：'+x.sub.note):'',openLink(ASKS_HREF(role,'missing'),'勤怠管理の'+(isAdmin(role)?'承認':'申請')+'で開く')]
    :[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+mdw(x.date)}),sub('シフト：'+shiftText(x.shift)),markOf(x.who,x.date)?sub('勤怠の記録：'+markText(markOf(x.who,x.date)),' is-fix'):'',askOn(x.who,x.date)?sub('休暇の申請：調整中',' is-fix'):'',openLink(WEEK_HREF(role,x.who,x.date),'勤怠管理で開く')]},
  // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
  task:{label:'タスク',icon:'clipboard-check',find:taskById,see:canSeeTask,name:t=>t.text,
