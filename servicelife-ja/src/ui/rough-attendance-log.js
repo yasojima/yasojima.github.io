@@ -1,0 +1,46 @@
+import {el,button} from './elements.js';
+import {clipText,withTip,infoTip} from './rough-settings-view.js';
+import {shiftState,idOf,nameOf,markText} from './rough-staff.js';
+import {asks,askById,askDays,leaveKind,fixAsks,ASK_STATE,mdw} from './rough-shift-submit.js';
+import * as adjust from './rough-adjust.js';
+import {WEEK,time} from './rough-shift-days.js';
+
+// 勤怠の履歴 (2026-12-19 本人「何らかの理由があった事象に対して記録を残してあげる」「どういう理由で休んだかって…うろ覚えになる…可視化して
+// 確認…なんか最近この人不調じゃんみたいな…ケアもしやすい」): everything in 勤怠 that was saved with a reason, one line each, read from where it
+// is kept (nothing is copied): the marks (遅刻・当日欠勤・病欠・無断欠勤), the punches put right, 休暇の申請 and 調整の依頼. The approvals and
+// the changes with no reason are not here. 管理者権限以上 only, as the reasons say how a person is.
+// A line: {k (a LOG_KINDS key), who, date, to, t, by, what, why, more}.
+export const LOG_KINDS=[['late','遅刻'],['absent','当日欠勤'],['sick','病欠'],['noshow','無断欠勤'],['leave','休暇'],['fix','打刻の修正'],['adjust','調整の依頼']];
+const FIX_ASKED='打刻の修正の申請：';
+const span=p=>p?time(p.from)+'–'+(p.to?time(p.to):'勤務中'):'打刻なし';
+export function logRows(){
+ const out=[],cut=k=>{const i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1)];};
+ const add=(k,who,date,t,by,what,why,more='',to=date)=>{if(why)out.push({k,who:idOf(who),date,to,t,by:nameOf(by),what,why,more});};
+ for(const [key,m] of Object.entries(shiftState.marks||{})){const [who,date]=cut(key);
+  for(const e of m.edits||[])if(e.next||e.prev)add((e.next||e.prev).kind,who,date,e.t,e.by,e.prev?markText(e.prev)+' → '+(markText(e.next)||'なし'):markText(e.next),e.why);}
+ const asked=new Set();
+ for(const f of fixAsks())if(f.state!=='drop'){asked.add(f.who+'|'+f.date+'|'+FIX_ASKED+f.why);
+  add('fix',f.who,f.date,f.t,f.who,'打刻の修正の申請',f.why,'申請の時間：'+time(f.from)+'–'+time(f.to)+'（'+ASK_STATE[f.state][0]+'）');}
+ for(const [key,p] of Object.entries(shiftState.punches||{})){const [who,date]=cut(key);
+  // An ask approved as it was is one line, the ask's.
+  for(const e of p.edits||[])if(!e.kind&&!asked.has(idOf(who)+'|'+date+'|'+e.why))add('fix',who,date,e.t,e.by,'打刻の修正',e.why,span(e.prev)+' → '+span(e.next));}
+ for(const a of asks())if(a.state!=='drop'){const more=askDays(a)+'（'+ASK_STATE[a.state][0]+'）';
+  add('leave',a.who,a.from,a.t,a.who,leaveKind(a),a.note,more,a.to);if(a.state==='no')add('leave',a.who,a.from,a.at,a.by,'休暇の取り消し',a.why,more,a.to);}
+ for(const a of adjust.adjustLog?.()||[]){const ask=a.key.startsWith('leave:')?askById(a.key.slice(6)):null,[who,date]=ask?[ask.who,ask.from]:cut(a.key);
+  if(date)add('adjust',who,date,a.at,a.by,'調整の依頼',a.text,'',ask?.to||date);}
+ return out.sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
+}
+export const logOn=(who,date)=>logRows().filter(r=>r.who===idOf(who)&&r.date<=date&&date<=r.to);
+const LOG_TIP='理由を書いて保存した勤怠の記録を、1件ずつ新しい日から並べます。\n・遅刻・当日欠勤・病欠・無断欠勤\n・打刻の修正と、その申請\n・休暇の申請と取り消し\n・調整の依頼\n\n左のスタッフの名前を押すと、その人の記録だけになります。\n左上の「すべての項目」で、1つの項目だけにできます。\n\n付けた後に直した時は、直した記録も1件になります。\n回数は、集計レポートの「スタッフ」で見ます。';
+const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
+const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
+const stampOf=t=>{const d=new Date(t);return el('span',{class:'rough-bk-listwhen'},num(d.getMonth()+1),'/',num(d.getDate()),' ',num(d.getHours()),':'+String(d.getMinutes()).padStart(2,'0'));};
+const COLS=[['日付','is-date'],['スタッフ','is-who'],['内容','is-what'],['理由','is-why'],['入力した人','is-by'],['入力日時','is-at']];
+// rows: the lines of the page; one: press a name to see only that person; none: the words when there is nothing.
+export const logTable=(rows,one,none)=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-records rough-log'},
+ el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c},t,c==='is-why'?infoTip(LOG_TIP,'勤怠の履歴の説明'):null)))),
+ el('tbody',{},rows.length?rows.map(r=>el('tr',{class:'is-view'},el('td',{},dateOf(r.date)),
+   el('td',{},button(clipText(nameOf(r.who)),()=>one(r.who),{class:'rough-log-who','aria-label':nameOf(r.who)+'の記録だけを見る'})),
+   el('td',{},el('span',{class:'rough-log-what is-'+r.k},r.more?withTip(el('span',{class:'rough-clip',text:r.what}),r.what+'\n'+r.more):clipText(r.what))),
+   el('td',{},clipText(r.why)),el('td',{},clipText(r.by)),el('td',{},stampOf(r.t))))
+  :[el('tr',{},el('td',{colspan:String(COLS.length),class:'rough-bk-linesempty',text:none}))])));

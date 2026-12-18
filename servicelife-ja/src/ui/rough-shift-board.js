@@ -59,7 +59,7 @@ export function besideCell(cell,open,extra){
   const who=box.querySelector('.rough-shift-who');// The person and the day are the window's title, so its first line is already what is worked on.
   if(who){box.querySelector('header h2').firstChild.textContent=who.textContent.split('　今の記録')[0];who.hidden=true;}
   if(extra)who?who.after(extra(box)||''):box.querySelector('.dialog-body').prepend(extra(box)||'');
-  for(const name of ['出勤・休み','勤怠の記録']){const list=box.querySelector('[data-field="'+name+'"] select')||[...box.querySelectorAll('select')].find(s=>s.getAttribute('aria-label')===name);if(list)asSwitch(list,name,SHORT);}
+  for(const name of ['出勤 or 休み','項目を選択','調整の依頼']){const list=box.querySelector('[data-field="'+name+'"] select')||[...box.querySelectorAll('select')].find(s=>s.getAttribute('aria-label')===name);if(list)asSwitch(list,name,SHORT);}
  });
 }
 
