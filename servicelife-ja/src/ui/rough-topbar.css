@@ -40,6 +40,7 @@
 .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover{background:#eef0f3}
 .rough-top-seg.is-part>.rough-top-segbtn.is-on{background:none;box-shadow:none}
 .rough-top-seg.is-part>.rough-top-segbtn.is-on::after{content:'';position:absolute;left:9px;right:9px;bottom:0;height:3px;border-radius:2px;background:#43a047}
+.rough-top-seg.is-part.is-even{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}.rough-top-seg.is-part.is-even>.rough-top-segbtn{justify-content:center;width:100%;min-width:44px;padding:0 7px;text-align:center}
 .rough-part-bar{flex:none;width:1px;height:20px;margin:0 2px;background:#d5dae0}
 .rough-period-slot{display:inline-grid;flex:none;justify-items:start}.rough-period-slot>*{grid-area:1/1}
 .rough-period-ghost{visibility:hidden;height:0;overflow:hidden;padding-right:30px;font-size:18px;font-weight:700;letter-spacing:-.2px;font-variant-numeric:tabular-nums;white-space:nowrap}

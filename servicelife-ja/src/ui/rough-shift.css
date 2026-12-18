@@ -590,12 +590,8 @@
 .rough-shift .rough-shift-table td.rough-shift-stat.is-noshow{color:var(--mk-noshow-ink);font-weight:700}
 .rough-shift .rough-shift-table td.rough-shift-day-cell{padding-left:0;padding-right:0}
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell{padding:0}
-.rough-shift .rough-shift-table :is(th,td).rough-shift-edit{padding-left:0;padding-right:0;white-space:nowrap}
-/* 週: 操作 stays at the right edge while the days and the four numbers scroll; the word of the foot's rows reaches over the
-   name's column, so 現場・展開・目標 stand on one line in the three columns that stay. */
-.rough-shift .rough-shift-table.is-week .rough-shift-edit{position:sticky;right:0;z-index:1;background:#fff;box-shadow:inset 1px 0 0 var(--border)}
-.rough-shift .rough-shift-table.is-week thead .rough-shift-edit{z-index:3;background:var(--head-bg,var(--sidebar))}
-.rough-shift .rough-shift-table.is-week tfoot tr:is(.is-only,.rough-shift-hourrow)>.rough-shift-edit,.rough-shift .rough-shift-table.is-week tfoot tr.is-goal>.rough-shift-edit{box-shadow:inset 1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
+.rough-shift .rough-shift-table :is(th,td).rough-shift-edit{padding-left:0;padding-right:12px;white-space:nowrap}
+/* 週: the word of the foot's rows reaches over the name's column, so 現場・展開・目標 stand on one line in the three columns that stay. */
 .rough-shift .rough-shift-table.is-week thead th:is(.rough-shift-hours,.is-hours){white-space:nowrap}
 /* The group's colour bar stays at the left edge with its word while the table scrolls. */
 .rough-shift .rough-shift-table.is-week .rough-shift-grouplabel::before{content:'';position:absolute;left:-14px;top:-7px;bottom:-7px;width:4px;background:var(--grp)}
