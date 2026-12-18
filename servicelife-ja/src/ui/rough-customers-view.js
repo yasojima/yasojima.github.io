@@ -1,11 +1,13 @@
 import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
 import {sw} from './rough-switch.js';
-import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,customFields,fieldText} from './rough-settings-view.js';
+import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,roughDialog,customFields,fieldText} from './rough-settings-view.js';
 import {money,placeLink,listWhen,openMenu} from './rough-bookings-view.js';
 import {flagName,flags,markers,markerColor} from './rough-settings-extra.js';
 import {STORE,people,reviewPairs,resetStore,parseCsv,guessColumn,judgeRows,addImports,csvFields,SAMPLE_CSV,matchesText,batches,undoImport,own} from './rough-customers-data.js';
 import {WORD,ARCHIVED,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
+import {openBeside} from './rough-beside.js';
+import * as detail from './rough-customers-detail.js';
 import {detailView,customerActs} from './rough-customers-detail.js';
 import {reviewDialog} from './rough-customers-review.js';
 import {documentLink} from '../core/local-files.js';
@@ -388,6 +390,16 @@ function listView(role,me){
  return node;
 }
 
+// お客様を追加 (Jobber: 「New Client」 on the client list): one customer by hand, by the same rule as the CSV (the same name with the
+// same phone number or mail is the same customer).
+async function addCustomer(redraw){
+ const {customerFields}=await import('./rough-new-booking.js'),f=customerFields();
+ openBeside(document.querySelector('.page-header .add-booking')||document.body,()=>roughDialog('お客様を追加',el('div',{class:'rough-form rough-new'},f.node),{saveLabel:'追加',tip:'予約がまだないお客様を、名簿に入れます。\n\n名前と、電話番号かメールが同じお客様がいる時は、追加しません。',onSave(){
+  if(!f.check(false))return '入力を確認してください。';const v=f.value(),same=judgeRows([[v.name,v.phone,v.mail]],{name:0,phone:1,mail:2})[0];
+  if(same.kind==='same')return same.why+'がいます。名簿で検索してください。';
+  const [id]=addImports([{...v,hand:true,kind:'person',company:'',abn:'',phone2:'',mails:[],bill:'',tags:[],note:'',found:v.via,comms:{},archived:false,fields:{}}]);redraw();toast(v.name+' 様を追加しました（'+id+'）');}}),x=>x.classList.add('is-new'));
+}
+
 // The review-only controls (見比べる案・見本を最初に戻す) sit in the sidebar, under 業者の設定（確認用）, as on 予約一覧.
 export function roughCustomersView(me='',role='company_admin',query=new URLSearchParams()){
  const id=query.get('id');
@@ -400,5 +412,5 @@ export function roughCustomersView(me='',role='company_admin',query=new URLSearc
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),
   el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
    state.filter=structuredClone(EMPTY);state.q='';state.cols=readCols(state.plan);state.sort='latest';state.dir='desc';state.sel='';redo();toast('顧客名簿の見本を最初の状態に戻しました');})));
- return {title:'顧客名簿',titleIcon:'users',node,refresh:node.redraw,mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
+ return {title:'顧客名簿',titleIcon:'users',node,refresh:node.redraw,...(role==='technician'?{}:id?{add:()=>detail.makeFor(id,me,node.redraw),addLabel:'予約を作る'}:{add:()=>addCustomer(node.redraw),addLabel:'お客様を追加'}),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
 }

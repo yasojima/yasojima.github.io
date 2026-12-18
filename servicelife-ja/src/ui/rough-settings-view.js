@@ -955,7 +955,7 @@ export const ARRIVAL_CHOICES=[['0','なし'],['15','15分'],['30','30分'],['60'
 export const arrivalMins=()=>Number(state.arrival?.mins)||0;
 export const arrivalName=()=>ARRIVAL_CHOICES.find(([v])=>Number(v)===arrivalMins())?.[1]||'なし';
 // The visit's time as a mail tells it: with a window, 「…9:00〜11:00 のあいだに伺います」; else the time as it is.
-export const withArrival=(text,t)=>{const m=arrivalMins();if(!m||t==null||!text)return text;const e=new Date(+new Date(t)+m*6e4);return text+'〜'+e.getHours()+':'+String(e.getMinutes()).padStart(2,'0')+' のあいだに伺います';};
+export const withArrival=(text,t)=>{const m=arrivalMins();if(!m||t==null||!text||String(t).slice(11,16)==='00:00')return text;const e=new Date(+new Date(t)+m*6e4);return text+'〜'+e.getHours()+':'+String(e.getMinutes()).padStart(2,'0')+' のあいだに伺います';};
 export const requestArchive=()=>({on:state.requests.auto==='on',days:Number(state.requests.days)||90,quoteOn:(state.requests.quoteAuto??'on')==='on',quoteDays:Number(state.requests.quoteDays)||14});
 const REQUEST_TIP='日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。\nしまうのは、見積書を付けておらず、下見の予定もない依頼だけです。\n\nしまった依頼は、予約一覧の対応状況「しまった依頼」で見られます。\n「戻す」を押すと、依頼の一覧に戻ります（戻した依頼は、もう自動ではしまいません）。\n\n予約のページの「しまう」で、日数を待たずに手でしまうこともできます。';
 const QUOTE_ARCHIVE_TIP='見積書を付けて日時を提案し、お客様の「はい」を待ったままの予約を、予約一覧から自動でしまいます。\n数えるのは、見積書を付けたメールを送った時からです。\n\n・お客様が「変更を頼む」を押した見積もりは、しまいません（見積書を直して送るのを待っています）。\n・しまった見積もりは、予約一覧の対応状況「しまった依頼」で見られ、「戻す」で戻せます。\n・戻した後に見積書を送り直すと、そこからまた数えます。\n\nしまっても、お客様にはメールを送りません。';

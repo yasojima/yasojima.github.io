@@ -19,7 +19,7 @@ const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
 // Dates sit in fixed slots (year, two-digit month and day), so the rows line up.
 export const dayCell=t=>{if(!t)return none();const d=new Date(t);return el('span',{class:'rough-bk-listwhen','aria-label':d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()},d.getFullYear()+'/',num(d.getMonth()+1),'/',num(d.getDate()));};
 export const whenCell=t=>{const d=new Date(t);return el('span',{class:'rough-bk-listwhen','aria-label':d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+pad(d.getMinutes())},
- d.getFullYear()+'/',num(d.getMonth()+1),'/',num(d.getDate()),'（'+WEEK[d.getDay()]+'）',num(d.getHours()),':'+pad(d.getMinutes()));};
+ d.getFullYear()+'/',num(d.getMonth()+1),'/',num(d.getDate()),'（'+WEEK[d.getDay()]+'）',...(typeof t==='string'&&t.slice(11,16)==='00:00'?['未定']:[num(d.getHours()),':'+pad(d.getMinutes())]));};
 export const dayText=t=>{const d=new Date(t);return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';};
 export const stamp=(t,sec=false)=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+pad(d.getMinutes())+(sec?':'+pad(d.getSeconds()):'');};
 // The booking's state, in the words and dot colours of 予約一覧.

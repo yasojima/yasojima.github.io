@@ -509,8 +509,11 @@ function bookingsTab(p){
 // What a row of the list can do without opening the customer (Jobber's client list: Edit tags and More actions ›
 // Archive・Delete on each row; 予約一覧's 「…」 at the end of the row). The same steps as the buttons on the page.
 const setMe=(role,me='')=>{ME=me||{company_admin:'会社管理者',csr:'顧客対応',technician:'担当スタッフ'}[role]||'会社管理者';};
+// A booking for this customer (Jobber: the client's 「Create › Job」).
+export const makeFor=async(id,me,paint)=>(await import('./rough-new-booking.js')).newWindow({person:findPerson(id),me,paint});
 export function customerActs(p,role,redraw,me=''){
  setMe(role,me);const out=[],add=(text,fn,cls='')=>out.push({text,fn,cls});
+ if(role!=='technician')add('予約を作る',()=>makeFor(p.id,me,redraw));
  add('社内メモを追加',()=>noteDialog(p,redraw));
  if(role==='company_admin'){add(WORD.tag+'を付ける',()=>markDialog(p,redraw));add('ほかのお客様と統合',()=>mergeDialog(p,redraw));
   if(p.archived)add('アーカイブを戻す',()=>unarchiveCustomer(p,redraw));else add('アーカイブ',()=>archiveCustomer(p,redraw));
@@ -551,6 +554,6 @@ export function detailView(id,role,query=new URLSearchParams(),me=''){
   body.replaceChildren(tab==='msg'?msgTab(p,draw):tab==='bookings'?bookingsTab(p):tab==='files'?filesTab(p,draw,admin):infoTab(p,admin,draw,show,role));
  }
  draw();
- node.append(head,nav,body);
+ node.append(head,nav,body);node.redraw=draw;
  return node;
 }

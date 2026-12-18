@@ -95,7 +95,7 @@ function person(id,list,o,imp){
   name:now.name,phone:now.phone||'',mail:now.mail||'',home,place:placeOf(home),places,org,others,phones,mails,files:o.files||[],search:{words,dial},
   // フラグ: 利用あり once there is a paid use; until then what the latest booking had. A CSV row is an
   // existing customer of the vendor, so it starts as 利用あり (仕様：取り込んだ人は既存のお客様とし、NEWは付けない).
-  flag:uses.length||imp?'used':last.flag,marks,
+  flag:uses.length||imp&&!imp.hand?'used':last?.flag||'new',marks,
   count:uses.length,total:round2(uses.reduce((n,b)=>n+taken(b)-(b.refunded||0),0)),
   refunded:round2(list.reduce((n,b)=>n+(b.refunded||0),0)+monthBack.reduce((n,r)=>n+r.sum,0)),
   // 返すお金: what is still to give back (予約一覧's owedBack: paid more than the final amount, or a cancelled booking's refund).
@@ -294,7 +294,7 @@ export function addImports(list,file=''){
  const used=new Set([...sampleBookings().map(b=>b.id),...saved.imports.map(r=>r.id)]);let n=500;
  const t=Math.max(NOW,Date.now()),batch=newId('i'),ids=[];
  for(const v of list){while(used.has('C-000'+n))n++;const id='C-000'+n;used.add(id);ids.push(id);
-  saved.imports.push({id,name:v.name,phone:v.phone,mail:v.mail,address:v.address,t,batch});
+  saved.imports.push({id,name:v.name,phone:v.phone,mail:v.mail,address:v.address,t,batch,...(v.hand?{hand:true}:{})});
   const o=own(id);
   if(v.kind==='company'||v.company||v.abn)o.org={kind:v.kind,company:v.company,abn:v.abn};
   if(v.phone2)o.phones=[{type:'other',value:v.phone2}];
@@ -306,7 +306,7 @@ export function addImports(list,file=''){
   if(Object.keys(v.comms).length)o.comms=v.comms;
   if(v.archived)o.archived={t};
   if(Object.keys(v.fields).length)o.fields=v.fields;}
- saved.batches=[...batches(),{id:batch,t,file,ids}];
+ if(!list[0]?.hand)saved.batches=[...batches(),{id:batch,t,file,ids}];
  keep();return ids;
 }
 // 取り込みの取り消し: the customers of one import go, with what was put on them after (notes, tags). One merged with another

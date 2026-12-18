@@ -1164,11 +1164,11 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const adDrill=(r,name,tag)=>()=>drill(name,'この'+(tag?'媒体のリンク':'答え')+'から、期間に受けた受付です（受付日で数えます）。',r.list,[...BK,['受付日',b=>slash(b.got)],['予約',b=>b.status==='cancelled'?'キャンセル':bookedAt(b)?'確定':'—'],['予約の金額',b=>b.status!=='cancelled'&&bookedAt(b)?money(earned(b)):'—','is-num']]);
 
  // 人件費と利益: counted by profitOf (above), the same as the AI's answers: 売上, less 人件費・経費・決済の手数料, down to 利益.
- const WAGE_TIP=()=>'勤怠管理から、期間のうち今日までの分を数えます。\n・勤務開始・終了を押した日：その時刻（実績）\n・押していない日：予定の勤務\n\n時給：働いた時間×時給\n日当：出勤日数×日当\n月給：数えた日数の分だけ（その月の日数で割ります）\n\nどの給与にも、年金（super）の'+payExtra()+'%を上乗せして数えます（設定のスタッフとチームで変えられます）。\n\n名簿から削除したスタッフも、削除した日までの勤務を、削除した時の給与で数えます。\n給与の残っていない人は「—」で、人件費の合計に入りません。\n\n数え方は叩き台です。売上管理を作る時に決めます。';
+ const WAGE_TIP=()=>'勤怠管理から、期間のうち今日までの分を数えます。\n・勤務開始・終了を押した日：その時刻（実績）\n・押していない日：予定の勤務\n予定の日も数えるので、「働いた時間」や「締め」の時間より多くなることがあります。\n\n時給：数えた時間×時給\n日当：数えた日数×日当\n月給：数えた日数の分だけ（その月の日数で割ります）\n\nどの給与にも、年金（super）の'+payExtra()+'%を上乗せして数えます（設定のスタッフとチームで変えられます）。\n\n名簿から削除したスタッフも、削除した日までの勤務を、削除した時の給与で数えます。\n給与の残っていない人は「—」で、人件費の合計に入りません。\n\n数え方は叩き台です。売上管理を作る時に決めます。';
  const formerName=s=>s.name+(s.former?'（削除済み）':'');
  function wageTable(rows){
   const top=Math.max(0,...rows.map(r=>r.cost||0)),list=[...rows].sort((a,b)=>(b.cost??-1)-(a.cost??-1));
-  return sheet([['スタッフ'],['人件費','',270],['払い方','',80],['単価','is-num',110],['出勤日数','is-num',100],['働いた時間','is-num',120]],list.map(r=>el('tr',{},el('td',{},el('span',{class:'rx-who'},listFace(r.s.name),clipText(formerName(r.s)))),el('td',{},r.cost==null?'—':inBar(r.cost,top,money(r.cost),{width:150,color:TONE.staff})),el('td',{text:r.s.pay?PAY_HOW[r.s.pay.how]:'—'}),num(r.s.pay?money(r.s.pay.rate):'—'),num(r.w.days+'日'),num(r.w.hours+'時間'))),
+  return sheet([['スタッフ'],['人件費','',270],['払い方','',80],['単価','is-num',110],['数えた日数','is-num',100],['数えた時間','is-num',120]],list.map(r=>el('tr',{},el('td',{},el('span',{class:'rx-who'},listFace(r.s.name),clipText(formerName(r.s)))),el('td',{},r.cost==null?'—':inBar(r.cost,top,money(r.cost),{width:150,color:TONE.staff})),el('td',{text:r.s.pay?PAY_HOW[r.s.pay.how]:'—'}),num(r.s.pay?money(r.s.pay.rate):'—'),num(r.w.days+'日'),num(r.w.hours+'時間'))),
    {empty:'スタッフがいません。',foot:rows.length?el('tr',{},el('td',{text:'合計'}),el('td',{text:money(sum(rows,r=>r.cost||0))}),el('td'),el('td'),num(rows.reduce((n,r)=>n+r.w.days,0)+'日'),num(Math.round(rows.reduce((n,r)=>n+r.w.hours,0)*10)/10+'時間')):null});
  }
  const shareOfSales=(a,b)=>b>0?Math.round(a/b*1000)/10:null;
