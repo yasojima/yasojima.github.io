@@ -28,9 +28,9 @@ export function goalWeekDialog(draw){
   line('個別設定',null,' is-part'),
   ...WEEK_ORDER.map(w=>days[w]?line(WEEKDAYS[w]+'曜日',days[w],' is-week'):line(WEEKDAYS[w]+'曜日',groups.map(()=>el('span',{text:'定休日'})),' is-week is-closed')),notice);
  body.addEventListener('change',sync);sync();
- const wipe=button('目標を全部消す',async()=>{
-  if(!await confirmPopup('目標を全部消す',['毎週の目標と、その日だけ変えた目標を、全部消しますか？','消すと復元できません。過ぎた日の目標は残ります。']))return;
-  clearGoals(TODAY);node.close();draw();toast('目標人数を全部消しました');},{class:'rough-side'});
+ const wipe=button('リセット',async()=>{
+  if(!await confirmPopup('目標人数をリセット',['毎週の目標と、その日だけ変えた目標を、全部消しますか？','消すと復元できません。過ぎた日の目標は残ります。']))return;
+  clearGoals(TODAY);node.close();draw();toast('目標人数をリセットしました');},{class:'rough-side'});
  wipe.disabled=!anyGoal();
  const node=roughDialog('目標人数を設定',body,{width:480,left:wipe,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n一度決めると、次の週からも同じ人数が入ります。\n遅刻の人は数え、当日欠勤・病欠・無断欠勤の人は数えません。\n\n・一括設定：人数を選んで「全部の曜日に入れる」を押すと、どの曜日も同じ人数になります。\n・個別設定：土曜日だけ多くする時など、曜日ごとに変えます。\n\n忙しい日など、その日だけ変える時は、勤怠管理の表の一番下の「目標との差」を押して開き、その日の「目標」の鉛筆を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
   groups.forEach(([g],i)=>open.forEach(w=>{now[g][w]=Number(days[w][i].value);}));
