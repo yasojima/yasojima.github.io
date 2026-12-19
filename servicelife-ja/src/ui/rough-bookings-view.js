@@ -3511,7 +3511,7 @@ function paperDialog(b,r){
  const name=el('input',{type:'text'}),day=el('input',{type:'date'}),who=el('select',{'aria-label':'記録した人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,ME);
  day.value=bookingDay(b);
  const fName=field('書類の名前',name,600),fDay=field('日付',day,292),fWho=field('記録した人',who,292);
- roughDialog('提出書類を追加',el('div',{class:'rough-form'},fName,fDay,fWho),{saveLabel:'保存',onSave(){
+ roughDialog('提出書類を追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fDay,fWho)),{saveLabel:'保存',onSave(){
   fName.setError('');fDay.setError('');
   if(!name.value.trim()){fName.setError('書類の名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}

@@ -47,3 +47,15 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-dialog:not(.is-beside) .rough-form .root-setting-row{justify-content:center}
 .rough-dialog:not(.is-beside) .rough-shift-paysum.is-form{justify-content:center}
 .rough-dialog .root-setting-field .rough-cf-bool{display:inline-flex;gap:8px}
+/* A line of text between or under the fields, and the boxes to tick in one row (曜日), stand in the middle too. */
+.rough-dialog:not(.is-beside) .rough-form>:is(.root-setting-help,.rough-rule-preview){text-align:center}
+.rough-dialog:not(.is-beside) .rough-form>.root-setting-field:has(.rough-week){width:fit-content}
+.rough-dialog .rough-form :is(.rough-bk-settle,.rough-bk-checked){justify-content:center;text-align:center}
+.rough-dialog .rough-bk-check{max-width:none}.rough-dialog .rough-bk-checkacts{justify-content:center}
+.rough-dialog .rough-bk-check>:is(button,.rough-bk-signimg){justify-self:center}
+.rough-dialog .rough-shift-fixask{justify-content:center;margin-bottom:12px}
+/* The customer's own pages (作業内容のご確認・お支払い・お見積もり): the lines in the middle, the table as wide as the window. */
+.rough-cust>:is(.rough-cust-company,.rough-cust-lead,.rough-cust-note,.rough-cust-error){text-align:center;text-wrap:balance}
+.rough-cust>:is(.rough-cust-agree,.rough-cust-keep),.rough-cust-tips{justify-content:center}
+.rough-cust .rough-cust-tiphead{text-align:center}
+.rough-cust>.root-setting-field{width:100%;margin-left:auto;margin-right:auto}
