@@ -70,8 +70,8 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .rough-shift .rough-shift-foot{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
 .rough-shift .rough-shift-foot:empty{display:none}
 .is-rough .rough-shift .booking-table thead th.is-today .rough-shift-date{background:var(--today-bg);color:var(--today-ink)}
-.rough-shift .rough-shift-subrow{display:flex;align-items:center;gap:12px;min-height:38px;font-size:13px;font-weight:400}
-.rough-shift .rough-shift-subrow>button.primary{margin-left:auto;height:32px;padding:0 14px}
+.rough-shift .rough-shift-subrow{display:flex;align-items:center;gap:12px;height:31px;font-size:13px;font-weight:400}
+.rough-shift .rough-shift-subrow>button.primary{margin-left:auto;height:28px;min-height:0;padding:0 14px}
 .is-rough .rough-shift .rough-shift-asklist thead th .rough-info{width:16px;height:16px;min-height:0;padding:0;float:right;text-align:center}
 .is-rough .rough-shift .rough-shift-asklist th.rough-shift-actcol.is-one{width:132px}
 .is-rough .rough-rep-basis :is(.rough-top-seg,.rough-rep-lock button){height:36px;min-height:0}

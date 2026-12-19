@@ -74,7 +74,7 @@
 .rough-shift .rough-shift-askhead>button{height:34px;padding:0 14px}
 .rough-shift .rough-shift-askcount{font-size:12px;font-weight:700;color:#c25700}
 .rough-shift .booking-table.rough-shift-asklist{table-layout:fixed;min-width:760px}
-.rough-shift .rough-shift-asklist td{padding:7px 14px}
+.rough-shift .rough-shift-asklist :is(td,thead th){padding-left:10px;padding-right:10px}
 .rough-shift .rough-shift-asklist thead th.is-num,.rough-shift .rough-shift-asklist td.is-num{text-align:right;font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-asklist td.is-alert{color:#c62828;font-weight:700}
 .rough-shift .rough-shift-asklist tbody tr{cursor:default}
@@ -206,15 +206,22 @@
 /* No. (the order registered). */
 .rough-shift .booking-table th.rough-shift-no,.rough-shift .booking-table td.rough-shift-no{text-align:center;padding-left:4px;padding-right:4px;color:var(--subtle);font-variant-numeric:tabular-nums}
 .rough-shift .booking-table thead th.rough-shift-no{color:var(--head-ink,#fff);text-align:center;padding-left:4px;padding-right:4px}
-.rough-shift .rough-shift-table thead th.rough-shift-no+th{text-align:left;padding-left:14px}
-.rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
+/* Who the row is of (whoHeads・whoCells in rough-shift-view.js): the same place and width on every tab and period, whatever else
+   the table holds. The other columns share what a wide screen leaves. */
+.rough-shift .booking-table thead th.rough-shift-no{width:32px}
+.rough-shift .booking-table.booking-table.booking-table tr>.rough-shift-no{padding-left:4px;padding-right:2px;overflow:visible;text-overflow:clip}
+.rough-shift .booking-table thead th.rough-shift-who{width:160px}
+.rough-shift .booking-table.booking-table tr>th.rough-shift-who{padding-left:4px;padding-right:2px;text-align:left}
+.rough-shift .booking-table.booking-table tr>th.rough-shift-who:first-child{padding-left:14px}
+.rough-shift .booking-table tbody th.rough-shift-who{font-size:13px;font-weight:700;border-bottom:1px solid var(--border)}
+.rough-shift .rough-shift-asklist tbody tr:last-child>*{border-bottom:0}
+.rough-shift .booking-table .rough-shift-name{gap:6px}
+.rough-shift .rough-shift-group.is-plain{--grp:#90a4ae;--grp-bg:#f3f4f6}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. Set widths that fit a 13-inch screen with the left menu open (984px),
    メモ taking the rest. */
-.rough-shift .rough-shift-asklist th.is-days{width:182px}
+.rough-shift .rough-shift-asklist th.is-days{width:172px}
 .rough-shift .rough-shift-asklist th.is-books{width:56px}
-.rough-shift .rough-shift-asklist th.is-kind{width:136px}
-.rough-shift .rough-shift-asklist th.is-who{width:160px}
-.rough-shift .rough-shift-name.is-list{gap:8px}
+.rough-shift .rough-shift-asklist th.is-kind{width:124px}
 .rough-shift .rough-shift-asklist th.is-reply{width:126px}
 .rough-shift .rough-shift-asklist th.rough-shift-actcol{width:170px}
 .rough-shift .rough-shift-asklist th.rough-shift-actcol.is-one{width:110px}
@@ -362,12 +369,10 @@
 /* 記録の一覧 (出退勤): one piece of a day per row, the fixed-length columns first and the name last, as 予約一覧. */
 .rough-shift .booking-table.rough-shift-daylist{table-layout:fixed;min-width:940px}
 .rough-shift .rough-shift-daylist thead th{text-align:left}
-.rough-shift .rough-shift-daylist :is(th.rough-shift-no,td.rough-shift-no){width:40px;text-align:center}
-.rough-shift .rough-shift-daylist th.is-when{width:96px}.rough-shift .rough-shift-daylist th.is-hm{width:50px}.rough-shift .rough-shift-daylist th.is-away{width:62px}.rough-shift .rough-shift-daylist th.is-back{width:50px}.rough-shift .rough-shift-daylist :is(th.is-len,th.is-brk,th.is-gap){text-align:right}.rough-shift .rough-shift-daylist th.is-len{width:84px}.rough-shift .rough-shift-daylist th.is-brk{width:50px}.rough-shift .rough-shift-daylist th.is-gap{width:66px}.rough-shift .rough-shift-daylist th.is-state{width:104px}.rough-shift .rough-shift-daylist th.is-press{width:72px}
+.rough-shift .rough-shift-daylist th.is-hm{width:50px}.rough-shift .rough-shift-daylist th.is-away{width:62px}.rough-shift .rough-shift-daylist th.is-back{width:50px}.rough-shift .rough-shift-daylist :is(th.is-len,th.is-brk,th.is-gap){text-align:right}.rough-shift .rough-shift-daylist th.is-brk{width:50px}.rough-shift .rough-shift-daylist th.is-state{width:104px}.rough-shift .rough-shift-daylist th.is-press{width:72px}
 .rough-shift .rough-shift-daylist :is(thead th,td){padding-left:6px;padding-right:6px}
 .rough-shift .rough-shift-daylist :is(.is-time,.is-num){font-variant-numeric:tabular-nums}.rough-shift .rough-shift-daylist td.is-num{text-align:right}
 .rough-shift .rough-shift-daylist :is(th.is-state,td.is-num+td:not(.is-num)){padding-left:20px}
-.rough-shift .rough-shift-daylist tbody th[scope=row]{text-align:left;padding:0 8px;font-size:13px;border-bottom:1px solid var(--border)}
 .rough-shift .rough-shift-daylist tbody tr.is-view{cursor:default}
 .rough-shift .rough-shift-daylist .rough-shift-press{height:32px;min-height:0;padding:0 8px;font-size:12px;font-weight:600}
 .rough-shift .rough-shift-daylist tfoot :is(th,td){position:sticky;bottom:0;height:36px;padding-top:0;padding-bottom:0;background:#fff;box-shadow:0 -1px 0 var(--border);font-size:13px;font-weight:600;text-align:left}
@@ -377,14 +382,14 @@
 .rough-shift .rough-shift-records th.is-date{width:116px}
 .rough-shift .rough-shift-records th.is-hm{width:72px}
 .rough-shift .rough-shift-records th.is-len{width:96px}
-.rough-shift .rough-shift-records th.is-kind{width:90px}
+.rough-shift .rough-shift-records th.is-kind{width:auto}
 .rough-shift .rough-shift-records th.is-no{width:100px}
-.rough-shift .rough-shift-records th.is-how{width:132px}
+.rough-shift .rough-shift-records th.is-how{width:auto}
 .rough-shift .rough-shift-records th.is-state{width:144px}
 .rough-shift .rough-shift-records.is-days{min-width:940px}
 .rough-shift .rough-shift-records.is-days :is(th,td){padding-left:6px;padding-right:6px}
 .rough-shift .rough-shift-records.is-days :is(th,td):first-child{padding-left:14px}
-.rough-shift .rough-shift-records.is-days th.is-date{width:100px}.rough-shift .rough-shift-records.is-days th.is-hm{width:50px}.rough-shift .rough-shift-records.is-days th.is-away{width:58px}.rough-shift .rough-shift-records.is-days th.is-brk{width:46px}.rough-shift .rough-shift-records.is-days th.is-len{width:80px}.rough-shift .rough-shift-records.is-days th.is-min{width:60px}.rough-shift .rough-shift-records.is-days th.is-how{width:86px;padding-left:16px}.rough-shift .rough-shift-records.is-days th.is-state{width:90px}
+.rough-shift .rough-shift-records.is-days th.is-date{width:100px}.rough-shift .rough-shift-records.is-days th.is-hm{width:50px}.rough-shift .rough-shift-records.is-days th.is-away{width:58px}.rough-shift .rough-shift-records.is-days th.is-brk{width:46px}.rough-shift .rough-shift-records.is-days th.is-len{width:80px}.rough-shift .rough-shift-records.is-days th.is-min{width:auto}.rough-shift .rough-shift-records.is-days th.is-how{width:86px;padding-left:16px}.rough-shift .rough-shift-records.is-days th.is-state{width:90px}
 .rough-shift .rough-shift-records.is-days td.is-num+td:not(.is-num){padding-left:16px}
 .rough-shift .rough-shift-records.is-days .is-time{font-variant-numeric:tabular-nums}
 .rough-shift .rough-shift-records .is-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -609,9 +614,6 @@
 .rough-shift .rough-shift-table .rough-bk-more:hover,.rough-shift .rough-shift-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{color:var(--subtle);font-weight:400}
 .rough-shift .rough-shift-table tbody th[scope=row]{padding-left:12px;padding-right:6px}
-/* Beside the No., the face and the head over it start 4px from the column's edge, so the whole name fits. */
-.rough-shift .rough-shift-table tr>.rough-shift-no+th[scope]{padding-left:4px;padding-right:2px}
-.rough-shift .rough-shift-table .rough-shift-name{gap:6px}
 .rough-shift .rough-shift-table tfoot td.is-stick{background:#fff}
 /* 代わりに打刻: a small grey button beside today's record on 出退勤 (24px tall, 打刻くん's words in the dialog it opens). */
 .rough-shift .rough-shift-table .rough-shift-press{flex:none;height:32px;min-height:0;padding:0 6px;font-size:12px;font-weight:600}

@@ -41,12 +41,16 @@ const daysOf=r=>{if(r.to===r.date)return dateOf(r.date);const [a,b]=[r.date,r.to
 // Who typed it and when are on the reason's hover: as columns, they were a second name and date beside the first
 // (2026-12-19 本人「どっちがどっちだよっていうのがパッと見た瞬間に全然わかんない」).
 const typed=r=>{const d=new Date(r.t);return '入力：'+r.by+'（'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+'）';};
-const COLS=[['日付','is-date'],['スタッフ','is-who'],['内容','is-what'],['理由','is-why']];
-// rows: the lines of the page; one: press a name to see only that person; none: the words when there is nothing.
-export const logTable=(rows,one,none)=>el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-records rough-log'},
- el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c},t,c==='is-why'?infoTip(LOG_TIP,'勤怠の履歴の説明'):null)))),
- el('tbody',{},rows.length?rows.map(r=>el('tr',{class:'is-view'},el('td',{},daysOf(r)),
-   el('td',{},button([listFace(nameOf(r.who)),clipText(nameOf(r.who))],()=>one(r.who),{class:'rough-log-who','aria-label':nameOf(r.who)+'の記録だけを見る'})),
-   el('td',{},el('span',{class:'rough-log-what is-'+r.k},r.more?withTip(el('span',{class:'rough-clip',text:r.what}),r.what+'\n'+r.more):clipText(r.what))),
-   el('td',{},withTip(el('span',{class:'rough-clip',text:r.why}),r.why+'\n\n'+typed(r)))))
-  :[el('tr',{},el('td',{colspan:String(COLS.length),class:'rough-bk-linesempty',text:none}))])));
+const COLS=[['日付','is-date'],['内容','is-what'],['理由','is-why']];
+// rows: the lines of the page; one: press a name to see only that person; none: the words when there is nothing; heads, cells and banded:
+// the columns of who and the band above the rows, 勤怠管理's own (rough-shift-view.js), so the faces stand where they do on its other tabs.
+export function logTable(rows,one,none,{heads=[],cells=(who,node)=>[el('td',{},node)],banded=(list,k,w,u,s,draw)=>list.map(draw)}={}){
+ const span=COLS.length+heads.filter(Boolean).length;
+ const draw=r=>el('tr',{class:'is-view'},...cells(r.who,button([listFace(nameOf(r.who)),clipText(nameOf(r.who))],()=>one(r.who),{class:'rough-log-who','aria-label':nameOf(r.who)+'の記録だけを見る'})),el('td',{},daysOf(r)),
+  el('td',{},el('span',{class:'rough-log-what is-'+r.k},r.more?withTip(el('span',{class:'rough-clip',text:r.what}),r.what+'\n'+r.more):clipText(r.what))),
+  el('td',{},withTip(el('span',{class:'rough-clip',text:r.why}),r.why+'\n\n'+typed(r))));
+ return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-records rough-log'},
+  el('thead',{},el('tr',{},heads,COLS.map(([t,c])=>el('th',{scope:'col',class:c},t,c==='is-why'?infoTip(LOG_TIP,'勤怠の履歴の説明'):null)))),
+  el('tbody',{},rows.length?banded(rows,r=>r.date.slice(0,7),k=>Number(k.slice(5))+'月','件',span,draw)
+   :[el('tr',{},el('td',{colspan:String(span),class:'rough-bk-linesempty',text:none}))])));
+}

@@ -25,13 +25,17 @@
 /* The table. */
 .is-rough .rough-shift.rough-tool.is-board .table-scroll{max-height:max(320px,calc(100vh - 218px));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 .is-rough .rough-shift.rough-tool.is-board .booking-table thead th{box-shadow:inset 0 -1px var(--line)}
-.is-rough .rough-shift.rough-tool.is-board :is(.rough-shift-table,.rough-shift-daylist,.rough-shift-records)>thead>tr>th{height:44px}
+.is-rough .rough-shift.rough-tool.is-board :is(.rough-shift-table,.rough-shift-daylist,.rough-shift-records,.rough-shift-asklist)>thead>tr>th{height:44px;padding-top:0;padding-bottom:0;vertical-align:middle;box-sizing:border-box}
+/* Every band is 32px and every row 44px, so a row stands at the same height on every tab. */
+.is-rough .rough-shift.rough-tool.is-board .booking-table>tbody>tr.rough-shift-group>th{height:32px;padding:0 14px;vertical-align:middle;box-sizing:border-box;line-height:18px}
+.is-rough .rough-shift.rough-tool.is-board .booking-table>tbody>tr:not(.rough-shift-group)>:is(th,td){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle;box-sizing:border-box}
+.is-rough .rough-shift.rough-tool.is-board .rough-shift-records>tbody>tr.rough-shift-group>th{position:sticky;top:44px;z-index:1}
 .is-board .rough-board-day{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
 .is-board .rough-board-day small{font-size:11px;font-weight:500;color:#78858c}
 .is-board .rough-board-day b{min-width:26px;height:26px;padding:0 4px;border-radius:13px;font-size:14px;font-weight:700;line-height:26px;color:#263238;box-sizing:border-box}
 .is-board .rough-board-day.is-now b{background:var(--today-bg);color:var(--today-ink)}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody :is(th,td){border-bottom-color:#f3f5f5}
-.is-rough .rough-shift.rough-tool.is-board .rough-shift-table td.rough-shift-day-cell{padding:3px 3px}
+.is-rough .rough-shift.rough-tool.is-board .rough-shift-table td.rough-shift-day-cell.rough-shift-day-cell{padding:0 3px}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody td.is-today{background:#f7f8fa}
 .is-board .rough-board-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:38px;min-height:0;margin:0;padding:0 2px;border:1px solid transparent;border-radius:8px;background:var(--cell,#fff);color:#263238;font-size:12px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 .is-board .rough-board-top{font-weight:600}
@@ -78,15 +82,14 @@
 
 /* 履歴 (rough-attendance-log.js): the reason takes the rest of the width. */
 .rough-shift .booking-table.rough-shift-records.rough-log{min-width:900px}
-.rough-shift .rough-log th.is-date{width:120px}.rough-shift .rough-log th.is-who{width:170px}.rough-shift .rough-log th.is-what{width:170px}
-.rough-shift .rough-log :is(th,td){padding-left:8px;padding-right:8px}.rough-shift .rough-log :is(th,td):first-child{padding-left:16px}
-.is-rough .rough-shift .rough-log tbody td{height:44px;padding-top:0;padding-bottom:0}
+.rough-shift .rough-log th.is-date{width:120px}.rough-shift .rough-log th.is-what{width:170px}
+.rough-shift .rough-log :is(th,td):not(.rough-shift-no,.rough-shift-who){padding-left:8px;padding-right:8px}
 /* The foot's pages stay on the first screen. */
 .is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 288px))}
 .is-board .rough-board>.rough-shift-bar .rough-search>input{padding-left:12px}
 .rough-log-what{display:flex;align-items:center;gap:7px;min-width:0}.rough-log-what::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
 .rough-log-what.is-late{--dot:#f2b400}.rough-log-what.is-absent{--dot:#8e24aa}.rough-log-what.is-sick{--dot:#90a4ae}.rough-log-what.is-noshow{--dot:#37474f}.rough-log-what.is-leave{--dot:#1e88e5}.rough-log-what.is-fix{--dot:#78909c}.rough-log-what.is-adjust{--dot:#ef6c00}
-.is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;gap:8px;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;gap:6px;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
 .is-rough .rough-shift.is-board.is-log .rough-shift-foot{padding:0 2px}
 .rough-dialog .rough-shift-openlog{height:32px;min-height:0;padding:0 18px;font-size:13px}
 .is-log .rough-shift-foot>.rough-bk-foot{width:100%}
@@ -97,3 +100,4 @@
 .rough-dialog .rough-away-list{margin:14px auto 0;width:fit-content;max-width:100%}.rough-dialog .rough-away-list ul{display:grid;grid-template-columns:max-content fit-content(180px);justify-content:center;gap:10px 12px;margin:0;padding:0;list-style:none}
 .rough-dialog .rough-away-list ul.is-long{max-height:212px;padding:0 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;outline:0}
 .rough-dialog .rough-away-list li.is-booking.is-booking{grid-column:1/-1;grid-template-columns:subgrid;row-gap:0;margin:0}.rough-dialog .rough-away-list li.is-booking.is-booking>a{justify-self:center;padding:4px 0}
+.rough-shift.is-board .rough-shift-asks{margin-bottom:0}

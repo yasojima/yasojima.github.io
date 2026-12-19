@@ -698,7 +698,7 @@ a.rough-row-anchor:hover{background:#f4f6fa}
 @media(max-width:700px){.rough-bk-flow{grid-template-columns:minmax(0,1fr);overflow:visible}.rough-bk-drawer{padding:16px}.rough-bk-steps{overflow-x:auto}.rough-bk-steps li{flex:none}}
 html.vp-sim{background:#4b5557;height:100%;overflow:hidden}
 html.vp-sim body{position:absolute;top:16px;left:var(--vp-left);width:var(--vp-width);height:var(--vp-height);overflow:hidden;transform:scale(var(--vp-scale));transform-origin:0 0;background:var(--page);box-shadow:0 8px 40px #0007}
-html.vp-sim #app{height:100%;overflow:auto}
+html.vp-sim #app{height:100%;overflow:auto;scrollbar-gutter:stable}html.vp-sim:root:root{scrollbar-gutter:auto}
 html.vp-sim dialog:modal{position:fixed;inset:16px var(--vp-right) var(--vp-bottom) var(--vp-left);margin:auto;transform:scale(var(--vp-scale))}
 html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin:0;transform-origin:0 0}
 .vp-widget{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:12px/1.5 Arial,sans-serif;color:var(--ink)}.vp-widget[hidden]{display:none}

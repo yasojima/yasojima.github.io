@@ -20,9 +20,11 @@
 .rough-top-seg>.rough-top-segbtn.is-on{background:#fff;color:#1f2937;font-weight:700;box-shadow:0 1px 3px rgba(20,30,40,.18)}
 /* The switch inside one tab (partSwitch: 週・月度, 合計・日別・月別): one white box, the chosen one in a green frame. */
 .rough-top-seg.is-part{gap:0;padding:0;border:1px solid var(--box-line);background:#fff}
-.rough-top-seg.is-part>.rough-top-segbtn{height:calc(100% + 2px);margin:-1px;padding:0 10px;border:1px solid transparent;border-radius:var(--box-r);font-weight:600;color:#5b6870}
-.rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover{background:#f3f5f6}
-.rough-top-seg.is-part>.rough-top-segbtn.is-on{border-color:#43a047;background:#fff;box-shadow:none;font-weight:700;color:#2e7d32}
+.rough-top-seg.is-part>.rough-top-segbtn{position:relative;isolation:isolate;height:calc(100% + 2px);margin:-1px;padding:0 10px;border:1px solid transparent;border-radius:var(--box-r);font-weight:600;color:#5b6870}
+/* The hover stands inside the box, off its line and off the green frame beside it. */
+.rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover{background:none;color:#1f2937}
+.rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover::before{content:'';position:absolute;z-index:-1;inset:3px;border-radius:5px;background:#e9ecf0}
+.rough-top-seg.is-part>.rough-top-segbtn.is-on{z-index:1;border-color:#43a047;background:#fff;box-shadow:none;font-weight:700;color:#2e7d32}
 .rough-top-seg.is-part.is-even{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}.rough-top-seg.is-part.is-even>.rough-top-segbtn{min-width:46px;padding:0 7px;text-align:center}
 .rough-part-bar{flex:none;width:1px;height:20px;margin:0 2px;background:#d5dae0}
 /* The other pieces of the same rows: the search, the lists to choose from, the dates, the buttons, and the number cards under them. */
