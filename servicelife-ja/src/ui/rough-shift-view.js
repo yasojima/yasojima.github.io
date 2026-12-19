@@ -11,6 +11,7 @@ import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn} from './rough-shift-submit.js';
 import {GOAL_GROUPS,GOAL_MAX,goalOn,baseGoal,goalChanged,setGoal,goalGroups} from './rough-goals.js';
+import {goalWeekDialog} from './rough-goal-dialog.js';
 import {trendOf,trendAll} from './rough-attendance.js';
 import {patternNeedsOk,submits,setSubmits,patternAsks,patternAskOf,askPattern} from './rough-shift-rules.js';
 import {adjustOn,adjustOfAsk,adjustKey,adjustDialog,adjustBy,adjustHref,canAdjust,askAdjust,endAdjust,dayRef} from './rough-adjust.js';
@@ -733,14 +734,14 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // A day short of people (the 確保 pressed): who of the group could come in, the people with no shift that day, no leave, no
  // leave asked for and no wish for a day off (When I Work's OpenShifts: the shift offered to the eligible). A name opens that
  // day's own shift (シフトを編集).
- // この日だけの目標人数: the two numbers of one day, beside what the 初期設定 (設定 › 勤怠管理) says for it.
+ // この日だけの目標人数: the two numbers of one day, beside what the 初期設定 (目標を設定) says for it.
  function goalDialog(date){
   const groups=goalGroups(),options=[['0','決めない'],...[...Array(GOAL_MAX)].map((_,i)=>[String(i+1),(i+1)+'人'])];
   const picks=groups.map(([gk])=>choice(options,String(goalOn(date,gk)))),word=n=>n?n+'人':'決めていない';
   const reset=button('初期設定に戻す',()=>groups.forEach(([gk],i)=>{picks[i].value=String(baseGoal(date,gk));picks[i].dispatchEvent(new Event('change',{bubbles:true}));}),{class:'rough-side'});
   roughDialog(mdw(date)+'の目標人数',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},groups.map(([,t],i)=>field(t,picks[i],292))),
     el('p',{class:'rough-goal-base',text:'初期設定（'+'日月火水木金土'[new Date(date+'T12:00').getDay()]+'曜日）：'+groups.map(([gk,t])=>t+' '+word(baseGoal(date,gk))).join('・')})),
-   {width:480,left:reset,saveLabel:'保存',tip:'この日だけの目標人数です。\n忙しい日や、人が少なくてよい日に変えます。\n\n変えた日には、目標の数字の左に小さな丸が付きます。\n「初期設定に戻す」を押して保存すると、初期設定の人数に戻ります。\n\n毎週の人数（初期設定）は、設定の「勤怠管理」で決めます。',
+   {width:480,left:reset,saveLabel:'保存',tip:'この日だけの目標人数です。\n忙しい日や、人が少なくてよい日に変えます。\n\n変えた日には、目標の数字の左に小さな丸が付きます。\n「初期設定に戻す」を押して保存すると、初期設定の人数に戻ります。\n\n毎週の人数（初期設定）は、表の左下の「目標を設定」で決めます。',
     onSave(){setGoal(date,Object.fromEntries(groups.map(([gk],i)=>[gk,Number(picks[i].value)])));paint();toast(mdw(date)+'の目標人数を保存しました');}});
  }
  function shortDialog(date,label,gk,gap){
@@ -802,24 +803,27 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const at=d=>d===today?'is-today':'',none=()=>el('span',{class:'rough-shift-zero',text:'—'});
    const goalCell=(gk,t)=>d=>{const n=goalOn(d,gk),own=goalChanged(d,gk);if(closedDay(d))return el('td',{class:at(d)},none());
     const text=n?n+'人':'—';
-    return el('td',{class:at(d)},canSet(d)?button(text,()=>goalDialog(d),{class:'rough-shift-cell rough-shift-footcell'+(own?' is-own':''),'aria-label':dayText(d)+' '+t+'の目標：'+text+(own?'（この日だけ変更）':'')+'（変える）'})
+    return el('td',{class:at(d)},canSet(d)?button(text,()=>goalDialog(d),{class:'rough-shift-cell rough-shift-footcell is-pen'+(own?' is-own':''),'aria-label':dayText(d)+' '+t+'の目標：'+text+(own?'（この日だけ変更）':'')+'（変える）'})
      :el('span',{class:own?'is-own':'',text}));};
    const haveCell=gk=>d=>{const n=have(gk,d);return el('td',{class:at(d)},closedDay(d)&&!n?none():el('b',{text:n+'人'}));};
    const gapCell=(gk,t)=>d=>{const goal=goalOn(d,gk);if(closedDay(d)||!goal)return el('td',{class:at(d)});
     const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even'),title='目標 '+goal+'人・出勤 '+have(gk,d)+'人';
     return el('td',{class:at(d)},n<0&&canSet(d)?button(text,()=>shortDialog(d,t,gk,-n),{title,class:'rough-shift-cell rough-shift-footcell '+cls,'aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
    const lineHead=(t,more={})=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name'),...more},t);
-   // プラス・マイナス is not written: the sign and the colour say it (2026-12-16 本人「わざわざそれを言語化する必要はない」).
-   const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text==='プラス・マイナス'?el('span',{role:'img','aria-label':text}):el('span',{text}));
-   // At the foot only プラス・マイナス of each group stays (2026-12-16 本人「プラスマイナス、もしくは、その出勤って書いてある…その行
-   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 展開 opens 目標・出勤.
+   // Open, every row has its word; shut, the button beside 現場 (目標との差) says what the two rows are (2026-12-20 本人「何の数字かっていうのがわからない」).
+   const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},footOpen()||text!=='差'?el('span',{text}):el('span',{role:'img','aria-label':'目標との差'}));
+   // At the foot only 差 of each group stays (2026-12-16 本人「プラスマイナス、もしくは、その出勤って書いてある…その行
+   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). The button 目標との差 opens 目標・出勤.
    // With no number to show there (no goals) the row kept is 出勤.
    const shut=lines.some(([gk])=>days.some(d=>!closedDay(d)&&goalOn(d,gk)))?'gap':'have';
    const tfoot=el('tfoot');
-   const footBtn=()=>button([el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
+   const footBtn=()=>button([el('span',{text:shut==='gap'?'目標との差':'目標'}),icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
     {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤の行を閉じる':'目標・出勤の行を開く'});
-   const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
-     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'}))))];
+   // 目標を設定 (一括・個別 by weekday), under 目標との差 in the room beside 事務 (2026-12-20 本人「この空いた余白に」); with one group only its pencil fits.
+   const goalBtn=lines.length>1?'目標を設定':'',setBtn=()=>button([el('i',{class:'rough-shift-pen','aria-hidden':'true'}),goalBtn?el('span',{text:goalBtn}):null],()=>goalWeekDialog(paint),
+    {class:'rough-shift-footset','aria-label':'目標を設定',...(goalBtn?{}:{title:'目標を設定'})});
+   const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
+     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')+(i?'':' is-top')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn(),li===lines.length-1&&admin&&!soloStaff()?setBtn():null),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'}))))];
    if(g.all.length>1)tfoot.append(...footRows());
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));
    const headRow=el('tr',{},numbered()?el('th',{scope:'col',...cls('rough-shift-no',stick('no'))},'No.'):null,el('th',{scope:'col',...cls('rough-shift-who',stick('name'))},'スタッフ'),

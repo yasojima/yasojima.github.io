@@ -287,36 +287,52 @@
 .rough-shift tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 /* 定休日・臨時休業 (設定 › 会社情報): the word in grey with no box, on every person's square, so the closed day reads at once. */
 .rough-shift .rough-shift-cell.is-off.is-closed{color:#8a949c;font-weight:400;background:transparent;border-color:transparent}
-/* The table's foot: 目標・出勤・プラス／マイナス for 現場 and again for 事務, one word at the left of each row, read down the day's
-   column (24 + 20 + 24px, the two that open something the taller). Blue is over, red is short.
-   The lines between are drawn inside the cells: with a border the rows passing behind would show through. */
+/* The table's foot: 目標・出勤・差 for 現場 and again for 事務, one word at the left of each row, read down the day's column
+   (24 + 20 + 24px, the two that open something the taller). Blue is over, red is short. Its own ground sets it off from the shifts,
+   the group's colour runs down its left as on the people's rows, a thick line parts the groups and a dotted one the rows
+   (2026-12-20 本人「下に点々の罫線…現場と事務の間仕切り」). The lines are drawn inside the cells: with a border the rows passing
+   behind would show through. */
 .rough-shift.rough-tool .rough-shift-table tfoot tr>*{padding-top:0;padding-bottom:0}
-.rough-shift .rough-shift-table tfoot tr>*{height:24px;vertical-align:middle;border-top:0;line-height:18px;box-shadow:inset 0 1px 0 #e6eaec}
+.rough-shift .rough-shift-table tfoot tr>*{height:24px;vertical-align:middle;border-top:0;line-height:18px}
 .rough-shift .rough-shift-table tfoot tr.is-have>*{height:20px}
-.rough-shift .rough-shift-table tfoot tr:is(.is-have,.is-gap)>*{box-shadow:none}
-.rough-shift .rough-shift-table tfoot tr.is-only>*{height:30px;box-shadow:inset 0 1px 0 #e6eaec}
-.rough-shift .rough-shift-table tfoot tr.is-only.rough-shift-countrow>.is-stickend{box-shadow:inset -1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
+.rough-shift .rough-shift-table tfoot tr.is-only>*{height:30px}
+.rough-shift.rough-tool .rough-shift-table tfoot tr.rough-shift-countrow>:is(th,td,.is-today,.is-stick){--none:inset 0 0 0 0 transparent;background-color:#f1f4f6;box-shadow:var(--bar,var(--none)),var(--end,var(--none)),var(--top,var(--none))}
+.rough-shift .rough-shift-table tfoot tr.is-top>*{--top:inset 0 2px 0 #9fadb7}
+.rough-shift .rough-shift-table tfoot .is-stickend{--end:inset -1px 0 0 #d3dae0}
+.rough-shift .rough-shift-table tfoot tr.is-site>th{--bar:inset 4px 0 0 #2e7d32}
+.rough-shift .rough-shift-table tfoot tr.is-office>th{--bar:inset 4px 0 0 #3f51b5}
+.rough-shift .rough-shift-table tfoot tr:is(.is-goal,.is-have):not(.is-only)>td{background-image:repeating-linear-gradient(90deg,#b4c0c9 0 2px,transparent 2px 5px);background-size:100% 1px;background-position:left bottom;background-repeat:no-repeat}
 .rough-shift .rough-shift-foothead{display:flex;align-items:center;gap:10px}
 .rough-shift.rough-tool .rough-shift-footopen{display:inline-flex;align-items:center;gap:5px;min-width:58px;min-height:24px;padding:0 4px;border:0;background:none;color:var(--ink);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
 .rough-shift .rough-shift-footopen span{text-decoration:underline;text-underline-offset:2px}
 .rough-shift .rough-shift-footopen i{font-size:10px;transform:rotate(180deg)}.rough-shift .rough-shift-footopen.is-open i{transform:none}
 .rough-shift.rough-tool .rough-shift-footopen:is(:hover,:focus-visible){color:#1b5e20}
+/* 目標を設定: in line with 目標との差 above it. */
+.rough-shift .rough-shift-foothead .rough-shift-groupname{min-width:44px}
+.rough-shift.rough-tool .rough-shift-footset{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 4px;border:0;background:none;color:#1b5e20;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
+.rough-shift.rough-tool .rough-shift-footset:is(:hover,:focus-visible){color:#0f3d13}.rough-shift .rough-shift-footset:is(:hover,:focus-visible) span{text-decoration:underline;text-underline-offset:2px}
+.rough-shift .rough-shift-pen,.rough-shift .rough-shift-footcell.is-pen::after{content:'';flex:none;width:12px;height:12px;background:#2e7d32;-webkit-mask:var(--pen) center/contain no-repeat;mask:var(--pen) center/contain no-repeat}
+.rough-shift .rough-shift-table tfoot{--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-5L16 4l4 4L9 19z'/%3E%3C/svg%3E")}
 .rough-shift .rough-shift-countrow .rough-shift-groupname{--grp:#2e7d32}
 .rough-shift .rough-shift-countrow.is-office .rough-shift-groupname{--grp:#3f51b5}
-.rough-shift .rough-shift-table tfoot td.rough-shift-footword{padding-right:14px;text-align:right;font-size:12px;font-weight:600;white-space:nowrap}
-.rough-shift .rough-shift-table tfoot tr.is-goal>td{color:var(--subtle);font-weight:400}
+.rough-shift .rough-shift-table tfoot td.rough-shift-footword{padding-right:14px;text-align:right;font-size:12px;font-weight:500;color:#55636c;white-space:nowrap}
+.rough-shift .rough-shift-table tfoot tr.is-gap>td.rough-shift-footword{font-weight:700;color:#263238}
+.rough-shift .rough-shift-table tfoot tr:is(.is-goal,.is-have)>td{color:#55636c;font-size:12px;font-weight:500}
 .rough-shift .rough-shift-countrow td:not(.rough-shift-footword){padding-left:2px;padding-right:2px}
-.rough-shift .rough-shift-countrow b{font-weight:600}
-.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell{display:flex;align-items:center;justify-content:center;width:100%;height:24px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:13px;font-weight:400;line-height:18px;color:var(--subtle)}
-.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell:hover{background:#eef2f4}
-.rough-shift .rough-shift-gap,.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell.rough-shift-gap{font-weight:700}
+.rough-shift .rough-shift-countrow b{font-weight:500}
+.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell{display:flex;align-items:center;justify-content:center;width:100%;height:24px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:12px;font-weight:500;line-height:18px;color:#55636c}
+.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell:hover{background:#e2e8ec}
+.rough-shift .rough-shift-gap,.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell.rough-shift-gap{font-size:14px;font-weight:700}
 .rough-shift .rough-shift-gap.is-over{color:#1565c0}
 .rough-shift .rough-shift-gap.is-short,.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell.is-short{color:#c62828}
 .rough-shift .rough-shift-gap.is-even{color:#78858c}
 /* この日だけ変更: the grey ring of マスの見方, left of the number. */
-.rough-shift .rough-shift-countrow .is-own::before{content:'';flex:none;display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #90a4ae;vertical-align:1px}
+.rough-shift .rough-shift-countrow .is-own::before{content:'';position:absolute;top:50%;right:calc(50% + 19px);width:6px;height:6px;margin-top:-3px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #90a4ae}
+/* The ring and the pencil stand beside the number, which stays in line with the ones under it. */
+.rough-shift .rough-shift-countrow :is(.is-own,.is-pen){position:relative}.rough-shift .rough-shift-countrow span.is-own{display:block}
+.rough-shift .rough-shift-footcell.is-pen::after{position:absolute;top:50%;left:calc(50% + 19px);margin-top:-6px}
 .rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}
-/* 設定 › 勤怠管理 › 目標人数の初期設定: a line for each day of the week, 現場 and 事務 side by side. */
+/* 目標人数を設定 (rough-goal-dialog.js): a line for each day of the week, 現場 and 事務 side by side. */
 .rough-goal-line{display:grid;grid-template-columns:112px repeat(var(--goal-cols),minmax(0,1fr));gap:0 12px;align-items:center;min-height:32px;padding:0 10px;margin-bottom:6px;font-size:13px}
 .rough-goal-line.is-head{min-height:0;margin-bottom:4px}
 .rough-goal-head{font-size:12px;font-weight:600;color:var(--subtle)}
@@ -324,6 +340,8 @@
 .rough-dialog .rough-goal-line select{width:100%;height:32px;min-height:0;padding-top:0;padding-bottom:0;font-size:13px}
 .rough-goal-line.is-closed{min-height:26px;color:#8a949c}
 .rough-goal-all{margin-bottom:10px;padding:10px 0 4px;border-radius:8px;background:#f3f6f7}
+.rough-goal-form .rough-goal-all{margin-bottom:8px}.rough-goal-line.is-part{min-height:0;margin-bottom:4px}.rough-goal-line.is-week>.rough-goal-day{font-weight:500}
+.rough-goal-line.is-notice{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--border)}.rough-goal-line.is-notice[hidden]{display:none}.rough-goal-line.is-notice>.rough-goal-day{white-space:nowrap}.rough-goal-line.is-notice>:last-child{grid-column:2/-1}
 .rough-goal-line.is-fill>button{grid-column:2/-1;height:32px;min-height:0;padding-top:0;padding-bottom:0}
 .rough-shift .rough-shift-freelist{display:grid;gap:4px}
 .rough-shift-freeone{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;text-align:left;font-size:13px}
@@ -332,7 +350,6 @@
 /* With many people (15〜20) the count rows would sit far below; they stay at the bottom of the screen while the list scrolls,
    so a day short of its 目標人数 is always in sight (as the date row stays at the top). */
 .rough-shift .rough-shift-table tfoot{position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--border),0 -4px 10px rgba(0,0,0,.06)}
-.rough-shift .rough-shift-table tfoot th,.rough-shift .rough-shift-table tfoot td:not(.is-today){background:#fff}
 /* 出退勤: a record fixed (修正, 2026-12-13 本人「編集済みみたいなさ…背景色とは少し色味が変わった感じで目立つ」; freee・ダイニー
    mark the days changed the same way), the tag top left (the ✓ of 承認済み stays top right); a request waiting is the orange 申請中. */
 .rough-shift .rough-shift-cell.is-fixed{background:#e3f0fd;color:#0d47a1;position:relative}
@@ -583,8 +600,6 @@
 .rough-shift .rough-shift-table .is-stick{position:sticky;z-index:1;background:#fff}
 .rough-shift .rough-shift-table thead th.is-stick{z-index:3;background:var(--head-bg,var(--sidebar))}
 .rough-shift .rough-shift-table .is-stickend{box-shadow:inset -1px 0 0 var(--border)}
-.rough-shift .rough-shift-table tfoot .is-stickend{box-shadow:inset -1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
-.rough-shift .rough-shift-table tfoot tr:is(.is-have,.is-gap) .is-stickend{box-shadow:inset -1px 0 0 var(--border)}
 .rough-shift .rough-shift-table tr.rough-shift-in>.is-stick:first-child.is-stickend,.rough-shift .rough-shift-table tr.rough-shift-in>:first-child{box-shadow:inset 4px 0 0 var(--grp)}
 .rough-shift .rough-shift-table thead th.rough-shift-colhead{padding:4px 0;text-align:center;font-size:11px;line-height:14px;white-space:normal;word-break:keep-all}
 .rough-shift .rough-shift-table td:is(.rough-shift-stat,.rough-shift-hours){padding-left:2px;padding-right:2px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
@@ -596,7 +611,7 @@
 .rough-shift .rough-shift-table td.rough-shift-day-cell{padding-left:0;padding-right:0}
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell{padding:0}
 .rough-shift .rough-shift-table :is(th,td).rough-shift-edit{padding-left:0;padding-right:12px;white-space:nowrap}
-/* The word of the foot's rows reaches over the name's column, so 現場・展開・目標 stand on one line in the three columns that stay. */
+/* The word of the foot's rows reaches over the name's column, so 現場・目標との差・目標 stand on one line in the three columns that stay. */
 .rough-shift .rough-shift-table thead th:is(.is-hours,.is-plans){white-space:nowrap}
 /* The group's colour bar stays at the left edge with its word while the table scrolls. */
 .rough-shift .rough-shift-table .rough-shift-grouplabel::before{content:'';position:absolute;left:-14px;top:-7px;bottom:-7px;width:4px;background:var(--grp)}
@@ -610,7 +625,6 @@
 .rough-shift .rough-shift-table .rough-bk-more.has-ask::after{content:'';position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--mk-ask)}
 .rough-shift .rough-shift-table .rough-bk-more:hover,.rough-shift .rough-shift-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-shift .rough-shift-table tbody th[scope=row]{padding-left:12px;padding-right:6px}
-.rough-shift .rough-shift-table tfoot td.is-stick{background:#fff}
 /* 代わりに打刻: a small grey button beside today's record on 出退勤 (24px tall, 打刻くん's words in the dialog it opens). */
 .rough-shift .rough-shift-table .rough-shift-press{flex:none;height:32px;min-height:0;padding:0 6px;font-size:12px;font-weight:600}
 .rough-shift-pressbox{text-align:center}

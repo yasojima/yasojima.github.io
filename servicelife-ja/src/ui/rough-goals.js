@@ -1,8 +1,8 @@
 import {shiftState,keepShifts,STAFF,ymd,closedDay} from './rough-staff.js';
 
 // 目標人数 (2026-12-16 本人「それぞれの列に対して目標値がある」「一括で基準となる初期設定をしつつ、個別でもできる」): how many
-// people each day needs, 現場 and 事務 apart. The 初期設定 is one number for each day of the week, set in 設定 › 勤怠管理 (a rule
-// of the business); a day with more or less work has its own number, set on that day in 勤怠管理's table (Airシフト: 必要人数 by
+// people each day needs, 現場 and 事務 apart. The 初期設定 is one number for each day of the week, set in one window
+// (rough-goal-dialog.js) opened from 設定 › 勤怠管理 and from the table's foot; a day with more or less work has its own number, set on that day in 勤怠管理's table (Airシフト: 必要人数 by
 // 曜日, then 特定の日だけ). Kept with the shifts, the one place read by the table's foot, 設定 and the bell:
 // {base:[{from, site:[7], office:[7]}] by weekday (日曜 first, 0 = not set), each from the day it was saved so the days before keep
 // the goal they had; days:{date:{site, office}} only what differs from the 初期設定; before: how many days ahead the bell warns}.
@@ -22,6 +22,9 @@ export const setGoal=(date,values)=>{const own=Object.fromEntries(Object.entries
  if(Object.keys(own).length)goalState().days[date]=own;else delete goalState().days[date];keepShifts();};
 export const weekGoals=today=>{const b=baseAt(today);return {site:[...b.site],office:[...b.office]};};
 export const setWeekGoals=({site,office},before,today)=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today,site,office}];s.before=before;keepShifts();};
+// 目標を全部消す: from today on nothing is set, by weekday or for one day; the days before keep the goal they had.
+export const clearGoals=today=>{const s=goalState(),none=()=>Array(7).fill(0);s.base=[...s.base.filter(b=>b.from<today),{from:today,site:none(),office:none()}];
+ s.days=Object.fromEntries(Object.entries(s.days).filter(([d])=>d<today));keepShifts();};
 export const anyGoal=()=>GOAL_GROUPS.some(([g])=>goalState().base.at(-1)[g].some(Boolean)||Object.values(goalState().days).some(d=>d[g]));
 // A weekday closed every week (定休日): nothing to set for it. The next 8 of them, so 隔週 and 第○曜日 stay open.
 export const closedWeekday=(w,today)=>{const first=dayAdd(today,(w-weekdayOf(today)+7)%7);return [...Array(8)].every((_,i)=>closedDay(dayAdd(first,i*7)));};
