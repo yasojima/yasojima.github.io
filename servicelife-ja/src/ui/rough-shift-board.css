@@ -100,3 +100,5 @@
 .rough-dialog .rough-away-list ul.is-long{max-height:212px;padding:0 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;outline:0}
 .rough-dialog .rough-away-list li.is-booking.is-booking{grid-column:1/-1;grid-template-columns:subgrid;row-gap:0;margin:0}.rough-dialog .rough-away-list li.is-booking.is-booking>a{justify-self:center;padding:4px 0}
 .rough-shift.is-board .rough-shift-asks{margin-bottom:0}
+/* The person's own day, only to read: each part's words a size up from its heading; a booking they can no longer open is plain text. */
+.rough-dialog .rough-shift-own .rough-shift-day h4{margin:0 0 2px;font-size:12px;font-weight:500;color:#6b7a80}.rough-dialog .rough-shift-own .rough-shift-day p{color:#263238;line-height:20px}.rough-dialog .rough-shift-own .rough-shift-day p.is-by{color:#6b7a80;font-size:12px}.rough-dialog .rough-shift-own .rough-shift-day li>.is-no{grid-column:1/-1;color:#546e7a;font-variant-numeric:tabular-nums}

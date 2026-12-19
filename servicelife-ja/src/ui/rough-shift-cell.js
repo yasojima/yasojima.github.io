@@ -8,6 +8,6 @@ export function shiftCell(p,open){
  const kind=p.state==='work'?'plan':p.state==='off'&&p.closed?'closed':p.state;
  const top=p.state==='leave'?'休暇':p.state==='off'?(p.closed?p.text:''):none?'休み':p.plain,under=gone?p.text:p.under||'';
  const ring=p.changed&&kind!=='leave',say=[p.draft&&kind==='plan'&&'確定前',ring&&'この日だけ変更'].filter(Boolean).join('・');
- const inner=[el('span',{class:'rough-board-top'},top||'＋'),under?el('span',{class:'rough-board-under',text:under}):null],cls='rough-board-cell is-'+kind+(p.draft&&kind==='plan'?' is-draft':'')+(ring?' is-ring':'');
+ const inner=[el('span',{class:'rough-board-top'},top||(p.add?'＋':'')),under?el('span',{class:'rough-board-under',text:under}):null],cls='rough-board-cell is-'+kind+(p.draft&&kind==='plan'?' is-draft':'')+(ring?' is-ring':'');
  return open?button(inner,e=>open(e.currentTarget),{class:cls,'aria-label':p.aria+(p.changed?'（この日だけ変更）':''),title:say||null}):el('span',{class:cls,'aria-label':p.aria},inner);
 }

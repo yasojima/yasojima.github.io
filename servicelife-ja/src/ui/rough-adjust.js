@@ -38,6 +38,9 @@ export const adjustHref=(ref,who,me,role,say='')=>routeHash(role,'/chat/',new UR
 
 const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
 export const adjustBy=a=>a.by+'（'+stampOf(a.at)+'）';
+// What the open request is on (a day, or a 休暇の申請), for the link into the chat; and read, so it leaves the bell.
+export const adjustRef=(who,date)=>{const k=adjustKey(who,date);return k.startsWith('leave:')?{type:'leave',id:k.slice(6)}:{type:'shift',id:k};};
+export const seeAdjust=(who,date)=>{const a=adjustOn(who,date);if(a&&!a.seen){a.seen=true;keepShifts();}};
 // The person's own: what is asked of them, from the bell or from their day on the table; they answer in the chat.
 export function adjustDialog(key,me,role){
  const a=adjusts()[key];if(!a)return;a.seen=true;keepShifts();

@@ -3342,13 +3342,14 @@ function photoCard(b,r){
 // and the notes. Money, papers, mails and the steps that change them are not (CLAUDE.md 6項「権限がない部分の見せ方」).
 export const staffOpens=(b,me)=>!!b&&!!me&&b.status!=='cancelled'&&[b.staff,...(b.extra||[]).filter(x=>x.ok).map(x=>x.staff),b.survey?.staff].some(w=>w&&(w===me||(teamOf(w)||[]).includes(me)));
 function staffReception(b,r,me){
- const client=el('div',{class:'rough-bk-client'},el('div',{class:'rough-bk-clientname'},el('strong',{},clipText(b.name))),el('div',{class:'rough-bk-clientid'},el('span',{text:b.id})),...placeLines(b,null));
- const facts=brief([['受付番号',b.no],['サービス',clipText(b.service)],['予約日時',b.at?when(b.at):'まだ決まっていません'],
+ const row=([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)),tel=n=>el('a',{href:'tel:'+n.replace(/\s/g,''),text:n});
+ const who=el('div',{class:'rough-rc-who'},el('div',{class:'rough-rc-name'},el('strong',{},clipText(b.name)),el('span',{class:'rough-rc-id',text:b.id})),
+  el('div',{class:'rough-rc-place'},placeLink(b.address,'訪問先'),el('span',{text:b.kind})),pictures(b));
+ const facts=el('dl',{class:'rough-rc-facts'},[['受付番号',b.no],['サービス',clipText(b.service)],['予約日時',b.at?when(b.at):'まだ決まっていません'],
   ...(b.extra||[]).filter(x=>x.ok).map((x,i)=>['追加の日時'+(i+1),when(x.at)]),b.survey?['下見の日時',when(b.survey.at)]:null,
   ['所要時間の目安',hoursText(lengthOf(b))],['スタッフ',b.staff?whoNode(b.staff):'—'],['車両',b.car||'なし'],
-  ['写真・動画',b.media.length?mediaCounts(b.media,i=>mediaDialog(b.media,i,b.name+' 様の写真・動画')):'送られていません'],
-  b.site?['現場の連絡先',el('span',{},clipText(b.site.name),'　',el('a',{href:'tel:'+b.site.phone.replace(/\s/g,''),text:b.site.phone}))]:['お客様の電話',el('a',{href:'tel:'+b.phone.replace(/\s/g,''),text:b.phone})],...noteRows(b)]);
- return el('section',{class:'rough-bk-part'},partHead('予約の内容',omwButton(b,r,me),ownTimerTool(b,r,me),fieldFinishTool(b,r,me)),el('div',{class:'rough-bk-jobgrid'},client,facts));
+  b.site?['現場の連絡先',el('span',{},clipText(b.site.name),'　',tel(b.site.phone))]:['お客様の電話',tel(b.phone)],...noteRows(b)].filter(Boolean).map(row));
+ return el('section',{class:'rough-bk-part'},partHead('予約の内容',omwButton(b,r,me),ownTimerTool(b,r,me),fieldFinishTool(b,r,me)),el('div',{class:'rough-rc'},who,facts));
 }
 // 担当スタッフ: 作業を終了 on a visit they go to (Jobber's Field crew, the lowest preset: "View and complete their own schedule:
 // This allows the user to see and mark work complete on their own schedule", while it cannot see pricing, collect payments or

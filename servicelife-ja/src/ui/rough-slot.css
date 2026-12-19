@@ -32,6 +32,8 @@
 .rough-rc-name{display:flex;align-items:center;gap:12px;height:28px}
 .rough-rc-name>strong{min-width:0;display:flex;font-size:18px;font-weight:700}
 .rough-rc-name>a.rough-bk-idlink{flex:none;color:#1565c0}.rough-rc .rough-rc-name .rough-bk-clienttags{margin:0;gap:12px}.rough-rc .rough-rc-name .rough-bk-tagbox{width:auto}
+/* 担当スタッフ's page of a booking: the ID is plain words (顧客名簿 is not theirs), the phone a link as the address. */
+.rough-rc-name>.rough-rc-id{flex:none;color:var(--subtle)}.rough-rc-facts a[href^="tel:"]{color:#1565c0;text-underline-offset:3px}
 .rough-rc-place{display:flex;align-items:center;gap:10px;height:24px;margin:2px 0 10px}.rough-rc-place>button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rough-rc-place>span{flex:none;color:var(--subtle)}
 .rough-rc-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rough-bookings .rough-rc-pics>.rough-media-thumb{position:relative;width:100%;height:100px;border:0;border-radius:8px;overflow:hidden;background:#eef0f3}
