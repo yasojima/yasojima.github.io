@@ -288,13 +288,12 @@
 /* 定休日・臨時休業 (設定 › 会社情報): the word in grey with no box, on every person's square, so the closed day reads at once. */
 .rough-shift .rough-shift-cell.is-off.is-closed{color:#8a949c;font-weight:400;background:transparent;border-color:transparent}
 /* The table's foot: 目標・出勤・プラス／マイナス for 現場 and again for 事務, one word at the left of each row, read down the day's
-   column (24 + 20 + 24px, the two that open something the taller), then the hours (30px). Blue is over, red is short.
+   column (24 + 20 + 24px, the two that open something the taller). Blue is over, red is short.
    The lines between are drawn inside the cells: with a border the rows passing behind would show through. */
 .rough-shift.rough-tool .rough-shift-table tfoot tr>*{padding-top:0;padding-bottom:0}
 .rough-shift .rough-shift-table tfoot tr>*{height:24px;vertical-align:middle;border-top:0;line-height:18px;box-shadow:inset 0 1px 0 #e6eaec}
 .rough-shift .rough-shift-table tfoot tr.is-have>*{height:20px}
 .rough-shift .rough-shift-table tfoot tr:is(.is-have,.is-gap)>*{box-shadow:none}
-.rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{height:30px}
 .rough-shift .rough-shift-table tfoot tr.is-only>*{height:30px;box-shadow:inset 0 1px 0 #e6eaec}
 .rough-shift .rough-shift-table tfoot tr.is-only.rough-shift-countrow>.is-stickend{box-shadow:inset -1px 0 0 var(--border),inset 0 1px 0 #e6eaec}
 .rough-shift .rough-shift-foothead{display:flex;align-items:center;gap:10px}
@@ -505,9 +504,7 @@
 .dk-table tbody tr{height:44px}
 
 .rough-shift .rough-shift-table.is-long .rough-shift-group .rough-shift-grouplabel{position:sticky;left:14px}
-/* 月度: the person's days (出勤・予定・計) under the name, and the pay period line of the shift forms and of 担当スタッフ. */
-.rough-shift .rough-shift-namecol{display:flex;flex-direction:column;min-width:0;line-height:16px}
-.rough-shift-paydays{font-size:11px;font-weight:500;color:var(--subtle);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* The pay period line of the shift forms and of 担当スタッフ. */
 .rough-shift-paysum.is-form{display:flex;align-items:flex-start;gap:6px;margin:0;padding:8px 12px;border-radius:8px;background:#f3f9f3;font-size:13px;font-weight:600;color:var(--ink)}
 .rough-shift-paysum.is-form p{margin:0;line-height:20px}
 /* 打刻くん: the photo consent (asked once, on the punch screen; shown in the settings). */
@@ -599,12 +596,12 @@
 .rough-shift .rough-shift-table td.rough-shift-day-cell{padding-left:0;padding-right:0}
 .rough-shift.rough-tool .rough-shift-table .rough-shift-cell{padding:0}
 .rough-shift .rough-shift-table :is(th,td).rough-shift-edit{padding-left:0;padding-right:12px;white-space:nowrap}
-/* 週: the word of the foot's rows reaches over the name's column, so 現場・展開・目標 stand on one line in the three columns that stay. */
-.rough-shift .rough-shift-table.is-week thead th:is(.rough-shift-hours,.is-hours){white-space:nowrap}
+/* The word of the foot's rows reaches over the name's column, so 現場・展開・目標 stand on one line in the three columns that stay. */
+.rough-shift .rough-shift-table thead th:is(.is-hours,.is-plans){white-space:nowrap}
 /* The group's colour bar stays at the left edge with its word while the table scrolls. */
-.rough-shift .rough-shift-table.is-week .rough-shift-grouplabel::before{content:'';position:absolute;left:-14px;top:-7px;bottom:-7px;width:4px;background:var(--grp)}
-.rough-shift .rough-shift-table.is-week tfoot td.rough-shift-footword{padding-left:0;padding-right:8px;overflow:visible}
-.rough-shift .rough-shift-table.is-week .rough-shift-footword>span{display:flex;justify-content:flex-end}
+.rough-shift .rough-shift-table .rough-shift-grouplabel::before{content:'';position:absolute;left:-14px;top:-7px;bottom:-7px;width:4px;background:var(--grp)}
+.rough-shift .rough-shift-table tfoot td.rough-shift-footword{padding-left:0;padding-right:8px;overflow:visible}
+.rough-shift .rough-shift-table .rough-shift-footword>span{display:flex;justify-content:flex-end}
 .rough-shift .rough-shift-table.is-week .rough-shift-cell.is-long{letter-spacing:normal}
 /* 操作 (the row's end): 予約一覧's 「…」 (app.css .rough-bk-table .rough-bk-more), the same size and hover. */
 .rough-shift .rough-shift-table .rough-bk-more{width:28px;height:28px;font-size:14px;color:var(--subtle)}
@@ -612,7 +609,6 @@
 .rough-shift .rough-shift-table .rough-bk-more.has-ask{position:relative}
 .rough-shift .rough-shift-table .rough-bk-more.has-ask::after{content:'';position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--mk-ask)}
 .rough-shift .rough-shift-table .rough-bk-more:hover,.rough-shift .rough-shift-table .rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
-.rough-shift .rough-shift-table tfoot tr.rough-shift-hourrow>*{color:var(--subtle);font-weight:400}
 .rough-shift .rough-shift-table tbody th[scope=row]{padding-left:12px;padding-right:6px}
 .rough-shift .rough-shift-table tfoot td.is-stick{background:#fff}
 /* 代わりに打刻: a small grey button beside today's record on 出退勤 (24px tall, 打刻くん's words in the dialog it opens). */

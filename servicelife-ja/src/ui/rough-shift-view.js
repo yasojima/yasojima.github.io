@@ -682,7 +682,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 予定 of a day not decided yet (シフトの提出): what the person handed in, else their 初期設定 (shiftOf). The day's own change first.
  const shownShift=plannedShift;
  const nameLine=who=>el('span',{class:'rough-shift-nameline'},clipText(nameOf(who)),muted(who));
- const face=(who,gone,under=null)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},listFace(nameOf(who))),under?el('span',{class:'rough-shift-namecol'},nameLine(who),under):nameLine(who),
+ const face=(who,gone)=>el('div',{class:'rough-shift-name'},el('span',{class:'rough-shift-face'},listFace(nameOf(who))),nameLine(who),
   ...(gone?[el('span',{class:'rough-shift-tag',text:'削除済み'})]:[]));
  // The grey gear (a phone's settings gear, 2026-12-13 本人): the person's 初期設定.
  // No. (rough-staff.js: the order registered, counted again when someone is removed); a removed person has none.
@@ -719,16 +719,15 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   return {gone,all,rows:[...site,...office,...gone],ordered,groups:groups.length>1||groups.length&&twoTeams()?groups:[['',groups[0]?.[1]||[]]]};
  }
  const weekHours=(who,days)=>days.reduce((n,d)=>n+hoursOf(cameShift(who,d)),0);
- // Beside the name only what is needed to make the shifts (2026-12-18 本人 with the owner): 予定 計, the hours of the shifts shown
- // (Homebase puts them beside the name on the schedule), and by week their days. 月度 has the days under the name. 稼働・休憩・遅刻 and the
- // like are in 出退勤 and 集計レポート.
- const DAYS_COL=['plans','日数','シフトの日','日'];
+ // Beside the name only 時間 (of the shifts shown) and 出勤日 (their days), the same two on 週 and 月度 at the same places (2026-12-20
+ // 本人「日数とその働いた時間」「揃えなきゃ話になんない」). What was really worked is in 出退勤, the totals in 集計レポート.
+ const DAYS_COL=['plans','出勤日','出勤日','日'];
  // 週 (2026-12-16 本人「収まるのと綺麗に整列されてるのって話が違う」「一番は、目で見て、情報がちゃんと読み取れるかどうか」): the days
  // come right after the hours, wide enough to read, and 操作 is a plain last column with room at its right only (2026-12-19 本人「操作の列の右側の余白」), not
  // held at the edge nor set apart by a line (2026-12-19 本人「縦の軸を入れて、固定する意味がちょっとわからない」): at 13 inches beside an
  // open menu all of them are in sight; narrower, the days and 操作 scroll sideways together. Each head keeps 8px to the next in Japanese and in English.
  const COLS={no:32,name:160,hours:46,plans:38,dayMin:88,edit:54};
- const W={no:32,name:214,hours:46,day:92,edit:54};
+ const W={...COLS,day:92};
  const statCell=(t,[k,,word,unit,show=n=>n],at)=>{const n=t?t[k]:null;
   return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+show(n)+unit},n==null?'':n?String(show(n)):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};
  // A day short of people (the 確保 pressed): who of the group could come in, the people with no shift that day, no leave, no
@@ -754,7 +753,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  function paintWeek(days,today){
   // 初期設定 (the gear at the row's end): 管理者 for everyone, the others for their own row (the only one they see).
   const g=groupsOf(days),long=days.length>7,from=days[0],to=days.at(-1);
-  const STATS=long?[]:[DAYS_COL],trend=new Map(g.rows.map(w=>[w,{plans:days.filter(d=>cameShift(w,d)).length}]));
+  const STATS=[DAYS_COL],trend=new Map(g.rows.map(w=>[w,{plans:days.filter(d=>cameShift(w,d)).length}]));
   // A card pressed: only its people (the groups' heads count them; the bottom rows stay the whole team's).
   if(admin&&pick){const keep=pickedOf(pick,days,today,submitOn()?openPeriod(today):null);g.groups=g.groups.map(([t,l])=>[t,l.filter(w=>keep.has(idOf(w)))]).filter(([t,l])=>l.length||!t);if(!g.groups.length)g.groups=[['',[]]];}
   const dayHead=d=>el('th',{scope:'col',class:d===today?'is-today':''},boardDay(d,today));
@@ -779,14 +778,10 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const leftAt=left.reduce((o,k,i)=>{o[k]=i?o[left[i-1]]+width(left[i-1]):0;return o;},{});
    const stick=k=>!left.includes(k)?{class:''}:({class:'is-stick'+(k===left.at(-1)?' is-stickend':''),style:'left:'+leftAt[k]+'px'});
    const cls=(a,b)=>({...b,class:a+' '+b.class});
-   // 月度: the person's days under the name (出勤・予定・合わせて), so they stay in sight while the days scroll.
-   const payOf=who=>{if(!long||!admin)return null;const c=payCount(who,today,days[0]);
-    if(!c.done&&!c.plan)return null;/* no records kept for that period */
-    return el('span',{class:'rough-shift-paydays','aria-label':payText(c,false)},'出勤 '+c.done+'・予定 '+c.plan+'・合わせて '+(c.done+c.plan)+'日');};
    const cols=[...left.map(k=>({k,w:width(k)})),...days.map(()=>({k:'day',w:long?W.day:0})),{k:'edit',w:width('edit')}];
    const span=cols.length;
    const statCells=who=>STATS.map(s=>statCell(trend.get(who),s,stick(s[0])));
-   const leftCells=who=>[noCell(who)&&el('td',cls('rough-shift-no',stick('no')),String(staffNo(who)??'—')),el('th',{scope:'row',...cls('rough-shift-who',stick('name'))},face(who,false,payOf(who))),
+   const leftCells=who=>[noCell(who)&&el('td',cls('rough-shift-no',stick('no')),String(staffNo(who)??'—')),el('th',{scope:'row',...cls('rough-shift-who',stick('name'))},face(who)),
     el('td',cls('rough-shift-hours',stick('hours')),(h=>h?(Math.round(h*10)/10).toString():el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}))(weekHours(who,days))),
     ...statCells(who)].filter(Boolean);
    // k: the group the row is in, its colour bar on the left as Deputy's areas.
@@ -798,7 +793,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // column: 目標 (rough-goals.js), 出勤 (the people working), and how many over in blue or short in red (2026-12-16 本人「10人必要
    // で…7人確定…マイナス3人…その一列で」「プラスだったら青、マイナスだったら赤」). One word at the left for each row, so a row reads
    // straight across. From today on, 目標 opens the day's own number and the red opens who can come in (When I Work's
-   // OpenShifts offer a shift to the eligible). Everyone, whatever the name search. Then the hours of each day. 出勤 counts the shifts, less the
+   // OpenShifts offer a shift to the eligible). Everyone, whatever the name search. 出勤 counts the shifts, less the
    // people marked absent (groupOn).
    const everyone=admin?people(name):[name],inLine={site:everyone.filter(n=>staffInfo(n)?.field!==false),office:everyone.filter(n=>staffInfo(n)?.field===false)};
    const canSet=d=>admin&&!soloStaff()&&d>=today;
@@ -814,25 +809,21 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
     const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even'),title='目標 '+goal+'人・出勤 '+have(gk,d)+'人';
     return el('td',{class:at(d)},n<0&&canSet(d)?button(text,()=>shortDialog(d,t,gk,-n),{title,class:'rough-shift-cell rough-shift-footcell '+cls,'aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
    const lineHead=(t,more={})=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name'),...more},t);
-   const restLeft=(hours='')=>[el('td',{...cls('rough-shift-hours',stick('hours')),colspan:String(1+STATS.length)},hours)];
-   const dayHours=d=>g.all.reduce((n,w)=>n+hoursOf(cameShift(w,d)),0);
    // プラス・マイナス is not written: the sign and the colour say it (2026-12-16 本人「わざわざそれを言語化する必要はない」).
    const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text==='プラス・マイナス'?el('span',{role:'img','aria-label':text}):el('span',{text}));
    // At the foot only プラス・マイナス of each group stays (2026-12-16 本人「プラスマイナス、もしくは、その出勤って書いてある…その行
-   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 展開 opens 目標・出勤 and the hours.
+   // ぐらいまでがギリギリ」: the seven rows left a third of a 13-inch screen for the people). 展開 opens 目標・出勤.
    // With no number to show there (no goals) the row kept is 出勤.
    const shut=lines.some(([gk])=>days.some(d=>!closedDay(d)&&goalOn(d,gk)))?'gap':'have';
    const tfoot=el('tfoot');
    const footBtn=()=>button([el('span',{text:footOpen()?'閉じる':'展開'}),icon('chevron-down')],()=>{keepFoot(!footOpen());tfoot.replaceChildren(...footRows());tfoot.querySelector('.rough-shift-footopen')?.focus({preventScroll:true});},
-    {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤・時間の行を閉じる':'目標・出勤・時間の行を開く'});
+    {class:'rough-shift-footopen'+(footOpen()?' is-open':''),'aria-expanded':String(footOpen()),'aria-label':footOpen()?'目標・出勤の行を閉じる':'目標・出勤の行を開く'});
    const footRows=()=>[...lines.flatMap(([gk,t],li)=>[['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','プラス・マイナス',gapCell(gk,t)]].filter(([k])=>footOpen()||k===shut).map(([k,word,cell],i,l)=>
-     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'})))),
-    ...(footOpen()||!lines.length?[el('tr',{class:'rough-shift-hourrow'},lineHead('予定の時間'),...restLeft(String(Math.round(g.all.reduce((n,w)=>n+weekHours(w,days),0)*10)/10)),
-     ...days.map(d=>el('td',{class:d===today?'is-today':''},dayHours(d)?hoursText(dayHours(d)):'—')),el('td',{class:'rough-shift-edit'}))]:[])];
+     el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),li?null:footBtn()),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'}))))];
    if(g.all.length>1)tfoot.append(...footRows());
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));
    const headRow=el('tr',{},numbered()?el('th',{scope:'col',...cls('rough-shift-no',stick('no'))},'No.'):null,el('th',{scope:'col',...cls('rough-shift-who',stick('name'))},'スタッフ'),
-    headCell('hours','予定 計'),...STATS.map(([k,t])=>headCell(k,t)),...days.map(dayHead),el('th',{scope:'col',class:'rough-shift-edit is-center is-narrow',text:'操作'}));
+    headCell('hours','時間'),...STATS.map(([k,t])=>headCell(k,t)),...days.map(dayHead),el('th',{scope:'col',class:'rough-shift-edit is-center is-narrow',text:'操作'}));
    if(!g.groups.some(([,l])=>l.length))body.push(noneRow(span));
    // 月度: every day at a set width, the table wider than the page. 週: the days share the rest of a wide screen, 97px at least.
    const sum=cols.reduce((n,c)=>n+(c.w||COLS.dayMin),0);
