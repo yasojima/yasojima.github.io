@@ -2,6 +2,21 @@
    (rough-trend.js). Loaded by rough-shift.css for every screen. */
 :root{--most-bg:#ffe9a8;--most-ink:#6b5200;--fewest-bg:#d6e8fb;--fewest-ink:#0d47a1}
 /* The month to pick a day from. */
+/* The period picked under its words (pickPeriod). */
+.rough-dialog.is-beside.rough-pick{width:304px!important;padding:14px;outline:0;color:#1f2937}
+.rough-pick-head{display:flex;align-items:center;margin:10px 0 4px}.rough-pick>.rough-pick-head:first-child{margin-top:0}
+.rough-pick button{min-height:0;border:0;background:none;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.rough-pick .rough-pick-title{display:flex;align-items:center;gap:6px;height:32px;margin:0 auto 0 -6px;padding:0 8px;border-radius:8px;font-size:14px;font-weight:700}.rough-pick-title>i{font-size:11px;color:#78858e}.rough-pick-title[aria-expanded=true]>i{transform:rotate(180deg)}
+.rough-pick .rough-pick-step{width:34px;height:32px;padding:0;border-radius:8px;color:#546e7a}
+.rough-pick :is(.rough-pick-title,.rough-pick-step,.rough-pick-today):hover{background:#eef0f3}
+.rough-pick-days,.rough-pick-months{display:grid;height:230px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.rough-pick-days{grid-template-columns:repeat(7,1fr);grid-template-rows:24px;grid-auto-rows:32px;row-gap:2px}.rough-pick-days>small{font-size:11px;line-height:24px;text-align:center;color:var(--subtle)}
+.rough-pick .rough-pick-days>button{border-radius:0;display:flex;align-items:center;justify-content:center;padding:0}.rough-pick-days>button>span{display:block;width:32px;border-radius:16px;line-height:32px}
+.rough-pick-days>button:not(.is-today):hover>span{background:#dfe4e8}.rough-pick .rough-pick-days>.is-other{color:#b5bac0}
+.rough-pick .rough-pick-days>.is-shown{background:#e3f2e4;font-weight:700}.rough-pick .rough-pick-days>.is-from{border-radius:16px 0 0 16px}.rough-pick .rough-pick-days>.is-to{border-radius:0 16px 16px 0}.rough-pick .rough-pick-days>.is-from.is-to{border-radius:0;background:none}.rough-pick-days>.is-from.is-to>span{background:#cfe8d1}
+.rough-pick-days>.is-today.is-today>span{background:var(--today-bg);color:var(--today-ink);font-weight:700}
+.rough-pick-months{grid-template-columns:repeat(3,1fr);gap:8px;padding-top:8px}.rough-pick .rough-pick-months>button{border-radius:10px;background:#f4f6f7}.rough-pick .rough-pick-months>button:hover{background:#e6e9ee}.rough-pick .rough-pick-months>.is-shown{background:#e3f2e4;font-weight:700}.rough-pick .rough-pick-months>.is-today{background:var(--today-bg);color:#08280c;font-weight:700}
+.rough-pick.rough-pick>footer:not([hidden]){display:block;margin:10px -14px -14px;padding:6px;border-top:1px solid #e6e9ee}.rough-pick .rough-pick-today{display:block;width:100%;height:34px;border-radius:8px;font-weight:700;color:#1b5e20}.rough-pick>footer[hidden]{display:none}
 .dialog.rough-day-picker{width:320px;max-width:calc(100vw - 32px)}
 .dialog.rough-day-picker>header{padding:10px 16px}
 .rough-day-title{font-size:14px}

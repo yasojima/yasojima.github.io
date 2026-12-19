@@ -13,10 +13,10 @@ export function switchGroup(list,now,set,aria){
 }
 
 // ‹ 今日 ›: step back, back to today, step on (as Jobber and Google Calendar).
-// now: the middle button's word (今年 on 勤怠管理's 年).
+// now: the middle button's word; null where today has no meaning of its own (勤怠管理 is looked at by the week).
 export const stepButtons=(move,now='今日')=>[
  button(icon('chevron-left'),()=>move(-1),{class:'rough-top-btn rough-top-step','aria-label':'前へ',title:'前へ'}),
- button(now,()=>move(0),{class:'rough-top-btn'}),
+ ...(now?[button(now,()=>move(0),{class:'rough-top-btn'})]:[]),
  button(icon('chevron-right'),()=>move(1),{class:'rough-top-btn rough-top-step','aria-label':'次へ',title:'次へ'})];
 
 // The shown period, a button in the same frame as 今日 so it is plainly pressable (2026-12-15 本人「うまくできんのかできない

@@ -1,27 +1,31 @@
 /* 勤怠管理 (rough-shift-board.js). One white sheet: the period as its title, small labels, the table. */
-.is-rough .rough-shift.rough-tool.is-board>.rough-board{--line:#eceff1;--head-bg:#fff;--head-ink:#5b6870;padding:10px 0 0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(20,40,30,.08),0 6px 20px rgba(20,40,30,.04);overflow:clip}
-.is-board .rough-board>.rough-shift-bar.rough-shift-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:0 14px 0 16px;min-height:38px}
-.is-board .rough-board>.rough-shift-bar .rough-top-period{padding:0 8px 0 4px;margin-right:4px;gap:7px}
-.is-board .rough-board>.rough-shift-bar .rough-shift-steps{gap:2px}.is-board .rough-shift-steps>.rough-top-btn:not(.rough-top-step){padding:0 10px}
-.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;min-width:104px;max-width:240px;margin-left:auto}
-/* 担当スタッフ has no search box: the two groups stay at the right end whether or not the own buttons stand before them. */
-.is-board .rough-shift-bar:has(>.rough-search[hidden]) .rough-shift-end>.rough-top-seg:first-of-type{margin-left:auto}
+.is-rough .rough-shift.rough-tool.is-board>.rough-board{--line:#eceff1;--head-bg:#fff;--head-ink:#5b6870;padding:0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(20,40,30,.08),0 6px 20px rgba(20,40,30,.04);overflow:clip}
+.is-board>.rough-board{display:grid;grid-template-columns:228px minmax(134px,244px) minmax(max-content,1fr);grid-template-rows:50px 56px auto}
+/* 2026-12-19 本人: the date alone at the left (about 2 of 10), no lines between the groups; at its right the search and the switch, kept
+   off the edge, and under them the numbers. Every tab has the same places. */
+.is-board .rough-board>.rough-shift-bar.rough-shift-bar{display:contents}
+.is-board .rough-shift-bar>.rough-shift-ctl{grid-area:1/1/3/2;display:grid;grid-template-columns:24px minmax(0,1fr) 24px;align-items:center;justify-items:center;padding-left:10px}
+.is-board .rough-shift-ctl>.rough-top-btn.rough-top-step{position:relative;z-index:1;width:24px}.is-board .rough-shift-ctl>.rough-top-period{gap:4px;padding:0 2px}.is-board .rough-shift-ctl>.rough-top-period>.rough-top-range.rough-top-range{letter-spacing:-.5px;font-variant-numeric:normal}.is-board .rough-shift-ctl>.rough-top-period>.fa-chevron-down{width:10px;font-size:10px}
+.is-board .rough-shift-ctl>.rough-top-period.is-opened{background:#e6e9ee}
+.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{grid-area:1/2;align-self:end;width:auto;min-width:0;max-width:none;margin:0 0 0 24px}
+.is-board .rough-shift-bar>.rough-shift-end{grid-area:1/3;align-self:end;justify-self:end;display:flex;margin:0 44px 0 24px}
 /* The labels: the number, the colour's meaning and the filter in one. */
-.is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:8px 16px 10px}
+.is-board .rough-board>:is(.rough-shift-kpis,.rough-shift-filters).rough-shift-kpis.rough-shift-kpis:not([hidden]),.is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters:not([hidden]){grid-area:2/2/3/-1;align-self:center;display:flex;flex-wrap:nowrap;align-items:center;width:0;min-width:100%;height:40px;min-height:0;margin:0;box-sizing:border-box}
+.is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]){gap:2px;padding:0 36px 0 24px}
 .is-board .rough-board .rough-shift-kpiset{display:contents}
-.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi{display:inline-flex;flex:none;align-items:center;gap:6px;width:auto;height:28px;min-height:0;margin:0;padding:0 12px 0 10px;border:0;border-radius:14px;background:var(--chip,#f3f4f6);box-shadow:none;color:var(--ink);cursor:pointer}
-.is-board .rough-board .rough-shift-kpi::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
-.is-rough .is-board .rough-board .rough-shift-kpi.rough-shift-kpi small{font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap}
-.is-rough .is-board .rough-board .rough-shift-kpi.rough-shift-kpi strong{font-size:13px;font-weight:700;color:var(--ink)}
-.is-board .rough-shift-kpi.is-all{--dot:#43a047;--chip:#f3f4f6}.is-board .rough-shift-kpi.is-late{--dot:#f2b400;--chip:#fff6db}.is-board .rough-shift-kpi.is-absent{--dot:#8e24aa;--chip:#f7ebfa}.is-board .rough-shift-kpi.is-noshow{--dot:#37474f;--chip:#e6eaec}
-.is-board .rough-shift-kpi.is-wait{--dot:#1e88e5;--chip:#e8f2fd}.is-board .rough-shift-kpi.is-missing{--dot:#ef6c00;--chip:#fff1e6}
-.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi:hover{filter:brightness(.97)}
-.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.is-on{box-shadow:inset 0 0 0 1.5px var(--dot,#90a4ae)}
-/* As tall as the labels on the other views, so the table starts at the same height on every one. */
-.is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters{min-height:28px;margin:0;padding:8px 16px 10px}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;width:auto;height:40px;min-height:0;margin:0;padding:0 4px;border:0;border-radius:10px;background:none;box-shadow:none;color:var(--ink);cursor:pointer}
+.is-rough .is-board .rough-board .rough-shift-kpi.rough-shift-kpi small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;line-height:15px;color:var(--ink);white-space:nowrap}
+.is-board .rough-board .rough-shift-kpi small::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--dot,#b0bec5)}
+.is-rough .is-board .rough-board .rough-shift-kpi.rough-shift-kpi strong{font-size:14px;font-weight:700;line-height:17px;color:var(--num,var(--ink))}
+.is-board .rough-shift-kpi.is-all{--dot:#43a047}.is-board .rough-shift-kpi.is-late{--dot:#f2b400;--num:#7a5c00}.is-board .rough-shift-kpi.is-absent{--dot:#8e24aa;--num:#6a1b7a}.is-board .rough-shift-kpi.is-noshow{--dot:#37474f}
+.is-board .rough-shift-kpi.is-wait{--dot:#1e88e5}.is-board .rough-shift-kpi.is-missing{--dot:#ef6c00}
+.is-rough .rough-shift.is-board .rough-board button.rough-shift-kpi.rough-shift-kpi:not(.is-on):hover{background:#f1f3f5}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.is-on{background:#eaf4eb}
+.is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters{padding:0 44px 0 24px}
 .is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters>select{height:28px;min-height:0;border-radius:14px;font-size:12px}.is-board .rough-board>.rough-shift-filters[hidden]{display:none}
+.is-board .rough-board>.rough-shift-grid{grid-area:3/1/4/-1;width:0;min-width:100%}
 /* The table. */
-.is-rough .rough-shift.rough-tool.is-board .table-scroll{max-height:max(320px,calc(100vh - 204px));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.is-rough .rough-shift.rough-tool.is-board .table-scroll{max-height:max(320px,calc(100vh - 218px));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 .is-rough .rough-shift.rough-tool.is-board .booking-table thead th{box-shadow:inset 0 -1px var(--line)}
 .is-rough .rough-shift.rough-tool.is-board :is(.rough-shift-table,.rough-shift-daylist,.rough-shift-records)>thead>tr>th{height:44px}
 .is-board .rough-board-day{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
@@ -59,9 +63,11 @@
 .rough-dialog.is-beside .rough-shift-markbox>.root-setting-row{display:block}
 .rough-dialog.is-beside .rough-shift-day{margin-bottom:12px}.rough-dialog .rough-shift-day li.is-booking{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 10px}.rough-dialog .rough-shift-day li.is-booking>a{grid-column:1/-1;justify-self:start}.rough-dialog .rough-shift-day li.is-booking+li{margin-top:8px}.rough-dialog .rough-shift-day li>a{flex:none;color:#1565c0;text-underline-offset:3px;font-variant-numeric:tabular-nums}.rough-dialog.is-beside textarea{height:62px;min-height:62px}.rough-dialog.is-beside .rough-form>:last-child{margin-bottom:0}
 .rough-dialog.is-beside:has(.rough-shift-parts){width:500px!important}
-.is-rough .rough-shift.rough-tool.is-board .table-scroll:has(>.rough-shift-records){max-height:max(320px,calc(100vh - 204px))}
-@media(max-width:1100px){.is-board .rough-board>.rough-shift-bar.rough-shift-bar{flex-wrap:wrap}.is-board .rough-board>.rough-shift-bar .rough-top-seg{max-width:100%}}
-@media(max-width:600px){.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:1 1 100%;max-width:none;order:3}.is-board .rough-board>.rough-shift-bar .rough-top-seg>.rough-top-segbtn.rough-top-segbtn{padding:0 10px}}
+.is-rough .rough-shift.rough-tool.is-board .table-scroll:has(>.rough-shift-records){max-height:max(320px,calc(100vh - 218px))}
+@media(max-width:900px){.is-board>.rough-board{display:block}.is-board .rough-board>.rough-shift-bar.rough-shift-bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 0}
+ .is-board .rough-shift-bar>.rough-shift-ctl{flex:none;width:212px;padding:0}.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:1 1 160px;margin:0}.is-board .rough-shift-bar>.rough-shift-end{max-width:100%;margin:0 0 0 auto}
+ .is-rough .rough-shift.is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]),.is-rough .rough-shift.is-board .rough-board>.rough-shift-filters.rough-shift-filters:not([hidden]){flex-wrap:wrap;width:auto;min-width:0;height:auto;padding:8px 12px}.is-board .rough-board>.rough-shift-grid{width:auto;min-width:0}}
+@media(max-width:600px){.is-board .rough-shift-bar>.rough-shift-end{margin:0}.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.rough-shift-kpi{flex:1 0 22%}}
 .is-board .rough-board-ok{margin-left:2px;font-style:normal;font-size:11px;font-weight:700;color:#2e7d32}.is-board .rough-board-ok.is-paid{color:#90a4ae}
 .is-board .rough-board-cell.is-ring{position:relative}.is-board .rough-board-cell.is-ring::after{content:'';position:absolute;top:3px;left:3px;width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #78909c}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody tr.rough-shift-group>:is(th,td){background:#f3f4f6}
@@ -79,9 +85,8 @@
 .rough-shift .rough-log :is(th,td){padding-left:8px;padding-right:8px}.rough-shift .rough-log :is(th,td):first-child{padding-left:16px}
 .is-rough .rough-shift .rough-log tbody td{height:44px;padding-top:0;padding-bottom:0}
 /* The foot's pages stay on the first screen. */
-.is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 274px))}
-/* Four words: a little closer, so the search keeps room for a name. */
-.is-board .rough-board>.rough-shift-bar .rough-shift-end .rough-top-segbtn.rough-top-segbtn{padding:0 9px}.is-board .rough-board>.rough-shift-bar .rough-search>input{padding-left:12px}
+.is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 288px))}
+.is-board .rough-board>.rough-shift-bar .rough-search>input{padding-left:12px}
 .rough-log-what{display:flex;align-items:center;gap:7px;min-width:0}.rough-log-what::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
 .rough-log-what.is-late{--dot:#f2b400}.rough-log-what.is-absent{--dot:#8e24aa}.rough-log-what.is-sick{--dot:#90a4ae}.rough-log-what.is-noshow{--dot:#37474f}.rough-log-what.is-leave{--dot:#1e88e5}.rough-log-what.is-fix{--dot:#78909c}.rough-log-what.is-adjust{--dot:#ef6c00}
 .is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;gap:8px;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
@@ -89,7 +94,7 @@
 .rough-dialog .rough-shift-openlog{height:32px;min-height:0;padding:0 18px;font-size:13px}
 .is-log .rough-shift-foot>.rough-bk-foot{width:100%}
 /* 休暇を追加 at the right end of 承認's labels, as tall as they are. */
-.is-rough .rough-shift.is-board .rough-shift-kpis>.rough-shift-addleave{margin-left:auto;height:28px;min-height:0;padding:0 12px;border-radius:14px;font-size:12px}
+.is-rough .rough-shift.is-board .rough-shift-kpis>.rough-shift-addleave{flex:none;align-self:center;margin:0 8px 0 12px;height:30px;min-height:0;padding:0 12px;border-radius:15px;font-size:12px}
 /* The bookings in 割り当て済みの予約が○件あります: the time and the person, the number under them, in the middle as the window's words; the date, the
    time and the name start at the same place on every line (listWhen, as 予約一覧). Every one
    of them. From five on, three and the top of the fourth stand there and the list alone scrolls. */

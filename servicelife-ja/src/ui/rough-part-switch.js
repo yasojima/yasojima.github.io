@@ -9,6 +9,7 @@ import {switchGroup} from './rough-topbar.js';
 export function partSwitch(list,now,set,aria){const node=switchGroup(list,now,set,aria);node.classList.add('is-part');if(list.length<4)node.classList.add('is-even');return node;}
 // The line between the period and the switch beside it.
 export const partBar=()=>el('span',{class:'rough-part-bar','aria-hidden':'true'});
+// Not used any more; kept for one release, as a page still holding the former rough-shift-view.js asks for it by name.
 // The period in a place as wide as its longest words, so ‹ 今日 › and the switch stay where they are from a day to a month
 // (2026-12-16 本人「スイッチの座標が変わるのがちょっと使いづらい」).
 export const periodSlot=(btn,longest)=>el('span',{class:'rough-period-slot'},btn,el('span',{class:'rough-period-ghost','aria-hidden':'true',text:longest}));
