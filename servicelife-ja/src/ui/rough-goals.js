@@ -21,7 +21,9 @@ export const goalChanged=(date,g)=>goalState().days[date]?.[g]!==undefined;
 export const setGoal=(date,values)=>{const own=Object.fromEntries(Object.entries(values).filter(([g,n])=>n!==baseGoal(date,g)));
  if(Object.keys(own).length)goalState().days[date]=own;else delete goalState().days[date];keepShifts();};
 export const weekGoals=today=>{const b=baseAt(today);return {site:[...b.site],office:[...b.office]};};
-export const setWeekGoals=({site,office},before,today)=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today,site,office}];s.before=before;keepShifts();};
+export const setWeekGoals=({site,office},before,today)=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today,site,office}];s.before=before;
+ // A day's own number equal to the new 初期設定 is no longer a change.
+ for(const d of Object.keys(s.days).filter(d=>d>=today))setGoal(d,s.days[d]);keepShifts();};
 // リセット (目標人数を設定): from today on nothing is set, by weekday or for one day; the days before keep the goal they had.
 export const clearGoals=today=>{const s=goalState(),none=()=>Array(7).fill(0);s.base=[...s.base.filter(b=>b.from<today),{from:today,site:none(),office:none()}];
  s.days=Object.fromEntries(Object.entries(s.days).filter(([d])=>d<today));keepShifts();};

@@ -10,8 +10,7 @@ import {listFace} from './rough-face.js';
 import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn} from './rough-shift-submit.js';
-import {GOAL_GROUPS,GOAL_MAX,goalOn,baseGoal,goalChanged,setGoal,goalGroups} from './rough-goals.js';
-import {routeHash} from '../core/router.js';
+import {GOAL_GROUPS,GOAL_MAX,goalOn,baseGoal,goalChanged,setGoal,goalGroups,goalState,weekGoals,setWeekGoals} from './rough-goals.js';
 import {trendOf,trendAll} from './rough-attendance.js';
 import {patternNeedsOk,submits,setSubmits,patternAsks,patternAskOf,askPattern} from './rough-shift-rules.js';
 import {adjustOn,adjustOfAsk,adjustKey,adjustDialog,adjustBy,adjustHref,canAdjust,askAdjust,endAdjust,dayRef} from './rough-adjust.js';
@@ -735,22 +734,25 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // A day short of people (the 確保 pressed): who of the group could come in, the people with no shift that day, no leave, no
  // leave asked for and no wish for a day off (When I Work's OpenShifts: the shift offered to the eligible). A name opens that
  // day's own shift (シフトを編集).
- // 目標を変更: one group's number for one day only, opened from 「…」 at the table's foot or from the day's own number. The
- // weekly numbers (初期設定) are the business's rule, so they are set in 設定 › 勤怠管理 alone (2026-12-20 本人).
+ // 目標を変更: one group's number for one day, opened from 「…」 at the table's foot or from the day's own number. The box makes it
+ // the weekday's 初期設定 as well, the same numbers as 設定 › 勤怠管理 (2026-12-20 本人「チェックを入れて保存をしたら、設定のセクションにも
+ // 反映される」): off each time, and only for a number that differs.
  function goalDialog(gk,from){
   const today=ymd(new Date(NOW)),name=GOAL_GROUPS.find(([g])=>g===gk)[1],word=n=>n?n+'人':'決めていない';
   const date=el('input',{type:'date',min:today}),count=choice([['0','決めない'],...[...Array(GOAL_MAX)].map((_,i)=>[String(i+1),(i+1)+'人'])],String(goalOn(from,gk)));
-  date.value=from;let chosen=false;count.addEventListener('change',()=>{chosen=true;});
-  const fd=field('日付',date,292),fn=field(name+'の目標',count,292),base=el('span'),open=()=>date.value&&date.value>=today&&!closedDay(date.value);
-  const reset=button('初期設定に戻す',()=>{count.value=String(baseGoal(date.value,gk));count.dispatchEvent(new Event('change',{bubbles:true}));},{class:'rough-side'});
-  const sync=()=>{const ok=open();reset.disabled=!ok;fd.setError(!date.value?'':date.value<today?'今日から後の日付を選んでください。':ok?'':'この日は休業日です。');
-   base.textContent=ok?'初期設定（'+WEEK[new Date(date.value+'T12:00').getDay()]+'曜日）：'+word(baseGoal(date.value,gk)):'';if(ok&&!chosen)count.value=String(goalOn(date.value,gk));};
-  date.addEventListener('change',sync);sync();
-  roughDialog('目標を変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,fn),
-    el('p',{class:'rough-goal-base'},base,el('a',{class:'rough-goal-set',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'attendance'})),text:'毎週の人数を設定'}))),
-   {width:480,left:reset,saveLabel:'保存',tip:'選んだ日だけ、'+name+'の目標人数を変えます。\n忙しい日や、人が少なくてよい日に使います。\n\n変えた日には、目標の数字の左に小さな丸が付きます。\n「初期設定に戻す」を押して保存すると、初期設定の人数に戻ります。\n\n毎週の人数（初期設定）は、設定の「勤怠管理」で決めます。',
+  date.value=from;let chosen=false;
+  const fd=field('日付',date,292),fn=field(name+'の目標',count,292),base=el('p',{class:'rough-goal-base'}),every=el('input',{type:'checkbox'}),everyText=el('span'),everyRow=el('label',{class:'rough-check rough-goal-every'},every,everyText);
+  const open=()=>date.value&&date.value>=today&&!closedDay(date.value),weekday=()=>new Date(date.value+'T12:00').getDay(),day=()=>WEEK[weekday()]+'曜日';
+  const sync=()=>{const ok=open();fd.setError(!date.value?'':date.value<today?'今日から後の日付を選んでください。':ok?'':'この日は休業日です。');if(ok&&!chosen)count.value=String(goalOn(date.value,gk));
+   base.textContent=ok?'初期設定（'+day()+'）：'+word(baseGoal(date.value,gk)):'';
+   everyText.textContent=(date.value?'毎週'+day():'この曜日')+'の初期設定にする';every.disabled=!ok||Number(count.value)===baseGoal(date.value,gk);if(every.disabled)every.checked=false;everyRow.classList.toggle('is-off',every.disabled);};
+  date.addEventListener('change',()=>{every.checked=false;sync();});count.addEventListener('change',()=>{chosen=true;sync();});sync();
+  roughDialog('目標を変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,fn),base,everyRow),
+   {width:480,saveLabel:'保存',tip:'選んだ日の、'+name+'の目標人数を変えます。\n忙しい日や、人が少なくてよい日に使います。\n元に戻す時は、「初期設定」と同じ人数を選んで保存します。\n\n変えた日には、目標の数字の左に小さな丸が付きます。\n\nこれからも毎週その人数にする時は、「初期設定にする」にチェックを入れて保存します。\n今日から後の同じ曜日が全部変わり、設定の「勤怠管理」の人数も変わります。',
     onSave(){if(!open()){if(!date.value)fd.setError('日付を選んでください。');date.focus();return false;}
-     const d=date.value;setGoal(d,Object.fromEntries(goalGroups().map(([g])=>[g,g===gk?Number(count.value):goalOn(d,g)])));paint();toast(mdw(d)+'の'+name+'の目標人数を保存しました');}});
+     const d=date.value,n=Number(count.value),others=goalGroups().map(([g])=>[g,g===gk?n:goalOn(d,g)]);
+     if(every.checked){const week=weekGoals(today);week[gk][weekday()]=n;setWeekGoals(week,goalState().before,today);}
+     setGoal(d,Object.fromEntries(others));paint();toast((every.checked?'毎週'+day():mdw(d))+'の'+name+'の目標人数を保存しました');}});
  }
 
  function shortDialog(date,label,gk,gap){

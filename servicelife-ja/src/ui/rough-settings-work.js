@@ -243,7 +243,7 @@ export function attendancePanel(){
     subHead('シフトの初期設定'),line('スタッフが自分で変える時',patternOkText(),iconBtn('edit','初期設定の変更の承認を編集',()=>patternOkDialog(draw))),
     note('毎週の曜日や時間（シフトの初期設定）を、スタッフが自分で変える時に、管理者の承認が要るかどうかです。'),
     subHead('目標人数'),line('お知らせ通知',beforeText(goalState().before),iconBtn('edit','目標人数を設定',()=>goalWeekDialog(draw))),goalTable(),
-    note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、多い人数・足りない人数が出ます。その日だけ変える時は、表の一番下の「…」を押します。')]),
+    note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、多い人数・足りない人数が出ます。1日だけ変える時は、表の一番下の「…」を押します。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),

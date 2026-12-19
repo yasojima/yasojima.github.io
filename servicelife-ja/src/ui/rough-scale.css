@@ -3,6 +3,9 @@
    largest size there is. No screen sets a size of its own outside these. */
 .rough-tool{font-size:13px}
 .is-rough .page-header{height:60px}
+/* Every tick and round choice: one dark grey, so green is left to the button that goes forward (2026-12-20 本人「全部緑だらけだと
+   ちょっと気持ち悪い」). No screen sets its own. */
+body.is-rough input:is([type=checkbox],[type=radio]){accent-color:#455a64}
 /* A count or a sum over a list: one part on every screen, as tall as 予約一覧's search box. The words on the left, the number on the right. */
 .is-rough .dashboard-kpis{gap:8px;margin-bottom:12px}
 .is-rough .dashboard-kpi{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 12px;border-radius:8px;box-shadow:0 1px 6px #00000014;text-align:left}

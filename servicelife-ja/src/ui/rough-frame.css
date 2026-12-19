@@ -78,7 +78,7 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 @media(max-width:600px){.rough-due-row>.filters{flex-wrap:wrap}}
 /* 集計レポート's チップ › 渡し済みにする */
 .rough-rep-handbtn{height:36px;min-height:0;padding:0 14px}
-.rough-rep-hand .booking-table .is-pick{width:44px;padding-left:0;padding-right:0;text-align:center;text-overflow:clip}.rough-rep-hand .is-pick input{width:18px;height:18px;min-height:18px;margin:0;vertical-align:middle;accent-color:var(--primary);cursor:pointer}
+.rough-rep-hand .booking-table .is-pick{width:44px;padding-left:0;padding-right:0;text-align:center;text-overflow:clip}.rough-rep-hand .is-pick input{width:18px;height:18px;min-height:18px;margin:0;vertical-align:middle;cursor:pointer}
 .rough-rep-hand .table-scroll{max-height:352px;overflow:auto}.rough-rep-hand thead th{position:sticky;top:0;z-index:1}
 .rough-rep-handsum{margin:12px 14px 0;text-align:right;font-size:13px}
 /* Every list: 44px a row; what is longer than its cell ends in … (the whole on hover). */

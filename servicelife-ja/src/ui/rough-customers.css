@@ -14,7 +14,6 @@
 .booking-table.rough-bk-table.rough-cs-full{table-layout:fixed}
 /* 表示する列：チェックを2列に並べる（Housecall Pro の「Edit columns」と同じ） */
 .rough-cs-colchecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px}
-.rough-dialog .rough-cs-colchecks .rough-check input{accent-color:#1565c0}
 .rough-cs-full td .rough-clip{display:block;max-width:100%}
 .rough-cs-full tbody tr{background:#fff}.rough-cs-full tbody tr:hover{background:#f7f9f9}
 .rough-cs-table .is-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -34,7 +33,6 @@
 .rough-cs-range input{flex:1 1 0;min-width:0;width:auto!important}
 .rough-cs-filter .rough-cs-range.is-date{gap:4px}.rough-cs-filter .rough-cs-range.is-date input{padding:0 4px 0 7px;font-size:13px}
 /* 詳細検索の選ぶ欄は青（仕様：顧客名簿「青いラジオボタン・チェックボックス」） */
-.rough-dialog .rough-cs-filter .rough-check input{accent-color:#1565c0}
 /* 詳細：名前の帯（予約のページの見出しと同じ太い緑の線）→ タブ → 本体と右の欄 */
 .rough-cs-detail{container-type:inline-size}
 .rough-cs-head{background:#f7f7f5;border-top:4px solid var(--primary);padding:18px 28px 16px}
