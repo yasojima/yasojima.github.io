@@ -7,7 +7,8 @@ import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor} from './rou
 import {routeHash} from '../core/router.js';
 import {groupOn} from './rough-shift-submit.js';
 import {pickDay} from './rough-day-picker.js';
-import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
+import {stepButtons,periodButton} from './rough-topbar.js';
+import {partSwitch} from './rough-part-switch.js';
 import {periodTitle} from './rough-period.js';
 import {openBeside} from './rough-beside.js';
 import {filterChip} from './rough-filter-chip.js';
@@ -441,7 +442,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const move=n=>{if(n===0){start=monday(NOW);day=new Date(NOW);day.setHours(12,0,0,0);}else if(view==='day'){day=new Date(day);day.setDate(day.getDate()+n);}else if(view==='month'){day=new Date(day.getFullYear(),day.getMonth()+n,1,12);}else{start=new Date(start);start.setDate(start.getDate()+n*7);}paint();};
  // The day the new view opens on: today when the old view shows it, else the old view's first day (or the day itself).
  const setView=(v,keep=false)=>{if(!keep){const t=new Date(NOW);day=view==='week'?(inWeek(t)?t:new Date(start)):view==='month'&&inMonth(t)?t:new Date(day);day.setHours(12,0,0,0);}view=v;start=monday(day);views.mark(view);paint();};
- const views=switchGroup([['month','月'],['week','週'],['day','日']],view,v=>setView(v),'表示');
+ const views=partSwitch([['month','月'],['week','週'],['day','日']],view,v=>setView(v),'表示'),[back,now,next]=stepButtons(n=>move(n));
  // 担当 and 状態, as Jobber's Team and Status above its schedule. 担当スタッフ sees only their own visits, so only 状態.
  const whoChip=office&&!soloStaff()?filterChip('担当',()=>[{v:'',label:'割り当てなし'},...Object.keys(TEAMS).map(t=>({v:t,label:t,face:faces(t,20,3)})),...STAFF.map(s=>({v:s.name,label:s.name,face:faces(s.name,20)}))],w=>{onlyWho=w;paint();},{find:true}):null;
  const stateChip=filterChip('状態',()=>[...(office?[{v:'need',label:'対応が必要'}]:[]),{v:'offered',label:'返事待ち'},{v:'unpaid',label:'支払い待ち'},{v:'fixed',label:'予約確定'},{v:'done',label:'作業終了'},{v:'survey',label:'下見'}],w=>{onlyState=w;paint();});
@@ -449,7 +450,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  side.addEventListener('dragover',e=>{if(!dragging?.dated)return;e.preventDefault();side.classList.add('is-over');});
  side.addEventListener('dragleave',e=>{if(!side.contains(e.relatedTarget))side.classList.remove('is-over');});
  side.addEventListener('drop',e=>{const d=dragging;if(!d?.dated)return;e.preventDefault();endDrag();bookings.scheduleUnset?.(d.no,paint);});
- node.append(el('div',{class:'rough-cal-bar'},sideHead,views,...stepButtons(move),titleBtn,el('span',{class:'rough-cal-filters'},whoChip,stateChip,office?moreBtn:null)),
+ node.append(el('div',{class:'rough-cal-bar'},sideHead,back,titleBtn,next,now,views,el('span',{class:'rough-cal-filters'},whoChip,stateChip,office?moreBtn:null)),
   el('div',{class:'rough-cal-body'},side,scroller),
   legend);
  paint();

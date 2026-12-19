@@ -174,7 +174,7 @@
 .rough-cs-composerno select{max-width:420px}
 .rough-cs-composer textarea{width:100%;box-sizing:border-box;font-size:13px}
 .rough-cs-temps{display:flex;flex-wrap:wrap;gap:6px}
-.rough-cs-temp{height:28px;padding:0 12px;font-size:12px;border-radius:14px;background:#f6f7f8;border-color:#dfe2e6}
+.rough-cs-temp{height:28px;padding:0 12px;font-size:12px;border-radius:var(--box-r);background:#f6f7f8;border-color:#dfe2e6}
 .rough-cs-composerfoot{display:flex;justify-content:flex-end}
 .rough-cs-composerfoot>button{height:36px;padding:0 18px;display:inline-flex;align-items:center;gap:6px}
 /* 予約一覧のタブ：書類（見積書・請求書）は別の列、写真・動画は緑のタイル */
@@ -269,7 +269,7 @@
 .rough-cs-headrow{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .rough-cs-listhead{margin:0;font-size:18px;line-height:28px;font-weight:700}.rough-cs-listcount{margin-left:6px;font-size:13px;font-weight:400;color:var(--subtle)}
 .rough-cs-chiprow>.rough-search{flex:0 1 320px;margin-left:auto}
-.rough-cs-chip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:1px solid var(--border);border-radius:19px;background:#fff;font-size:13px;font-weight:600;white-space:nowrap;max-width:240px}
+.rough-cs-chip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:1px solid var(--border);border-radius:var(--box-r);background:#fff;font-size:13px;font-weight:600;white-space:nowrap;max-width:240px}
 .rough-cs-chip .fa-plus{font-size:11px;color:var(--subtle)}.rough-cs-chip.is-on{background:#eef3ef;border-color:#c8d6cc}
 .rough-cs-chipvalue{font-weight:400;padding-left:8px;border-left:1px solid #c8cdd2;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rough-cs-plan-b .rough-cs-quick .rough-bk-more{opacity:0}

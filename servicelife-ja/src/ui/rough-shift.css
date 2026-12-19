@@ -100,7 +100,7 @@
 .booking-table.rough-pay-table .rough-pay-no{width:52px;padding-left:4px;padding-right:4px;text-align:center;font-variant-numeric:tabular-nums}
 .booking-table.rough-pay-table td.rough-pay-no{color:var(--subtle)}
 .rough-pay-name{display:flex;align-items:center;gap:8px;min-width:0}
-.rough-rep-attperiod>.rough-pay-period{display:flex;gap:8px;width:100%}.rough-pay-period>.rough-top-seg>.rough-top-segbtn{padding:0 9px}.rough-pay-period>.rough-pay-stepset{display:inline-flex;gap:6px}.rough-pay-period .rough-top-step{width:34px}.rough-pay-period>.rough-top-period{flex:1;min-width:0;padding:0 4px}
+.rough-rep-attperiod>.rough-pay-period{display:flex;gap:8px;width:100%}
 .rough-pay-picked{margin-left:auto;font-size:13px;color:var(--subtle)}
 .booking-table.rough-pay-table thead th.is-num{text-align:right;padding-right:14px}
 .booking-table.rough-pay-table thead th.is-pick{text-align:center;padding:0}
@@ -626,5 +626,5 @@
 /* 12:00–20:00 (two digits on both sides) is as wide as a day of シフト at 13 inches: closer digits keep a gap to the next day. The size stays the same. */
 .rough-shift .rough-shift-cell.is-long{letter-spacing:-.5px}
 /* 担当スタッフ's own steps (休暇を申請・シフトを提出), at the top of the page on every tab. */
-.rough-shift-ownrow{display:flex;gap:8px;white-space:nowrap}.rough-shift-ownrow>button.primary{height:36px;min-height:0;padding:0 16px;border-radius:19px;font-size:13px}
+.rough-shift-ownrow{display:flex;gap:8px;white-space:nowrap}.rough-shift-ownrow>button.primary{height:36px;min-height:0;padding:0 16px;border-radius:var(--box-r);font-size:13px}
 @media(min-width:900px){.is-rough .page-header:has(>.rough-shift-ownrow){position:relative}.page-header>.rough-shift-ownrow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}

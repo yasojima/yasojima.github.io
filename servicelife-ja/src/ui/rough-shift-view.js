@@ -20,6 +20,7 @@ import {pickPeriod} from './rough-day-picker.js';
 import {earlyMin,awaysOf} from './rough-early.js';
 import {beforeMin,overMin,gapFrom,lengthText} from './rough-gap.js';
 import {switchGroup,stepButtons,periodButton} from './rough-topbar.js';
+import {partSwitch} from './rough-part-switch.js';
 import {periodTitle} from './rough-period.js';
 import {boardDay,dayLine,besideCell} from './rough-shift-board.js';
 import {shiftCell} from './rough-shift-cell.js';
@@ -507,9 +508,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // The shown period opens a month to pick a day from, as on 予約スケジュール (rough-day-picker.js, the same part). By week, the 7 days from the day
  // pressed (2026-12-15 本人「9を押したら…勝手に調整される…だったらクリックさせんなよ」), ‹ › 7 days on from there;
  // by 日 the day itself; by 月度 the period that holds it. onScreen: the days now shown, shaded.
- // 週・月度 (日・3か月 on the others) stand in that window too, so the row shows the date alone; there is no 今日 here but where one
- // day is seen at a time, as シフト is looked at by the week (2026-12-19 本人「1週間分のものを見てんだよ…今日っていう、その細かいものはいらなく
- // ないですか」). Seen by another length, the place kept is today if it was on the screen, or the day last looked at.
+ // 週・月度 (日・3か月 on the others) stand beside it as boxes of one height, in the order of Jobber's timesheets (2026-12-20 本人「目指すはこれ」).
+ // 今日 is only on 出退勤, the punches of a day; シフト is looked at by the week (2026-12-19 本人「1週間分のものを見てんだよ…今日っていう、その
+ // 細かいものはいらなくないですか」). Seen by another length, the place kept is today if it was on the screen, or the day last looked at.
  let onScreen=[];
  const spansNow=()=>mode==='log'?LOG_SPANS:mode==='done'?doneSpans(soloStaff()):mode==='plan'?PLAN_SPANS:[];
  const setSpan=v=>{const now=ymd(new Date(NOW)),at=onScreen.includes(now)?now:mode==='log'?onScreen.at(-1):onScreen[0];
@@ -517,7 +518,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   else{if(mode==='done')doneSpan=v;else planSpan=v;if(v==='day')dayAt=at;else if(v==='pay')payAt=at;else monday=mondayOf(new Date(at+'T12:00'));}
   mark=markDay='';paint();};
  const rangeBtn=periodButton(label,()=>pickPeriod({under:rangeBtn,at:()=>new Date((long()||quarter()?onScreen.at(-1):onScreen[0])+'T12:00'),today:ymd(new Date(NOW)),
-  spans:spansNow(),span:spanNow,setSpan,toToday:daily,
+  toToday:()=>mode==='log'&&daily(),
   isShown:d=>onScreen.includes(ymd(d)),
   pick:d=>{if(mode==='log'){logAt=ymd(d);logPager.first();}else if(daily())dayAt=ymd(d);else if(long())payAt=ymd(d);else{monday=new Date(d);monday.setHours(12,0,0,0);}mark=markDay='';paint();}}));
  // 記録: the time types and the records to look at, as 作業時間の記録 had (種類・確認条件).
@@ -527,7 +528,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // (2026-12-19 本人「この部分って関係ないもんね。全体に関係するものだから」).
  const logSel=el('select',{'aria-label':'項目'},[['','すべての項目'],...LOG_KINDS].map(([v,l])=>el('option',{value:v},l)));logSel.addEventListener('change',()=>{logKind=logSel.value;logPager.first();paint();});
  const filters=el('div',{class:'filters rough-shift-filters',role:'search','aria-label':'勤務の記録を絞り込む'},logSel,kindSel,checkSel,tools);
- const findBox=searchBox(search),[before,after]=stepButtons(n=>move(n),null);ctl.append(before,rangeBtn,after);bar.append(ctl,findBox,rowEnd);
+ const findBox=searchBox(search),[before,today0,after]=stepButtons(n=>move(n)),spanSlot=el('span',{class:'rough-shift-spans'});ctl.append(before,rangeBtn,after,today0,spanSlot);bar.append(ctl,findBox,rowEnd);
  const hits=who=>{const q=find.trim().toLowerCase();return !q||nameOf(who).toLowerCase().includes(q);};
  // What the table shows now: the shifts' period or the punches'. 申請 goes by the week.
  const spanNow=()=>mode==='log'?logSpan:mode==='done'?doneSpan:mode==='plan'?planSpan:'week';
@@ -555,7 +556,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const sheet=el('div',{class:'rough-board'});
  const waiting=()=>asks().filter(a=>a.state==='wait');
  const asksWord=()=>{if(!admin)return '申請';const n=waiting().length;return n?['承認',el('b',{class:'rough-shift-waiting','aria-label':'返事待ち '+n+'件',text:n})]:'承認';};
- // The section's own switch, the same on every tab; the period each tab can be seen by is picked in the date's window (spansNow).
+ // The section's own switch, the same on every tab; the periods each tab can be seen by stand beside the date (spansNow).
  const boardViews=solo=>[['plan','シフト'],['done','出退勤'],...(solo?[]:[['asks',asksWord()]]),...(admin?[['log','履歴']]:[])];
  const goBoard=v=>{if(v==='log'&&mode!=='log')findWas=find;else if(v!=='log'&&mode==='log')find=search.value=findWas;mode=v;mark=markDay='';paint();};
  const PLAN_SPANS=[['week','週'],['pay','月度']];
@@ -580,6 +581,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const own=!admin&&!solo?[button([icon('plus'),' 休暇を申請'],()=>askDialog(name,today,paint),{class:'primary'}),
    ...(o?[button([icon('paper-plane'),' '+(subOf(name,o.from)?'提出を直す':'シフトを提出')],()=>submitDialog(name,o,name,today,paint),{class:'primary'})]:[])]:[];
   ownRow.replaceChildren(...own);rowEnd.replaceChildren(tabs(boardViews(solo),mode,goBoard,'表示'));
+  const spans=spansNow();today0.hidden=!listing;spanSlot.hidden=!spans.length;spanSlot.replaceChildren();
+  if(spans.length)spanSlot.append(partSwitch(spans,spanNow(),setSpan,'表示する期間'));
   const days=mode==='log'?datesIn(...logEnds()):daily()?[dayAt]:long()?datesIn(...payPeriodOf(payAt)):[...Array(7)].map((_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return ymd(d);});
   onScreen=days;
   const log=mode==='log'?logFound(days):null;

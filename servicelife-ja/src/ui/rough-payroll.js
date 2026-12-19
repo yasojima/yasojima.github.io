@@ -97,7 +97,8 @@ export function payrollPanel({me='',paint}){
     return el('tr',{},el('td',{class:'rough-pay-no',text:String(staffNo(r.who)??'—')}),el('td',{class:'is-pick'},pick(r)),el('th',{scope:'row'},el('div',{class:'rough-pay-name'},listFace(nameOf(r.who)),clipText(nameOf(r.who)),gone(r.who)?el('span',{class:'rough-shift-tag',text:'削除済み'}):null)),
      el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{class:'is-num',text:r.days?r.days+'日':'—'}),el('td',{class:'is-num',text:r.mins?hoursText(r.mins/60):'—'}),el('td',{class:'is-num',text:r.brk?hoursText(r.brk/60):'—'}),
      el('td',{class:'is-num',text:r.leave?r.leave+'日':'—'}));}).concat(sheets.length?[]:[el('tr',{},el('td',{colspan:'8',class:'rough-bk-linesempty',text:'スタッフがいません。'}))]))));
-  return {span:el('span',{class:'rough-pay-period'},rangeBtn,el('span',{class:'rough-pay-stepset'},...stepButtons(move))),csv,tools,node};
+  const [back,now,next]=stepButtons(move);
+  return {span:el('span',{class:'rough-pay-period'},back,rangeBtn,next,now),csv,tools,node};
  }
  return {draw};
 }

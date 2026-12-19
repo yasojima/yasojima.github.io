@@ -13,7 +13,7 @@ export function switchGroup(list,now,set,aria){
 }
 
 // ‹ 今日 ›: step back, back to today, step on (as Jobber and Google Calendar).
-// now: the middle button's word; null where today has no meaning of its own (勤怠管理 is looked at by the week).
+// now: the middle button's word; null where today has no meaning of its own.
 export const stepButtons=(move,now='今日')=>[
  button(icon('chevron-left'),()=>move(-1),{class:'rough-top-btn rough-top-step','aria-label':'前へ',title:'前へ'}),
  ...(now?[button(now,()=>move(0),{class:'rough-top-btn'})]:[]),
