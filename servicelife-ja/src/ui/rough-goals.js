@@ -2,7 +2,7 @@ import {shiftState,keepShifts,STAFF,ymd,closedDay} from './rough-staff.js';
 
 // 目標人数 (2026-12-16 本人「それぞれの列に対して目標値がある」「一括で基準となる初期設定をしつつ、個別でもできる」): how many
 // people each day needs, 現場 and 事務 apart. The 初期設定 is one number for each day of the week, set in one window
-// (rough-goal-dialog.js) opened from 設定 › 勤怠管理 and from the table's foot; a day with more or less work has its own number, set on that day in 勤怠管理's table (Airシフト: 必要人数 by
+// (rough-goal-dialog.js) opened from 設定 › 勤怠管理; a day with more or less work has its own number, set on that day in 勤怠管理's table (Airシフト: 必要人数 by
 // 曜日, then 特定の日だけ). Kept with the shifts, the one place read by the table's foot, 設定 and the bell:
 // {base:[{from, site:[7], office:[7]}] by weekday (日曜 first, 0 = not set), each from the day it was saved so the days before keep
 // the goal they had; days:{date:{site, office}} only what differs from the 初期設定; before: how many days ahead the bell warns}.

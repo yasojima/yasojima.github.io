@@ -6,8 +6,8 @@ import {NEED_DAYS} from './rough-shift-submit.js';
 import {GOAL_MAX,goalState,goalGroups,weekGoals,setWeekGoals,clearGoals,anyGoal,closedWeekday} from './rough-goals.js';
 
 // 目標人数を設定 (rough-goals.js): the people each day of the week needs, and how many days ahead the bell warns of a day short.
-// One window, opened from 設定 › 勤怠管理 and from the foot of 勤怠管理's table (2026-12-20 本人「空いた余白にその設定するための
-// アイコン…一括設定と個別の設定」). 一括設定 fills every open day at once, 個別設定 is one weekday; a single date is set on the table.
+// Opened from 設定 › 勤怠管理 alone, as a rule of the whole business; one day's own number is changed on 勤怠管理's table
+// (2026-12-20 本人「大枠を設定のセクションから」). 一括設定 fills every open day at once, 個別設定 is one weekday.
 export const WEEK_ORDER=[1,2,3,4,5,6,0],beforeText=n=>n===1?'前日から':n+'日前から';
 const WEEKDAYS='日月火水木金土';
 const pick=(options,value,label)=>{const s=el('select',{'aria-label':label},options.map(([v,l])=>el('option',{value:v},l)));s.value=value;return sw(s);};
@@ -32,7 +32,7 @@ export function goalWeekDialog(draw){
   if(!await confirmPopup('目標人数をリセット',['毎週の目標と、その日だけ変えた目標を、全部消しますか？','消すと復元できません。過ぎた日の目標は残ります。']))return;
   clearGoals(TODAY);node.close();draw();toast('目標人数をリセットしました');},{class:'rough-side'});
  wipe.disabled=!anyGoal();
- const node=roughDialog('目標人数を設定',body,{width:480,left:wipe,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n一度決めると、次の週からも同じ人数が入ります。\n遅刻の人は数え、当日欠勤・病欠・無断欠勤の人は数えません。\n\n・一括設定：人数を選んで「全部の曜日に入れる」を押すと、どの曜日も同じ人数になります。\n・個別設定：土曜日だけ多くする時など、曜日ごとに変えます。\n\n忙しい日など、その日だけ変える時は、勤怠管理の表の一番下の「目標との差」を押して開き、その日の「目標」の鉛筆を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
+ const node=roughDialog('目標人数を設定',body,{width:480,left:wipe,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n一度決めると、次の週からも同じ人数が入ります。\n遅刻の人は数え、当日欠勤・病欠・無断欠勤の人は数えません。\n\n・一括設定：人数を選んで「全部の曜日に入れる」を押すと、どの曜日も同じ人数になります。\n・個別設定：土曜日だけ多くする時など、曜日ごとに変えます。\n\n忙しい日など、その日だけ変える時は、勤怠管理のシフトの表の一番下の「…」を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
   groups.forEach(([g],i)=>open.forEach(w=>{now[g][w]=Number(days[w][i].value);}));
   setWeekGoals(now,Number(before.value),TODAY);draw();toast('目標人数を保存しました');}});
 }
