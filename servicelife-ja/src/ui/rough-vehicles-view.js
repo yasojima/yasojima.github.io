@@ -47,14 +47,14 @@ function detailDialog(v,admin,role,redraw){
    el('table',{class:'booking-table rough-veh-items'},el('thead',{},el('tr',{},['項目','最終実施日','期限','期限の状態','実施',''].map(t=>el('th',{scope:'col',text:t})))),
     el('tbody',{},v.items.map(it=>el('tr',{},el('td',{},clipText(it.name)),el('td',{text:dayText(it.last)}),el('td',{text:dayText(it.due)}),el('td',{},dueNode(it.due)),el('td',{text:ITEM_STATES[it.state]}),
      el('td',{},admin?el('div',{class:'rough-actions'},button(icon('edit'),()=>itemDialog(v,it,()=>{paint();redraw();}),{class:'rough-icon-button','aria-label':'項目を編集',title:'項目を編集'}),
-      button(icon('trash'),async()=>{if(!await askDelete(it.name))return;v.items=v.items.filter(x=>x!==it);keepAssets();paint();redraw();toast('項目を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'項目を削除',title:'項目を削除'})):null))))),
+      button(icon('trash'),async()=>{if(!await askDelete(it.name,'',null,'期限の項目'))return;v.items=v.items.filter(x=>x!==it);keepAssets();paint();redraw();toast('項目を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'項目を削除',title:'項目を削除'})):null))))),
    el('h4',{text:'この車両のこれからの予約'}),coming.length?el('ul',{class:'rough-veh-coming'},coming.map(b=>el('li',{},el('a',{href:bookingHref(b.no),text:b.no}),' '+when(b.at)+'　'+b.name+'　'+b.service))):el('p',{class:'root-setting-help',text:'これからの予約はありません。'}));
  }
  paint();
  const goTo=apply=>{d.close();location.hash=routeHash(role,'/expenses/',new URLSearchParams({rough:'1',car:v.label,...(apply?{apply:'1'}:{})}));};
  const left=[button([icon('receipt'),' この車両の経費'],()=>goTo(false),{class:'rough-side'}),button([icon('plus'),' 経費を申請'],()=>goTo(true),{class:'rough-side'})];
  if(admin)left.push(button('車両を編集',()=>vehicleDialog(v,()=>{paint();redraw();}),{class:'rough-side'}),
-  button('車両を削除',async()=>{if(sampleBookings().some(b=>b.car===v.label)){toast('予約に割り当てられているため削除できません');return;}if(!await askDelete(v.label,'この車両の期限の項目もすべて消えます。'))return;d.close();assets.vehicles=assets.vehicles.filter(x=>x!==v);CARS.splice(CARS.indexOf(v.label),1);keepAssets();redraw();toast('車両を削除しました');},{class:'rough-side'}));
+  button('車両を削除',async()=>{if(sampleBookings().some(b=>b.car===v.label)){toast('予約に割り当てられているため削除できません');return;}if(!await askDelete(v.label,'この車両の期限の項目もすべて消えます。',null,'車両'))return;d.close();assets.vehicles=assets.vehicles.filter(x=>x!==v);CARS.splice(CARS.indexOf(v.label),1);keepAssets();redraw();toast('車両を削除しました');},{class:'rough-side'}));
  const d=roughDialog('車両の詳細：'+v.label,body,{width:760,left});
  d.querySelectorAll('.rough-veh-coming a').forEach(a=>a.addEventListener('click',()=>d.close()));
 }
@@ -82,7 +82,7 @@ export function roughVehiclesView(me='',role='company_admin',query=new URLSearch
    el('td',{},button(clipText(v.label),()=>detailDialog(v,admin,role,paint),{class:'rough-link-text rough-docs-name'})),
    el('td',{},clipText(it.name)),el('td',{text:v.plate}),el('td',{class:'is-date',text:dayText(it.last)}),el('td',{text:ITEM_STATES[it.state]}),el('td',{},dueNode(it.due)),
    el('td',{class:'is-act'},admin?el('div',{class:'rough-actions'},button(icon('edit'),()=>itemDialog(v,it,paint),{class:'rough-icon-button','aria-label':'項目を編集',title:'項目を編集'}),
-    button(icon('trash'),async()=>{if(!await askDelete(v.label+'：'+it.name))return;v.items=v.items.filter(x=>x!==it);keepAssets();paint();toast('項目を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'項目を削除',title:'項目を削除'})):null))));
+    button(icon('trash'),async()=>{if(!await askDelete(v.label+'：'+it.name,'',null,'期限の項目'))return;v.items=v.items.filter(x=>x!==it);keepAssets();paint();toast('項目を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'項目を削除',title:'項目を削除'})):null))));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の期限の項目はありません。'})));
   count.textContent='全'+shown.length+'件（'+new Set(shown.map(r=>r.v.id)).size+'台）';
  }

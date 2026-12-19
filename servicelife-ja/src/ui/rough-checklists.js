@@ -78,7 +78,7 @@ export function checklistsPanel(){
  const rows=()=>checklists.lists.map(k=>el('tr',{},el('td',{},actions(iconBtn('arrow-up','上へ',()=>move(k,-1)),iconBtn('arrow-down','下へ',()=>move(k,1)))),
   el('td',{},clipText(k.name)),el('td',{},clipText(attachText(k))),el('td',{text:k.items.length+'（必須 '+k.items.filter(x=>x.required).length+'）'}),el('td',{text:k.customer?'送る':'送らない'}),
   el('td',{},actions(iconBtn('edit',k.name+'を編集',()=>listDialog(k,draw)),
-   iconBtn('trash',k.name+'を削除',async()=>{if(!await askDelete(k.name,'作業を終えた予約のチェックリストは、そのまま残ります。'))return;checklists.lists.splice(checklists.lists.indexOf(k),1);keep();draw();toast('チェックリストを削除しました');},'rough-icon-delete')))));
+   iconBtn('trash',k.name+'を削除',async()=>{if(!await askDelete(k.name,'作業を終えた予約のチェックリストは、そのまま残ります。',null,'チェックリスト'))return;checklists.lists.splice(checklists.lists.indexOf(k),1);keep();draw();toast('チェックリストを削除しました');},'rough-icon-delete')))));
  const table=()=>el('div',{class:'rough-column'},el('table',{class:'root-settings-table rough-fixed-table'},
   el('thead',{},el('tr',{},[['並び',72],['名前',0],['付ける予約',120],['項目',88],['お客様に送る',96],['',64]].map(([t,w])=>el('th',{text:t,style:w?'width:'+w+'px':''})))),
   el('tbody',{},checklists.lists.length?rows():el('tr',{},el('td',{colspan:6,class:'root-empty',text:'チェックリストは未登録です。'})))));

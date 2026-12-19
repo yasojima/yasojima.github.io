@@ -1380,7 +1380,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
    tip:'スタッフにチップを渡した後に、印を付けます。\nスキマくんからは、お金を渡しません。\n\n・渡すのは、業者が受け取ったチップを分けた額です。\n・本人が受け取ったチップは、本人のものなので入りません。\n\n渡し済みにすると、チップの分け方は変えられません。',
    async onSave(){
     const go=chosen();if(!go.length)return '渡したスタッフを選んでください。';
-    if(!await confirmPopup('渡し済みの確認',[(go.length===1?go[0].who:go[0].who+'ほか'+(go.length-1)+'人')+'の、チップ '+money(sum(go,toHand))+' を渡し済みにします。','チップの分け方は、この後は変えられません。','元に戻すことはできません。']))return false;
+    if(!await confirmPopup('渡し済みにする',[(go.length===1?go[0].who:go[0].who+'ほか'+(go.length-1)+'人')+'の、チップ '+money(sum(go,toHand))+' を渡し済みにします。','チップの分け方は、この後は変えられません。','元に戻すことはできません。']))return false;
     bookings.payTips(go.map(r=>r.who),view.from,view.to,me,NOW);paint();toast(go.length+'人のチップを渡し済みにしました');}});
  }
  // チップ (Square's tips by team member, with cash tips the person declares apart): per person 渡す額 (the business took

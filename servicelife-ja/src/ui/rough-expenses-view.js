@@ -13,7 +13,7 @@ import {roughOn} from './rough-mode.js';
 
 // Rough of 経費. Two kinds of rows:
 // - 予約の経費: entered on a booking (予約一覧 › 作業を終了) and gathered here; changed on the booking.
-// - 事業の経費: applied for here (申請) and checked by 管理者権限以上: 確認待ち → 承認済み → 支払済み,
+// - 事業の経費: applied for here (申請) and checked by 管理者権限以上: 確認待ち → 承認済み → 支払い済み,
 //   or 修正依頼 with a reason → the applicant fixes it and sends it again (確認待ち).
 // General staff see and change only their own 確認待ち・修正依頼. A one-person business has no
 // approval: what it enters is simply recorded. Sample rows only, kept in this browser tab.
@@ -22,7 +22,7 @@ const WEEK='日月火水木金土',pad=n=>String(n).padStart(2,'0');
 // A day picked ('YYYY-MM-DD') is kept as a moment on that company day, so the day is the same in every browser and in
 // 集計レポート (companyDay).
 const at=day=>companyNoon(day);
-export const STATES={wait:['確認待ち','is-wait'],fix:['修正依頼','is-fix'],ok:['承認済み','is-ok'],paid:['支払済み','is-paid']};
+export const STATES={wait:['確認待ち','is-wait'],fix:['修正依頼','is-fix'],ok:['承認済み','is-ok'],paid:['支払い済み','is-paid']};
 // The kinds and the approvers come from 設定 › 経費の種類と承認先.
 export const KINDS=work.kinds;
 const ROUTES=work.routes;
@@ -236,7 +236,7 @@ function detailDialog(x,me,role,redraw){
  const foot=d.querySelector('footer'),act=(label,cls,run)=>foot.append(button(label,run,{class:cls}));
  if(again)act('修正して再提出','primary',()=>{d.close();applyDialog(x,me,redraw,{again});});
  if(admin&&x.state==='wait')act('承認','primary',()=>{x.state='ok';keep();d.close();redraw();toast(byName(x)+'さんの経費を承認しました');});
- if(admin&&x.state==='ok')act('支払済みにする','primary',async()=>{if(!await confirmPopup('支払済みにしますか？',[byName(x)+'：'+money(x.sum)+'（'+x.pay+'）'],{tip:'立替の分を本人に払った時や、会社が支払った時に押します。\nスキマくんはお金を動かしません。',go:true}))return;x.state='paid';keep();d.close();redraw();toast('支払済みにしました');});
+ if(admin&&x.state==='ok')act('支払い済みにする','primary',async()=>{if(!await confirmPopup('支払い済みにする',[byName(x)+'：'+money(x.sum)+'（'+x.pay+'）'],{tip:'立替の分を本人に払った時や、会社が支払った時に押します。\nスキマくんはお金を動かしません。',go:true}))return;x.state='paid';keep();d.close();redraw();toast('支払い済みにしました');});
 }
 
 // The expense report (Jobber's Expenses report) as a CSV for the accounting program: one row per expense in the period
@@ -289,7 +289,7 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
    el('td',{class:'is-num',text:money(r.sum)}),...(withGst?[gstCell(r)]:[]),el('td',{},clipText(r.kind)),...(soloStaff()?[]:[el('td',{},clipText(r.own?byName(r):'—')),el('td',{},stateNode(r))]),
    el('td',{class:'rough-exp-acts'},r.own?el('div',{class:'rough-actions'},
      button(icon('eye'),()=>detailDialog(r.own,me,role,paint),{class:'rough-icon-button','aria-label':'明細を開く',title:'明細を開く'}),
-     canEdit(r.own,me,role)?button(icon('trash'),async()=>{if(!await askDelete(r.own.kind+'（'+money(r.own.sum)+'）'))return;state.own=state.own.filter(x=>x!==r.own);keep();paint();toast('経費を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'経費を削除',title:'経費を削除'}):null):null))));
+     canEdit(r.own,me,role)?button(icon('trash'),async()=>{if(!await askDelete(r.own.kind+'（'+money(r.own.sum)+'）','',null,'経費'))return;state.own=state.own.filter(x=>x!==r.own);keep();paint();toast('経費を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'経費を削除',title:'経費を削除'}):null):null))));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:heads.length,class:'empty',text:'この条件の経費はありません。'})));
   count.textContent='全'+shown.length+'件・合計 '+total(shown);
   const old=csvSlot.querySelector('a');if(old)URL.revokeObjectURL(old.href);csvSlot.replaceChildren(expenseCsv(shown,view.from,view.to));

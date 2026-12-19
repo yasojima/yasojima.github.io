@@ -210,13 +210,16 @@
 .rough-shift .rough-shift-sublist .rough-shift-no{width:52px}
 /* The 申請 page: 休みの申請 by state, シフトの提出の状況. Set widths that fit a 13-inch screen with the left menu open (984px),
    メモ taking the rest. */
-.rough-shift .rough-shift-asklist th.is-days{width:196px}
+.rough-shift .rough-shift-asklist th.is-days{width:182px}
 .rough-shift .rough-shift-asklist th.is-books{width:56px}
-.rough-shift .rough-shift-asklist th.is-kind{width:150px}
-.rough-shift .rough-shift-asklist th.is-who{width:130px}
-.rough-shift .rough-shift-asklist th.is-reply{width:140px}
+.rough-shift .rough-shift-asklist th.is-kind{width:136px}
+.rough-shift .rough-shift-asklist th.is-who{width:160px}
+.rough-shift .rough-shift-name.is-list{gap:8px}
+.rough-shift .rough-shift-asklist th.is-reply{width:126px}
 .rough-shift .rough-shift-asklist th.rough-shift-actcol{width:170px}
 .rough-shift .rough-shift-asklist th.rough-shift-actcol.is-one{width:110px}
+/* Answered: no buttons, so their room goes to who answered and to メモ. */
+.rough-shift .rough-shift-asklist:is(.is-ok,.is-no) th.is-reply{width:206px}.is-rough .rough-shift .rough-shift-asklist:is(.is-ok,.is-no) th.rough-shift-actcol.is-one{width:46px}
 .rough-shift .rough-shift-sublist th.is-state{width:130px}
 .rough-shift .rough-shift-sublist th.is-when{width:150px}
 .rough-shift .rough-shift-sublist th.is-days{width:200px}

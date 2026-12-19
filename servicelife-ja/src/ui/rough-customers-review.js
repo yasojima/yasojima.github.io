@@ -54,7 +54,7 @@ function compareSheet(a,b,{why=[],apart=false,done,foot=true}){
  draw();
  const go=async()=>{
   const k=keepId===a.id?a:b,d=k===a?b:a,lost=cards[d.id];
-  if(!await confirmPopup('統合しますか？',[d.id+' の予約・メモ・'+WORD.tag+'・連絡先を、'+k.id+' にまとめます。'],{go:!lost,extra:lost?el('p',{class:'rough-cs-warn',text:'！ '+d.id+' の保存したカード（'+cardName(lost)+'）は削除します。'}):null,
+  if(!await confirmPopup('お客様を統合',[d.id+' の予約・メモ・'+WORD.tag+'・連絡先を、'+k.id+' にまとめます。'],{go:!lost,extra:lost?el('p',{class:'rough-cs-warn',text:'！ '+d.id+' の保存したカード（'+cardName(lost)+'）は削除します。'}):null,
    tip:'名前・電話番号・メールは、選んだ方のものを使います。もう一方は「これまでの連絡先」に残ります。\n請求・連絡の設定・自由な欄・会社名・きっかけは、残す方を使い、空の所だけもう一方から写します。\n予約ごとの名前・連絡先・住所・書類は変わりません。\n\n保存したカードは移りません。残さない方のカードは削除します（Jobberと同じ）。統合を戻しても、カードは戻りません。\nカードを残したい時は、カードのある方の顧客IDを残します。\n\n後で、お客様の詳細の「統合を戻す」から戻せます。'}))return;
   const mm=merge(k.id,d.id,{contactOf:contactId});done(k.id);
   undoToast(d.id+' を '+k.id+' に統合しました',{onUndo:()=>{unmerge(mm);done(null);toast('統合を戻しました');},onDone:()=>{}});

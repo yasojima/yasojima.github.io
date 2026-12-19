@@ -55,7 +55,7 @@ export function openFileBoard(ctx,{room=''}={}){
   const find=top.querySelector('input')||el('input',{type:'search',placeholder:'ファイル名を検索','aria-label':'ファイル名を検索'}),typing=document.activeElement===find;
   if(!find.dataset.on){find.dataset.on='1';find.addEventListener('input',()=>{q=find.value;page=0;paint();});}
   top.replaceChildren(el('label',{class:'rough-chat-tofind rough-fb-find'},line('search'),find),
-   button(line('trash'),async()=>{const x=list.filter(i=>chosen.has(i.key));if(!x.length)return;if(!await askDelete(x.length===1?x[0].name:x.length+'個のファイル'))return;x.forEach(remove);chosen.clear();toast('ファイルを削除しました');},{class:'rough-icon-button rough-fb-trash','aria-label':'選んだファイルを削除','data-tip':'選んだファイルを削除',disabled:!chosen.size}),
+   button(line('trash'),async()=>{const x=list.filter(i=>chosen.has(i.key));if(!x.length)return;if(!await askDelete(x.length===1?x[0].name:x.length+'個のファイル','',null,'ファイル'))return;x.forEach(remove);chosen.clear();toast('ファイルを削除しました');},{class:'rough-icon-button rough-fb-trash','aria-label':'選んだファイルを削除','data-tip':'選んだファイルを削除',disabled:!chosen.size}),
    only?el('span',{class:'rough-tb-daychip'},el('span',{text:'チャット：'+ctx.label(only)}),button(line('x'),()=>{only='';page=0;paint();},{class:'rough-icon-button','aria-label':'チャットの絞り込みを外す',title:'外す'})):'',
    el('span',{class:'rough-fb-pages'},button(line('left'),()=>{page--;paint();},{class:'rough-icon-button','aria-label':'前のページ',disabled:page===0}),el('span',{text:(page+1)+' / '+pages}),button(line('right'),()=>{page++;paint();},{class:'rough-icon-button','aria-label':'次のページ',disabled:page>=pages-1})));
   const rows=list.slice(page*PAGE,page*PAGE+PAGE);

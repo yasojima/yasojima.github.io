@@ -355,7 +355,7 @@ h1 i{margin-right:4px}
 .rough-rule-preview{font-size:13px;background:#f8f9fa;padding:10px 12px;border-radius:6px;margin:4px 0 0}
 .rough-dialog>footer{display:flex;gap:8px}
 .rough-confirm{width:420px}
-.rough-confirm .dialog-body p{margin:0 0 8px;font-size:14px;line-height:22px}
+.rough-confirm .dialog-body p{margin:0 0 8px;font-size:14px;line-height:22px}.rough-clause{display:inline-block}
 .rough-confirm>header h2,.rough-confirm .dialog-body>p{text-align:center}.rough-confirm>header{justify-content:center}.rough-confirm>footer{justify-content:center}
 .rough-confirm .rough-yes{background:#e53935;border-color:#e53935;color:#fff;font-weight:600}.rough-yes.is-go{background:#1565c0;border-color:#1565c0}
 .rough-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
@@ -934,7 +934,7 @@ html.vp-sim dialog.rough-viewer:modal{inset:16px auto auto var(--vp-left);margin
 .rough-chat-room:hover{background:#eceeef}.rough-chat-room.is-on{background:#e3f1e3;border-left-color:#43a047}.rough-chat-room.is-unread .rough-chat-roomname{font-weight:700}.rough-chat-roomname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rough-chat-room small{color:#fff;background:#43a047;border-radius:10px;min-width:20px;text-align:center;padding:1px 6px;font-size:11px;font-weight:700}
 .rough-chat-tomeitem{align-items:flex-start;padding:10px 12px}.rough-chat-tome{display:grid;gap:2px;min-width:0;flex:1}.rough-chat-tome small{font-size:11px;color:var(--subtle)}.rough-chat-tome span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:19px}
-.rough-avatar{--avatar:32px;flex:none;width:var(--avatar);height:var(--avatar);border-radius:50%;overflow:hidden;color:#fff;font-size:calc(var(--avatar)*.36);font-weight:700;line-height:1;display:inline-grid;place-items:center;vertical-align:middle}.rough-avatar.has-photo{background:#eceff1}.rough-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.rough-avatar{--avatar:32px;flex:none;width:var(--avatar);height:var(--avatar);border-radius:50%;overflow:hidden;color:#fff;font-size:calc(var(--avatar)*.36);font-weight:700;line-height:1;display:inline-grid;place-items:center;vertical-align:middle}.rough-avatar{background:#c3c7cb}.rough-avatar.has-photo{background:#eceff1}.rough-avatar svg{width:100%;height:100%;display:block;fill:#fff}.rough-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 /* A person's colour (rough-staff.js colorPicker): round chips, the chosen one ringed. */
 .rough-color-pick{display:flex;flex-wrap:wrap;gap:8px}
 .rough-color-chip{width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:var(--chip);box-shadow:0 0 0 1px #c8ccd0;cursor:pointer;padding:0}

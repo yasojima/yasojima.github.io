@@ -49,7 +49,7 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
  const paintTpl=()=>{const list=templatesOf(me);
   tplPop.replaceChildren(...(list.length?list.map(t=>el('div',{class:'rough-tform-tplrow'},
     button(t,()=>{text.value=t;toggle(tplPop,false);sync();text.focus();},{class:'rough-tform-tpluse'}),
-    button(line('x'),async()=>{toggle(tplPop,false);if(!await askDelete(t))return;saveTemplates(me,templatesOf(me).filter(x=>x!==t));toast('テンプレートを削除しました');},{class:'rough-icon-button','aria-label':'テンプレートを削除：'+t,title:'削除'}))):[el('p',{class:'rough-chat-empty',text:'テンプレートはまだありません。'})]),
+    button(line('x'),async()=>{toggle(tplPop,false);if(!await askDelete(t,'',null,'テンプレート'))return;saveTemplates(me,templatesOf(me).filter(x=>x!==t));toast('テンプレートを削除しました');},{class:'rough-icon-button','aria-label':'テンプレートを削除：'+t,title:'削除'}))):[el('p',{class:'rough-chat-empty',text:'テンプレートはまだありません。'})]),
    button([line('plus'),' 今の内容をテンプレートにする'],()=>{const v=text.value.trim();if(!v)return;const l=templatesOf(me);toggle(tplPop,false);
     if(l.includes(v)){toast('同じテンプレートがあります');return;}saveTemplates(me,[...l,v]);toast('テンプレートにしました');},{class:'rough-tform-tplsave',disabled:!text.value.trim()}));};
  const tplBtn=button([el('span',{text:'テンプレートを選択'}),line('down')],()=>{paintTpl();toggle(tplPop);},{class:'rough-tform-opener rough-tform-tpl','aria-haspopup':'true'});
@@ -64,7 +64,7 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
  const paintWho=()=>whoList.replaceChildren(...people.filter(Boolean).map(n=>el('span',{class:'rough-tform-person'},staffAvatar(n,22),el('span',{text:n===me?n+'（自分）':n}),
   giving&&people.length>1?button(line('x'),()=>{people=people.filter(x=>x!==n);paintWho();},{class:'rough-icon-button','aria-label':n+'を外す',title:'外す'}):'')));
  const paintFaces=()=>{const list=ctx.people(dest),max=7,shown=showAll?list:list.slice(0,max);
-  facePop.replaceChildren(...shown.map(n=>button(staffAvatar(n,30),()=>{people=task?[n]:people.includes(n)?people:[...people,n];toggle(facePop,false);paintWho();},{class:'rough-tform-face'+(people.includes(n)?' is-on':''),'aria-label':n,'data-tip':n})),
+  facePop.replaceChildren(...shown.map(n=>button([staffAvatar(n,30),el('span',{text:n===me?n+'（自分）':n})],()=>{people=task?[n]:people.includes(n)?people:[...people,n];toggle(facePop,false);paintWho();},{class:'rough-tform-face'+(people.includes(n)?' is-on':''),'aria-label':n})),
    !showAll&&list.length>max?button(line('more'),()=>{showAll=true;paintFaces();},{class:'rough-tform-face is-more','aria-label':'ほかの人','data-tip':'ほかの人'}):'');};
  const pickBtn=giving?button([line('plus'),' 選択'],()=>{showAll=false;paintFaces();toggle(facePop);},{class:'rough-tform-opener rough-tform-pick'}):'';
 

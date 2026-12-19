@@ -98,7 +98,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  async function press(){
   const date=ymd(new Date(NOW)),p=punchOf(me,date),hm2=nowHM(),run=runOf(me,date);
   if(!p&&staffInfo(me)?.notify&&!await confirmPopup('スマホの通知がオフです',['このままでは、キャンセルや日時の変更の知らせが届きません。','通知をオンにしてから始めてください（アプリでは、ここから通知の設定を開きます）。'],{go:true}))return;
-  if(p&&!await confirmPopup('勤務を終了しますか？',['今日の勤務：'+p.from+' 〜 '+hm2,...(run?['動いている「'+partName(run)+'」のタイマーも止まります。']:[])],{go:true}))return;
+  if(p&&!await confirmPopup('勤務を終了',['今日の勤務：'+p.from+' 〜 '+hm2,...(run?['動いている「'+partName(run)+'」のタイマーも止まります。']:[])],{go:true}))return;
   punch(me,date,hm2);toast(p?'勤務を終了しました（'+hm2+'）':'勤務を開始しました（'+hm2+'）');
  }
  const workNode=()=>{
@@ -192,7 +192,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   remList.replaceChildren(...reminders().map(r=>{const next=nextReminder(r);return el('li',{},
    el('div',{class:'rough-dash-rembody'},button(r.text,()=>reminderDialog(r),{class:'rough-chat-tasktext','aria-label':'リマインダーを編集：'+r.text}),
     el('div',{class:'rough-chat-taskmeta'},el('span',{text:next?'次：'+dayText(next):'済み'}),el('span',{text:'繰り返し：'+repeatLabel(r.repeat)}))),
-   button(icon('trash'),async()=>{if(!await askDelete(r.text))return;removeReminder(r);toast('リマインダーを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'リマインダーを削除',title:'リマインダーを削除'}));}));
+   button(icon('trash'),async()=>{if(!await askDelete(r.text,'',null,'リマインダー'))return;removeReminder(r);toast('リマインダーを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'リマインダーを削除',title:'リマインダーを削除'}));}));
   if(!reminders().length)remList.append(el('li',{class:'rough-chat-empty',text:'リマインダーはありません。'}));
  }
  node.append(...[today,kpis,

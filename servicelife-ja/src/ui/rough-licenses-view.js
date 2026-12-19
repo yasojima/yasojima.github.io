@@ -65,15 +65,15 @@ export function roughLicensesView(me='',role='company_admin',query=new URLSearch
    el('td',{class:'is-date',text:dayText(l.due)}),el('td',{},clipText(l.who)),el('td',{},clipText(l.name)),el('td',{},clipText(l.number||'—')),
    el('td',{class:'is-copy'},el('span',{class:'rough-docs-copies'},copyCell(l))),el('td',{},dueNode(l.due)),
    el('td',{class:'is-act'},el('div',{class:'rough-actions'},button(icon('edit'),()=>licenceDialog(l,me,admin,paint),{class:'rough-icon-button','aria-label':'資格・免許を更新',title:'資格・免許を更新'}),
-    admin?button(icon('trash'),async()=>{if(!await askDelete(l.who+'：'+l.name))return;assets.licences=assets.licences.filter(x=>x!==l);keepAssets();paint();toast('資格・免許を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'資格・免許を削除',title:'資格・免許を削除'}):null)))));
+    admin?button(icon('trash'),async()=>{if(!await askDelete(l.who+'：'+l.name,'',null,'資格・免許'))return;assets.licences=assets.licences.filter(x=>x!==l);keepAssets();paint();toast('資格・免許を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'資格・免許を削除',title:'資格・免許を削除'}):null)))));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:7,class:'empty',text:'この条件の資格・免許はありません。'})));
   count.textContent='全'+shown.length+'件';
   // 準備状況: for each rule of 資格による割り当て, who can be assigned today.
-  const today='2026-12-07',field_=STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>people(me).includes(n));
+  const today='2026-12-07',staff_=STAFF.map(s=>s.name).filter(n=>people(me).includes(n));
   ready.replaceChildren(!admin?'':el('article',{class:'dashboard-card rough-lic-ready rough-subsection'},el('div',{class:'rough-sub-inline'},el('h3',{text:'資格による割り当ての準備状況'}),el('a',{class:'rough-side',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'qualifications'}))},icon('cog'),' 条件を設定で変える')),
    el('table',{class:'booking-table rough-subtable'},el('thead',{},el('tr',{},['サービス','必要な資格','割り当てられる人','足りない人'].map(t=>el('th',{scope:'col',text:t})))),
-    el('tbody',{},assets.rules.map(r=>{const ok=field_.filter(n=>assets.licences.some(l=>l.who===n&&l.name===r.licence&&(!l.due||l.due>=today)));
-     return el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},clipText(ok.join('・')||'—')),el('td',{},clipText(field_.filter(n=>!ok.includes(n)).join('・')||'—')));})))));
+    el('tbody',{},assets.rules.map(r=>{const ok=staff_.filter(n=>assets.licences.some(l=>l.who===n&&l.name===r.licence&&(!l.due||l.due>=today)));
+     return el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},clipText(ok.join('・')||'—')),el('td',{},clipText(staff_.filter(n=>!ok.includes(n)).join('・')||'—')));})))));
  }
  const COLS=[['期限','c-due'],['スタッフ','c-who'],['資格・免許',''],['番号','c-no'],['証書','c-copy'],['期限の状態','c-state'],['','c-act']];
  node.append(filters,sum,

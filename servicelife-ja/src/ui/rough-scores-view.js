@@ -34,7 +34,7 @@ const PERIODS=[['30','過去30日'],['week','今週'],['lastweek','先週'],['mo
 // Each person who goes out to the sites (and anyone with finished work in the period), with their numbers.
 export function scoreRows(from,to){
  const shares=new Map(staffShares(figures(from,to).done).map(r=>[r.name,r]));
- const names=[...new Set([...STAFF.filter(p=>p.field).map(p=>p.name),...shares.keys()])];
+ const names=[...new Set([...STAFF.map(p=>p.name),...shares.keys()])];
  const until=to<TODAY?to:TODAY;
  return names.map(name=>{const s=shares.get(name)||{n:0,sum:0,list:[]};return {name,...s,hours:from<=until?workedBetween(name,from,until,TODAY).hours:0};});
 }
@@ -124,7 +124,7 @@ function boardView(){
    ...METRICS.map(m=>el('td',{class:'is-num'+(sort===m.k?' is-sorted':''),text:m.text(m.of(r))})))));
   count.textContent='全'+list.length+'人';
  }
- node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('現場に出るスタッフが、全員並びます。\n見出しを押すと、その数字の多い順に並べ替えます。\n行を押すと、その人の成績と、作業終了した予約が開きます。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'順位の説明')),
+ node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('登録したスタッフが、全員並びます。\n見出しを押すと、その数字の多い順に並べ替えます。\n行を押すと、その人の成績と、作業終了した予約が開きます。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'順位の説明')),
   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},el('thead',{},head),tbody)),el('div',{class:'rough-bk-foot'},count));
  paint();node.redraw=paint;
  return node;
@@ -140,7 +140,7 @@ function contestList(){
    el('td',{},button(clipText(c.name),()=>standingsDialog(c),{class:'rough-link-text rough-sc-name'})),el('td',{text:metric(c.k).label}),
    el('td',{},clipText(leaderOf(c))),el('td',{},clipText(c.prize||'—')),
    el('td',{},el('div',{class:'rough-actions'},button(icon('edit'),()=>contestDialog(c,paint),{class:'rough-icon-button','aria-label':'コンテストを編集',title:'コンテストを編集'}),
-    button(icon('trash'),async()=>{if(!await askDelete(c.name))return;contests.splice(contests.indexOf(c),1);keepContests();paint();toast('コンテストを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'コンテストを削除',title:'コンテストを削除'}))))));
+    button(icon('trash'),async()=>{if(!await askDelete(c.name,'',null,'コンテスト'))return;contests.splice(contests.indexOf(c),1);keepContests();paint();toast('コンテストを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'コンテストを削除',title:'コンテストを削除'}))))));
   if(!list.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'コンテストはありません。右上の「コンテストを追加」で作ります。'})));
   count.textContent='全'+list.length+'件';
  }
@@ -169,7 +169,7 @@ function mineView(me){
   return el('tr',{class:'is-plain'},el('td',{class:'rough-sc-day',text:ymdSlash(c.from)}),el('td',{class:'rough-sc-day',text:ymdSlash(c.to)}),el('td',{},stateNode(c)),el('td',{},clipText(c.name)),el('td',{text:m.label}),
    el('td',{class:'is-num',text:r?m.text(m.of(r)):'—'}),el('td',{},r?rankNode(r.rank):el('span',{class:'rough-sc-rank',text:'—'})),el('td',{},clipText(c.prize||'—')));}));
  if(!shown.length)cbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'開催中・予定のコンテストはありません。'})));
- node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('自分の数字と、現場に出るスタッフの中での自分の順位です。\nほかの人の数字は出ません。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'自分の成績の説明')),tiles,
+ node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('自分の数字と、スタッフ全員の中での自分の順位です。\nほかの人の数字は出ません。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'自分の成績の説明')),tiles,
   el('h3',{class:'rough-sc-sub',text:'参加中のコンテスト'}),el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},
    el('thead',{},el('tr',{},[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['競う数字','rough-sc-c-k'],['自分の数字','rough-sc-c-num is-num'],['自分の順位','rough-sc-c-rank2'],['賞品','rough-sc-c-prize']].map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),cbody)),jobs);
  paint();node.redraw=paint;

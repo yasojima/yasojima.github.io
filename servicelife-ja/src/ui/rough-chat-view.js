@@ -224,12 +224,12 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   schedList.replaceChildren(...list.map(s=>el('div',{class:'rough-chat-schedrow'},
    el('time',{text:stamp(s.at)}),el('span',{class:'rough-chat-schedtext',text:s.text||cardName(s.ref)||'写真'}),
    el('span',{class:'rough-chat-schedacts'},button('編集',()=>{schedList.hidden=true;scheduleDialog(s);},{class:'rough-chat-act'}),
-    button('削除',async()=>{if(!await askDelete((s.text||cardName(s.ref)||'写真').slice(0,30)))return;unschedule(s);toast('予約を削除しました');},{class:'rough-chat-act'}),
+    button('削除',async()=>{if(!await askDelete((s.text||cardName(s.ref)||'写真').slice(0,30),'',null,'送信の予約'))return;unschedule(s);toast('予約を削除しました');},{class:'rough-chat-act'}),
     // The sample's clock stands still; this moves it to the time, as if the wait were over.
     button('見本：この時刻まで進める',()=>{schedList.hidden=true;toBottom=true;sendDue(s.at);},{class:'rough-chat-act is-sample',title:'見本では時刻が進まないので、この予約の時刻まで進めて送ります'})))));
  }
  async function deleteMessage(m){
-  if(!await askDelete((m.text||cardName(m.ref)||'写真').slice(0,30)))return;
+  if(!await askDelete((m.text||cardName(m.ref)||'写真').slice(0,30),'',null,'メッセージ'))return;
   chat.messages=chat.messages.filter(x=>x!==m);keepChat();toast('メッセージを削除しました');
  }
  // The bar on a message (Chatwork, 本人 2026-12-10): 返信 (that person as TO, tied to the message),
@@ -302,7 +302,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
    one?'':el('div',{class:'rough-chat-taskwho'},el('span',{text:'担当：'}),staffAvatar(personName(t.who),22),el('span',{text:personName(t.who)})),
    one?'':el('div',{class:'rough-chat-taskwho'},el('span',{text:'依頼者：'}),staffAvatar(personName(t.by)||me,22),el('span',{text:personName(t.by)||me})),
    el('div',{class:'rough-chat-taskdue'+(late?' is-late':'')},icon('calendar-alt'),el('span',{text:dueText(t)}),late?el('span',{class:'rough-chat-latebadge',text:'期限切れ'}):'',
-    canDeleteTask(t,me,role)?el('span',{class:'rough-chat-taskdel'},button(icon('trash'),async()=>{if(!await askDelete(t.text))return;removeTask(t);toast('タスクを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'タスクを削除',title:'タスクを削除'})):''));
+    canDeleteTask(t,me,role)?el('span',{class:'rough-chat-taskdel'},button(icon('trash'),async()=>{if(!await askDelete(t.text,'',null,'タスク'))return;removeTask(t);toast('タスクを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'タスクを削除',title:'タスクを削除'})):''));
  }
  // タスク管理 and ファイル管理 (the top right), each a big window over the chat.
  const openBoard=()=>{board=openTaskBoard({me,role,one,now:lastTime,label,taskCard:t=>taskCard(t,{withRoom:true,edit:x=>board?.edit(x),doneLabel:'完了する'}),form:({task,onClose})=>makeForm({task,onClose})});};
@@ -354,7 +354,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  // ピン止め by a right-click on a chat, or a long press on a touch screen (no right-click there), after
  // one question (本人). The pin in the row and in the heading stay as they are.
  const askPin=async id=>{const on=pinsOf(me).includes(id);
-  if(await confirmPopup('ピン止めの確認',['「'+label(id)+'」'+(on?'のピン止めを外しますか？':'をピン止めしますか？')],{go:true,tip:'ピン止めしたチャットは、一覧の上に、ピン止めした順に並びます。'}))togglePin(me,id);};
+  if(await confirmPopup(on?'ピン止めを外す':'チャットをピン止め',['「'+label(id)+'」'+(on?'のピン止めを外しますか？':'をピン止めしますか？')],{go:true,tip:'ピン止めしたチャットは、一覧の上に、ピン止めした順に並びます。'}))togglePin(me,id);};
  function holdToPin(row,id){
   let timer=0,x=0,y=0,fired=0;const stop=()=>{clearTimeout(timer);timer=0;};
   // A phone may send its own right-click after the long press; one question either way.

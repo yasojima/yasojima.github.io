@@ -391,7 +391,7 @@ function serviceDialog(svc,redraw){
   if(svc)Object.assign(svc,v);else state.services.push({id:newServiceId(),...v});
   redraw();toast(svc?'「'+v.name+'」を変更しました':'「'+v.name+'」を追加しました');}});
 }
-async function deleteService(s,redraw){if(!await askDelete(s.name))return;state.services=state.services.filter(x=>x!==s);redraw();toast('「'+s.name+'」を削除しました');}
+async function deleteService(s,redraw){if(!await askDelete(s.name,'',null,'サービス'))return;state.services=state.services.filter(x=>x!==s);redraw();toast('「'+s.name+'」を削除しました');}
 // The change counts only while it is in effect; otherwise it reads 0. The period
 // column keeps showing the dates and says whether they are ahead or over.
 function adjustCell(s){const on=adjustState(s.adjust)==='on';return el('span',{class:on?'rough-adjust-'+s.adjust.dir:'rough-adjust-none',text:on?adjustText(s.adjust):'0'});}
@@ -511,7 +511,7 @@ function keysDialog(p,redraw){
   payConnected(p,redraw,{environment:env.value});}});
 }
 async function disconnectProvider(p,redraw){
- if(!await confirmPopup('接続の解除',[p.name+'との接続を解除しますか？','解除すると、新しい決済リンクを作れなくなります。これまでの支払いと返金の記録は残ります。']))return;
+ if(!await confirmPopup('接続を解除',[p.name+'との接続を解除しますか？','解除すると、新しい決済リンクを作れなくなります。これまでの支払いと返金の記録は残ります。']))return;
  delete state.payments.connected[p.key];
  redraw();toast(p.name+'との接続を解除しました');
 }
@@ -937,7 +937,7 @@ function departmentDialog(dept,redraw){
  const name=input(dept?.name||'',{maxlength:'40',placeholder:'例：営業部'});
  roughDialog(dept?'部署を編集':'部署を追加',el('div',{class:'rough-form'},field('部署名',name,600)),{width:440,onSave(){const v=name.value.trim();if(!v)return '部署名を入力してください。';if(state.departments.some(d=>d!==dept&&d.name===v))return '同じ名前の部署があります。';if(dept)dept.name=v;else state.departments.push({id:'d'+state.nextId++,name:v});redraw();toast(dept?'部署を変更しました':'部署を追加しました');}});
 }
-async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属しているスタッフは「部署なし」になります。'))return;state.departments=state.departments.filter(x=>x!==d);redraw();toast('部署を削除しました');}
+async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属しているスタッフは「部署なし」になります。',null,'部署'))return;state.departments=state.departments.filter(x=>x!==d);redraw();toast('部署を削除しました');}
 
 // 依頼の整理 (Jobber's Request automations: Automatically archive requests, Settings › Automations; help.getjobber.com/en/articles/
 // automations/ and productupdates.getjobber.com 2026-03-17: 90 days at first, the days can be changed). A request whose date is
@@ -1058,7 +1058,7 @@ async function archiveField(f,redraw){
  if(!await confirmPopup('欄をしまう',['「'+f.name+'」をしまいますか？','これから作る'+(f.to==='booking'?'予約':'お客様')+'には出なくなります。'],{go:true,tip:ARCHIVE_FIELD_TIP}))return;
  f.archived={t:SAMPLE_NOW()};redraw();toast('「'+f.name+'」をしまいました');}
 function unarchiveField(f,redraw){delete f.archived;redraw();toast('「'+f.name+'」を戻しました');}
-async function deleteField(f,redraw){if(!await askDelete(f.name,'この欄に入れた値も消えます。'))return;state.fields=state.fields.filter(x=>x!==f);redraw();toast('「'+f.name+'」を削除しました');}
+async function deleteField(f,redraw){if(!await askDelete(f.name,'この欄に入れた値も消えます。',null,'自由な欄'))return;state.fields=state.fields.filter(x=>x!==f);redraw();toast('「'+f.name+'」を削除しました');}
 
 // When a dialog opened by mouse closes, the browser returns focus to the
 // button that opened it and may draw the keyboard focus ring there (after any
@@ -1068,6 +1068,8 @@ let lastInput='pointer';
 document.addEventListener('pointerdown',()=>{lastInput='pointer';},true);
 document.addEventListener('keydown',e=>{if(!e.isComposing)lastInput='key';},true);
 const clearRing=byPointer=>{if(byPointer)setTimeout(()=>{const a=document.activeElement;if(a&&a!==document.body&&!a.closest('dialog'))a.blur();});};
+// A line too long for the window breaks after 、 or 。, not in the middle of a phrase (2026-12-19 本人「段落と句読点が変」).
+const clauses=text=>{const parts=String(text).split(/(?<=[、。？])(?=[^）」、。？])/);return parts.length>1?parts.map(t=>el('span',{class:'rough-clause',text:t})):String(text);};
 // Small yes/no window used everywhere in settings, before deleting and before
 // losing unsaved input. Esc, × and いいえ all mean "do nothing".
 // はい is red when something is lost or cannot be undone (削除・解除・取り消し・返金・入力を捨てる);
@@ -1081,15 +1083,15 @@ export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false,o
   const finish=answer=>{if(done)return;done=true;node.close();node.remove();clearRing(byPointer);resolve(answer);};
   const no=ok?button(ok,()=>finish(true),{class:'rough-yes is-go'}):button('いいえ',()=>finish(false));
   if(left)node.classList.add('has-left');
-  node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null)),el('div',{class:'dialog-body'},lines.map(text=>el('p',{text})),extra),
+  node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null)),el('div',{class:'dialog-body'},lines.map(text=>el('p',{},clauses(text))),extra),
    el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,no,ok?null:button('はい',()=>finish(true),{class:'rough-yes'+(go?' is-go':'')})));
   node.addEventListener('close',()=>finish(false),{once:true});
   document.body.append(node);node.showModal();no.focus();
  });
 }
-export const askDelete=(name,note='',extra=null)=>confirmPopup('削除の確認',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...(note?[note]:[])],{extra});
-const askChange=text=>confirmPopup('変更の確認',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
-export const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('閉じる前の確認',['変更した内容はありません。',text],{go:true});
+export const askDelete=(name,note='',extra=null,what='')=>confirmPopup((what||'項目')+'を削除',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...(note?[note]:[])],{extra});
+const askChange=text=>confirmPopup('設定を変更',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
+export const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('画面を閉じる',['変更した内容はありません。',text],{go:true});
 // Everything on screen that can hold unsaved input registers here, so closing
 // a window, moving to another page, going back and closing the tab are all
 // checked the same way.
@@ -1147,8 +1149,8 @@ function regularDialog(rule,redraw){
  body.addEventListener('change',sync);sync();
  roughDialog(rule?'定休日を編集':'定休日を追加',body,{onSave(){const x=current();if(!x.days.length)return '曜日を1つ以上選んでください。';if(x.mode==='monthly'&&!x.weeks.length)return '第何週を1つ以上選んでください。';if(x.mode==='biweekly'&&!x.base)return '基準日を選んでください。';if(x.mode!=='monthly')x.weeks=[];if(x.mode!=='biweekly')x.base='';if(state.regular.some(r=>r!==rule&&ruleText(r)===ruleText(x)))return '同じ定休日がすでに登録されています。';if(rule)Object.assign(rule,x);else state.regular.push({id:state.nextId++,...x});redraw();toast(rule?'定休日を変更しました':'定休日を追加しました');}});
 }
-async function deleteRegular(r,redraw){if(!await askDelete(ruleText(r)))return;state.regular=state.regular.filter(x=>x!==r);redraw();toast('定休日を削除しました');}
-async function deleteClosure(c,redraw){if(!await askDelete(closureText(c)))return;state.closures=state.closures.filter(x=>x!==c);redraw();toast('臨時休業を削除しました');}
+async function deleteRegular(r,redraw){if(!await askDelete(ruleText(r),'',null,'定休日'))return;state.regular=state.regular.filter(x=>x!==r);redraw();toast('定休日を削除しました');}
+async function deleteClosure(c,redraw){if(!await askDelete(closureText(c),'',null,'臨時休業'))return;state.closures=state.closures.filter(x=>x!==c);redraw();toast('臨時休業を削除しました');}
 function closureDialog(item,redraw){
  const from=input(item?.from||'',{type:'date'}),to=input(item?.to||'',{type:'date'});
  from.addEventListener('change',()=>{if(!to.value||to.value<from.value)to.value=from.value;});
@@ -1159,7 +1161,7 @@ function closureDialog(item,redraw){
 async function deleteSignature(sig,redraw){
  const used=usersOf(sig),others=state.signatures.filter(s=>s!==sig),repl=pickFrom(others.map(s=>[s.id,s.name]),'standard');
  const extra=used.length?el('div',{class:'rough-form'},field('代わりに使う署名',repl,292)):null;
- if(!await askDelete(sig.name,used.length?'「'+used.map(([,l])=>l).join('」「')+'」で使われています。':'',extra))return;
+ if(!await askDelete(sig.name,used.length?'「'+used.map(([,l])=>l).join('」「')+'」で使われています。':'',extra,'署名'))return;
  for(const [type] of used)state.mailSignature[type]=repl.value;
  state.signatures=others;redraw();toast('署名「'+sig.name+'」を削除しました');
 }
@@ -1231,7 +1233,7 @@ function autoMailDialog(type,context,redraw){
  const nav=cases.length>1?el('nav',{class:'policy-tabs rough-tabs',role:'tablist','aria-label':'見本'}):null;
  const show=i=>{at=i;noteFields.forEach((x,j)=>{x.hidden=j!==i;});nav?.querySelectorAll('button').forEach((x,j)=>{x.classList.toggle('active',j===i);x.setAttribute('aria-selected',String(j===i));});sync();};
  nav?.append(...cases.map(([label],i)=>button(label,()=>show(i),{role:'tab'})));show(0);
- const restore=button('最初の文に戻す',async()=>{if(!await confirmPopup('文章を戻す前の確認',['件名・本文・案内を、最初に入っていた文に戻しますか？','この後に「保存」を押すと、戻した文で決まります。']))return;cases.forEach((_,i)=>{const first=mailText(type,ctxOf(i),true);if(i===0){subject.value=first.subject;body.value=first.body;}notes[i].value=first.note;});sync();});
+ const restore=button('最初の文に戻す',async()=>{if(!await confirmPopup('文章を最初に戻す',['件名・本文・案内を、最初に入っていた文に戻しますか？','この後に「保存」を押すと、戻した文で決まります。']))return;cases.forEach((_,i)=>{const first=mailText(type,ctxOf(i),true);if(i===0){subject.value=first.subject;body.value=first.body;}notes[i].value=first.note;});sync();});
  roughDialog(mailLabel(type)+'の文章を編集',el('div',{class:'rough-form'},f.subject,f.body,...noteFields,
   help('差し込み項目を押すと、カーソルの位置に入ります。日時や金額は、予約ごとに自動で変わります。'),tokenChips(allowed,()=>target,sync),el('div',{class:'rough-toolbar'},restore),
   el('h3',{text:m.to?'会社に届くメール':'お客様に届くメール'}),nav,preview,help((m.links.length?'リンクのボタンは、予約ごとに自動で付きます。':'')+'緑の下線の部分は自動で入ります。')),{width:672,onSave(){
@@ -1263,7 +1265,7 @@ function replyDialog(item,redraw){
   if(item)Object.assign(item,{title:name,body:body.value.trim()});else state.replies.push({id:'r'+state.nextId++,title:name,body:body.value.trim()});
   redraw();toast(item?'返信テンプレートを変更しました':'返信テンプレートを追加しました');}});
 }
-async function deleteReply(item,redraw){if(!await askDelete(item.title))return;state.replies=state.replies.filter(x=>x!==item);redraw();toast('「'+item.title+'」を削除しました');}
+async function deleteReply(item,redraw){if(!await askDelete(item.title,'',null,'返信テンプレート'))return;state.replies=state.replies.filter(x=>x!==item);redraw();toast('「'+item.title+'」を削除しました');}
 const ARRIVAL_TIP='お客様に届くメールで、予約日時を「何時から何時のあいだに伺います」と知らせます。\n前の現場が長引いても、知らせた時間帯の中なら遅れになりません。\n\n例（2時間の時）：12月14日（月）9:00〜11:00 のあいだに伺います\n\n・なし：予約日時の時刻だけを知らせます（初めは、なし）。\n・時間帯は、予約日時の時刻から始まります。\n・予約一覧とカレンダーは、予約日時の時刻のままです。\n\n届くメール：予約確定のお知らせ・予約日時のお知らせ・日時の変更のお知らせなど、予約日時を知らせるメールです。\n変えた後に送るメールから、新しい時間帯になります。';
 function arrivalBlock(redraw){
  return el('div',{class:'rough-remind-set'},el('h3',{text:'到着の時間帯'}),help('お客様に、予約日時を時間帯で知らせます。'),
@@ -1415,7 +1417,7 @@ function calendarDialog(){
   box.replaceChildren(el('div',{class:'rough-calendar'},el('div',{class:'calendar-heading rough-cal-head'},button(icon('chevron-left'),()=>{month=new Date(y,m-1,1);draw();},{'aria-label':'前の月'}),el('span',{text:y+'年'+(m+1)+'月'}),button(icon('chevron-right'),()=>{month=new Date(y,m+1,1);draw();},{'aria-label':'次の月'})),el('div',{class:'calendar-grid'},WEEK.map(w=>el('b',{text:w})),cells)),picked);
  };
  draw();
- roughDialog('予約フォームのカレンダーの確認',el('div',{},help('お客様が予約フォームで見るカレンダーの例です。保存した営業時間・定休日・臨時休業を反映しています。'),box),{width:620});
+ roughDialog('予約フォームのカレンダー',el('div',{},help('お客様が予約フォームで見るカレンダーの例です。保存した営業時間・定休日・臨時休業を反映しています。'),box),{width:620});
 }
 
 const REQUIREMENTS={

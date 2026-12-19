@@ -42,10 +42,10 @@ export function openItem(anchor,v,{me,role,paint}){
    ...(b?row('予約',el('a',{href:bookings.bookingHref(b.no),text:b.name+' 様（'+b.no+'）'})):[])];
   if(canCompleteTask(t,me,role))acts.push(act(t.done?'未完了に戻す':'完了',()=>{setTaskDone(t,me,!t.done);paint();toast(t.done?'タスクを完了しました':'未完了に戻しました');}));
   if(canEditTask(t,me,role))acts.push(act('編集',()=>editItem(anchor,{task:t,me,paint})));
-  if(canDeleteTask(t,me,role))acts.push(act('削除',async()=>{if(!await askDelete(t.text))return;removeTask(t);paint();toast('タスクを削除しました');}));
+  if(canDeleteTask(t,me,role))acts.push(act('削除',async()=>{if(!await askDelete(t.text,'',null,'タスク'))return;removeTask(t);paint();toast('タスクを削除しました');}));
  }else if(x.type==='event'){const e=x.e;
   body=[...row('日時',el('strong',{text:day}),e.time?el('span',{class:'is-sub',text:e.len+'時間'}):null),...row('くり返し',repeatLabel(e.repeat)),...row('対象','全員'),...(e.note?row('メモ',e.note):[])];
-  if(role!=='technician')acts.push(act('編集',()=>editItem(anchor,{event:e,me,paint})),act('削除',async()=>{if(!await askDelete(e.text,e.repeat!=='none'?'くり返しの予定は、全部の回が消えます。':''))return;removeEvent(e);paint();toast('社内の予定を削除しました');}));
+  if(role!=='technician')acts.push(act('編集',()=>editItem(anchor,{event:e,me,paint})),act('削除',async()=>{if(!await askDelete(e.text,e.repeat!=='none'?'くり返しの予定は、全部の回が消えます。':'',null,'予定'))return;removeEvent(e);paint();toast('社内の予定を削除しました');}));
  }else{const r=x.r;
   body=[...row('日付',el('strong',{text:day})),...row('くり返し',repeatLabel(r.repeat))];
   acts.push(act(x.done?'未完了に戻す':'完了',()=>{tickReminder(r,x.date,!x.done);paint();}));}

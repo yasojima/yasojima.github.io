@@ -102,7 +102,7 @@ export function roughCompanyDocsView(){
    el('td',{},d.dept?clipText(d.dept):el('span',{class:'rough-exp-state is-fix'},el('i',{'aria-hidden':'true'}),'部署未設定')),
    el('td',{},clipText(v.number||'—')),el('td',{text:'第'+(i+1)+'版'}),el('td',{},copyCell(d,i)),el('td',{},dueNode(v.due)),
    el('td',{},el('div',{class:'rough-actions'},button(icon('edit'),()=>docDialog(d,paint),{class:'rough-icon-button','aria-label':'書類を編集',title:'書類を編集'}),
-    button(icon('trash'),async()=>{if(!await askDelete(d.name,'以前の版もすべて消えます。'))return;assets.docs=assets.docs.filter(x=>x!==d);keepAssets();paint();toast('書類を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'書類を削除',title:'書類を削除'}))));}));
+    button(icon('trash'),async()=>{if(!await askDelete(d.name,'以前の版もすべて消えます。',null,'書類'))return;assets.docs=assets.docs.filter(x=>x!==d);keepAssets();paint();toast('書類を削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'書類を削除',title:'書類を削除'}))));}));
   if(!shown.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'この条件の書類はありません。'})));
   count.textContent='全'+shown.length+'件';
  }

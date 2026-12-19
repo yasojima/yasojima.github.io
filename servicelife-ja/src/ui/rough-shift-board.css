@@ -3,7 +3,7 @@
 .is-board .rough-board>.rough-shift-bar.rough-shift-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:0 14px 0 16px;min-height:38px}
 .is-board .rough-board>.rough-shift-bar .rough-top-period{padding:0 8px 0 4px;margin-right:4px;gap:7px}
 .is-board .rough-board>.rough-shift-bar .rough-shift-steps{gap:2px}.is-board .rough-shift-steps>.rough-top-btn:not(.rough-top-step){padding:0 10px}
-.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;min-width:130px;max-width:240px;margin-left:auto}
+.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;min-width:104px;max-width:240px;margin-left:auto}
 /* 担当スタッフ has no search box: the two groups stay at the right end whether or not the own buttons stand before them. */
 .is-board .rough-shift-bar:has(>.rough-search[hidden]) .rough-shift-end>.rough-top-seg:first-of-type{margin-left:auto}
 /* The labels: the number, the colour's meaning and the filter in one. */
@@ -75,7 +75,7 @@
 
 /* 履歴 (rough-attendance-log.js): the reason takes the rest of the width. */
 .rough-shift .booking-table.rough-shift-records.rough-log{min-width:900px}
-.rough-shift .rough-log th.is-date{width:106px}.rough-shift .rough-log th.is-who{width:114px}.rough-shift .rough-log th.is-what{width:142px}.rough-shift .rough-log th.is-by{width:106px}.rough-shift .rough-log th.is-at{width:104px}
+.rough-shift .rough-log th.is-date{width:120px}.rough-shift .rough-log th.is-who{width:170px}.rough-shift .rough-log th.is-what{width:170px}
 .rough-shift .rough-log :is(th,td){padding-left:8px;padding-right:8px}.rough-shift .rough-log :is(th,td):first-child{padding-left:16px}
 .is-rough .rough-shift .rough-log tbody td{height:44px;padding-top:0;padding-bottom:0}
 /* The foot's pages stay on the first screen. */
@@ -84,7 +84,15 @@
 .is-board .rough-board>.rough-shift-bar .rough-shift-end .rough-top-segbtn.rough-top-segbtn{padding:0 9px}.is-board .rough-board>.rough-shift-bar .rough-search>input{padding-left:12px}
 .rough-log-what{display:flex;align-items:center;gap:7px;min-width:0}.rough-log-what::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
 .rough-log-what.is-late{--dot:#f2b400}.rough-log-what.is-absent{--dot:#8e24aa}.rough-log-what.is-sick{--dot:#90a4ae}.rough-log-what.is-noshow{--dot:#37474f}.rough-log-what.is-leave{--dot:#1e88e5}.rough-log-what.is-fix{--dot:#78909c}.rough-log-what.is-adjust{--dot:#ef6c00}
-.is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;gap:8px;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
 .is-rough .rough-shift.is-board.is-log .rough-shift-foot{padding:0 2px}
 .rough-dialog .rough-shift-openlog{height:32px;min-height:0;padding:0 18px;font-size:13px}
 .is-log .rough-shift-foot>.rough-bk-foot{width:100%}
+/* 休暇を追加 at the right end of 承認's labels, as tall as they are. */
+.is-rough .rough-shift.is-board .rough-shift-kpis>.rough-shift-addleave{margin-left:auto;height:28px;min-height:0;padding:0 12px;border-radius:14px;font-size:12px}
+/* The bookings in 割り当て済みの予約が○件あります: the time and the person, the number under them, in the middle as the window's words; the date, the
+   time and the name start at the same place on every line (listWhen, as 予約一覧). Every one
+   of them. From five on, three and the top of the fourth stand there and the list alone scrolls. */
+.rough-dialog .rough-away-list{margin:14px auto 0;width:fit-content;max-width:100%}.rough-dialog .rough-away-list ul{display:grid;grid-template-columns:max-content fit-content(180px);justify-content:center;gap:10px 12px;margin:0;padding:0;list-style:none}
+.rough-dialog .rough-away-list ul.is-long{max-height:212px;padding:0 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;outline:0}
+.rough-dialog .rough-away-list li.is-booking.is-booking{grid-column:1/-1;grid-template-columns:subgrid;row-gap:0;margin:0}.rough-dialog .rough-away-list li.is-booking.is-booking>a{justify-self:center;padding:4px 0}

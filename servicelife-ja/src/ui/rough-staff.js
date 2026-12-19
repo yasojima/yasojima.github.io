@@ -14,29 +14,35 @@ const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // 'YYYY-MM-DD', the company's date; null = from the start), oldest first. A change applies from its day, as pay rates do
 // in Xero and Jobber: the days before keep the pay they had (集計レポートの人件費, 予約の作業時間). payOn gives a day's pay.
 // role and dept: the role (利用者と権限) and 部署. All of these are edited in 設定 › スタッフとチーム.
+// field: only which group of 勤怠's table and of 目標人数 the person stands in (現場 true・事務 false). Nobody is left out of anything by
+// it: everyone registered shows wherever staff show and can be assigned (2026-12-19 本人「そういうスタッフ名が表示されるところ…には、
+// 一律全員表示される」「ルールは決めなくていい」).
 // id: the person's own number (in production, the server's). 勤怠 keeps the records by it, so a new name, or someone
 // with the name of a person removed, never takes another person's records.
+// Half of the samples have a picture of their own (drawn for the sample, nobody real), the rest the grey figure, as a real business
+// would (2026-12-19 本人「何個かアイコンを混ぜて、なんかそれっぽいリアルな感じ」).
+const pic=n=>new URL('./icons/staff-'+n+'.png',import.meta.url).href;
 const STAFF_SAMPLE=[
- {id:'U-0001',name:'Alex Morgan',role:'company_admin',dept:'全社共通',field:true,notify:null,pays:[{from:null,how:'hour',rate:36}]},
- {id:'U-0002',name:'Priya Nair',role:'company_admin',dept:'営業部',field:true,notify:null,pays:[{from:null,how:'hour',rate:34}]},
- {id:'U-0003',name:'Marcus Bell',role:'technician',dept:'',field:true,notify:'2026-12-07',pays:[{from:null,how:'day',rate:260}]},
+ {id:'U-0001',name:'Alex Morgan',photo:pic('alex'),role:'company_admin',dept:'全社共通',field:true,notify:null,pays:[{from:null,how:'hour',rate:36}]},
+ {id:'U-0002',name:'Priya Nair',photo:pic('priya'),role:'company_admin',dept:'営業部',field:true,notify:null,pays:[{from:null,how:'hour',rate:34}]},
+ {id:'U-0003',name:'Marcus Bell',photo:pic('marcus'),role:'technician',dept:'',field:true,notify:'2026-12-07',pays:[{from:null,how:'day',rate:260}]},
  {id:'U-0004',name:'Kevin Doyle',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
  {id:'U-0005',name:'Jordan Rivera',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'month',rate:5200}]},
  // A larger business's staff too (20 in all), so every screen is seen at the size it has to hold (2026-12-13 本人「15人とか
  // 20人とかっていう大規模になった場合どうなるか」), as 予約一覧 shows 25 bookings.
- {id:'U-0006',name:'Liam Walker',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
- {id:'U-0007',name:'Olivia Chen',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
- {id:'U-0008',name:'Noah Patel',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:250}]},
- {id:'U-0009',name:'Mia Thompson',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0006',name:'Liam Walker',photo:pic('liam'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
+ {id:'U-0007',name:'Olivia Chen',photo:pic('olivia'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
+ {id:'U-0008',name:'Noah Patel',photo:pic('noah'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:250}]},
+ {id:'U-0009',name:'Mia Thompson',photo:pic('mia'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
  {id:'U-0010',name:'Ethan Brooks',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:33}]},
  {id:'U-0011',name:'Ava Nguyen',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
  {id:'U-0012',name:'Lucas Reid',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:240}]},
- {id:'U-0013',name:'Chloe Martin',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
+ {id:'U-0013',name:'Chloe Martin',photo:pic('chloe'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
  {id:'U-0014',name:'Jack Wilson',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:29}]},
- {id:'U-0015',name:'Grace Kim',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0015',name:'Grace Kim',photo:pic('grace'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
  {id:'U-0016',name:'Henry Scott',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
  {id:'U-0017',name:'Zoe Clarke',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:29}]},
- {id:'U-0018',name:'Oscar Hughes',role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:4800}]},
+ {id:'U-0018',name:'Oscar Hughes',photo:pic('oscar'),role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:4800}]},
  {id:'U-0019',name:'Ruby Evans',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'hour',rate:30}]},
  {id:'U-0020',name:'Leo Turner',role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:5000}]},
 ];
@@ -45,6 +51,8 @@ const TEAMS_SAMPLE={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Pr
 const ROSTER='sukimakun-preview-staff-2';
 const roster=(()=>{try{return JSON.parse(sessionStorage.getItem(ROSTER));}catch{return null;}})();
 // Changed in place, so every screen that imported them sees the change. Written only when changed.
+// A roster kept before the samples had pictures gets them (photo is '' once one was taken off).
+for(const p of roster?.staff||[])if(p.photo===undefined){const was=STAFF_SAMPLE.find(x=>x.id===p.id&&x.name===p.name);if(was?.photo)p.photo=was.photo;}
 export const STAFF=roster?.staff||structuredClone(STAFF_SAMPLE);
 export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
 // 年金（super）: the part the business pays on top of the pay, as a % of it, one rate for the business (設定 › スタッフとチーム).
@@ -289,7 +297,8 @@ export const staffInfo=name=>STAFF.find(s=>s.name===name);
 export const staffNo=who=>{const i=STAFF.findIndex(p=>p.id===idOf(who));return i<0?null:i+1;};
 
 // The round icon (アバター) of a person, for 社内チャット and any screen that shows who. The photo chosen in
-// 設定 › スタッフとチーム, or the initials on a colour of the name when there is none. Kept in this one place so
+// 設定 › スタッフとチーム, or the grey figure when there is none (2026-12-19 本人「画像とか載せなかった人に関しては、グレー配色で、
+// ノーイメージとか…無難なやつ」); the person's colour is for 予約スケジュール. Kept in this one place so
 // every screen shows the same face. size: the width in px. photo: only to show a photo not saved yet.
 // Each person's colour (Jobber's Calendar colors: a colour assigned to a team member, Settings › Schedule; help.getjobber.com/
 // en/articles/calendar-colors/). Chosen in 設定 › スタッフとチーム; until chosen, the colour of the person's place on the list
@@ -318,9 +327,15 @@ export function colorPicker(current,usedBy=()=>[]){
 export const initialsOf=n=>String(n||'').split(/\s+/).filter(Boolean).map(x=>[...x][0]).join('').slice(0,2).toUpperCase();
 // A person's face: their colour. A name not on the list (a removed person) a colour of its letters, from the same colours.
 export const avatarColor=n=>staffColor(n)||colorAt([...String(n||'')].reduce((a,c)=>a+c.charCodeAt(0),0));
+const SVG='http://www.w3.org/2000/svg';
+function noPhoto(){
+ const svg=document.createElementNS(SVG,'svg'),head=document.createElementNS(SVG,'circle'),body=document.createElementNS(SVG,'path');
+ svg.setAttribute('viewBox','0 0 40 40');for(const [k,v] of [['cx',20],['cy',15.5],['r',7]])head.setAttribute(k,v);
+ body.setAttribute('d','M20 25.5c-8.2 0-14 4.6-14 10.5V40h28v-4c0-5.9-5.8-10.5-14-10.5z');svg.append(head,body);return svg;
+}
 export function staffAvatar(name,size=32,photo=staffInfo(name)?.photo){
- const box=el('span',{class:'rough-avatar'+(photo?' has-photo':''),'aria-hidden':'true',style:'--avatar:'+size+'px'+(photo?'':';background:'+avatarColor(name))});
- if(photo)box.append(el('img',{src:photo,alt:''}));else box.textContent=initialsOf(name);
+ const box=el('span',{class:'rough-avatar'+(photo?' has-photo':''),'aria-hidden':'true',style:'--avatar:'+size+'px'});
+ if(photo)box.append(el('img',{src:photo,alt:''}));else box.append(noPhoto());
  return box;
 }
 // A photo chosen from a phone, tablet or computer: the middle square, made small (160px JPEG, a few KB),
@@ -397,20 +412,20 @@ export function awayAt(who,date,time){
  return null;
 }
 export const AWAY_WORD={absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
-// Field staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
+// Staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];
  const date=at.slice(0,10),time=at.slice(11,16);
- return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=time&&time<s.to;});
+ return STAFF.map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=time&&time<s.to;});
 }
-// Field staff working the whole of a job: from its start ('YYYY-MM-DDTHH:MM') for its length in hours (Jobber and Housecall
+// Staff working the whole of a job: from its start ('YYYY-MM-DDTHH:MM') for its length in hours (Jobber and Housecall
 // Pro offer the people free for the visit's whole length). A job running past midnight has no one.
 export function workingFor(at,hours=0){
  if(!at)return [];
  const date=at.slice(0,10),from=at.slice(11,16),m=Number(from.slice(0,2))*60+Number(from.slice(3,5))+Math.round(hours*60);
  if(m>24*60)return [];
  const to=pad(Math.floor(m/60))+':'+pad(m%60);
- return STAFF.filter(s=>s.field).map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=from&&(hours?to<=s.to:from<s.to);});
+ return STAFF.map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=from&&(hours?to<=s.to:from<s.to);});
 }
 export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // The actual start and end of work that day ({from,to}; to is '' while working). Fair Work: time records are kept for

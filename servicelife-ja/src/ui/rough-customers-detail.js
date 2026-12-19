@@ -182,7 +182,7 @@ const noList=(xs,most=3)=>xs.slice(0,most).map(b=>b.no).join('・')+(xs.length>m
 async function archiveCustomer(p,redraw,asked=false){
  const open=openBookings(p);
  if(open.length){await confirmPopup('アーカイブできません',['終わっていない予約があります。',noList(open),'完了して精算・返金するか、取り消してから、アーカイブしてください。'],{ok:'閉じる'});return;}
- if(!asked&&!await confirmPopup('アーカイブの確認',['「'+p.name+' 様」をアーカイブしますか？','顧客名簿の一覧に出なくなります。'],{go:true,
+ if(!asked&&!await confirmPopup('お客様をアーカイブ',['「'+p.name+' 様」をアーカイブしますか？','顧客名簿の一覧に出なくなります。'],{go:true,
   tip:'これまでの予約・書類・支払いの記録は、そのまま残ります。\n予約一覧・予約スケジュール・集計レポートの見え方も変わりません。\n一覧で見る時は、詳細検索の'+WORD.flag+'で「'+ARCHIVED.name+'」を選びます。\nこのお客様から新しい受付があると、自動でアーカイブから戻ります。'}))return;
  archive(p.id);redraw();
  undoToast(p.name+' 様をアーカイブしました',{onUndo(){unarchive(p.id);redraw();}});
@@ -210,12 +210,12 @@ async function removeCustomer(p,redraw){
  const extra=el('div',{class:'rough-cs-delextra'},el('p',{text:'一緒に削除するもの：'+goes+(p.list.length?'（'+noList(p.list)+'）':'')}),
   ...(p.list.length?[el('p',{text:'予約一覧・予約スケジュール・集計レポートからも消えます。'})]:[]),
   open.length?el('p',{class:'rough-cs-warn',text:'終わっていない予約があります：'+noList(open)}):null);
- if(!await askDelete(p.name+' 様','',extra))return;
+ if(!await askDelete(p.name+' 様','',extra,'お客様'))return;
  // From the list's 「…」 the page is the list already, so it is drawn again in place.
  remove(p.id);if(location.hash===listHref())redraw();else location.hash=listHref();toast(p.name+' 様を削除しました');
 }
 async function undoMerge(p,m,redraw){
- if(!await confirmPopup('統合を戻しますか？',[m.from+' を、別のお客様に戻します。'],{go:true,tip:'統合の後に付けたメモ・'+WORD.tag+'は、'+p.id+' に残ります。'}))return;
+ if(!await confirmPopup('統合を戻す',[m.from+' を、別のお客様に戻します。'],{go:true,tip:'統合の後に付けたメモ・'+WORD.tag+'は、'+p.id+' に残ります。'}))return;
  unmerge(m);redraw();toast(m.from+' を別のお客様に戻しました');
 }
 
@@ -246,7 +246,7 @@ function noteCard(p,redraw){
    n.mine?el('span',{class:'rough-cs-notetools'},
     button(icon('thumbtack'),()=>{changeNote(p,n,xs=>xs.map(x=>x.id===n.id?{...x,pin:!x.pin}:x));redraw();toast(n.pin?'ピン留めを外しました':'ピン留めしました');},{class:'rough-icon-button'+(n.pin?' is-on':''),'aria-label':n.pin?'ピン留めを外す':'ピン留めする',title:n.pin?'ピン留めを外す':'ピン留めする'}),
     button(icon('pen'),()=>noteDialog(p,redraw,n),{class:'rough-icon-button','aria-label':'メモを編集',title:'メモを編集'}),
-    button(icon('trash'),async()=>{if(!await askDelete('このメモ'))return;changeNote(p,n,xs=>xs.filter(x=>x.id!==n.id));redraw();toast('メモを削除しました');},{class:'rough-icon-button','aria-label':'メモを削除',title:'メモを削除'})):null),
+    button(icon('trash'),async()=>{if(!await askDelete('このメモ','',null,'メモ'))return;changeNote(p,n,xs=>xs.filter(x=>x.id!==n.id));redraw();toast('メモを削除しました');},{class:'rough-icon-button','aria-label':'メモを削除',title:'メモを削除'})):null),
   el('p',{text:n.text}));
  return el('section',{class:'rough-bk-notes rough-cs-notes'},
   el('div',{class:'rough-cs-cardhead'},el('h3',{},'メモ',infoTip('お客様には見えません。\n「お客様」はこのお客様のメモ、「予約」はそれぞれの予約に書いたメモです。\nピン留めしたメモは一番上に出ます。','メモの説明')),
@@ -261,7 +261,7 @@ function noteCard(p,redraw){
 const CARD_TIP='お客様が支払いの時に、保存に同意したカードです。\nカードの番号は決済会社だけが持ち、スキマくんには会社名と末尾の4桁だけが残ります。\n\n予約のページの「保存したカードで請求」で、事業所が押した時に引き落とします。\n定期で自動の引き落としに同意したお客様は、このカードから自動で引き落とします。\n\n削除すると、このカードからは引き落とせなくなります。\n次からは、決済の案内のリンクか、その場で受け取ります。';
 function savedCardCard(p,redraw,canDelete){
  const c=booking.cardOnFile(p.id);
- const drop=async()=>{if(!await confirmPopup('保存したカードの削除',['「'+booking.cardName(c)+'」を削除しますか？','このカードからは、引き落とせなくなります。'],{tip:'決済会社に保存したカードを外します。\n元に戻すには、お客様にもう一度カードを保存してもらいます。\n\nこれまでの支払いの記録は、そのまま残ります。'}))return;
+ const drop=async()=>{if(!await confirmPopup('保存したカードを削除',['「'+booking.cardName(c)+'」を削除しますか？','このカードからは、引き落とせなくなります。'],{tip:'決済会社に保存したカードを外します。\n元に戻すには、お客様にもう一度カードを保存してもらいます。\n\nこれまでの支払いの記録は、そのまま残ります。'}))return;
   booking.forgetCard(p.id,ME);redraw();toast('保存したカードを削除しました');};
  return card(['保存したカード',infoTip(CARD_TIP,'保存したカードの説明')],null,
   el('dl',{class:'rough-cs-facts'},[['カード',c?el('span',{text:booking.cardName(c)}):none()],['同意した日時',c?el('span',{text:stamp(c.t)}):none()],['同意した予約',c?.no?el('a',{href:bookingHref(c.no),text:c.no}):none()]].map(([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)))),
@@ -319,7 +319,7 @@ function otherDialog(p,redraw,c=null){
 }
 async function dropOther(p,c,redraw){
  const billing=own(p.id).bill?.contact===c.id;
- if(!await askDelete(c.name+(c.role?'（'+c.role+'）':''),billing?'請求の連絡先です。削除すると、請求書はお客様のメールに送ります。':''))return;
+ if(!await askDelete(c.name+(c.role?'（'+c.role+'）':''),billing?'請求の連絡先です。削除すると、請求書はお客様のメールに送ります。':'',null,'連絡先'))return;
  setOthers(p,xs=>xs.filter(y=>y.id!==c.id));if(billing)setBilling(p,null);keep();redraw();toast('ほかの連絡先を削除しました');
 }
 function othersCard(p,redraw,admin){
@@ -377,7 +377,7 @@ function openFile(x){
  plainDialog(x.name,'',el('div',{class:'rough-cs-fileview'},el('img',{src:x.data,alt:x.name})),c=>[button('閉じる',c)],900);
 }
 async function dropFile(p,x,redraw){
- if(!await askDelete(x.name))return;
+ if(!await askDelete(x.name,'',null,'ファイル'))return;
  const id=ownerWith(p.id,'files',x.id),o=own(id);o.files=(o.files||[]).filter(y=>y.id!==x.id);keep();redraw();toast('ファイルを削除しました');
 }
 function filesTab(p,redraw,admin){

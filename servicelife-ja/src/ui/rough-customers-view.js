@@ -226,7 +226,7 @@ function importDialog(redraw){
  const KIND={add:'追加する',same:'追加しない',bad:'読めない'};
  const fields=csvFields();
  async function undo(x){
-  if(!await confirmPopup('取り込みの取り消し',['「'+(x.file||'CSV')+'」で取り込んだ '+x.ids.length+'人を、顧客名簿から消しますか？','元に戻せません。'],{tip:UNDO_TIP}))return;
+  if(!await confirmPopup('取り込みを取り消す',['「'+(x.file||'CSV')+'」で取り込んだ '+x.ids.length+'人を、顧客名簿から消しますか？','元に戻せません。'],{tip:UNDO_TIP}))return;
   const r=undoImport(x.id);redraw();start();toast(r.gone+'人の取り込みを取り消しました'+(r.kept?'（統合・予約のある '+r.kept+'人は残しました）':''));
  }
  function draw(name){

@@ -51,7 +51,7 @@ export function qualificationsPanel(licencesHref){
   button([icon('plus'),' 条件を追加'],()=>ruleDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['サービス','必要な資格',''].map(t=>el('th',{text:t})))),
    el('tbody',{},assets.rules.map(r=>el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','条件を編集',()=>ruleDialog(r,draw)),
-    iconBtn('trash','条件を削除',async()=>{if(!await askDelete(r.service+'：'+r.licence))return;assets.rules=assets.rules.filter(x=>x!==r);keepAssets();draw();toast('条件を削除しました');},'rough-icon-delete')))))))),
+    iconBtn('trash','条件を削除',async()=>{if(!await askDelete(r.service+'：'+r.licence,'',null,'条件'))return;assets.rules=assets.rules.filter(x=>x!==r);keepAssets();draw();toast('条件を削除しました');},'rough-icon-delete')))))))),
   el('p',{class:'root-setting-help'},'スタッフの資格と期限は ',el('a',{href:licencesHref,text:'資格・車両・書類'}),' で登録します。'));
  draw();return panel;
 }
@@ -84,12 +84,12 @@ export function statusPanel(){
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['フラグ','付く条件',''].map(t=>el('th',{text:t})))),
    el('tbody',{},status.flags.map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{},clipText(f.why?'自動：'+f.why:'顧客名簿で付けます')),
     el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','フラグを編集',()=>flagDialog(f,draw)),
-     f.why?null:iconBtn('trash','フラグを削除',async()=>{if(!await askDelete(f.name,'このフラグが付いたお客様からも外れます。'))return;status.flags=status.flags.filter(x=>x!==f);keep();draw();toast('フラグを削除しました');},'rough-icon-delete')))))))),
+     f.why?null:iconBtn('trash','フラグを削除',async()=>{if(!await askDelete(f.name,'このフラグが付いたお客様からも外れます。',null,'フラグ'))return;status.flags=status.flags.filter(x=>x!==f);keep();draw();toast('フラグを削除しました');},'rough-icon-delete')))))))),
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'マーカー'}),button([icon('plus'),' マーカーを追加'],()=>markerDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['並び','マーカー','色',''].map(t=>el('th',{text:t})))),
    el('tbody',{},markers().map(m=>el('tr',{},el('td',{},el('div',{class:'rough-actions'},iconBtn('arrow-up','上へ',()=>move(m,-1)),iconBtn('arrow-down','下へ',()=>move(m,1)))),
     el('td',{},el('span',{class:'rough-marker is-'+m.color,text:m.name,title:why(m)||null})),el('td',{text:COLORS.find(([v])=>v===m.color)[1]}),
-    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','マーカーを編集',()=>markerDialog(m,draw)),iconBtn('trash','マーカーを削除',async()=>{if(!await askDelete(m.name,m.key==='quote'?'見積書を送ったお客様にも、自動では付かなくなります。':'このマーカーが付いたお客様からも外れます。'))return;status.markers=status.markers.filter(x=>x!==m);keep();draw();toast('マーカーを削除しました');},'rough-icon-delete')))))))));
+    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','マーカーを編集',()=>markerDialog(m,draw)),iconBtn('trash','マーカーを削除',async()=>{if(!await askDelete(m.name,m.key==='quote'?'見積書を送ったお客様にも、自動では付かなくなります。':'このマーカーが付いたお客様からも外れます。',null,'マーカー'))return;status.markers=status.markers.filter(x=>x!==m);keep();draw();toast('マーカーを削除しました');},'rough-icon-delete')))))))));
  addEventListener('vendor-settings',()=>panel.isConnected&&draw());
  draw();return panel;
 }
