@@ -278,7 +278,7 @@ function customFieldsCard(p,redraw,canEdit){
   el('dl',{class:'rough-cs-facts'},list.map(f=>el('div',{},el('dt',{},clipText(f.name)),el('dd',{},clipText(settings.fieldText(f,customerValue(p,f))||'—'))))));
 }
 function customFieldsDialog(p,redraw,list){
- const ctls=list.map(f=>({f,c:settings.fieldControl(f,customerValue(p,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,600));
+ const ctls=list.map(f=>({f,c:settings.fieldControl(f,customerValue(p,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,['bool','area','number'].includes(f.type)?292:600));
  roughDialog('自由な欄',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:p.id+'　'+p.name+' 様'}),...fs),{saveLabel:'保存',tip:'設定の「自由な欄」で決めた、この業者だけの欄です。\n社内の人だけが見ます（お客様には届きません）。\n欄を足す・名前を変える時は、設定の「自由な欄」から行います。',onSave(){
   let bad=null;ctls.forEach(({c},i)=>{const e=c.check();fs[i].setError(e);if(e&&!bad)bad=fs[i];});
   if(bad){bad.querySelector('input,select')?.focus();return '入力を確認してください。';}

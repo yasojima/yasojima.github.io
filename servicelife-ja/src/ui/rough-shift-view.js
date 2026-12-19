@@ -225,7 +225,7 @@ function patternDialog(who,me,admin,today,redraw){
  const on=numBox(p.on||3,'勤務の日数'),off=numBox(p.off||1,'休みの日数'),start=el('input',{type:'date'});start.value=p.start||today;
  const cFrom=timeInput(p.from||'09:00'),cTo=timeInput(p.to||'17:00');
  const fOn=field('勤務の日数',on,600),fOff=field('休みの日数',off,600),fStart=field('始める日',start,600),fCTo=field('終了',cTo,600);
- const cycleBox=el('div',{},el('div',{class:'root-setting-row'},fOn,fOff,fStart),el('div',{class:'root-setting-row'},field('開始',cFrom,600),fCTo,el('div',{class:'root-setting-field','aria-hidden':'true',style:'--field-width:600px'})));
+ const cycleBox=el('div',{},el('div',{class:'root-setting-row'},fOn,fOff,fStart),el('div',{class:'root-setting-row'},field('開始',cFrom,600),fCTo));
  const monthly=new Set(p.monthly||[]);
  const days=[...Array(31)].map((_,i)=>{const n=i+1,b=el('input',{type:'checkbox',value:String(n),'aria-label':'毎月'+n+'日'});b.checked=monthly.has(n);return el('label',{class:'rough-shift-mday'},b,el('span',{text:String(n)}));});
  const fMonth=field('毎月休む日（任意）',el('div',{class:'rough-shift-mdays'},days),600);

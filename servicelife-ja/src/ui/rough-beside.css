@@ -29,3 +29,21 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-dialog:not(.is-beside) .rough-form>:is(.rough-bk-changeopts,.rough-bk-stats){justify-content:center}
 /* The scroll bar's place is kept, so a switch does not step aside when the window's content gets shorter; on both sides, so the middle stays the middle. */
 .rough-dialog:not(.is-beside)>.dialog-body:has(.rough-press){scrollbar-gutter:stable both-edges}
+/* Said once for every window, in the middle of the screen or beside a square: a line of text stands in the middle; lines that
+   are read down (a time and a name, 項目 and its value) keep one start, and the block of them stands in the middle. */
+.rough-dialog :is(.rough-form,.rough-timer-list)>:is(.rough-shift-who,.rough-shift-note,.rough-shift-alert,.rough-shift-topunch,.rough-bk-nowdate),
+.rough-dialog .rough-form>div>:is(.root-setting-help,.rough-bk-later):only-child,
+.rough-dialog .rough-form>.root-setting-field:has(>.rough-bk-nowdate){text-align:center}
+.rough-dialog:not(.is-beside) .rough-form>:is(.rough-shift-who:not(:has(+.rough-shift-note)),.rough-shift-note,.rough-shift-paysum.is-form){margin-bottom:10px}
+.rough-dialog .rough-shift-own .rough-shift-day{text-align:center}
+.rough-dialog .rough-shift-own .rough-shift-day ul{width:fit-content;max-width:100%;margin:0 auto;text-align:left}
+.rough-dialog .rough-bk-route.rough-slot-day{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+.rough-dialog .rough-bell-mail{display:grid;grid-template-columns:1fr auto minmax(0,auto) 1fr;column-gap:4px}
+.rough-dialog .rough-bell-mail>*{grid-column:1/-1}.rough-dialog .rough-bell-mail>.rough-bell-mailline{grid-column:2/4;display:grid;grid-template-columns:subgrid}
+.rough-dialog .rough-bell-mail>:not(.rough-bell-mailline){width:0;min-width:100%;text-align:center;word-break:auto-phrase}
+.rough-dialog .rough-bell-mailline strong{max-width:290px;word-break:auto-phrase;overflow-wrap:anywhere}
+/* A narrow answer (はい・いいえ, a number, a size) is a half field, alone in its line. */
+.rough-dialog:not(.is-beside) .rough-cl-form>.root-setting-field{margin-left:auto;margin-right:auto}
+.rough-dialog:not(.is-beside) .rough-form .root-setting-row{justify-content:center}
+.rough-dialog:not(.is-beside) .rough-shift-paysum.is-form{justify-content:center}
+.rough-dialog .root-setting-field .rough-cf-bool{display:inline-flex;gap:8px}

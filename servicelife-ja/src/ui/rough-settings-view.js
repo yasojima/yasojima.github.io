@@ -369,7 +369,7 @@ function serviceDialog(svc,redraw){
  const f={name:field('サービス名',name,600),dir:field('増減',dir,292),value:field('増減の金額（'+state.company.currency+'）',value,292),limit:field('増減の期間',limit,292),from:field('開始日',from,292),to:field('終了日',to,292),
   price:field('通常料金（'+state.company.currency+'）',price,292,help('ホームページの金額'+(gstIncluded()?'（GST込み）':''))),active:field('状態',active,292)};
  // A field on its own keeps the width of a paired one.
- const single=x=>el('div',{class:'root-setting-row'},x,el('div',{class:'root-setting-field','aria-hidden':'true',style:'--field-width:292px'}));
+ const single=x=>el('div',{class:'root-setting-row'},x);
  const dates=el('div',{},el('div',{class:'root-setting-row'},f.from,f.to)),detail=el('div',{},single(f.limit),dates);
  const read=()=>({name:name.value.trim(),price:price.value===''?null:Math.round(Number(price.value)*100)/100,active:active.value==='on',
   adjust:dir.value==='none'?null:{dir:dir.value,value:Math.round(Number(value.value)*100)/100,period:limit.value==='set'?{from:from.value,to:to.value}:null}});
