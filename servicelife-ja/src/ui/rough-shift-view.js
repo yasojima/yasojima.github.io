@@ -248,7 +248,7 @@ function patternDialog(who,me,admin,today,redraw){
   last?.state==='no'?el('p',{class:'rough-shift-note',text:'前の申請は取り消されました（'+last.by+'・'+stamp(last.at)+'）'+(last.why?'：'+last.why:'')}):null,
   turns?el('div',{class:'root-setting-row'},field('休みの決め方',how,600),field('シフトの提出',turns,600,'',SUBMITS_TIP)):field('休みの決め方',how,600),fWeek,cycleBox,fMonth,preview);
  body.addEventListener('change',sync);body.addEventListener('input',sync);sync();
- roughDialog('シフトの初期設定',body,{width:600,saveLabel:asking?'申請':'初期設定を保存',tip:PATTERN_TIP+(admin?PATTERN_REST:OWN_PATTERN_REST())+(asking?PATTERN_ASK_TIP:''),async onSave(){
+ roughDialog('シフトの初期設定',body,{width:600,saveLabel:asking?'申請':'保存',tip:PATTERN_TIP+(admin?PATTERN_REST:OWN_PATTERN_REST())+(asking?PATTERN_ASK_TIP:''),async onSave(){
   [fWeek,fOn,fOff,fStart,fCTo].forEach(f=>f.setError(''));const x=read();
   if(x.how==='week'){const bad=rows.find(r=>r.box.checked&&!(r.from.value&&r.to.value&&r.to.value>r.from.value));
    if(bad){fWeek.setError(WEEK[bad.i]+'曜日の終了は、開始より後にしてください。');bad.to.focus();return '入力を確認してください。';}}
@@ -330,7 +330,7 @@ function leaveDialog(who,me,today,redraw){
  const kind=choice(LEAVE_KINDS,'annual'),from=el('input',{type:'date',min:today}),to=el('input',{type:'date',min:today}),note=el('textarea',{rows:'2',placeholder:'例：家族の旅行のため'});
  from.addEventListener('change',()=>{if(from.value&&(!to.value||to.value<from.value))to.value=from.value;});
  const fWho=field('スタッフ',person,600),fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',from,600),fTo=field('最後の日',to,600),fNote=field('メモ（任意）',note,600);
- roughDialog('休暇を追加',el('div',{class:'rough-form'},one?null:fWho,fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'休暇を保存',tip:'有給休暇などを、申請なしで入れます。\n自分の分も、電話などで頼まれたスタッフの分も入れられます。\n\n保存すると、勤務の日がすぐに休暇になります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n1日だけの時は、最初の日と最後の日に同じ日を入れます。\nふだんの休みは、シフトの表のその日を押して「休み」にします。',async onSave(){
+ roughDialog('休暇を追加',el('div',{class:'rough-form'},one?null:fWho,fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'保存',tip:'有給休暇などを、申請なしで入れます。\n自分の分も、電話などで頼まれたスタッフの分も入れられます。\n\n保存すると、勤務の日がすぐに休暇になります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n1日だけの時は、最初の日と最後の日に同じ日を入れます。\nふだんの休みは、シフトの表のその日を押して「休み」にします。',async onSave(){
   [fWho,fFrom,fTo].forEach(f=>f.setError(''));
   if(!person.value){fWho.setError('スタッフを選んでください。');person.focus();return '入力を確認してください。';}
   if(!from.value||from.value<today){fFrom.setError(from.value?'今日より前の日には入れられません。':'最初の日を選んでください。');from.focus();return '入力を確認してください。';}

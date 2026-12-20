@@ -37,7 +37,7 @@ export async function shiftGroupDialog(g,draw){
  const shift=choice([['yes','追加する'],['no','追加しない']],g?.shift===false?'no':'yes','勤怠管理のシフト');
  const fName=field('分類の名前',name,600),fColor=field('色',palette.node,600,null,'勤怠管理の表で、名前の横の丸と、左の端の線に付く色です。\n\nほかの分類と同じ色は選べません。');
  const fShift=site?null:field('勤怠管理のシフト',shift,292,null,'この分類の人を、勤怠管理のシフトの表に出すかどうかです。\n\n・追加する：シフトの表に並び、目標人数も決められます。\n・追加しない：シフトの表に出ません。シフトがないので、予約の割り当ての候補にも出ません。\n\nどちらでも、打刻の記録（出退勤）は残ります。');
- roughDialog(g?'分類を編集':'分類を追加',el('div',{class:'rough-form rough-group-form'},fName,fColor,fShift),{width:440,saveLabel:'分類を保存',tip:'スタッフを、仕事の種類で分けます。\n勤怠管理の表と目標人数が、この分類ごとに分かれます。'+(site?'\n\nこの分類は、予約の現場へ行く人です。\n予約スケジュールに出るのは、この分類の人です。':''),onSave(){
+ roughDialog(g?'分類を編集':'分類を追加',el('div',{class:'rough-form rough-group-form'},fName,fColor,fShift),{width:440,saveLabel:'保存',tip:'スタッフを、仕事の種類で分けます。\n勤怠管理の表と目標人数が、この分類ごとに分かれます。'+(site?'\n\nこの分類は、予約の現場へ行く人です。\n予約スケジュールに出るのは、この分類の人です。':''),onSave(){
   [fName,fColor,fShift].forEach(f=>f?.setError(''));const v=name.value.trim(),c=palette.read(),on=site||shift.value==='yes',wrong=(f,t,at)=>{f.setError(t);at?.focus();return '入力を確認してください。';};
   if(!v)return wrong(fName,'名前を入れてください。',name);
   if(others.some(x=>x.name===v))return wrong(fName,'同じ名前の分類があります。',name);

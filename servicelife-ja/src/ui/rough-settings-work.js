@@ -75,7 +75,7 @@ function personDialog(p,draw,me){
  const fColor=field('色',colorPick.node,600,null,'予約スケジュールの帯と凡例の色です。\nチームの予約は、メンバーのうちスタッフの表で一番下の人の色になります。\n\n緑と赤は、予約の状態と注意に使うので選べません。\n他の人と同じ色も選べます（使っている人の名前が、色に重ねると出ます）。');
  showFace();
  const body=el('div',{class:'rough-form'},fPhoto,fColor,el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate),p?el('div',{class:'root-setting-row'},fSince):null);
- roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:600,saveLabel:'スタッフを保存',onSave(){
+ roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:600,saveLabel:'保存',onSave(){
   [fName,fRate,fRole,fSince,fField].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(STAFF.some(x=>x!==p&&x.name===v)){fName.setError('同じ名前のスタッフがいます。');name.focus();return '入力を確認してください。';}
@@ -100,7 +100,7 @@ function teamDialog(name,draw){
  const field_=STAFF.map(s=>s.name),members=name?TEAMS[name]:[];
  const box=text(name||'',{maxlength:'30',placeholder:'例：Dチーム'}),who=peopleBoxes(field_,members);
  const fName=field('チームの名前',box,600),fWho=field('メンバー',who.node,600,null,'登録したスタッフから選びます。\n予約一覧では、メンバーが全員その時間に勤務している時だけ、チームを割り当てられます。');
- roughDialog(name?'チームを編集':'チームを追加',el('div',{class:'rough-form'},fName,fWho),{width:440,saveLabel:'チームを保存',onSave(){
+ roughDialog(name?'チームを編集':'チームを追加',el('div',{class:'rough-form'},fName,fWho),{width:440,saveLabel:'保存',onSave(){
   [fName,fWho].forEach(f=>f.setError(''));const v=box.value.trim(),list=who.picked();
   if(!v){fName.setError('チームの名前を入れてください。');box.focus();return '入力を確認してください。';}
   if(v!==name&&(TEAMS[v]||STAFF.some(s=>s.name===v))){fName.setError('同じ名前のチームかスタッフがいます。');box.focus();return '入力を確認してください。';}
@@ -130,7 +130,7 @@ async function removeTeam(name,draw){
 const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠管理の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、稼働時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
 function timeKindDialog(item,draw){
  const box=text(item?.[1]||'',{maxlength:'20',placeholder:'例：機材の積み込み'}),f=field('名前',box,600,null,TIME_KIND_TIP);
- roughDialog(item?'時間の種類を編集':'時間の種類を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'時間の種類を保存',onSave(){
+ roughDialog(item?'時間の種類を編集':'時間の種類を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'保存',onSave(){
   f.setError('');const v=box.value.trim();
   if(!v){f.setError('名前を入れてください。');box.focus();return '入力を確認してください。';}
   if([WORK_KIND,JOB_KIND].includes(v)||PART_KINDS.some(x=>x!==item&&x[1]===v)){f.setError('同じ名前の時間の種類があります。');box.focus();return '入力を確認してください。';}
@@ -200,7 +200,7 @@ function payCloseDialog(draw){
  const now=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
  const sync=()=>{const [a,b]=payPeriodOf(ymdOf(new Date(NOW)),Number(day.value));now.textContent='今日が入る期間：'+jp(a)+'〜'+jp(b);};
  day.addEventListener('change',sync);sync();
- roughDialog('給与の締め日',el('div',{class:'rough-form'},f,now),{width:440,saveLabel:'締め日を保存',onSave(){
+ roughDialog('給与の締め日',el('div',{class:'rough-form'},f,now),{width:440,saveLabel:'保存',onSave(){
   shiftState.payClose=Number(day.value);keepShifts();draw();toast('給与の締め日を保存しました');}});
 }
 // 目標人数 by weekday (rough-goals.js), as set in its window (rough-goal-dialog.js).
@@ -262,7 +262,7 @@ export function attendancePanel(staffHref){
 // 経費の種類と承認先 --------------------------------------------------------------------------------
 function wordDialog(title,label,list,item,draw,placeholder){
  const box=text(item||'',{maxlength:'30',placeholder}),f=field(label,box,600);
- roughDialog(title,el('div',{class:'rough-form'},f),{width:440,saveLabel:label+'を保存',onSave(){
+ roughDialog(title,el('div',{class:'rough-form'},f),{width:440,saveLabel:'保存',onSave(){
   f.setError('');const v=box.value.trim();
   if(!v){f.setError(label+'を入れてください。');box.focus();return '入力を確認してください。';}
   if(list.some(x=>x!==item&&x===v)){f.setError('同じ'+label+'があります。');box.focus();return '入力を確認してください。';}
@@ -279,7 +279,7 @@ function wordRows(list,label,draw,placeholder,canDelete=()=>true){
 function kindDialog(item,draw){
  const box=text(item||'',{maxlength:'30',placeholder:'例：駐車場代'}),code=pick([['','なし'],...work.codes.map(c=>[c.code,codeLabel(c.code)])],item?codeFor(item):'');
  const f=field('種類',box,600),fCode=field('初めの勘定科目',code,600,null,'この種類の経費を入れる時に、初めから選ばれる勘定科目です。\n経費を入れる人が、その経費だけ変えられます。');
- roughDialog(item?'種類を編集':'種類を追加',el('div',{class:'rough-form'},f,fCode),{width:440,saveLabel:'種類を保存',onSave(){
+ roughDialog(item?'種類を編集':'種類を追加',el('div',{class:'rough-form'},f,fCode),{width:440,saveLabel:'保存',onSave(){
   f.setError('');const v=box.value.trim();
   if(!v){f.setError('種類を入れてください。');box.focus();return '入力を確認してください。';}
   if(work.kinds.some(x=>x!==item&&x===v)){f.setError('同じ種類があります。');box.focus();return '入力を確認してください。';}
@@ -290,7 +290,7 @@ function kindDialog(item,draw){
 function codeDialog(c,draw){
  const num=text(c?.code,{maxlength:'12',placeholder:'例：449'}),name=text(c?.name,{maxlength:'60',placeholder:'例：Motor Vehicle Expenses'});
  const fNum=field('番号',num,600,null,'会計ソフト（Xero・MYOB）の勘定科目の番号を、そのまま入れます。\n経費のCSVに、この番号が出ます。'),fName=field('名前',name,600);
- roughDialog(c?'勘定科目を編集':'勘定科目を追加',el('div',{class:'rough-form'},fNum,fName),{width:440,saveLabel:'勘定科目を保存',onSave(){
+ roughDialog(c?'勘定科目を編集':'勘定科目を追加',el('div',{class:'rough-form'},fNum,fName),{width:440,saveLabel:'保存',onSave(){
   [fNum,fName].forEach(f=>f.setError(''));const v=num.value.trim(),n=name.value.trim();
   if(!v){fNum.setError('番号を入れてください。');num.focus();return '入力を確認してください。';}
   if(work.codes.some(x=>x!==c&&x.code===v)){fNum.setError('同じ番号があります。');num.focus();return '入力を確認してください。';}
@@ -331,7 +331,7 @@ function groupDialog(g,draw){
  const fName=field('グループの名前',name,600),fAbout=field('概要',about,600,null,'チャットの右側の「概要」に出ます。'),
   fWho=field('メンバー',el('div',{},g?.fixed?note('全体のお知らせは、いつも全員です。'):el('label',{class:'rough-check'},all,'全員（新しく入ったスタッフも自動で入る）'),who.node),600);
  sync();
- roughDialog(g?'グループを編集':'グループを追加',el('div',{class:'rough-form'},fName,fAbout,fWho),{width:440,saveLabel:'グループを保存',onSave(){
+ roughDialog(g?'グループを編集':'グループを追加',el('div',{class:'rough-form'},fName,fAbout,fWho),{width:440,saveLabel:'保存',onSave(){
   [fName,fWho].forEach(f=>f.setError(''));const v=name.value.trim(),list=who.picked();
   if(!v){fName.setError('グループの名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(work.groups.some(x=>x!==g&&x.label===v)){fName.setError('同じ名前のグループがあります。');name.focus();return '入力を確認してください。';}
@@ -358,7 +358,7 @@ async function copyLink(m){
 }
 function mediumDialog(draw){
  const name=text('',{maxlength:'40',placeholder:'例：Instagram広告'}),f=field('媒体の名前',name,600,null,'媒体の名前を入れると、その媒体だけの印の付いたリンクができます。\nそのリンクを、媒体のバナーや広告の飛び先にします。');
- roughDialog('媒体を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'媒体を保存',onSave(){
+ roughDialog('媒体を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'保存',onSave(){
   f.setError('');const v=name.value.trim();
   if(!v){f.setError('媒体の名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(media().some(m=>m.name===v)){f.setError('同じ名前の媒体があります。');name.focus();return '入力を確認してください。';}
