@@ -330,7 +330,7 @@ function leaveDialog(who,me,today,redraw){
  const kind=choice(LEAVE_KINDS,'annual'),from=el('input',{type:'date',min:today}),to=el('input',{type:'date',min:today}),note=el('textarea',{rows:'2',placeholder:'例：家族の旅行のため'});
  from.addEventListener('change',()=>{if(from.value&&(!to.value||to.value<from.value))to.value=from.value;});
  const fWho=field('スタッフ',person,600),fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',from,600),fTo=field('最後の日',to,600),fNote=field('メモ（任意）',note,600);
- roughDialog('休暇を追加',el('div',{class:'rough-form'},one?null:fWho,fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'保存',tip:'有給休暇などを、申請なしで入れます。\n自分の分も、電話などで頼まれたスタッフの分も入れられます。\n\n保存すると、勤務の日がすぐに休暇になります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n1日だけの時は、最初の日と最後の日に同じ日を入れます。\nふだんの休みは、シフトの表のその日を押して「休み」にします。',async onSave(){
+ roughDialog('休暇を追加',el('div',{class:'rough-form'},one?null:fWho,fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'追加',tip:'有給休暇などを、申請なしで入れます。\n自分の分も、電話などで頼まれたスタッフの分も入れられます。\n\n追加すると、勤務の日がすぐに休暇になります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n1日だけの時は、最初の日と最後の日に同じ日を入れます。\nふだんの休みは、シフトの表のその日を押して「休み」にします。',async onSave(){
   [fWho,fFrom,fTo].forEach(f=>f.setError(''));
   if(!person.value){fWho.setError('スタッフを選んでください。');person.focus();return '入力を確認してください。';}
   if(!from.value||from.value<today){fFrom.setError(from.value?'今日より前の日には入れられません。':'最初の日を選んでください。');from.focus();return '入力を確認してください。';}
@@ -406,7 +406,7 @@ function partsEditor(parts,startOf,who,date){
   return {kind:k,from:r.from.value,to:r.to.value,...(job?{no:v.slice(4),rate:o?.rate??hourlyCostOn(who,date)}:{name:o?.name||kindLabel(k)})};};
  return {node:el('div',{},list,more),value:()=>rows.map(valueOf).sort((a,b)=>a.from.localeCompare(b.from)),first:()=>rows[0]};
 }
-const MISSED_TIP='打刻なし：シフトがあるのに、出勤の打刻がない日です（今日は、シフトの始まる時刻を過ぎてから出ます）。\n・働いていた時：本人に確かめて、開始・終了と理由を入れて「保存」を押します。\n・来なかった時：左下の「欠勤にする」を押し、当日欠勤（連絡あり）・病欠・無断欠勤（連絡なし）のどれかを記録します。';
+const MISSED_TIP='打刻なし：シフトがあるのに、出勤の打刻がない日です（今日は、シフトの始まる時刻を過ぎてから出ます）。\n・働いていた時：本人に確かめて、開始・終了と理由を入れて「追加」を押します。\n・来なかった時：左下の「欠勤にする」を押し、当日欠勤（連絡あり）・病欠・無断欠勤（連絡なし）のどれかを記録します。';
 const punchTip=()=>'勤務の記録は、打刻の誤りを正す時だけ直します。\n前の記録・直した人・日時・理由は、履歴に残ります。\n勤務の記録は消せません。\n\n・承認済みの記録：管理者が直せます（承認済みのままです）。\n・支払い済みの記録：直すと、承認と支払い済みが外れます。\nもう一度承認して、支払い済みにしてください。\n\n時間の種類：\n・'+PART_KINDS.filter(([k])=>k!==UNPAID_KIND).map(([,l])=>l).join('・')+'：稼働時間に入ります。\n・'+kindLabel(UNPAID_KIND)+'：払わない時間です。稼働時間と金額に入りません。\n・作業（受付番号）：その予約の作業時間にも入ります（予約の作業時間のタイマー）。\n・どれにも入らない時間は「勤務」です。\n・時間の種類は、設定の「勤怠管理」で足せます。\n\nオーストラリアでは、勤務の記録を'+KEEP_YEARS+'年残す決まりです（労働の役所 Fair Work）。\nスタッフを削除しても、記録は残ります。';
 function punchDialog(who,date,today,me,redraw){
  const p=punchOf(who,date),s=shiftOf(who,date),ask=fixAskOn(who,date);
@@ -423,7 +423,7 @@ function punchDialog(who,date,today,me,redraw){
  // Create time entry or Report Absence; Homebase: Add hours as scheduled or a no-show).
  const missed=!p&&!!s&&!markOf(who,date)&&date<=today;
  const absentBtn=missed?button('欠勤にする',()=>{node.dispatchEvent(new Event('close'));dayDialog(who,date,redraw,today,me,undefined,true);},{class:'rough-side'}):null;
- const node=roughDialog(ask?'打刻の修正の申請':p?'勤務の記録を直す':'勤務の記録を足す',body,{width:580,left:decline||absentBtn,saveLabel:ask?'承認して直す':'保存',tip:missed?MISSED_TIP+'\n\n'+punchTip():punchTip(),onSave(){
+ const node=roughDialog(ask?'打刻の修正の申請':p?'勤務の記録を直す':'勤務の記録を追加',body,{width:580,left:decline||absentBtn,saveLabel:ask?'承認して直す':p?'保存':'追加',tip:missed?MISSED_TIP+'\n\n'+punchTip():punchTip(),onSave(){
   [fFrom,fTo,fParts,fWhy].forEach(f=>f.setError(''));
   if(!from.value){fFrom.setError('開始を入れてください。');from.focus();return '入力を確認してください。';}
   if(to.value&&to.value<=from.value){fTo.setError('終了は開始より後にしてください。');to.focus();return '入力を確認してください。';}
@@ -440,7 +440,7 @@ function punchDialog(who,date,today,me,redraw){
   const marks=p?.kiosk;fixPunch(who,date,{from:from.value,to:to.value,parts:list},why.value.trim(),me,nextStamp(p,NOW));
   if(marks){punchOf(who,date).kiosk=marks;keepShifts();}
   if(ask)Object.assign(ask,{state:'ok',by:nameOf(me),byId:idOf(me),at:NOW,seen:false});
-  redraw();toast(nameOf(who)+'：'+dayText(date)+'の勤務の記録を'+(ask?'申請のとおりに直しました':p?'直しました':'足しました'));}});
+  redraw();toast(nameOf(who)+'：'+dayText(date)+'の勤務の記録を'+(ask?'申請のとおりに直しました':p?'直しました':'追加しました'));}});
 }
 // 打刻の修正を申請 (the person's own day, not paid yet): the times it should have been and why; 管理者権限以上 approves it
 // (punchDialog). One request waits per day; asking again changes it, 申請を取り下げる takes it back.

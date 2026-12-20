@@ -938,7 +938,7 @@ export function reportMailPanel(){
  // メールの見本 is a side way (light grey): the mail of the setting kept, not of the form not saved yet.
  const sample=button([icon('envelope'),' メールの見本'],()=>mailExample(checked()[0]||'day'),{class:'rough-side'});
  return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'report-mail'},el('h2',{text:'定時レポート'}),
-  el('p',{class:'root-setting-description',text:'集計レポートの数字を、日報・週報・月報などのメールにして、決めた時刻に送ります。'}),el('div',{class:'rough-sub-inline'},sample),form,el('div',{class:'root-setting-actions'},save,cancel,status));
+  el('p',{class:'root-setting-description',text:'集計レポートの数字を、日報・週報・月報などのメールにして、決めた時刻に送ります。'}),el('div',{class:'rough-sub-inline'},sample),form,el('div',{class:'root-setting-actions'},cancel,save,status));
 }
 
 // --- The screen: six tabs (2026-12-16, the pictures the owner chose; every figure and list of the eight tabs before is in them).

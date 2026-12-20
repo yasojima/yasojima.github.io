@@ -273,8 +273,8 @@ export function roughAssistant(){
   // Done for the person (yes said): what it is now, its page, and 取り消す.
   if(a.confirmed||a.job==='undo')return resultCard(a,m);
   if(a.job==='act')return actCard(a,m);
-  if(a.job==='expense'){const d=a.draft,doing=solo()?'保存の画面に入れて開きます（最後の「保存」はあなたが押します）':'申請の画面に入れて開きます（最後の「申請」はあなたが押します）';
-   if(m.saved)return bubble('ai',el('p',{text:solo()?'保存しました。':'申請しました。'}),expenseRef(m.saved));
+  if(a.job==='expense'){const d=a.draft,doing=solo()?'追加の画面に入れて開きます（最後の「追加」はあなたが押します）':'申請の画面に入れて開きます（最後の「申請」はあなたが押します）';
+   if(m.saved)return bubble('ai',el('p',{text:solo()?'追加しました。':'申請しました。'}),expenseRef(m.saved));
    // Nothing changed: only the question; the draft above stays as it is.
    if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：金額は80ドル、支払方法は現金）。'}));
    const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.fromPhoto?'今、私が領収書の写真から経費の申請の下書きを作りますね。':a.say||'経費の下書きを作りました。';
@@ -477,7 +477,7 @@ export function roughAssistant(){
    const made=giveTasks({text:t.text,due:t.due,people:[solo()?'':t.who],room:t.room||roomFor(me,t.who),by:solo()?'':me});
    m.result={ref:{type:'task',id:made[0].id},said:self?'タスクにしました。今こうなりました。':'頼みました。今こうなりました。社内チャットにも届いています。'};toast(self?'タスクにしました':t.who+'さんに頼みました');}
   else if(a.job==='expense'){m.result={waiting:true};
-   openExpenseDraft(m.answer.draft,me,x=>{m.result={ref:{type:'expense',id:x.id},said:(solo()?'保存しました。':'申請しました。')+'今こうなりました。'};keep();paint();});}
+   openExpenseDraft(m.answer.draft,me,x=>{m.result={ref:{type:'expense',id:x.id},said:(solo()?'追加しました。':'申請しました。')+'今こうなりました。'};keep();paint();});}
   d.done=true;m.done=true;
  }
  function undo(m){
@@ -490,7 +490,7 @@ export function roughAssistant(){
  function resultCard(a,m){
   const r=m.result;
   if(!r)return bubble('ai',el('p',{text:'少し待ってください…'}));
-  if(r.waiting)return bubble('ai',el('p',{text:'申請の画面に入れて開きました。内容を確かめて、最後の「'+(solo()?'保存':'申請')+'」を押してください。'}));
+  if(r.waiting)return bubble('ai',el('p',{text:'申請の画面に入れて開きました。内容を確かめて、最後の「'+(solo()?'追加':'申請')+'」を押してください。'}));
   const gone=r.undone&&r.ref.type==='task';
   return bubble('ai',el('p',{text:r.said}),gone?'':refCard(r.ref,who.me,who.role),
    gone?'':el('p',{class:'rough-ai-sub',text:'リンクを開いて、ちゃんとできているか、ご自分の目で確かめてください。'}),

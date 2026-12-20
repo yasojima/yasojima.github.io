@@ -381,7 +381,7 @@ function serviceDialog(svc,redraw){
   total.replaceChildren(...(total.hidden?[]:[calc&&x.period?'予約フォームの料金（期間中）：':'予約フォームの料金：',...(calc?[amount(v.price)+' ',el('span',{class:'rough-adjust-'+x.dir,text:adjustText(x)}),' ＝ '+amount(adjusted(v.price,x))]:[amount(v.price)]),calc&&x.period?el('div',{class:'rough-muted-cell',text:'期間外は '+amount(v.price)}):'']));};
  const body=el('div',{class:'rough-form'},f.name,single(f.price),el('div',{class:'root-setting-row'},f.dir,f.value),detail,total,single(f.active));
  body.addEventListener('input',sync);body.addEventListener('change',sync);sync();
- roughDialog(svc?'サービスを編集':'サービスを追加',body,{onSave(){
+ roughDialog(svc?'サービスを編集':'サービスを追加',body,{saveLabel:svc?'保存':'追加',onSave(){
   const v=read(),x=v.adjust;
   f.name.setError(!v.name?'サービス名を入力してください。':state.services.some(s=>s!==svc&&s.name===v.name)?'同じ名前のサービスがあります。':'');
   f.price.setError(price.validity.badInput||v.price<0?'0以上の数字を入力してください。':x&&v.price==null?'増減を使うときは、通常料金を入力してください。':'');
@@ -754,7 +754,7 @@ function payRulesPanel(templatesHref){
    payStep(2,'お客様の「はい」の後、予約が自動で確定',false,help('上の手順2と同じメールが届きます。'))))]),
   el('div',{class:'rough-column rough-pay-rule rough-pay-exception'},el('h3',{},'他の日時を提案した場合',el('span',{class:'rough-pay-badge',text:'例外'})),help('お客様が提示した候補の日時以外を、予約一覧で提案した場合（「他の日時を提案」や「日時を変更」で希望にない日時を選んだ場合）のみ、この流れになります。'),el('ol',{class:'rough-pay-steps rough-pay-flow'},
    payStep(1,'お客様へ、日時の確認が自動送信',false,help('お客様に届くメールは、予約一覧で選んだ「変更の理由」で変わります（お客様の都合は「日時の確認（お客様のご依頼）」、事業所の都合は「日時の確認」）。'),f.reply,ex(replyExample),mails['date-ask']?.node,mails['date-confirm'].node),
-   payStep(2,'お客様の「はい」の後、'+(before?'決済リンクが自動送信':'予約が自動で確定'),false,help(before?'この後は上の手順2・手順3と同じです。':'上の手順2と同じメールが届きます。')))),el('div',{class:'root-setting-actions'},save,cancel,status));
+   payStep(2,'お客様の「はい」の後、'+(before?'決済リンクが自動送信':'予約が自動で確定'),false,help(before?'この後は上の手順2・手順3と同じです。':'上の手順2と同じメールが届きます。')))),el('div',{class:'root-setting-actions'},cancel,save,status));
  draw();let saved=formState(rules);const dirty=()=>rules.isConnected&&formState(rules)!==saved;unsaved.add(dirty);
  return {node:rules,dirty,reset:()=>{reset();status.textContent='';}};
 }
@@ -829,7 +829,7 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
   const first=Object.keys(e).find(k=>e[k]);if(first)f[first].querySelector('input,textarea,select')?.focus();
   return !first;
  };
- const saveButton=button([icon('save'),' 変更を保存'],()=>{status.textContent='';if(!check())return;
+ const saveButton=button([icon('save'),' 会社情報を保存'],()=>{status.textContent='';if(!check())return;
   Object.assign(state.company,{name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),address:address.value.trim(),url:url.value.trim(),timezone:tz.value,currency:currency.value,abn:abnDigits().replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/,'$1 $2 $3 $4'),gst:gst.value==='yes'});abn.value=state.company.abn;if(state.company.gst)for(const a of GST_ASKS)setGstAsk(a.key,gstPicks[a.key].value);Object.assign(state.hours,{start:start.value,end:end.value});
   saved=formState(basic);drawReflect();status.textContent='✓ 保存しました（メール署名・発行者情報・予約フォームにも反映されます）';},{class:'primary'});
  const reset=()=>{name.value=c.name;phone.value=c.phone;email.value=c.email;address.value=c.address;url.value=c.url;tz.value=c.timezone;currency.value=c.currency;abn.value=c.abn||'';gst.value=c.gst?'yes':'no';for(const a of GST_ASKS)gstPicks[a.key].value=gstAsk(a.key);syncGst();showTz();start.value=h.start;end.value=h.end;for(const box of Object.values(f))box.setError('');};
@@ -841,7 +841,7 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
   el('div',{class:'rough-column'},f.name,el('div',{class:'root-setting-row'},f.phone,f.email),f.address,
    el('div',{class:'root-setting-row rough-hours'},f.start,el('span',{class:'rough-range-mark',text:'〜'}),f.end),
    f.url,el('div',{class:'root-setting-row'},f.tz,f.currency),el('div',{class:'root-setting-row'},f.abn,f.gst),gstRows,depositRow),
-  el('div',{class:'root-setting-actions'},saveButton,cancelButton,status));
+  el('div',{class:'root-setting-actions'},cancelButton,saveButton,status));
  syncGst();let saved=formState(basic);const dirty=()=>basic.isConnected&&formState(basic)!==saved;unsaved.add(dirty);
  const holidays=el('section',{'data-tab':'holidays'});
  const redraw=()=>holidays.replaceChildren(help('定休日と臨時休業は、追加・編集画面の「保存」で、その場で確定します。休業日は予約フォームで選べなくなります。'),el('div',{class:'rough-two-col'},...holidaySections(redraw)));redraw();
@@ -933,7 +933,7 @@ function roleDialog(role,redraw){
 }
 function departmentDialog(dept,redraw){
  const name=input(dept?.name||'',{maxlength:'40',placeholder:'例：営業部'});
- roughDialog(dept?'部署を編集':'部署を追加',el('div',{class:'rough-form'},field('部署名',name,600)),{width:440,onSave(){const v=name.value.trim();if(!v)return '部署名を入力してください。';if(state.departments.some(d=>d!==dept&&d.name===v))return '同じ名前の部署があります。';if(dept)dept.name=v;else state.departments.push({id:'d'+state.nextId++,name:v});redraw();toast(dept?'部署を変更しました':'部署を追加しました');}});
+ roughDialog(dept?'部署を編集':'部署を追加',el('div',{class:'rough-form'},field('部署名',name,600)),{width:440,saveLabel:dept?'保存':'追加',onSave(){const v=name.value.trim();if(!v)return '部署名を入力してください。';if(state.departments.some(d=>d!==dept&&d.name===v))return '同じ名前の部署があります。';if(dept)dept.name=v;else state.departments.push({id:'d'+state.nextId++,name:v});redraw();toast(dept?'部署を変更しました':'部署を追加しました');}});
 }
 async function deleteDepartment(d,redraw){if(!await askDelete(d.name,'所属しているスタッフは「部署なし」になります。',null,'部署'))return;state.departments=state.departments.filter(x=>x!==d);redraw();toast('部署を削除しました');}
 
@@ -973,7 +973,7 @@ function requestsPanel(){
  const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  let saved=formState(form);const dirty=()=>form.isConnected&&formState(form)!==saved;unsaved.add(dirty);
  return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'requests'},el('h2',{text:'依頼の整理'}),
-  el('p',{class:'root-setting-description',text:quotes?'日時が決まらないまま古くなった依頼と、お返事のない見積もりを、予約一覧から自動でしまいます。':'日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。'}),form,el('div',{class:'root-setting-actions'},save,cancel,status));
+  el('p',{class:'root-setting-description',text:quotes?'日時が決まらないまま古くなった依頼と、お返事のない見積もりを、予約一覧から自動でしまいます。':'日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。'}),form,el('div',{class:'root-setting-actions'},cancel,save,status));
 }
 
 // 自由な欄 (Jobber's Custom fields, help.getjobber.com/en/articles/custom-fields/): the vendor's own fields, each with a name, a
@@ -1038,7 +1038,7 @@ function fieldDialog(f,to,redraw){
  const shape=()=>({type:type.value,options:options.value.split('\n').map(x=>x.trim()).filter(Boolean),name:name.value.trim()||'初めの値'});
  const paint=(v=ctl?ctl.read():f?.value??'')=>{fOpts.hidden=type.value!=='select';ctl=fieldControl(shape(),v);slot.replaceChildren(field('初めの値（なくてもよい）',ctl.node,600));};
  type.addEventListener('change',()=>paint(''));options.addEventListener('input',()=>{if(type.value==='select')paint();});paint();
- roughDialog(f?'欄を編集':(to==='booking'?'予約の欄を追加':'顧客の欄を追加'),el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fName,fType),fOpts,slot),{tip:FIELD_TIP,onSave(){
+ roughDialog(f?'欄を編集':(to==='booking'?'予約の欄を追加':'顧客の欄を追加'),el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fName,fType),fOpts,slot),{tip:FIELD_TIP,saveLabel:f?'保存':'追加',onSave(){
   fName.setError('');fOpts.setError('');const v=name.value.trim(),x=shape();
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(state.fields.some(y=>y!==f&&y.to===to&&y.name===v)){fName.setError('同じ名前の欄があります。');name.focus();return '入力を確認してください。';}
@@ -1124,7 +1124,7 @@ export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=
  const error=el('div',{class:'rough-error',hidden:true,role:'alert'});
  const footer=el('footer',{},left?el('span',{class:'rough-foot-left'},left):null,button(onSave?'キャンセル':'閉じる',leave));
  // onSave may ask first (a promise); false keeps the dialog open without a message.
- if(onSave)footer.append(button([icon('save'),' '+saveLabel],async()=>{const problem=await onSave();if(problem===false)return;if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
+ if(onSave)footer.append(button([icon(/^(追加|登録)$/.test(saveLabel)?'plus':'save'),' '+saveLabel],async()=>{const problem=await onSave();if(problem===false)return;if(problem){error.textContent=problem;error.hidden=false;}else close();},{class:'primary'}));
  node.append(el('header',{},el('h2',{},title,tip?infoTip(tip,title+'の説明'):null),button('×',leave,{class:'close','aria-label':'閉じる'})),el('div',{class:'dialog-body'},error,body),footer);
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)leave();}});
  node.addEventListener('cancel',e=>{if(e.target===node){e.preventDefault();leave();}});
@@ -1145,7 +1145,7 @@ function regularDialog(rule,redraw){
  const current=()=>({mode:mode.value,days:checked(body,'day'),weeks:checked(body,'week'),base:base.value});
  const sync=()=>{weeksBox.hidden=mode.value!=='monthly';baseBox.hidden=mode.value!=='biweekly';const x=current();preview.textContent=x.days.length&&(x.mode!=='monthly'||x.weeks.length)&&(x.mode!=='biweekly'||x.base)?'表示：'+ruleText(x):'表示：曜日を選んでください';};
  body.addEventListener('change',sync);sync();
- roughDialog(rule?'定休日を編集':'定休日を追加',body,{onSave(){const x=current();if(!x.days.length)return '曜日を1つ以上選んでください。';if(x.mode==='monthly'&&!x.weeks.length)return '第何週を1つ以上選んでください。';if(x.mode==='biweekly'&&!x.base)return '基準日を選んでください。';if(x.mode!=='monthly')x.weeks=[];if(x.mode!=='biweekly')x.base='';if(state.regular.some(r=>r!==rule&&ruleText(r)===ruleText(x)))return '同じ定休日がすでに登録されています。';if(rule)Object.assign(rule,x);else state.regular.push({id:state.nextId++,...x});redraw();toast(rule?'定休日を変更しました':'定休日を追加しました');}});
+ roughDialog(rule?'定休日を編集':'定休日を追加',body,{saveLabel:rule?'保存':'追加',onSave(){const x=current();if(!x.days.length)return '曜日を1つ以上選んでください。';if(x.mode==='monthly'&&!x.weeks.length)return '第何週を1つ以上選んでください。';if(x.mode==='biweekly'&&!x.base)return '基準日を選んでください。';if(x.mode!=='monthly')x.weeks=[];if(x.mode!=='biweekly')x.base='';if(state.regular.some(r=>r!==rule&&ruleText(r)===ruleText(x)))return '同じ定休日がすでに登録されています。';if(rule)Object.assign(rule,x);else state.regular.push({id:state.nextId++,...x});redraw();toast(rule?'定休日を変更しました':'定休日を追加しました');}});
 }
 async function deleteRegular(r,redraw){if(!await askDelete(ruleText(r),'',null,'定休日'))return;state.regular=state.regular.filter(x=>x!==r);redraw();toast('定休日を削除しました');}
 async function deleteClosure(c,redraw){if(!await askDelete(closureText(c),'',null,'臨時休業'))return;state.closures=state.closures.filter(x=>x!==c);redraw();toast('臨時休業を削除しました');}
@@ -1153,7 +1153,7 @@ function closureDialog(item,redraw){
  const from=input(item?.from||'',{type:'date'}),to=input(item?.to||'',{type:'date'});
  from.addEventListener('change',()=>{if(!to.value||to.value<from.value)to.value=from.value;});
  const body=el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},field('開始日',from,600),field('終了日',to,600)),help('1日だけ休む場合は、開始日と終了日に同じ日を選びます。休業の理由は入力しません。'));
- roughDialog(item?'臨時休業を編集':'休業日を追加',body,{onSave(){if(!from.value||!to.value)return '開始日と終了日を選んでください。';if(to.value<from.value)return '終了日は開始日と同じ日か、それより後にしてください。';const x={from:from.value,to:to.value};const clash=state.closures.find(c=>c!==item&&c.from<=x.to&&x.from<=c.to);if(clash)return '登録済みの臨時休業（'+closureText(clash)+'）と期間が重なっています。1つにまとめて登録してください。';if(item)Object.assign(item,x);else state.closures.push({id:state.nextId++,...x});redraw();toast(item?'臨時休業を変更しました':'臨時休業を追加しました');}});
+ roughDialog(item?'臨時休業を編集':'休業日を追加',body,{saveLabel:item?'保存':'追加',onSave(){if(!from.value||!to.value)return '開始日と終了日を選んでください。';if(to.value<from.value)return '終了日は開始日と同じ日か、それより後にしてください。';const x={from:from.value,to:to.value};const clash=state.closures.find(c=>c!==item&&c.from<=x.to&&x.from<=c.to);if(clash)return '登録済みの臨時休業（'+closureText(clash)+'）と期間が重なっています。1つにまとめて登録してください。';if(item)Object.assign(item,x);else state.closures.push({id:state.nextId++,...x});redraw();toast(item?'臨時休業を変更しました':'臨時休業を追加しました');}});
 }
 
 async function deleteSignature(sig,redraw){
@@ -1170,7 +1170,7 @@ function signatureDialog(sig,redraw){
  const chips=tokenChips([...COMPANY_FIELDS.map(([,l])=>l),STAFF_TOKEN],()=>body,sync);
  const form=el('div',{class:'rough-form'},field('署名の名前',name,600),field('本文',body,600,help('差し込み項目を押すと、カーソルの位置に入ります。会社情報の項目は、会社情報を変更すると自動で変わります。')),chips,el('h3',{text:'表示の例'}),preview,help('緑の下線＝会社情報（またはログイン中のスタッフ）から自動で入る部分。'));
  if(sig?.standard)form.append(help('「標準の署名」は削除できません。新しいメールの種類には、この署名が入ります。'));
- roughDialog(sig?'署名を編集':'署名を追加',form,{width:600,onSave(){
+ roughDialog(sig?'署名を編集':'署名を追加',form,{width:600,saveLabel:sig?'保存':'追加',onSave(){
   if(!name.value.trim())return '署名の名前を入力してください。';
   if(state.signatures.some(s=>s!==sig&&s.name===name.value.trim()))return '同じ名前の署名があります。';
   if(!body.value.trim())return '本文を入力してください。';
@@ -1253,7 +1253,7 @@ function replyDialog(item,redraw){
  const title=input(item?.title||'',{maxlength:'40',placeholder:'例：到着の遅れ'}),body=el('textarea',{rows:'6'});body.value=item?.body||'{お客様の名前} 様\n\n';
  const preview=el('div',{class:'rough-preview-slot'}),f={title:field('タイトル',title,600),body:field('本文',body,600,help('差し込み項目を押すと、カーソルの位置に入ります。'))};
  const sync=()=>{preview.replaceChildren(mailSheet('message',el('div',{text:'件名：（返信する時に入ります）'}),el('div',{class:'rough-mail-text'},filled(body.value,mailContext().values))));for(const x of Object.values(f))x.setError('');};body.addEventListener('input',sync);title.addEventListener('input',()=>f.title.setError(''));sync();
- roughDialog(item?'返信テンプレートを編集':'返信テンプレートを追加',el('div',{class:'rough-form'},f.title,f.body,tokenChips(REPLY_TOKENS,()=>body,sync),el('h3',{text:'表示の例'}),preview,help('緑の下線の部分は自動で入ります。')),{width:600,onSave(){
+ roughDialog(item?'返信テンプレートを編集':'返信テンプレートを追加',el('div',{class:'rough-form'},f.title,f.body,tokenChips(REPLY_TOKENS,()=>body,sync),el('h3',{text:'表示の例'}),preview,help('緑の下線の部分は自動で入ります。')),{width:600,saveLabel:item?'保存':'追加',onSave(){
   const name=title.value.trim(),bad=unknownTokens(body.value,REPLY_TOKENS);let first=null;
   if(!name){f.title.setError('タイトルを入力してください。');first=title;}
   else if(state.replies.some(r=>r!==item&&r.title===name)){f.title.setError('同じタイトルがあります。');first=title;}
@@ -1434,7 +1434,7 @@ const REQUIREMENTS={
  ['営業時間と休日を予約フォームのカレンダーに反映し、休みの日は「休み」と表示して選べなくする','仕様書/設定.md 会社情報3'],
  ['反映先（メール署名・見積書と請求書の発行者情報・予約フォームのカレンダー）を、行ごとに分けて同じ画面から確認できる','2026-12-02 本人提案'],
  ['反映先の一覧は1か所の定義から作り、反映先が増減しても画面と実際がずれない','2026-12-02 本人と合意'],
- ['基本情報と営業時間は「変更を保存」1つでまとめて保存する（B案）','2026-12-02 本人選択'],
+ ['基本情報と営業時間は「会社情報を保存」1つでまとめて保存する（B案）','2026-12-02 本人選択'],
  ['保存の動きはアプリ共通：入力欄は下の保存ボタン、一覧の行は追加・編集画面の「保存」でその場で確定。固定の保存ボタン・自動保存・まとめて保存は使わない','2026-12-02 本人と合意'],
  ['休日を追加・変更・削除したら、右下の短い通知で確定したことを伝える','2026-12-02 本人と合意'],
  ['入力欄・表・ボタンを600pxの1本の列にそろえ、文字と編集ボタンを近づける（入力欄のない反映先タブの表だけ最大760px）','2026-12-02 本人指摘'],

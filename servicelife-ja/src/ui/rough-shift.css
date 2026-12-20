@@ -309,14 +309,22 @@
 .rough-shift .rough-shift-gap.is-short{color:#c62828}
 .rough-shift .rough-shift-gap.is-even{color:#78858c}
 /* 設定 › スタッフとチーム: the colour of a 分類 (rough-groups.js), and the palette it is chosen from (rough-palette.js). */
-.rough-palette-grid{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
-.rough-dialog .rough-palette-cell{height:28px;min-height:0;min-width:0;padding:0;border:0;border-radius:6px;background:var(--chip);cursor:pointer}
-.rough-dialog .rough-palette-cell:is(:hover,:focus-visible){background:var(--chip);filter:brightness(.88)}
-.rough-dialog .rough-palette-cell[aria-checked=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #263238}
-.rough-palette-own{position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;margin-top:10px;padding:0 12px 0 6px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;cursor:pointer}
-.rough-palette-own:is(:hover,:focus-within){background:#f3f4f6}
-.rough-palette-now{width:20px;height:20px;border-radius:5px;background:var(--chip);box-shadow:inset 0 0 0 1px rgba(38,50,56,.2)}
-.rough-dialog .rough-palette-own input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
+.rough-palette{display:grid;grid-template-columns:276px 26px;gap:10px 14px}
+.rough-dialog.is-beside .rough-group-form>.root-setting-field:not(:last-child){margin-bottom:16px}.rough-dialog.is-beside .rough-group-form>.root-setting-field:last-child{margin-bottom:4px}.rough-group-form .rough-press{width:200px}
+/* The name, the colour and the switch stand in the middle over the board, which is as wide as the window; so do the buttons. */
+.rough-group-form>.root-setting-field{justify-items:center;text-align:center;margin-left:auto;margin-right:auto}.rough-group-form input[type=text]{text-align:center}.rough-group-form .rough-palette-now{justify-self:center}.rough-dialog.is-beside:has(.rough-group-form)>footer{justify-content:center}
+.rough-palette-now{grid-column:1/-1;width:64px;height:32px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(38,50,56,.14)}
+.rough-palette-board,.rough-palette-bar{position:relative;height:220px;border-radius:8px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.rough-palette-cells{display:grid;grid-template:repeat(10,22px)/repeat(12,23px);border-radius:8px;overflow:hidden}
+.rough-palette-cells>i{display:grid;place-items:center}.rough-palette-cells>.is-used{cursor:not-allowed}
+.rough-palette-cells>.is-used::after{content:'';width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(38,50,56,.3)}
+/* The white squares and the light end of the bar keep an edge on the white window. */
+.rough-palette-board::after,.rough-palette-bar::after{content:'';position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(38,50,56,.14);pointer-events:none}
+.rough-palette-frame,.rough-palette-knob{position:absolute;z-index:1;box-sizing:border-box;border:3px solid #fff;border-radius:5px;box-shadow:0 0 0 1px rgba(38,50,56,.45),0 1px 4px rgba(38,50,56,.35);pointer-events:none}
+.rough-palette-frame{width:29px;height:28px;margin:-3px}
+.rough-palette-knob{left:-4px;right:-4px;height:16px;margin-top:-8px;border-radius:8px}
+.rough-dialog :is(.rough-palette-board,.rough-palette-bar):is(:focus,:focus-visible){outline:0;box-shadow:none}
+:is(.rough-palette-board:focus-visible .rough-palette-frame,.rough-palette-bar:focus-visible .rough-palette-knob){box-shadow:0 0 0 2px #263238}
 .rough-group-dot{display:inline-block;vertical-align:middle;width:12px;height:12px;border-radius:50%;background:var(--grp)}
 .rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px auto 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
 /* One line: the room under the select beside it is empty. */

@@ -3134,12 +3134,12 @@ function laborDialog(b,r){
  const base=b.at?new Date(b.at):new Date(NOW),day=el('input',{type:'date'}),from=el('input',{type:'time'}),to=el('input',{type:'time'}),memo=el('input',{type:'text'});
  day.value=base.getFullYear()+'-'+pad(base.getMonth()+1)+'-'+pad(base.getDate());from.value=pad(base.getHours())+':'+pad(base.getMinutes());to.value=pad(base.getHours()+2)+':'+pad(base.getMinutes());
  const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,292),fTo=field('終えた時刻',to,292),fMemo=field('メモ',memo,600);
- roughDialog('作業時間を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fWho,fDay),el('div',{class:'root-setting-row'},fFrom,fTo),fMemo),{saveLabel:'保存',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、設定の「スタッフとチーム」の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
+ roughDialog('作業時間を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fWho,fDay),el('div',{class:'root-setting-row'},fFrom,fTo),fMemo),{saveLabel:'追加',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、設定の「スタッフとチーム」の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
   [fDay,fFrom,fTo].forEach(f=>f.setError(''));
   const t=x=>+new Date(day.value+'T'+x.value);
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
   if(!from.value||!to.value||!(t(to)>t(from))){fTo.setError('終えた時刻は、始めた時刻より後にしてください。');to.focus();return '入力を確認してください。';}
-  b.labor=[...typedLabor(b),laborRow(who.value,t(from),t(to),memo.value.trim())];note(b,'作業時間（'+who.value+'）を記録しました');r();toast('受付番号 '+b.no+'：作業時間を保存しました');}});
+  b.labor=[...typedLabor(b),laborRow(who.value,t(from),t(to),memo.value.trim())];note(b,'作業時間（'+who.value+'）を記録しました');r();toast('受付番号 '+b.no+'：作業時間を追加しました');}});
 }
 function laborCard(b,r){
  // A timer running: from when, the time so far (a running clock, as Jobber's Labor shows it) and no cost yet.
@@ -3184,13 +3184,13 @@ function expenseDialog(b,r){
  const fVendor=field('仕入れ先',el('div',{},vendor,vendorList),292),fCode=field('勘定科目',code,292,null,'会計ソフト（Xero・MYOB）の勘定科目です。\n品目に経費の種類（設定の「経費の種類と承認先」）を入れると、その種類の勘定科目が入ります。\nこの経費だけ変えることもできます。');
  // The same choices and values as the expenses screen (gst: '' included / 'none', receipt: the file's name).
  const gst=gstIncluded()?gstPaidSelect(''):null,file=el('input',{type:'file',accept:'application/pdf,image/jpeg,image/png'});
- roughDialog('経費を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fItem,fCode),fMemo,el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fVendor,gst?field('GST',gst,292,null,GST_PAID_TIP):null),field('領収書（PDF・JPEG・PNG）',file,600)),{saveLabel:'保存',onSave(){
+ roughDialog('経費を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fItem,fCode),fMemo,el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fVendor,gst?field('GST',gst,292,null,GST_PAID_TIP):null),field('領収書（PDF・JPEG・PNG）',file,600)),{saveLabel:'追加',onSave(){
   [fItem,fDay,fSum].forEach(f=>f.setError(''));const v=Number(sum.value);
   if(!item.value.trim()){fItem.setError('品目を入れてください。');item.focus();return '入力を確認してください。';}
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
   if(!(v>0)){fSum.setError('金額を入れてください。');sum.focus();return '入力を確認してください。';}
   const f=file.files[0],now=later(b),k=Math.max(0,...expensesOf(b).map(x=>Number(String(x.id||'').split('-E')[1])||0))+1;
-  b.expenses=[...expensesOf(b),{id:b.no+'-E'+k,item:item.value.trim(),vendor:vendor.value.trim(),code:code.value,memo:memo.value.trim(),t:companyNoon(day.value),changed:now,sum:round2(v),gst:gst?gst.value:'',...(f?{receipt:f.name}:{})}];note(b,'経費（'+item.value.trim()+' '+money(round2(v))+'）を記録しました');r();toast('受付番号 '+b.no+'：経費を保存しました');}});
+  b.expenses=[...expensesOf(b),{id:b.no+'-E'+k,item:item.value.trim(),vendor:vendor.value.trim(),code:code.value,memo:memo.value.trim(),t:companyNoon(day.value),changed:now,sum:round2(v),gst:gst?gst.value:'',...(f?{receipt:f.name}:{})}];note(b,'経費（'+item.value.trim()+' '+money(round2(v))+'）を記録しました');r();toast('受付番号 '+b.no+'：経費を追加しました');}});
 }
 function expenseCard(b,r){
  const withGst=gstIncluded(),dash=()=>el('span',{class:'rough-bk-none',text:'—'});
@@ -3514,11 +3514,11 @@ function paperDialog(b,r){
  const name=el('input',{type:'text'}),day=el('input',{type:'date'}),who=el('select',{'aria-label':'記録した人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,ME);
  day.value=bookingDay(b);
  const fName=field('書類の名前',name,600),fDay=field('日付',day,292),fWho=field('記録した人',who,292);
- roughDialog('提出書類を追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fDay,fWho)),{saveLabel:'保存',onSave(){
+ roughDialog('提出書類を追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fDay,fWho)),{saveLabel:'追加',onSave(){
   fName.setError('');fDay.setError('');
   if(!name.value.trim()){fName.setError('書類の名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
-  b.papers=[...(b.papers||[]),{name:name.value.trim(),t:companyNoon(day.value),who:who.value}];note(b,'提出書類（'+name.value.trim()+'）を記録しました');r();toast('受付番号 '+b.no+'：提出書類を保存しました');}});
+  b.papers=[...(b.papers||[]),{name:name.value.trim(),t:companyNoon(day.value),who:who.value}];note(b,'提出書類（'+name.value.trim()+'）を記録しました');r();toast('受付番号 '+b.no+'：提出書類を追加しました');}});
 }
 function paperCard(b,r){
  if(vendorSetting('special')!=='on')return null;
@@ -3529,9 +3529,9 @@ function paperCard(b,r){
 // Jobber's notes on the right: internal notes for yourself or the team, newest first.
 function notesCard(b,r,who=ME){
  const add=()=>{const text=el('textarea',{rows:5});const f=field('メモ',text,600);
-  roughDialog('社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:'保存',tip:'お客様には見えません。',onSave(){
+  roughDialog('社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:'追加',tip:'お客様には見えません。',onSave(){
    f.setError('');if(!text.value.trim()){f.setError('メモを入れてください。');text.focus();return '入力を確認してください。';}
-   b.notes=[{t:later(b),who,text:text.value.trim()},...(b.notes||[])];r();toast('受付番号 '+b.no+'：メモを保存しました');}});};
+   b.notes=[{t:later(b),who,text:text.value.trim()},...(b.notes||[])];r();toast('受付番号 '+b.no+'：メモを追加しました');}});};
  const list=b.notes||[];
  return el('section',{class:'rough-bk-notes'},partHead('メモ',list.length?addButton('社内メモを追加',add):null),
   list.length?el('ol',{class:'rough-bk-notelist'},list.map(x=>el('li',{},el('p',{text:x.text}),el('span',{text:x.who+'・'+fmt(x.t)}))))

@@ -225,12 +225,12 @@ async function undoMerge(p,m,redraw){
 const noteId=()=>'n'+Math.random().toString(36).slice(2,9);
 function noteDialog(p,redraw,note=null){
  const text=el('textarea',{rows:5}),f=field('メモ',text,600);text.value=note?.text||'';
- roughDialog(note?'社内メモを編集':'社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:'保存',tip:'お客様には見えません。\nこのお客様のすべての予約で共通のメモです。',onSave(){
+ roughDialog(note?'社内メモを編集':'社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:note?'保存':'追加',tip:'お客様には見えません。\nこのお客様のすべての予約で共通のメモです。',onSave(){
   f.setError('');if(!text.value.trim()){f.setError('メモを入れてください。');text.focus();return '入力を確認してください。';}
   const o=own(p.id);
   if(note)o.notes=(o.notes||[]).map(x=>x.id===note.id?{...x,text:text.value.trim(),edited:Math.max(NOW,Date.now())}:x);
   else o.notes=[{id:noteId(),t:Math.max(NOW,Date.now()),who:ME,text:text.value.trim(),pin:false},...(o.notes||[])];
-  keep();redraw();toast('メモを保存しました');}});
+  keep();redraw();toast(note?'メモを保存しました':'メモを追加しました');}});
 }
 // A merged customer's notes were kept under the merged 顧客ID; they are found by their id.
 const ownerOf=(p,note)=>[p.id,...mergesInto(p.id).map(m=>m.from)].find(id=>(own(id).notes||[]).some(x=>x.id===note.id));
@@ -306,7 +306,7 @@ function otherDialog(p,redraw,c=null){
  const bill=el('input',{type:'checkbox'});bill.checked=!!c&&own(p.id).bill?.contact===c.id;
  const fr=field('役割',el('div',{},role,el('datalist',{id:'rough-cs-roles'},ROLES.map(r=>el('option',{value:r})))),292),fn=field('名前',name,292),fp=field('電話番号',phone,292),fm=field('メール',mail,292);
  const fb=field('請求',el('label',{class:'rough-check'},bill,el('span',{text:'請求の連絡先にする'})),600,null,'付けると、このメールに請求書・領収書・支払いの催促・取引明細書を送ります。\n前の請求の連絡先は外れます。');
- roughDialog(c?'ほかの連絡先を編集':'ほかの連絡先を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fr,fn),el('div',{class:'root-setting-row'},fp,fm),fb),{saveLabel:'保存',tip:OTHERS_TIP,onSave(){
+ roughDialog(c?'ほかの連絡先を編集':'ほかの連絡先を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fr,fn),el('div',{class:'root-setting-row'},fp,fm),fb),{saveLabel:c?'保存':'追加',tip:OTHERS_TIP,onSave(){
   [fn,fp,fm,fb].forEach(f=>f.setError(''));
   if(!name.value.trim()){fn.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(!phone.value.trim()&&!mail.value.trim()){fp.setError('電話番号かメールの、どちらか1つを入れてください。');phone.focus();return '入力を確認してください。';}
@@ -315,7 +315,7 @@ function otherDialog(p,redraw,c=null){
   const x={id:c?.id||newId('c'),t:c?.t||Math.max(NOW,Date.now()),role:role.value.trim(),name:name.value.trim(),phone:phone.value.trim(),mail:mail.value.trim()};
   setOthers(p,xs=>c?xs.map(y=>y.id===c.id?x:y):[...xs,x]);
   const was=own(p.id).bill?.contact===x.id;if(bill.checked)setBilling(p,x);else if(was)setBilling(p,null);
-  keep();redraw();toast('ほかの連絡先を保存しました');}});
+  keep();redraw();toast(c?'ほかの連絡先を保存しました':'ほかの連絡先を追加しました');}});
 }
 async function dropOther(p,c,redraw){
  const billing=own(p.id).bill?.contact===c.id;

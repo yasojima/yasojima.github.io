@@ -71,7 +71,7 @@ function contestDialog(c,draw){
  const k=select('競う数字',METRICS.map(m=>({value:m.k,label:m.label})),c?.k||'sales',()=>{});
  const fn=field('コンテスト名',name,600),ff=field('開始日',from,292),ft=field('終了日',to,292),fk=field('競う数字',k,292,null,METRICS.map(m=>m.label+'：'+m.tip.split('\n')[0]).join('\n')),fp=field('賞品',prize,292,null,'空のままでも登録できます。\n担当スタッフの「自分の成績」に、そのまま出ます。');
  roughDialog(c?'コンテストを編集':'コンテストを追加',el('div',{class:'rough-form'},fn,el('div',{class:'root-setting-row'},ff,ft),el('div',{class:'root-setting-row'},fk,fp)),
-  {width:600,saveLabel:'保存',tip:'期間の中で、選んだ数字の多い順に順位が付きます。\n数字は順位のタブと同じ数え方で、毎日自動で変わります。\n\n担当スタッフには、自分の数字と自分の順位だけが出ます（ほかの人の数字は出ません）。',onSave(){
+  {width:600,saveLabel:c?'保存':'追加',tip:'期間の中で、選んだ数字の多い順に順位が付きます。\n数字は順位のタブと同じ数え方で、毎日自動で変わります。\n\n担当スタッフには、自分の数字と自分の順位だけが出ます（ほかの人の数字は出ません）。',onSave(){
   for(const f of [fn,ff,ft])f.setError('');
   if(!name.value.trim()){fn.setError('コンテスト名を入れてください。');name.focus();return '入力を確認してください。';}
   if(!from.value){ff.setError('開始日を選んでください。');from.focus();return '入力を確認してください。';}

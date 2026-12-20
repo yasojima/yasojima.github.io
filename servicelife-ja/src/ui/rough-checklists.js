@@ -57,7 +57,7 @@ function listDialog(k,draw){
  const sync=()=>{fSvc.hidden=attach.value!=='services';};attach.addEventListener('change',sync);sync();
  roughDialog(k?'チェックリストを編集':'チェックリストを追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fAttach,fCustomer),fSvc,
   el('div',{class:'root-setting-field rough-cl-field'},list,button([icon('plus'),' 項目を追加'],()=>{read();rows.push({id:'',label:'',type:'yesno',required:false});paint();list.querySelector('.rough-cl-item:last-child input')?.focus();},{class:'rough-link-button'}),itemsError)),
- {width:672,saveLabel:'保存',onSave(){
+ {width:672,saveLabel:k?'保存':'追加',onSave(){
   read();[fName,fSvc].forEach(f=>f.setError(''));itemsError.hidden=true;
   const v=name.value.trim();
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}

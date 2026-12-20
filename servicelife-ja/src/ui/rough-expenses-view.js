@@ -198,7 +198,7 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
   if(!solo&&ROUTES.includes(g.route))route.value=g.route;
   sync();follow();aiNote.hidden=false;if(say)toast('AIの下書きを入れました');};
  if(preset.draft)fillDraft(preset.draft,false);
- roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:600,saveLabel:again?'再提出':x||solo?'保存':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
+ roughDialog(again?'修正して再提出':x?'経費を編集':solo?'経費を追加':'経費を申請',body,{width:600,saveLabel:again?'再提出':x?'保存':solo?'追加':'申請',tip:solo?'予約に付かない事業の経費（燃料・家賃・広告など）を入れます。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。':'申請すると「確認待ち」になり、承認先の人が確認します。\n予約ごとの経費は、予約一覧のその予約の「作業終了」で入れると、ここにも出ます。',onSave(){
   [fKind,fOther,fAd,fDay,fSum,fRoute].forEach(f=>f.setError(''));const v=Number(sum.value);
   const where={kind:[fKind,kind],other:[fOther,other],ad:[fAd,ad],day:[fDay,day],sum:[fSum,sum],route:[fRoute,route]};
   const bad=expenseProblems({kind:kind.value,other:other.value,ad:ad.value,day:day.value,sum:v,route:route.value},solo);
@@ -209,7 +209,7 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
   if(x){Object.assign(x,next);if(x.state==='fix'){x.state='wait';delete x.reason;}}
   else{x={id:'e'+state.next++,by:idOf(me),state:solo?'ok':'wait',...next};state.own.push(x);}
   if(f){const old=receipts.get(x.id);if(old)URL.revokeObjectURL(old.url);receipts.set(x.id,{name:f.name,url:URL.createObjectURL(f),type:f.type});x.receipt=f.name;}
-  keep();redraw();toast(again?'再提出しました（確認待ち）':!solo&&isNew?'申請しました（確認待ち）':'経費を保存しました');onSaved?.(x);}});
+  keep();redraw();toast(again?'再提出しました（確認待ち）':!solo&&isNew?'申請しました（確認待ち）':isNew?'経費を追加しました':'経費を保存しました');onSaved?.(x);}});
 }
 
 function fixDialog(x,me,redraw){
