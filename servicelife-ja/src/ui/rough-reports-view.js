@@ -10,14 +10,14 @@ import {isAdmin} from './rough-chores.js';
 import {flagName} from './rough-settings-extra.js';
 import {media,mediumName,DIRECT} from './rough-ads.js';
 import {adSpend,expenseTotal,expenseGst,expenseHrefOf,gstIn} from './rough-expenses-view.js';
-import {STAFF,PAY_HOW,workedBetween,soloStaff,people,formerStaff,formerOf,nameOf,shiftState,payOn,costOn,payExtra,workShift} from './rough-staff.js';
+import {STAFF,PAY_HOW,workedBetween,soloStaff,people,formerStaff,formerOf,nameOf,shiftState,payOn,costOn,payExtra} from './rough-staff.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {GST_STORE,GST_ASKS,gstAsk,resetGstAsks} from './rough-gst-answers.js';
 import {documentLink} from '../core/local-files.js';
 import {spanOf,trendAll,pct as trendPct,TREND_TIP,TREND_SPANS,TREND_SPAN} from './rough-attendance.js';
 import {lastMonths,GAP} from './rough-attendance-year.js';
 import {yearPart} from './rough-report-year.js';
-import {submitOn} from './rough-shift-submit.js';
+import {submitOn,cameShift} from './rough-shift-submit.js';
 import {TONE,heading,box,more,key,row,note,hero,panel,halves,ranks,shares,upLine,upright,steps,trends,diamond,sheet,listBox,inBar} from './rough-report-parts.js';
 import {listFace} from './rough-face.js';
 import {payrollPanel} from './rough-payroll.js';
@@ -805,7 +805,7 @@ const VS={day:'前日比',week:'前週比',month:'前月比',first:'前の半期
 export function nextDayOf(day){
  const [y,m,d]=partsOf(day),next=cal(y,m,d+1);
  const list=sampleBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===next).sort((a,b)=>a.at<b.at?-1:1);
-const names=people().filter(x=>workShift(x,next)?.from),working=names.length,open=sampleBookings().filter(b=>b.status!=='cancelled'&&!b.at).length;
+const names=people().filter(x=>cameShift(x,next)),working=names.length,open=sampleBookings().filter(b=>b.status!=='cancelled'&&!b.at).length;
  const {late,soon,payLate,paySoon}=duesNow();
  return {next,list,working,names,open,late,soon,payLate,paySoon};
 }

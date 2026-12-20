@@ -5,9 +5,9 @@
 // person presses the button that saves it.
 import {askModel,logCheck,logMissed} from '../core/test-ai.js';
 import {helpTopics,inMenu} from './rough-help-data.js';
-import {STAFF,workShift,people,ymd as staffDay} from './rough-staff.js';
+import {STAFF,people,ymd as staffDay} from './rough-staff.js';
 import {TREND_SPAN,spanOf,trendAll,trendOf} from './rough-attendance.js';
-import {submitOn} from './rough-shift-submit.js';
+import {submitOn,cameShift} from './rough-shift-submit.js';
 import * as expenses from './rough-expenses-view.js';
 import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
@@ -67,7 +67,7 @@ export const roomFor=(me,who)=>solo()?'me':!who||who===me?'genba':dmId(me,who);
 const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().timezone,solo:solo(),staff:STAFF.map(s=>s.name),kinds:expenses.KINDS,pays:expenses.PAYS,cars:CARS,routes:work.routes,
  bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||''})),
  tasks:tasks().map(t=>({id:t.id,text:t.text,who:taskStore.personName(t.who),by:taskStore.personName(t.by),due:t.due||'',time:t.time||'',done:!!t.done})),
- shiftsOn:(day,who)=>people(who).map(x=>({who:x,...(workShift(x,day)||{})})).filter(s=>s.from),expenseTotal:expenses.expenseTotal,roomFor,
+ shiftsOn:(day,who)=>people(who).map(x=>({who:x,...(cameShift(x,day)||{})})).filter(s=>s.from),expenseTotal:expenses.expenseTotal,roomFor,
  // The prices of 設定「サービスと料金」 and the money of 集計レポート, from their own parts (the same numbers as the screens).
  prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,fees:p.fees,profit:p.profit};},
  // With GST applied for, 売上・経費・人件費・利益 are before tax (as the reports and their mails say).

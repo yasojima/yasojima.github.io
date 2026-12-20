@@ -11,6 +11,7 @@ import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT} from './rough-shift-s
 import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
 import {GAP_CHOICES,gapFrom,setGapFrom} from './rough-gap.js';
 import {GOAL_GROUPS,goalState,goalGroups,weekGoals,closedWeekday} from './rough-goals.js';
+import {groupColorDialog,groupDots} from './rough-group-colors.js';
 import {goalWeekDialog,WEEK_ORDER,beforeText} from './rough-goal-dialog.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
@@ -242,6 +243,8 @@ export function attendancePanel(){
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'+(submitSetting().on?'提出しない人は、勤怠管理の表の「操作」の「…」の「シフトの初期設定」で、一人ずつ外せます'+(quiet().length?'（今は'+quiet().join('・')+'）':'')+'。':'')),
     subHead('シフトの初期設定'),line('スタッフが自分で変える時',patternOkText(),iconBtn('edit','初期設定の変更の承認を編集',()=>patternOkDialog(draw))),
     note('毎週の曜日や時間（シフトの初期設定）を、スタッフが自分で変える時に、管理者の承認が要るかどうかです。'),
+    subHead('勤怠の表の組'),el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help rough-group-dots'},'色：',groupDots()),iconBtn('edit','組の色を変更',()=>groupColorDialog(draw))),
+    note('勤怠管理の表は、現場と事務に分けて並べます。その2つを見分ける色です。だれがどちらの組かは、「スタッフとチーム」の「勤怠の表の組」で決めます。'),
     subHead('目標人数'),line('お知らせ通知',beforeText(goalState().before),iconBtn('edit','目標人数を設定',()=>goalWeekDialog(draw))),goalTable(),
     note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、多い人数・足りない人数が出ます。1日だけ変える時は、表の一番下の「…」を押します。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),

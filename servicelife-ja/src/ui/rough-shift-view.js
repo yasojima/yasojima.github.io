@@ -12,6 +12,7 @@ import {listFace} from './rough-face.js';
 import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn} from './rough-shift-submit.js';
+import {paintGroupColors} from './rough-group-colors.js';
 import {GOAL_GROUPS,GOAL_MAX,goalOn,baseGoal,goalChanged,setGoal,goalGroups,goalState,weekGoals,setWeekGoals} from './rough-goals.js';
 import {trendOf,trendAll} from './rough-attendance.js';
 import {patternNeedsOk,submits,setSubmits,patternAsks,patternAskOf,askPattern} from './rough-shift-rules.js';
@@ -503,7 +504,7 @@ const CHECKS=[['','すべての記録'],['need','確認が必要な記録（す�
 
 export function roughShiftView(name='',role='company_admin',query=new URLSearchParams()){
  const admin=role==='company_admin';
- const node=el('section',{class:'dashboard-content rough-tool rough-shift'});
+ const node=el('section',{class:'dashboard-content rough-tool rough-shift'});paintGroupColors(node);
  // list: the list on the 申請 page (wait・ok・no・missing). find: the name searched, kept while the tabs change. mark: the ask
  // opened from its card (社内チャット), its row marked.
  // planSpan: the shifts' 週 or 月度; doneSpan: the punches' 日, 週 or 月度.
@@ -753,10 +754,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const W={...COLS,day:92};
  const statCell=(t,[k,,word,unit,show=n=>n],at)=>{const n=t?t[k]:null;
   return el('td',{...at,class:'rough-shift-stat'+(n?' is-'+k:'')+(at.class?' '+at.class:''),'aria-label':n==null?'':word+' '+show(n)+unit},n==null?'':n?String(show(n)):el('span',{class:'rough-shift-zero','aria-hidden':'true',text:'—'}));};
- // A day short of people (the 確保 pressed): who of the group could come in, the people with no shift that day, no leave, no
- // leave asked for and no wish for a day off (When I Work's OpenShifts: the shift offered to the eligible). A name opens that
- // day's own shift (シフトを編集).
- // 目標を変更: one group's number for one day, opened from 「…」 at the table's foot or from the day's own number. The box makes it
+ // 目標を変更: one group's number for one day, opened only from 「…」 at the table's foot. The box makes it
  // the weekday's 初期設定 as well, the same numbers as 設定 › 勤怠管理 (2026-12-20 本人「チェックを入れて保存をしたら、設定のセクションにも
  // 反映される」): off each time, and only for a number that differs.
  function goalDialog(gk,from){
@@ -777,12 +775,19 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
      setGoal(d,Object.fromEntries(others));paint();toast((every.checked?'毎週'+day():mdw(d))+'の'+name+'の目標人数を保存しました');}});
  }
 
+ // A day short of people (its red number pressed): how the whole group is that day, so the numbers add up, then who could come
+ // in, the people with no shift that day, no leave, no leave asked for and no wish for a day off (When I Work's OpenShifts: the
+ // shift offered to the eligible). A name opens that day's own shift (シフトを編集).
  function shortDialog(date,label,gk,gap){
-  const today=ymd(new Date(NOW)),free=people(name).filter(w=>(gk==='office')===(staffInfo(w)?.field===false))
-   .filter(w=>!plannedShift(w,date,today)&&!shiftState.days[dayKey(w,date)]?.leave&&!askOn(w,date)&&!(undecided(date,today)&&wishOf(w,date)===null));
-  const node=roughDialog(mdw(date)+' '+label+' '+gap+'人不足',free.length?el('div',{class:'rough-shift-freelist',role:'list'},...free.map(w=>button([staffAvatar(nameOf(w),28),el('span',{text:nameOf(w)})],()=>{node.close();dayDialog(w,date,paint,today,name);},{class:'rough-shift-freeone',role:'listitem','aria-label':nameOf(w)+'のこの日のシフトを入れる'})))
-   :el('p',{class:'rough-shift-freenone',text:'この日に入れる人はいません。'}),
-   {width:420,tip:'この日にシフトを入れられる人です。\nシフト・休暇・休暇の申請・休み希望のない人を並べています。\n\n名前を押すと、その人のこの日のシフトを入れる小窓に進みます。'});
+  const today=ymd(new Date(NOW)),group=people(name).filter(w=>(gk==='office')===(staffInfo(w)?.field===false));
+  const how=w=>{const s=plannedShift(w,date,today);if(cameShift(w,date,today))return '出勤';if(s)return {absent:'当欠',sick:'病欠',noshow:'無欠',late:'遅刻'}[markOf(w,date).kind];
+   return shiftState.days[dayKey(w,date)]?.leave?'休暇':askOn(w,date)?'休暇 調整中':undecided(date,today)&&wishOf(w,date)===null?'休み希望':'休み';};
+  const of={};for(const w of group)(of[how(w)]||=[]).push(w);const free=of['休み']||[];
+  const sum=['出勤','休み','休み希望','休暇','休暇 調整中','遅刻','当欠','病欠','無欠'].filter(k=>of[k]).map(k=>k+' '+of[k].length+'人').join('・');
+  const node=roughDialog(mdw(date)+' '+label+' '+gap+'人不足',el('div',{},el('p',{class:'rough-shift-freesum'},el('strong',{text:label+' '+group.length+'人'}),sum),
+   free.length?el('div',{class:'rough-shift-freelist',role:'list'},...free.map(w=>button([staffAvatar(nameOf(w),28),el('span',{text:nameOf(w)})],()=>{node.close();dayDialog(w,date,paint,today,name);},{class:'rough-shift-freeone',role:'listitem','aria-label':nameOf(w)+'のこの日のシフトを入れる'})))
+   :el('p',{class:'rough-shift-freenone',text:'この日に入れる人はいません。'})),
+   {width:420,tip:'一番上は、この日の'+label+'の全員の内訳です。\n「出勤」の人数を、目標の人数と比べています。\n\n下は、この日が「休み」の人です。\n休暇・休暇の申請・休み希望・欠勤の人は出しません。\n\n名前を押すと、その人のこの日のシフトを入れる小窓に進みます。'});
  }
  function paintWeek(days,today){
   // 初期設定 (the gear at the row's end): 管理者 for everyone, the others for their own row (the only one they see).
@@ -827,22 +832,19 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // The people of each day, 現場 and 事務 apart (2026-12-13 本人「事務員と、あとは現場作業員をそれぞれ」), read down the day's own
    // column: 目標 (rough-goals.js), 出勤 (the people working), and how many over in blue or short in red (2026-12-16 本人「10人必要
    // で…7人確定…マイナス3人…その一列で」「プラスだったら青、マイナスだったら赤」). One word at the left for each row, so a row reads
-   // straight across. From today on, 目標 opens the day's own number and the red opens who can come in (When I Work's
-   // OpenShifts offer a shift to the eligible). Everyone, whatever the name search. 出勤 counts the shifts, less the
+   // straight across. 目標 is only to read: it is changed from 「…」 beside the group's name, the one way in
+   // (2026-12-19 本人「各列ごとに…そうじゃなくて、この空いた余白に」). From today on the red opens who can come in. Everyone, whatever the name search. 出勤 counts the shifts, less the
    // people marked absent (groupOn).
    const everyone=admin?people(name):[name],inLine={site:everyone.filter(n=>staffInfo(n)?.field!==false),office:everyone.filter(n=>staffInfo(n)?.field===false)};
-   const canSet=d=>admin&&!soloStaff()&&d>=today;
    const lines=GOAL_GROUPS.filter(([gk])=>inLine[gk].length);
    const have=(gk,d)=>groupOn(d,gk);
    const none=()=>el('span',{class:'rough-shift-zero',text:'—'});
-   const goalCell=(gk,t)=>d=>{const n=goalOn(d,gk),own=goalChanged(d,gk);if(closedDay(d))return el('td',{},none());
-    const text=n?n+'人':'—';
-    return el('td',{},canSet(d)?button(text,()=>goalDialog(gk,d),{class:'rough-shift-cell rough-shift-footcell'+(own?' is-own':''),'aria-label':dayText(d)+' '+t+'の目標：'+text+(own?'（この日だけ変更）':'')+'（変える）'})
-     :el('span',{class:own?'is-own':'',text}));};
+   const goalCell=gk=>d=>{const n=goalOn(d,gk),own=goalChanged(d,gk);if(closedDay(d))return el('td',{},none());
+    return el('td',{},el('span',{class:own?'is-own':'',text:n?n+'人':'—'}));};
    const haveCell=gk=>d=>{const n=have(gk,d);return el('td',{class:!closedDay(d)&&goalOn(d,gk)?'is-summed':''},closedDay(d)&&!n?none():el('b',{text:n+'人'}));};
    const gapCell=(gk,t)=>d=>{const goal=goalOn(d,gk);if(closedDay(d)||!goal)return el('td',{});
     const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even'),title='目標 '+goal+'人・出勤 '+have(gk,d)+'人';
-    return el('td',{},n<0&&canSet(d)?button(text,()=>shortDialog(d,t,gk,-n),{title,class:'rough-shift-cell rough-shift-footcell '+cls,'aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
+    return el('td',{},n<0&&admin&&!soloStaff()&&d>=today?button(text,()=>shortDialog(d,t,gk,-n),{title,class:cls+' rough-shift-gapbtn','aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
    const lineHead=(t,more={})=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name'),...more},t);
    const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text);
    // Each group opens on its own: shut it is 目標・差, which already tell how many come; open, 出勤 stands between them. With no
@@ -857,7 +859,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const goalFrom=()=>[...days,...nextDays(today)].find(d=>d>=today&&!closedDay(d))||today;
    const goalBtn=(gk,t)=>button(icon('ellipsis-h'),()=>goalDialog(gk,goalFrom()),{class:'rough-icon-button rough-bk-more','aria-label':t+'の目標を変更','aria-haspopup':'dialog',title:'目標を変更'});
    const footRows=()=>{const opened=footGroups();return lines.flatMap(([gk,t])=>{const open=opened.includes(gk);
-    return [['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t)]].filter(([k])=>open||(k==='have')!==hasGoal[gk]).map(([k,word,cell],i,l)=>
+    return [['goal','目標',goalCell(gk)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t)]].filter(([k])=>open||(k==='have')!==hasGoal[gk]).map(([k,word,cell],i,l)=>
      el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')+(i?'':' is-top')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),footBtn(gk,t,open),admin&&!soloStaff()?goalBtn(gk,t):null),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'})));});};
    if(g.all.length>1)tfoot.append(...footRows());
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));

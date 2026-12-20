@@ -315,12 +315,12 @@ export function staffColor(who){
 export const resetStaffColors=()=>{if(!STAFF.some(p=>p.color))return;for(const p of STAFF)delete p.color;keepStaff();};
 export const colorName=c=>STAFF_COLORS.find(([v])=>v===c)?.[1]||'';
 // The control that picks a colour (設定 › スタッフとチーム): {node, read() → '#rrggbb'}. A colour already used by another
-// person is marked, not refused (two people may share one, as in Jobber).
-export function colorPicker(current,usedBy=()=>[]){
- let value=STAFF_COLORS.some(([v])=>v===current)?current:STAFF_COLORS[0][0];
+// person is marked, not refused (two people may share one, as in Jobber). colors: the ones to pick from.
+export function colorPicker(current,usedBy=()=>[],colors=STAFF_COLORS){
+ let value=colors.some(([v])=>v===current)?current:colors[0][0];
  // The hidden box carries the choice, so a dialog's 「入力した内容は、まだ保存されていません」 sees it changed.
  const node=el('div',{class:'rough-color-pick',role:'radiogroup','aria-label':'色'}),box=el('input',{type:'hidden',value});
- const draw=()=>node.replaceChildren(box,...STAFF_COLORS.map(([v,label])=>{const who=usedBy(v);
+ const draw=()=>node.replaceChildren(box,...colors.map(([v,label])=>{const who=usedBy(v);
   return el('button',{type:'button',role:'radio','aria-checked':String(v===value),class:'rough-color-chip'+(v===value?' is-on':''),style:'--chip:'+v,title:label+(who.length?'（'+who.join('・')+'）':''),'aria-label':label+(who.length?'（'+who.join('・')+'が使用中）':''),onclick:()=>{value=v;box.value=v;draw();}});}));
  draw();return {node,read:()=>value};
 }
