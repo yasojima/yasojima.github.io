@@ -107,7 +107,8 @@ export function shiftBellItems(me,role){
 const FIX_PAST=[['Kevin Doyle','2026-10-02'],['Kevin Doyle','2026-10-23'],['Kevin Doyle','2026-11-13'],['Liam Walker','2026-09-18'],['Liam Walker','2026-11-06'],['Jordan Rivera','2026-10-15']]
  .map(([n,date],i)=>({id:'P-'+(i+2),who:idOf(n),date,from:'08:00',to:'17:00',why:'勤務終了を押し忘れました。',t:+new Date(date+'T20:00'),state:'ok',by:'Alex Morgan',byId:idOf('Alex Morgan'),at:+new Date(date+'T21:00')}));
 export const fixAsks=()=>shiftState.fixes||(shiftState.fixes=[{id:'P-1',who:idOf('Kevin Doyle'),date:'2026-12-04',from:'08:00',to:'17:05',
- why:'勤務開始を押し忘れて、現場に着いてから押しました。8時には倉庫に来ていました（Marcusさんと一緒）。',t:+new Date(2026,11,7,8,15),state:'wait'},...FIX_PAST]);
+ why:'勤務開始を押し忘れて、現場に着いてから押しました。8時には倉庫に来ていました（Marcusさんと一緒）。',t:+new Date(2026,11,7,8,15),state:'wait'},
+ {id:'P-8',who:idOf('Kevin Doyle'),date:'2026-12-03',from:'08:30',to:'15:00',why:'退勤を押すのが遅れました。15時には現場を出ていました。',t:+new Date(2026,11,3,18,0),state:'no',by:'Alex Morgan',byId:idOf('Alex Morgan'),at:+new Date(2026,11,4,10,0),seen:true},...FIX_PAST]);
 export const fixAskOn=(who,date)=>fixAsks().find(f=>f.state==='wait'&&f.who===idOf(who)&&f.date===date)||null;
 // The asks waiting for 管理者's answer, of every kind (2026-12-21 本人: 勤怠管理's 対応が必要 lists them together): 休暇の申請, 打刻の修正 and
 // 初期設定の変更, of the people on the staff now. 対応が必要's number, its 承認 list and the bell's lines read this one list. Each id says its

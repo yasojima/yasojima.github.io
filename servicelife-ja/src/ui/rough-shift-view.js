@@ -309,6 +309,10 @@ function patternDialog(who,me,admin,today,redraw){
    if(!(x.off>=1&&x.off<=14)){fOff.setError('1〜14の日数にしてください。');off.focus();return '入力を確認してください。';}
    if(!x.start){fStart.setError('始める日を選んでください。');start.focus();return '入力を確認してください。';}
    if(!(x.from&&x.to&&cTo.value!==cFrom.value)){fCTo.setError(x.from&&x.to?'終了は開始と違う時刻にしてください。':'開始と終了を入れてください。');cTo.focus();return '入力を確認してください。';}}
+  // A night shift may not run into the next day's (the same as one day's, clashNight): the week goes round, Sunday into Monday.
+  if(x.how==='week'){const w=week(),hit=rows.find(r=>{const s1=w[r.i],s2=w[(r.i+1)%7];return isOvernight(s1)&&s2&&plus24(s2.from)<s1.to;});
+   if(hit){const nx=(hit.i+1)%7;fWeek.setError(WEEK[hit.i]+'曜日の夜勤（'+time(hit.from.value)+'–'+time(hit.to.value)+'）が、'+WEEK[nx]+'曜日のシフト（'+time(w[nx].from)+'–'+time(w[nx].to)+'）と重なっています。');hit.to.focus();return '入力を確認してください。';}}
+  else if(x.on>=2&&isOvernight(x)&&plus24(x.from)<x.to){fCTo.setError('夜勤が、次の勤務の日のシフト（'+time(x.from)+'〜）と重なっています。');cTo.focus();return '入力を確認してください。';}
   if(!await okLong(x.how==='cycle'?[[cFrom.value,cTo.value]]:rows.filter(r=>r.box.checked).map(r=>[r.from.value,r.to.value,WEEK[r.i]+'曜日'])))return false;
   const w=week(),clash=patternClash(who,x,w,today),list=clashText(clash);
   if(clash.length&&!admin)return '予約が入っている日は、休みにできません（'+list+'）。管理者に伝えてください。';
@@ -603,7 +607,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 今日 is only on 出退勤, the punches of a day; シフト is looked at by the week (2026-12-19 本人「1週間分のものを見てんだよ…今日っていう、その
  // 細かいものはいらなくないですか」). Seen by another length, the place kept is today if it was on the screen, or the day last looked at.
  let onScreen=[];
- const spansNow=()=>mode==='log'?LOG_SPANS:mode==='done'?doneSpans(soloStaff()):mode==='plan'?PLAN_SPANS:[];
+ const spansNow=()=>mode==='log'?LOG_SPANS:mode==='done'?doneSpans(soloStaff()):mode==='plan'||mode==='asks'&&!admin&&mineLog?PLAN_SPANS:[];
  const setSpan=v=>{const now=ymd(new Date(NOW)),at=onScreen.includes(now)?now:mode==='log'?onScreen.at(-1):onScreen[0];
   if(mode==='log'){logSpan=v;logAt=at;logPager.first();}
   else{if(mode==='done')doneSpan=v;else planSpan=v;if(v==='day')dayAt=at;else if(v==='pay')payAt=at;else monday=mondayOf(new Date(at+'T12:00'));}
@@ -622,7 +626,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const findBox=searchBox(search),[before,today0,after]=stepButtons(n=>move(n)),spanSlot=el('span',{class:'rough-shift-spans'});ctl.append(before,rangeBtn,after,today0,spanSlot);bar.append(ctl,findBox,rowEnd);
  const hits=who=>{const q=find.trim().toLowerCase();return !q||nameOf(who).toLowerCase().includes(q);};
  // What the table shows now: the shifts' period or the punches'. 申請 goes by the week.
- const spanNow=()=>mode==='log'?logSpan:mode==='done'?doneSpan:mode==='plan'?planSpan:'week';
+ const spanNow=()=>mode==='log'?logSpan:mode==='done'?doneSpan:mode==='plan'||mode==='asks'&&!admin&&mineLog?planSpan:'week';
  // 週 or 月度 : the pay period of 給与の締め日, every day of it in one table (2026-12-15 本人「締め日内で、今自分が何日出勤しているか
  // っていうのがわかる」).
  const long=()=>spanNow()==='pay';
@@ -1104,7 +1108,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const askFace=(x,today)=>{const a=x.item;
   if(x.type==='leave'){const n=askBooked(a);return {kind:leaveKind(a),days:askDays(a),books:n,text:(adjustOfAsk(a)?'調整中：'+adjustOfAsk(a).text+'　':'')+(a.note||'—')};}
   if(x.type==='fix')return {kind:'打刻の修正',days:head(a.date),books:0,text:time(a.from)+'–'+time(a.to)};
-  return {kind:'初期設定の変更',days:head(patternStart(today))+'から',books:0,text:patternText(a.pattern,a.week)};};
+  return {kind:'初期設定の変更',days:head(patternStart(a.state==='wait'?today:ymd(new Date(a.t))))+'から',books:0,text:patternText(a.pattern,a.week)};};
  const answerAsk=(x,today)=>{const a=x.item;
   if(x.type==='leave')return [button('取り消し',()=>declineDialog(a,name,role,paint)),button('承認',()=>approveAsk(a,name,paint),{class:'primary'})];
   if(x.type==='fix')return [button('取り消し',()=>declineFix(a,name,paint)),button('承認',()=>punchDialog(a.who,a.date,today,name,paint),{class:'primary'})];
@@ -1146,7 +1150,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const leaveLength=a=>Math.round((new Date(a.to+'T12:00')-new Date(a.from+'T12:00'))/864e5)+1+'日';
    const drawLog=x=>{const f=askFace(x,today),a=x.item,[t,c]=ASK_STATE[a.state];
     return el('tr',{class:x.id===mark?'is-marked':'','data-ask':x.id},el('td',{},clipText(f.kind)),el('td',{},clipText(f.days)),el('td',{},clipText(x.type==='leave'?leaveLength(a):f.text)),
-     el('td',{},clipText(own(x)||'—')),el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{},clipText(stamp(x.t))));};
+     el('td',{},clipText(own(x)||'—')),el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{},clipText(stamp(x.t))),el('td',{class:'rough-shift-actcol'}));};
    return askTable(list,[ASK_COLS[0],ASK_COLS[1],['内容','is-what'],['理由','is-why'],['状態','is-state'],ASK_COLS[4]],drawLog,MINE_LOG_TIP,kinds.size?'この期間の、選んだ種類の申請の履歴はありません。':'この期間の申請の履歴はありません。',true);}
   const draw=x=>{const f=askFace(x,today),a=x.item,[t,c]=ASK_STATE[a.state],state=el('span',{class:'rough-bk-dot is-'+c},t);
    return el('tr',{class:x.id===mark?'is-marked':'','data-ask':x.id},el('td',{},clipText(f.kind)),el('td',{},clipText(f.days)),el('td',{class:'is-num'+(f.books&&a.state!=='no'?' is-alert':''),text:f.books?f.books+'件':'—'}),

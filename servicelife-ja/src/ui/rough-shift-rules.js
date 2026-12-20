@@ -16,7 +16,11 @@ export function setSubmits(who,on){const id=idOf(who),rest=(shiftState.noSubmit|
 
 // A change asked for: {id, who, pattern, week (the 初期設定 as asked), was:{pattern, week}, t, state: wait・ok・no・drop, by, byId, at,
 // why (取り消しの理由, may be ''), seen (the person has opened the answer on the bell)}. One waiting for each person.
-export const patternAsks=()=>shiftState.patternAsks||(shiftState.patternAsks=[]);
+// The sample: one of 担当スタッフ's (Kevin Doyle) answered already, so their 申請 › 履歴 has a 初期設定の変更 in it.
+const PATTERN_SEED=()=>{const d=(f,t)=>({from:f,to:t}),wk=[null,d('09:00','15:00'),null,d('09:00','15:00'),null,d('09:00','15:00'),null];
+ return [{id:'S-1',who:idOf('Kevin Doyle'),pattern:{how:'week',monthly:[]},week:[null,d('09:00','15:00'),d('09:00','15:00'),d('09:00','15:00'),null,d('09:00','15:00'),null],
+  was:{pattern:{how:'week',monthly:[]},week:wk},t:+new Date(2026,11,7,9,0),state:'no',by:'Alex Morgan',byId:idOf('Alex Morgan'),at:+new Date(2026,11,7,11,30),why:'火曜日は人数が足りているため、今の形でお願いします。',seen:true}];};
+export const patternAsks=()=>shiftState.patternAsks||(shiftState.patternAsks=PATTERN_SEED());
 export const patternAskOf=who=>patternAsks().find(a=>a.state==='wait'&&a.who===idOf(who))||null;
 export function askPattern(who,next,was,t){
  const list=patternAsks(),old=patternAskOf(who);if(old)list.splice(list.indexOf(old),1);

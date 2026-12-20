@@ -39,6 +39,10 @@ const csvCell=v=>{const s=String(v??''),t=/^[=+@\-\t\r]/.test(s)?"'"+s:s;return 
 // Hours only, no pay: the wages, tax, super and overtime are worked out in the payroll software (Jobber doesn't process payroll).
 // 勤怠の記録 and its reason at the end (Tanda's Shift Report: No Show and No Show Reason; https://help.workforce.com/en/articles/16051364-no-shows-feature ):
 // 遅刻 on each line of the day; a day of 当日欠勤・病欠・無断欠勤 one line of 0 hours and 0 pay (not worked).
+// 開始・終了 are the real date and time (Jobber's Timesheets export: Start and End with the date), so a night shift's end past 24:00
+// ('29:00' kept inside) is written as the next day's 05:00, which payroll software and spreadsheets read. 日付 stays the day work began.
+const stampAt=(d,t)=>{const m=toMin(t),day=new Date(d+'T12:00');day.setDate(day.getDate()+Math.floor(m/1440));const r=m%1440;
+ return ymd(day)+' '+String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');};
 const markWhy=(who,d)=>markEdits(who,d).at(-1)?.why||'';
 function exportCsv(list,dates,today,range){
  const heads=['スタッフ番号','スタッフ','日付','種類','開始','終了','時間','状態','受付番号','勤怠の記録','記録の理由'],lines=[heads];
@@ -48,7 +52,7 @@ function exportCsv(list,dates,today,range){
   if(!p?.to)continue;
   const st=p.paid?'支払い済み':p.ok?'承認済み':'未承認';
   for(const x of piecesOf(p)){const m=toMin(x.to)-toMin(x.from),unpaid=x.kind===UNPAID_KIND;
-   lines.push([idOf(who),nameOf(who),d,(x.kind==='job'?JOB_KIND:pieceName(x))+(unpaid?'（払わない）':''),x.from,x.to,(m/60).toFixed(2),st,x.kind==='job'?x.no:'',...mkCells]);}}
+   lines.push([idOf(who),nameOf(who),d,(x.kind==='job'?JOB_KIND:pieceName(x))+(unpaid?'（払わない）':''),stampAt(d,x.from),stampAt(d,x.to),(m/60).toFixed(2),st,x.kind==='job'?x.no:'',...mkCells]);}}
  if(lines.length<2){toast('この期間に、書き出す勤務の記録はありません');return;}
  const blob=new Blob(['﻿'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
  const a=documentLink(el('a',{download:'勤怠_'+range[0]+'_'+range[1]+'.csv'}),URL.createObjectURL(blob));

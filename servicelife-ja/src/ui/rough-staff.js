@@ -5,7 +5,7 @@ import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
 import {pastMarks,pastLeaveDays} from './rough-staff-past.js';
-const STORE='sukimakun-preview-shifts-9';
+const STORE='sukimakun-preview-shifts-12';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // notify: the phone app's
@@ -119,7 +119,11 @@ export function planOn(p,week,date){
 }
 // A day off asked for after the bookings were assigned, so the screens show what that looks like.
 const worksOn=(n,d)=>!!planOn(PATTERN[n],USUAL[n],d);
-const DAYS={'Marcus Bell|2026-12-11':{off:true,leave:'K-1'},...Object.fromEntries(pastLeaveDays(worksOn).map(([n,d,id])=>[n+'|'+d,{off:true,leave:id}]))};
+// Night shifts (20:00〜翌5:00, kept as 29:00), on days the person works anyway, so 勤怠管理's 時間帯 (日勤・夜勤) and the night views can be
+// tried on the sample: this week from tomorrow and the next. The day's count and 目標・差 stay as they were.
+const N=S('20:00','29:00'),NIGHTS=[['Jack Wilson',['2026-12-08','2026-12-09','2026-12-10','2026-12-15','2026-12-16','2026-12-17']],
+ ['Henry Scott',['2026-12-11','2026-12-12','2026-12-18','2026-12-19']],['Zoe Clarke',['2026-12-10','2026-12-11','2026-12-17','2026-12-18']]];
+const DAYS={...Object.fromEntries(NIGHTS.flatMap(([n,ds])=>ds.map(d=>[n+'|'+d,{...N}]))),'Marcus Bell|2026-12-11':{off:true,leave:'K-1'},...Object.fromEntries(pastLeaveDays(worksOn).map(([n,d,id])=>[n+'|'+d,{off:true,leave:id}]))};
 // 遅刻・当日欠勤・無断欠勤 (2026-12-13 本人): what happened on a day, put on it by 管理者権限以上, the day's shift kept as it was.
 // Copied from When I Work's attendance notices (Clocked in late, No show, Absence; a manager reports an absence on a shift,
 // also for a past one: https://help.wheniwork.com/articles/attendance-notices-computer ,
