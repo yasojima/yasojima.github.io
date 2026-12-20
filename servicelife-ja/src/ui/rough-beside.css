@@ -39,3 +39,18 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 /* チェックリスト is the exception: its answers are half as wide as the window, so they and the list's name stand in the middle (2026-12-20 本人). */
 .rough-dialog .rough-cl-form>.root-setting-field{margin-left:auto;margin-right:auto}
 .rough-dialog .rough-cl-form>h3{justify-content:center}
+/* The date field (rough-date.js): the year, month and day are three small inputs in one box, and the whole box opens the calendar. */
+.rough-date{position:relative;display:flex;align-items:center;box-sizing:border-box;width:100%;height:40px;padding-left:10px;border:1px solid var(--border);border-radius:6px;background:#fff;font-size:14px;cursor:pointer}
+.rough-dialog.is-beside .rough-date{height:36px}
+.rough-date:is(:focus-within,.is-open){border-color:#2e7d32}.rough-date.is-invalid{border-color:#c62828}
+.rough-date.rough-date.rough-date>.rough-date-part{flex:none;width:24px;height:26px;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;outline:none;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer}
+.rough-date.rough-date.rough-date>.rough-date-part.is-year{width:42px}
+.rough-date.rough-date.rough-date>.rough-date-part:focus{background:#e3e7ea}
+.rough-date>.rough-date-part::selection{background:transparent;color:inherit}
+.rough-date-part::placeholder{color:#9aa7ae}.rough-date-slash{color:#78858c}
+.rough-date.rough-date.rough-date>input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.rough-date:has(>input[type=date]:disabled){background:#f3f5f6;color:#90a4ae;cursor:default}
+.rough-date-pop{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:320px;padding:14px;border:0;border-radius:12px;background:#fff;color:#1f2937;box-shadow:0 10px 32px rgba(20,40,30,.24);cursor:default}
+.rough-pick.rough-pick .rough-pick-act{height:30px;padding:0 8px;border-radius:8px;color:#37474f;font-size:12px;font-weight:600;white-space:nowrap}
+.rough-pick.rough-pick .rough-pick-act:hover:not(:disabled){background:#eef0f3}
+.rough-pick.rough-pick button:disabled{color:#c3cbd0;cursor:default}.rough-pick.rough-pick .rough-pick-days>button:disabled>span{background:none}

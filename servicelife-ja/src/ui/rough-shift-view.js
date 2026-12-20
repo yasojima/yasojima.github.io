@@ -1,6 +1,7 @@
 import {searchBox} from './rough-search.js';
 import {el,button,icon} from './elements.js';
 import {sw,asList} from './rough-switch.js';
+import {dateBox} from './rough-date.js';
 import {toast,roughDialog,field,clipText,confirmPopup,askLeave,infoTip,withTip} from './rough-settings-view.js';
 import {NOW,bookingHref,awayBookings,openMenu,listWhen,staffOpens} from './rough-bookings-view.js';
 import {opensBookings,workHref} from './rough-chores.js';
@@ -223,7 +224,7 @@ function patternDialog(who,me,admin,today,redraw){
  const fWeek=field('出勤する曜日と時間',el('div',{},rows.map(r=>r.node)),600);
  const on=numBox(p.on||3,'勤務の日数'),off=numBox(p.off||1,'休みの日数'),start=el('input',{type:'date'});start.value=p.start||today;
  const cFrom=timeInput(p.from||'09:00'),cTo=timeInput(p.to||'17:00');
- const fOn=field('勤務の日数',on,600),fOff=field('休みの日数',off,600),fStart=field('始める日',start,600),fCTo=field('終了',cTo,600);
+ const fOn=field('勤務の日数',on,600),fOff=field('休みの日数',off,600),fStart=field('始める日',dateBox(start,{today}),600),fCTo=field('終了',cTo,600);
  const cycleBox=el('div',{},el('div',{class:'root-setting-row'},fOn,fOff,fStart),el('div',{class:'root-setting-row'},field('開始',cFrom,600),fCTo,el('div',{class:'root-setting-field','aria-hidden':'true',style:'--field-width:600px'})));
  const monthly=new Set(p.monthly||[]);
  const days=[...Array(31)].map((_,i)=>{const n=i+1,b=el('input',{type:'checkbox',value:String(n),'aria-label':'毎月'+n+'日'});b.checked=monthly.has(n);return el('label',{class:'rough-shift-mday'},b,el('span',{text:String(n)}));});
@@ -305,7 +306,7 @@ async function decidePeriod(o,me,today,redraw){
 function askDialog(me,today,redraw){
  const kind=choice(LEAVE_KINDS,'annual'),from=el('input',{type:'date',min:today}),to=el('input',{type:'date',min:today}),note=el('textarea',{rows:'3',placeholder:'例：家族の旅行のため'});
  from.value=to.value='';from.addEventListener('change',()=>{if(from.value&&(!to.value||to.value<from.value))to.value=from.value;});
- const fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',from,600),fTo=field('最後の日',to,600),fNote=field('メモ（任意）',note,600);
+ const fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',dateBox(from,{today}),600),fTo=field('最後の日',dateBox(to,{today}),600),fNote=field('メモ（任意）',note,600);
  roughDialog('休暇を申請',el('div',{class:'rough-form'},fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'申請',tip:'有給休暇や長い休暇を申請します。\nふだんの休みは、シフトの提出と初期設定で決まるので、申請はいりません。\n\n管理者が承認すると、その日は休暇になります。\n承認されるまでは、今のシフトのままです。\n\n調整中の間は、上の「申請」から取り下げられます。\n1日だけの時は、最初の日と最後の日に同じ日を入れます。'+(submitOn()&&submits(me)?'\n\nシフトの提出をしている期間（まだ予定が決まっていない期間）の休みは、ここではなく「シフトの提出」で休み希望にします。':''),onSave(){
   [fFrom,fTo].forEach(f=>f.setError(''));
   if(!from.value||from.value<today){fFrom.setError(from.value?'今日より前の日は申請できません。':'最初の日を選んでください。');from.focus();return '入力を確認してください。';}
@@ -325,7 +326,7 @@ function leaveDialog(who,me,today,redraw){
  const one=soloStaff(),person=asList(el('select',{},el('option',{value:''},'選んでください'),STAFF.map(p=>el('option',{value:p.id},p.name))));person.value=one?STAFF[0].id:who?idOf(who):'';
  const kind=choice(LEAVE_KINDS,'annual'),from=el('input',{type:'date',min:today}),to=el('input',{type:'date',min:today}),note=el('textarea',{rows:'2',placeholder:'例：家族の旅行のため'});
  from.addEventListener('change',()=>{if(from.value&&(!to.value||to.value<from.value))to.value=from.value;});
- const fWho=field('スタッフ',person,600),fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',from,600),fTo=field('最後の日',to,600),fNote=field('メモ（任意）',note,600);
+ const fWho=field('スタッフ',person,600),fKind=field('休暇の種類',kind,600),fFrom=field('最初の日',dateBox(from,{today}),600),fTo=field('最後の日',dateBox(to,{today}),600),fNote=field('メモ（任意）',note,600);
  roughDialog('休暇を追加',el('div',{class:'rough-form'},one?null:fWho,fKind,el('div',{class:'root-setting-row'},fFrom,fTo),fNote),{width:480,saveLabel:'休暇を保存',tip:'有給休暇などを、申請なしで入れます。\n自分の分も、電話などで頼まれたスタッフの分も入れられます。\n\n保存すると、勤務の日がすぐに休暇になります。\n予約一覧の割り当ての候補から、その日は外れます。\n\n1日だけの時は、最初の日と最後の日に同じ日を入れます。\nふだんの休みは、シフトの表のその日を押して「休み」にします。',async onSave(){
   [fWho,fFrom,fTo].forEach(f=>f.setError(''));
   if(!person.value){fWho.setError('スタッフを選んでください。');person.focus();return '入力を確認してください。';}
@@ -758,18 +759,18 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 反映される」): off each time, and only for a number that differs.
  function goalDialog(gk,from){
   const today=ymd(new Date(NOW)),name=GOAL_GROUPS.find(([g])=>g===gk)[1],word=n=>n?n+'人':'決めていない';
-  const date=el('input',{type:'date',min:today}),count=choice([['0','決めない'],...[...Array(GOAL_MAX)].map((_,i)=>[String(i+1),(i+1)+'人'])],String(goalOn(from,gk)));
+  const date=el('input',{type:'date',min:today}),count=choice([['','変更なし'],...[...Array(GOAL_MAX)].map((_,i)=>[String(i+1),(i+1)+'人'])],'');
   date.value=from;let chosen=false;
-  const fd=field('日付',date,292),fn=field(name+'の目標',count,292),base=el('p',{class:'rough-goal-base'}),every=el('input',{type:'checkbox'}),everyText=el('span'),everyRow=el('label',{class:'rough-check rough-goal-every'},every,everyText);
+  const fd=field('日付',dateBox(date,{today,off:closedDay}),292),fn=field('人数',count,292),base=el('p',{class:'rough-goal-base'}),every=el('input',{type:'checkbox'}),everyText=el('span'),everyRow=el('label',{class:'rough-check rough-goal-every'},every,everyText);
   const open=()=>date.value&&date.value>=today&&!closedDay(date.value),weekday=()=>new Date(date.value+'T12:00').getDay(),day=()=>WEEK[weekday()]+'曜日';
-  const sync=()=>{const ok=open();fd.setError(!date.value?'':date.value<today?'過ぎた日時を選択することはできません。':ok?'':'この日は休業日です。');if(ok&&!chosen)count.value=String(goalOn(date.value,gk));
+  const sync=()=>{const ok=open();fd.setError(!date.value?date.wrong?'この日付はありません。':'':date.value<today?'過ぎた日時を選択することはできません。':ok?'':'この日は休業日です。');if(ok&&!chosen)count.value=goalChanged(date.value,gk)?String(goalOn(date.value,gk)):'';
    base.textContent=ok?'初期設定（'+day()+'）：'+word(baseGoal(date.value,gk)):'';
-   everyText.textContent=(date.value?'毎週'+day():'この曜日')+'の初期設定にする';every.disabled=!ok||Number(count.value)===baseGoal(date.value,gk);if(every.disabled)every.checked=false;everyRow.classList.toggle('is-off',every.disabled);};
+   everyText.textContent=(date.value?'毎週'+day():'この曜日')+'の初期設定にする';every.disabled=!ok||!count.value||Number(count.value)===baseGoal(date.value,gk);if(every.disabled)every.checked=false;everyRow.classList.toggle('is-off',every.disabled);};
   date.addEventListener('change',()=>{every.checked=false;sync();});count.addEventListener('change',()=>{chosen=true;sync();});sync();
-  roughDialog('目標を変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,fn),base,everyRow),
-   {width:480,saveLabel:'保存',tip:'選んだ日の、'+name+'の目標人数を変えます。\n忙しい日や、人が少なくてよい日に使います。\n元に戻す時は、「初期設定」と同じ人数を選んで保存します。\n\n変えた日には、目標の数字の左に小さな丸が付きます。\n\nこれからも毎週その人数にする時は、「初期設定にする」にチェックを入れて保存します。\n今日から後の同じ曜日が全部変わり、設定の「勤怠管理」の人数も変わります。',
-    onSave(){if(!open()){if(!date.value)fd.setError('日付を選んでください。');date.focus();return false;}
-     const d=date.value,n=Number(count.value),others=goalGroups().map(([g])=>[g,g===gk?n:goalOn(d,g)]);
+  roughDialog(name+'の目標を変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,fn),base,everyRow),
+   {width:480,saveLabel:'保存',tip:'選んだ日の、'+name+'の目標人数を変えます。\n忙しい日や、人が少なくてよい日に使います。\n元に戻す時は、「変更なし」を選んで保存します。\n\n変えた日には、目標の数字の左に小さな丸が付きます。\n\nこれからも毎週その人数にする時は、「初期設定にする」にチェックを入れて保存します。\n今日から後の同じ曜日が全部変わり、設定の「勤怠管理」の人数も変わります。',
+    onSave(){if(!open()){if(!date.value&&!date.wrong)fd.setError('日付を選んでください。');date.focus();return false;}
+     const d=date.value,n=count.value?Number(count.value):baseGoal(d,gk),others=goalGroups().map(([g])=>[g,g===gk?n:goalOn(d,g)]);
      if(every.checked){const week=weekGoals(today);week[gk][weekday()]=n;setWeekGoals(week,goalState().before,today);}
      setGoal(d,Object.fromEntries(others));paint();toast((every.checked?'毎週'+day():mdw(d))+'の'+name+'の目標人数を保存しました');}});
  }
