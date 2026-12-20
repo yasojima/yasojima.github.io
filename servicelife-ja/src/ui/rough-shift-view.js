@@ -846,15 +846,15 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const goalCell=gk=>d=>{const n=goalOn(d,gk);if(closedDay(d))return el('td',{},none());
     return el('td',{},el('span',{text:n?n+'人':'—'}));};
    const haveCell=gk=>d=>{const n=have(gk,d);return el('td',{class:!closedDay(d)&&goalOn(d,gk)?'is-summed':''},closedDay(d)&&!n?none():el('b',{text:n+'人'}));};
-   const gapCell=(gk,t)=>d=>{const goal=goalOn(d,gk);if(closedDay(d)||!goal)return el('td',{});
+   const gapCell=(gk,t,alone)=>d=>{const goal=goalOn(d,gk);if(closedDay(d))return el('td',{},alone?none():null);
+    if(!goal)return el('td',{title:'目標 なし・出勤 '+have(gk,d)+'人'},none());
     const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even'),title='目標 '+goal+'人・出勤 '+have(gk,d)+'人';
     return el('td',{},n<0&&admin&&!soloStaff()&&d>=today?button(text,()=>shortDialog(d,t,gk,-n),{title,class:cls+' rough-shift-gapbtn','aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
    const lineHead=(t,more={})=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name'),...more},t);
    const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text);
-   // Each group opens on its own: shut it is 目標・差, which already tell how many come; open, 出勤 stands between them. With no
-   // goal there is only 出勤 (2026-12-20 本人). 展開・閉じる says what the press does, and 「…」 beside it, always in the
+   // Each group opens on its own: shut it is 目標・差, which already tell how many come; open, 出勤 stands between them (2026-12-20 本人).
+   // A group with no goal has the same rows, its 差 「—」. 展開・閉じる says what the press does, and 「…」 beside it, always in the
    // same place, changes one day's goal.
-   const hasGoal=Object.fromEntries(lines.map(([gk])=>[gk,days.some(d=>!closedDay(d)&&goalOn(d,gk))]));
    const footGroups=()=>{const kept=footKept();return lines.map(([gk])=>gk).filter(gk=>kept?.split(',').includes(gk));};
    // Three groups or more: shut, each is its 差 alone, and one is open at a time, so the foot never covers the shifts.
    const many=lines.length>2,tfoot=el('tfoot',{class:many?'is-many':''});
@@ -864,7 +864,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const goalFrom=()=>[...days,...nextDays(today)].find(d=>d>=today&&!closedDay(d))||today;
    const goalBtn=(gk,t)=>button(icon('ellipsis-h'),()=>goalDialog(gk,goalFrom()),{class:'rough-icon-button rough-bk-more','aria-label':t+'の目標を変更','aria-haspopup':'dialog',title:'目標を変更'});
    const footRows=()=>{const opened=footGroups();return lines.flatMap(([gk,t])=>{const open=opened.includes(gk);
-    return [['goal','目標',goalCell(gk)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t)]].filter(([k])=>open||(!hasGoal[gk]?k==='have':k==='gap'||k==='goal'&&!many)).map(([k,word,cell],i,l)=>
+    return [['goal','目標',goalCell(gk)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t,many&&!open)]].filter(([k])=>open||k==='gap'||k==='goal'&&!many).map(([k,word,cell],i,l)=>
      el('tr',{'data-group':gk,style:groupTint(gk),class:'rough-shift-countrow is-'+k+(l.length===1?' is-only':'')+(i?'':' is-top')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname'},clipText(t)),footBtn(gk,t,open),admin&&!soloStaff()?goalBtn(gk,t):null),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'})));});};
    if(g.all.length>1)tfoot.append(...footRows());
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));
