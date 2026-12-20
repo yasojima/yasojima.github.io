@@ -69,7 +69,6 @@
  .is-rough .rough-shift.is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]),.is-rough .rough-shift.is-board .rough-board>.rough-shift-filters.rough-shift-filters:not([hidden]){flex-wrap:wrap;height:auto;min-height:56px;padding:10px 16px}.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi{flex:none}}
 @media(max-width:600px){.is-board .rough-shift-bar>.rough-shift-ctl{flex-wrap:wrap;max-width:100%}.is-board .rough-shift-bar>.rough-shift-end{margin:0}.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.rough-shift-kpi{flex:1 0 auto}.is-board .rough-shift-filters>.rough-shift-tools{flex:1 0 100%}}
 .is-board .rough-board-ok{margin-left:2px;font-style:normal;font-size:11px;font-weight:700;color:#2e7d32}.is-board .rough-board-ok.is-paid{color:#90a4ae}
-.is-board .rough-board-cell.is-ring{position:relative}.is-board .rough-board-cell.is-ring::after{content:'';position:absolute;top:3px;left:3px;width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #78909c}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody tr.rough-shift-group>:is(th,td){background:#f3f4f6}
 
 /* 承認's number of asks without an answer. */

@@ -209,7 +209,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // One day of the week: its head (the date, pressed for that day by person; the counts; whether it takes bookings), then the
  // hours with the visits at their times. The button for 満了 opens the window of the whole day's hours.
  function weekDay(d,placed,need,top){
-  const date=ymd(d),closed=closedOn(d),count=[...placed.map(p=>p.v),...top].filter(v=>v.b&&!v.survey).length,working=groupOn(date,'site')+groupOn(date,'office');
+  const date=ymd(d),closed=closedOn(d),count=[...placed.map(p=>p.v),...top].filter(v=>v.b&&!v.survey).length,working=groupOn(date,'site');
   const on=bookHours.filter(h=>full.has(date+'|'+h)),all=on.length>0&&on.length===bookHours.length,word=all?'満了':on.length?'一部満了':'受付中',cls=all?' is-full':on.length?' is-part':'';
   const pill=closed?null:office?button(word,()=>openFull(d,pill),{class:'rough-wk-state'+cls,'aria-label':dayLabel(d)+'の受付：'+word,...(on.length&&!all?{title:ranges(on)+' 満了'}:{})}):on.length?el('span',{class:'rough-wk-state is-word'+cls,text:word}):null;
   const body=el('div',{class:'rough-wk-body',style:'grid-auto-rows:'+row+'px','data-date':date},...cells(date,closed),...placed.map(p=>card(p,need)));

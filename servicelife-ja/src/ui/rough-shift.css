@@ -315,10 +315,6 @@
 .rough-shift .rough-shift-gap.is-even{color:#78858c}
 /* 設定 › 勤怠管理: the colours of the two groups (rough-group-colors.js). */
 .rough-group-dots{display:inline-flex;align-items:center;gap:14px}.rough-group-dot{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--ink)}.rough-group-dot::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--grp)}
-/* この日だけ変更: the grey ring of マスの見方, left of the number. */
-.rough-shift .rough-shift-countrow .is-own::before{content:'';position:absolute;top:50%;right:calc(50% + 19px);width:6px;height:6px;margin-top:-3px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #90a4ae}
-/* The ring stands beside the number, which stays in line with the ones under it. */
-.rough-shift .rough-shift-countrow .is-own{position:relative}.rough-shift .rough-shift-countrow span.is-own{display:block}
 .rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px auto 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
 /* One line: the room under the select beside it is empty. */
 .rough-form:has(.rough-goal-every) .rough-field-error{white-space:nowrap}
@@ -544,7 +540,7 @@
 /* マスの見方 and the days (2026-12-15 本人「名称がわからないのと、アイコンも変なのと、色のバランスの悪い」): one 8px dot for every
    word, at the middle of the line; its colour by meaning, the words beside it. One meaning, one colour, and no two alike
    side by side (2026-12-15 本人「黄色とオレンジも意味がわかんない。似たような色じゃんね」): 赤 無断欠勤 (alone), 紫 当日欠勤,
-   黄 遅刻・打刻なし, 青 申請中, 緑✓ 承認済み; what needs no look is grey: 休暇 a grey dot, この日だけ変更・修正した記録 a grey ring,
+   黄 遅刻・打刻なし, 青 申請中, 緑✓ 承認済み; what needs no look is grey: 休暇 a grey dot,
    確定前 a dashed grey ring. The same colours on the cards, the dots, the days and the numbers beside the name (-ink: the
    darker one for words and numbers). */
 .rough-shift{--mk-noshow:#37474f;--mk-noshow-ink:#263238;--mk-absent:#8e24aa;--mk-absent-ink:#7b1fa2;--mk-late:#f2b400;--mk-late-ink:#8d6e00;--mk-ask:#1e88e5;--mk-leave:#90a4ae;--mk-hand:#90a4ae;--mk-ok:#2e7d32;--mk-paid:#90a4ae}

@@ -768,7 +768,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    everyText.textContent=(date.value?'毎週'+day():'この曜日')+'の初期設定にする';every.disabled=!ok||!count.value||Number(count.value)===baseGoal(date.value,gk);if(every.disabled)every.checked=false;everyRow.classList.toggle('is-off',every.disabled);};
   date.addEventListener('change',()=>{every.checked=false;sync();});count.addEventListener('change',()=>{chosen=true;sync();});sync();
   roughDialog(name+'の目標を変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,fn),base,everyRow),
-   {width:480,saveLabel:'保存',tip:'この日だけ変える時は、人数を選んで保存します。\n変えた日には、目標の数字の左に小さな丸が付きます。\n元に戻す時は、「変更なし」を選んで保存します。\n\nこの曜日の初期設定も変える時は、チェックを入れて保存します。\n今日から後の同じ曜日が、毎週その人数になります。\n\n目標の土台（全部の曜日の人数・お知らせ通知）を変える時は、設定の「勤怠管理」で変えます。',
+   {width:480,saveLabel:'保存',tip:'この日だけ変える時は、人数を選んで保存します。\n元に戻す時は、「変更なし」を選んで保存します。\n\nこの曜日の初期設定も変える時は、チェックを入れて保存します。\n今日から後の同じ曜日が、毎週その人数になります。\n\n目標の土台（全部の曜日の人数・お知らせ通知）を変える時は、設定の「勤怠管理」で変えます。',
     onSave(){if(!open()){if(!date.value&&!date.wrong)fd.setError('日付を選んでください。');date.focus();return false;}
      const d=date.value,n=count.value?Number(count.value):baseGoal(d,gk),others=goalGroups().map(([g])=>[g,g===gk?n:goalOn(d,g)]);
      if(every.checked){const week=weekGoals(today);week[gk][weekday()]=n;setWeekGoals(week,goalState().before,today);}
@@ -839,8 +839,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const lines=GOAL_GROUPS.filter(([gk])=>inLine[gk].length);
    const have=(gk,d)=>groupOn(d,gk);
    const none=()=>el('span',{class:'rough-shift-zero',text:'—'});
-   const goalCell=gk=>d=>{const n=goalOn(d,gk),own=goalChanged(d,gk);if(closedDay(d))return el('td',{},none());
-    return el('td',{},el('span',{class:own?'is-own':'',text:n?n+'人':'—'}));};
+   const goalCell=gk=>d=>{const n=goalOn(d,gk);if(closedDay(d))return el('td',{},none());
+    return el('td',{},el('span',{text:n?n+'人':'—'}));};
    const haveCell=gk=>d=>{const n=have(gk,d);return el('td',{class:!closedDay(d)&&goalOn(d,gk)?'is-summed':''},closedDay(d)&&!n?none():el('b',{text:n+'人'}));};
    const gapCell=(gk,t)=>d=>{const goal=goalOn(d,gk);if(closedDay(d)||!goal)return el('td',{});
     const n=have(gk,d)-goal,text=n>0?'+'+n+'人':n<0?'−'+-n+'人':'±0',cls='rough-shift-gap '+(n>0?'is-over':n<0?'is-short':'is-even'),title='目標 '+goal+'人・出勤 '+have(gk,d)+'人';

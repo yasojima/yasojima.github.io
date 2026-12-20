@@ -25,8 +25,8 @@ export function boardCell(p,d,open){
  else if(d.state==='missing'){kind='missing';top='打刻なし';under='予定 '+shift;}
  else if(p.state==='off'){kind=p.closed?'closed':'off';top=p.closed?p.text:'';}
  // ✓ 承認済み (grey 支払い済み), and a small ring for a shift changed for this day only or a record put right.
- const ring=p.changed&&kind!=='leave'||d.fixed,say=[p.draft&&kind==='plan'&&'確定前',p.changed&&'この日だけ変更',d.fixed&&'修正した記録',d.paid?'支払い済み':d.ok&&'承認済み'].filter(Boolean).join('・');
- const inner=[el('span',{class:'rough-board-top'},top||'＋',d.paid||d.ok?el('i',{class:'rough-board-ok'+(d.paid?' is-paid':''),'aria-hidden':'true',text:'✓'}):null),under?el('span',{class:'rough-board-under',text:under}):null],cls='rough-board-cell is-'+kind+(p.draft&&kind==='plan'?' is-draft':'')+(ring?' is-ring':'');
+ const say=[p.draft&&kind==='plan'&&'確定前',p.changed&&'この日だけ変更',d.fixed&&'修正した記録',d.paid?'支払い済み':d.ok&&'承認済み'].filter(Boolean).join('・');
+ const inner=[el('span',{class:'rough-board-top'},top||'＋',d.paid||d.ok?el('i',{class:'rough-board-ok'+(d.paid?' is-paid':''),'aria-hidden':'true',text:'✓'}):null),under?el('span',{class:'rough-board-under',text:under}):null],cls='rough-board-cell is-'+kind+(p.draft&&kind==='plan'?' is-draft':'');
  const aria=p.aria+(d.state==='none'?'':'、'+d.aria.split('：').at(-1));
  return open?button(inner,e=>open(e.currentTarget),{class:cls,'aria-label':aria+(p.changed?'（この日だけ変更）':'')+(d.fixed?'（修正した記録）':''),title:say||null}):el('span',{class:cls,'aria-label':aria},inner);
 }
