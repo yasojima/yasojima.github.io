@@ -35,9 +35,8 @@ export const logOn=(who,date)=>logRows().filter(r=>r.who===idOf(who)&&r.date<=da
 const LOG_TIP='理由を書いて保存した勤怠の記録を、1件ずつ新しい日から並べます。\n・遅刻・当日欠勤・病欠・無断欠勤\n・打刻の修正と、その申請\n・休暇の申請と取り消し\n・調整の依頼\n\n左のスタッフの名前を押すと、その人の記録だけになります。\n左上の「すべての項目」で、1つの項目だけにできます。\n理由にカーソルを当てると、全文と、入力した人・日時が出ます。\n\n付けた後に直した時は、直した記録も1件になります。\n回数は、集計レポートの「スタッフ」で見ます。';
 const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
 const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
-// More than one day (休暇): the first and the last, the days of the week on hover.
-const daysOf=r=>{if(r.to===r.date)return dateOf(r.date);const [a,b]=[r.date,r.to].map(d=>new Date(d+'T12:00'));
- return withTip(el('span',{class:'rough-bk-listwhen'},num(a.getMonth()+1),'/',num(a.getDate()),'〜',num(b.getMonth()+1),'/',num(b.getDate())),mdw(r.date)+'〜'+mdw(r.to));};
+// More than one day (休暇): the first and the last, each with its day of the week as on 承認.
+const daysOf=r=>r.to===r.date?dateOf(r.date):el('span',{class:'rough-log-days'},dateOf(r.date),'〜',dateOf(r.to));
 // Who typed it and when are on the reason's hover: as columns, they were a second name and date beside the first
 // (2026-12-19 本人「どっちがどっちだよっていうのがパッと見た瞬間に全然わかんない」).
 const typed=r=>{const d=new Date(r.t);return '入力：'+r.by+'（'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+'）';};

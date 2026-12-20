@@ -80,7 +80,7 @@
 
 /* 履歴 (rough-attendance-log.js): the reason takes the rest of the width. */
 .rough-shift .booking-table.rough-shift-records.rough-log{min-width:900px}
-.rough-shift .rough-log th.is-date{width:120px}.rough-shift .rough-log th.is-what{width:170px}
+.rough-shift .rough-shift-records.rough-log th.is-date{width:190px}.rough-log-days{white-space:nowrap}.rough-shift .rough-log th.is-what{width:170px}
 .rough-shift .rough-log :is(th,td):not(.rough-shift-no,.rough-shift-who){padding-left:8px;padding-right:8px}
 /* The foot's pages stay on the first screen. */
 .is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 288px))}
