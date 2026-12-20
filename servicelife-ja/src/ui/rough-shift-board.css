@@ -100,3 +100,28 @@
 .rough-shift.is-board .rough-shift-asks{margin-bottom:0}
 /* The person's own day, only to read: each part's words a size up from its heading; a booking they can no longer open is plain text. */
 .rough-dialog .rough-shift-own .rough-shift-day h4{margin:0 0 2px;font-size:12px;font-weight:500;color:#6b7a80}.rough-dialog .rough-shift-own .rough-shift-day p{color:#263238;line-height:20px}.rough-dialog .rough-shift-own .rough-shift-day p.is-by{color:#6b7a80;font-size:12px}.rough-dialog .rough-shift-own .rough-shift-day li>.is-no{grid-column:1/-1;color:#546e7a;font-variant-numeric:tabular-nums}
+/* シフト's labels added with ＋ (rough-shift-view.js cards): each with a small round × on its top right corner, always shown. */
+.is-board .rough-board .rough-shift-added{position:relative;display:inline-flex;flex:none}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-added>.rough-shift-addedx{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:16px;height:16px;min-width:0;min-height:0;padding:0;border:1px solid #cfd8dc;border-radius:50%;background:#fff;color:#455a64;font-size:11px;font-weight:700;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-added>.rough-shift-addedx:hover{background:#eceff1}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-addpick{flex:none;display:grid;place-items:center;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:1px solid #dfe3e8;border-radius:var(--box-r);background:#fff;color:#2e7d32;font-size:16px;font-weight:600;line-height:1}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-addpick:hover{background:#f5f7f8}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-clearpicks{flex:none;height:28px;min-height:0;padding:0 6px;border:0;background:none;color:#455a64;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+/* 「札を選ぶ」: opened beneath ＋, title in the middle and × on the right; ticked labels are added at once. */
+.rough-pickpanel{position:fixed;z-index:60;width:320px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:10px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
+.rough-pickpanel>header{position:relative;display:flex;align-items:center;justify-content:center;height:40px;border-bottom:1px solid #eceff1}
+.rough-pickpanel>header strong{font-size:13px;font-weight:700}
+.rough-pickpanel .rough-pickpanel-x{position:absolute;right:6px;top:6px;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:#607d8b;font-size:16px;line-height:1;cursor:pointer}
+.rough-pickpanel .rough-pickset{padding:8px 12px 0}
+.rough-pickpanel .rough-pickset-head{display:flex;align-items:center;justify-content:space-between;height:28px;font-size:11px;font-weight:600;color:#607d8b}
+.rough-pickpanel .rough-pickset-all{height:24px;min-height:0;padding:0 8px;border:0;border-radius:6px;background:#eceff1;color:#37474f;font-size:11px;font-weight:600;cursor:pointer}
+.rough-pickpanel .rough-pickset-all:disabled{opacity:.45;cursor:default}
+.rough-pickpanel .rough-pickset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rough-pickpanel .rough-pickset-item{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border:1px solid #eceff1;border-radius:8px;cursor:pointer;white-space:nowrap}
+.rough-pickpanel .rough-pickset-item:hover{background:#f7f9fa}
+.rough-pickpanel .rough-pickset-item input{margin:0;flex:none}
+.rough-pickpanel .rough-pickset-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
+.rough-pickpanel .rough-pickset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.rough-pickpanel .rough-pickset-item b{flex:none;font-size:12px;font-weight:700}
+.rough-pickpanel .is-late{--dot:#f2b400}.rough-pickpanel .is-absent{--dot:#8e24aa}.rough-pickpanel .is-noshow{--dot:#37474f}.rough-pickpanel .is-missing{--dot:#ef6c00}
+.rough-pickpanel :focus-visible{outline:none}.rough-pickpanel .rough-pickset-item:has(input:focus-visible){border-color:#90a4ae}

@@ -578,9 +578,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // The second row (2026-12-21 本人「左の選ぶ欄で、どこを・誰を見るか」「右の札で、その中の何を見るか」): whoF, the people of シフト (all, day, night,
  // g:分類); picks, the labels chosen there (any number, a person shown when one of them fits); kinds, the kinds chosen on 対応が必要.
  // Kept for this person on this device (the name searched is not).
- const kept=lookOf(name);let whoF=kept.who||'all';const picks=new Set(kept.picks||[]),kinds=new Set(kept.kinds||[]);
+ const kept=lookOf(name);let whoF=kept.who||'all';const picks=new Set(kept.picks||[]),kinds=new Set(kept.kinds||[]),uses={...(kept.uses||{})};
  let mineLog=false;
- const keepNow=()=>keepLook(name,{who:whoF,picks:[...picks],kinds:[...kinds]});
+ const keepNow=()=>keepLook(name,{who:whoF,picks:[...picks],kinds:[...kinds],uses});
  // 履歴 has a day of its own, so シフト and 出退勤 stay where they were: logAt (and findWas, the name searched there), seen by 日・月度・3か月 (three pay periods); logKind: the item chosen.
  let logSpan='quarter',logAt=ymd(new Date(NOW)),logKind='',findWas='';
  const logPager=listPager('sukimakun-rough-shift-log-size',()=>paint());
@@ -689,6 +689,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const days=mode==='log'?datesIn(...logEnds()):daily()?[dayAt]:long()?datesIn(...payPeriodOf(payAt)):[...Array(7)].map((_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return ymd(d);});
   onScreen=days;
   const log=mode==='log'?logFound(days):null;
+  if(pickerOpen&&(mode!==pickerMode||solo))shutPicker();
   kpis.replaceChildren(...(!listing&&!log&&!solo?cards(days,today,o):[]));
   kpis.hidden=listing||!kpis.childElementCount;headTip.hidden=kpis.hidden||mode==='asks';
   findBox.hidden=!admin||solo;
@@ -744,7 +745,6 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const chip=(k,l,v,{on=false,press=null,hot=false}={})=>{const cls='dashboard-kpi rough-dash-kpi rough-shift-kpi is-'+k+(on?' is-on':''),
   inner=[el('small',{text:l}),el('strong',{class:hot?'is-hot':''},v),on?el('i',{class:'rough-shift-kpix','aria-hidden':'true',text:'×'}):null];
   return press?button(inner,press,{class:cls,'aria-pressed':String(on),title:on?CARD_FULL[k]+'を外す':CARD_FULL[k]+'だけを表示'}):el('div',{class:cls,title:CARD_FULL[k]},inner);};
- const toggle=(set,k)=>()=>{set.has(k)?set.delete(k):set.add(k);mark='';keepNow();paint();};
  // 予約一覧's words for the people of each part of the pulldown.
  function whoPick(days,today){
   const all=roster(),night=anyNight(days,today),count=l=>l.length+'人';
@@ -753,6 +753,44 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    {head:'分類',items:groups().map(x=>({v:'g:'+x.id,label:x.name,list:all.filter(w=>teamOf(w)===x.id)})).filter(x=>x.list.length).map(({v,label,list})=>({v,label,count:count(list)}))}];
   return pickBox('表示するスタッフ',()=>parts,()=>whoNow(days,today),v=>{whoF=v;mark='';keepNow();paint();});
  }
+ // シフト's labels (2026-12-21 本人「表示件数イコール必要なスタッフ」): as a shop's filters, a label added stays until its own × takes it
+ // off, opened again or on another period (Shopify's admin: Add filter, chosen ones as removable tags, Clear all;
+ // https://polaris.shopify.com/components/filters ). The table shows the people of any label added. ＋ opens 「札を選ぶ」 beneath it:
+ // 札 (every label) and よく使う札 (the ones this person added most on this device), ticked to add at once.
+ const labelsNow=o=>[...ATT,...(submitOn()?[['missing','未提出']]:[])];
+ // One part for every row of labels (シフト and 対応が必要, 2026-12-21 本人「その方が分かりやすい」): rows({set, labels:[[k,label]],
+ // count:k=>'n人'}) gives the labels added (each with its ×), ＋ and すべて外す. The labels of both rows are kept in one map of uses
+ // (their keys differ), so よく使う札 is each row's own.
+ let pickerOpen=false,pickerNode=null,pickerFocus='',pickerMode='';
+ const setLabels=(set,ks,on)=>{for(const k of ks){if(on&&!set.has(k)){set.add(k);uses[k]=(uses[k]||0)+1;}else if(!on)set.delete(k);}mark='';keepNow();paint();};
+ const shutPicker=()=>{pickerOpen=false;pickerNode?.remove();pickerNode=null;removeEventListener('pointerdown',awayPicker,true);removeEventListener('keydown',escPicker,true);removeEventListener('resize',shutPicker);removeEventListener('scroll',scrollPicker,true);pickerFocus='';};
+ const scrollPicker=e=>{if(!pickerNode?.contains(e.target))shutPicker();};
+ const awayPicker=e=>{if(!pickerNode||pickerNode.contains(e.target)||e.target.closest?.('.rough-shift-addpick'))return;shutPicker();};
+ const escPicker=e=>{if(e.key==='Escape'){e.stopPropagation();shutPicker();node.querySelector('.rough-shift-addpick')?.focus();}};
+ function drawPicker(spec,plus){
+  const {set,labels,count}=spec,often=labels.filter(([k])=>uses[k]>0).sort((a,b)=>uses[b[0]]-uses[a[0]]);
+  const part=(head,items)=>el('section',{class:'rough-pickset'},el('div',{class:'rough-pickset-head'},el('span',{text:head}),button('すべて選択',()=>setLabels(set,items.map(([k])=>k),true),{class:'rough-pickset-all',disabled:items.every(([k])=>set.has(k))})),
+   el('div',{class:'rough-pickset-grid'},items.map(([k,l])=>{const box=el('input',{type:'checkbox'});box.checked=set.has(k);box.dataset.k=k;
+    box.addEventListener('change',()=>{pickerFocus=k;setLabels(set,[k],box.checked);});
+    return el('label',{class:'rough-pickset-item is-'+k},box,el('i',{class:'rough-pickset-dot','aria-hidden':'true'}),el('span',{class:'rough-pickset-name',text:l}),el('b',{text:count(k)}));})));
+  const panel=el('div',{class:'rough-pickpanel',role:'dialog','aria-label':'札を選ぶ'},
+   el('header',{},el('strong',{text:'札を選ぶ'}),button('×',()=>{shutPicker();plus.focus();},{class:'rough-pickpanel-x','aria-label':'閉じる'})),
+   part('札',labels),often.length?part('よく使う札',often):null);
+  const r=plus.getBoundingClientRect();Object.assign(panel.style,{left:Math.round(r.left)+'px',top:Math.round(r.bottom+6)+'px'});
+  pickerNode?.remove();pickerNode=panel;document.body.append(panel);
+  const over=panel.getBoundingClientRect().right-innerWidth+8;if(over>0)panel.style.left=Math.round(r.left-over)+'px';
+  if(pickerFocus)panel.querySelector('input[data-k="'+pickerFocus+'"]')?.focus();
+ }
+ function openPicker(spec,plus){if(pickerOpen)return shutPicker();pickerOpen=true;pickerMode=mode;drawPicker(spec,plus);
+  addEventListener('pointerdown',awayPicker,true);addEventListener('keydown',escPicker,true);addEventListener('resize',shutPicker);addEventListener('scroll',scrollPicker,true);pickerNode.querySelector('input')?.focus();}
+ function labelRow(spec){
+  const {set,labels,count}=spec;for(const k of [...set])if(!labels.some(([v])=>v===k))set.delete(k);
+  const added=labels.filter(([k])=>set.has(k)).map(([k,l])=>{const t=count(k);
+   return el('span',{class:'rough-shift-added'},chip(k,l,t,{hot:parseInt(t,10)>0}),button('×',()=>setLabels(set,[k],false),{class:'rough-shift-addedx','aria-label':l+'を外す',title:l+'を外す'}));});
+  const plus=button('＋',()=>openPicker(spec,plus),{class:'rough-shift-addpick','aria-label':'札を足す',title:'札を足す','aria-haspopup':'dialog'});
+  if(pickerOpen)queueMicrotask(()=>plus.isConnected?drawPicker(spec,plus):shutPicker());
+  return [...added,plus,set.size>1?button('すべて外す',()=>setLabels(set,[...set],false),{class:'rough-shift-clearpicks'}):null].filter(Boolean);
+ }
  function cards(days,today,o){
   const from=days[0],to=days.at(-1);
   if(mode==='asks')return admin?[needPick,...askChips(waiting()),button([icon('plus'),' 休暇を追加'],()=>leaveDialog('',name,today,paint),{class:'primary rough-shift-addleave'})]
@@ -760,13 +798,13 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   if(!admin){const mine=trendOf(name,from,to),open=o&&o.from<=to&&from<=o.to&&submits(name)&&!subOf(name,o.from)?1:0;
    return [...ATT.map(([k,l])=>chip(k,l,mine[k]+'回',{hot:mine[k]>0})),...(o?[chip('missing','未提出',open+'件',{hot:open>0})]:[])];}
   const list=basePeople(days,today);
-  const att=[...ATT,...(o?[['missing','未提出']]:[])].map(([k,l])=>{const n=pickedOf(k,days,today,o,list).size;return chip(k,l,n+'人',{on:picks.has(k),hot:n>0,press:toggle(picks,k)});});
-  // シフト未提出's list waits for its own place (PM); meanwhile 予定を決める stands at the row's end while 未提出 is chosen.
+  const row=labelRow({set:picks,labels:labelsNow(o),count:k=>pickedOf(k,days,today,o,list).size+'人'});
+  // シフト未提出's list waits for its own place (PM); meanwhile 予定を決める stands at the row's end while 未提出 is added.
   const decideBtn=picks.has('missing')&&o?button('予定を決める',()=>decidePeriod(o,name,today,paint),{class:'primary rough-shift-addleave'}):null;
-  return [whoPick(days,today),...att,decideBtn].filter(Boolean);
+  return [whoPick(days,today),...row,decideBtn].filter(Boolean);
  }
  // 対応が必要's labels: 休暇・打刻の修正・初期設定の変更, each the asks of its kind (0 keeps its place), chosen as シフト's are.
- const askChips=list=>ASK_TYPES.map(([k,l])=>{const n=list.filter(x=>x.type===k).length;return chip(k,l,n+'件',{on:kinds.has(k),press:toggle(kinds,k)});});
+ const askChips=list=>labelRow({set:kinds,labels:ASK_TYPES,count:k=>list.filter(x=>x.type===k).length+'件'});
  // What one person's day shows (予定 or 実績), the same in every look: its state, words and what pressing it opens.
  function dayModel(who,date,today,as=mode){
   if(as==='done'){const p=punchOf(who,date),s=shiftOf(who,date),mk=s?markOf(who,date):null,gone=!p&&mk&&mk.kind!=='late'&&date<=today;
@@ -1101,9 +1139,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 承認 answers it (休暇 here; 打刻の修正 and 初期設定の変更 in their own windows, where the times or the form are seen first), 取り消し
  // declines it; answered, it goes to 履歴. Deputy, Homebase and Connecteam list leave and timesheet requests to approve together.
  // A row: {type, id, who, t, item} (waitingAsks), drawn by its kind in the same columns.
- const ASK_TIP='返事を待っている申請です。期間に関係なく、全部出ます。\n上の札で、休暇・打刻の修正・初期設定の変更を選べます。\n\n・休暇：「承認」で勤務の日が休暇になり、予約一覧の割り当ての候補から外れます。\n・打刻の修正：「承認」で申請の小窓が開きます。時間を確かめて「承認して直す」を押します。\n・初期設定の変更：「承認」で今の形と申請の形を並べた小窓が開きます。\n・取り消し：今のままです。休暇と初期設定の変更は、理由を書くと申請した人の通知（ベル）に届きます。\n\n返事をした申請は、「承認」の左の「履歴」に移ります。\n予約が入っている日の休暇は、承認の後に予約一覧で割り当てを変えてください。';
- const MINE_TIP='返事を待っているあなたの申請です。期間に関係なく、全部出ます。\n「取り下げ」で取り下げられます。\n返事があった申請は、左の「申請」を「履歴」に替えると見られます。\n\n上の札で、休暇・打刻の修正・初期設定の変更を選べます。\n有給休暇や長い休みは、画面の一番上の「休暇を申請」から申請します。\n打刻の修正は、「出退勤」のその日の行から申請します。\n初期設定の変更は、シフトの表の右の「操作」の「…」から申請します。';
- const MINE_LOG_TIP='返事があったあなたの申請（承認・取り消し）と、申請の時に書いた理由です。\n表示している期間の分が出ます。\n上の札で、休暇・打刻の修正・初期設定の変更を選べます。';
+ const ASK_TIP='返事を待っている申請です。期間に関係なく、全部出ます。\n上の「＋」で、休暇・打刻の修正・初期設定の変更の札を足すと、その種類だけになります。札は右上の×で外すまで残ります。\n\n・休暇：「承認」で勤務の日が休暇になり、予約一覧の割り当ての候補から外れます。\n・打刻の修正：「承認」で申請の小窓が開きます。時間を確かめて「承認して直す」を押します。\n・初期設定の変更：「承認」で今の形と申請の形を並べた小窓が開きます。\n・取り消し：今のままです。休暇と初期設定の変更は、理由を書くと申請した人の通知（ベル）に届きます。\n\n返事をした申請は、「承認」の左の「履歴」に移ります。\n予約が入っている日の休暇は、承認の後に予約一覧で割り当てを変えてください。';
+ const MINE_TIP='返事を待っているあなたの申請です。期間に関係なく、全部出ます。\n「取り下げ」で取り下げられます。\n返事があった申請は、左の「申請」を「履歴」に替えると見られます。\n\n上の「＋」で、休暇・打刻の修正・初期設定の変更の札を足すと、その種類だけになります。札は右上の×で外すまで残ります。\n有給休暇や長い休みは、画面の一番上の「休暇を申請」から申請します。\n打刻の修正は、「出退勤」のその日の行から申請します。\n初期設定の変更は、シフトの表の右の「操作」の「…」から申請します。';
+ const MINE_LOG_TIP='返事があったあなたの申請（承認・取り消し）と、申請の時に書いた理由です。\n表示している期間の分が出ます。\n上の「＋」で、休暇・打刻の修正・初期設定の変更の札を足すと、その種類だけになります。札は右上の×で外すまで残ります。';
  const askDay=x=>x.type==='leave'?x.item.from:x.type==='fix'?x.item.date:patternStart(ymd(new Date(NOW)));
  const askFace=(x,today)=>{const a=x.item;
   if(x.type==='leave'){const n=askBooked(a);return {kind:leaveKind(a),days:askDays(a),books:n,text:(adjustOfAsk(a)?'調整中：'+adjustOfAsk(a).text+'　':'')+(a.note||'—')};}
