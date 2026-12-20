@@ -30,8 +30,8 @@
 .rough-cs-checks.is-column{flex-direction:column;gap:0}
 .rough-cs-checks[hidden]{display:none}
 .rough-cs-range{display:flex;align-items:center;gap:8px}
-.rough-cs-range input{flex:1 1 0;min-width:0;width:auto!important}
-.rough-cs-filter .rough-cs-range.is-date{gap:4px}.rough-cs-filter .rough-cs-range.is-date input{padding:0 4px 0 7px;font-size:13px}
+.rough-cs-range>input{flex:1 1 0;min-width:0;width:auto!important}
+.rough-cs-filter .rough-cs-range.is-date{gap:4px}
 /* 詳細検索の選ぶ欄は青（仕様：顧客名簿「青いラジオボタン・チェックボックス」） */
 /* 詳細：名前の帯（予約のページの見出しと同じ太い緑の線）→ タブ → 本体と右の欄 */
 .rough-cs-detail{container-type:inline-size}

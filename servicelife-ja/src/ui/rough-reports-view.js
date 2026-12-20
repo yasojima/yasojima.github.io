@@ -1,3 +1,4 @@
+import {dateBox} from './rough-date.js';
 import {el,button,icon} from './elements.js';
 import {toast,roughDialog,field,clipText,infoTip,confirmPopup,gstIncluded,payTiming,invoiceRule,companyDay,termsDue,companySnapshot} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
@@ -890,7 +891,7 @@ function mailExample(first){
  const slot=el('div');
  const draw=()=>slot.replaceChildren(reportMail(pick.value,day.value||ymd(NOW)));
  pick.addEventListener('change',()=>{day.value=sendDay(pick.value,false);draw();});day.addEventListener('change',draw);draw();
- roughDialog('メールの見本',el('div',{},el('div',{class:'rough-rep-mailpick'},pick,day),slot),{width:680,tip:TIP.reportMail,quietOnTop:true});
+ roughDialog('メールの見本',el('div',{},el('div',{class:'rough-rep-mailpick'},pick,dateBox(day)),slot),{width:680,tip:TIP.reportMail,quietOnTop:true});
 }
 const MAIL_RE=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 // 定時レポート (設定): as Jobber's Report Scheduler (opened from Apps, away from the reports:
@@ -995,7 +996,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to}),err=el('p',{class:'rx-empty',hidden:true,role:'alert'});let win=null;
   const go=()=>{err.hidden=true;if(!from.value||!to.value||to.value<from.value){err.textContent=!from.value||!to.value?'始めと終わりの日を入れてください。':'終わりの日は、始めの日と同じか、それより後にしてください。';err.hidden=false;(from.value?to:from).focus();return;}win.close();setPeriod('custom',from.value,to.value);};
   const now=view.from+view.to,list=PRESETS.filter(([k])=>k!=='custom').map(([k,l])=>{const r=rangeOf(k);return button(l,()=>{win.close();setPeriod(k,...r);},{class:r.join('')===now?'is-on':''});});
-  win=openBeside(anchor,()=>roughDialog('期間',el('div',{},el('div',{class:'rx-presets'},list),el('div',{class:'rx-dates'},from,'〜',to),err,button('この日付にする',go,{class:'rough-side'})),{width:348}));
+  win=openBeside(anchor,()=>roughDialog('期間',el('div',{},el('div',{class:'rx-presets'},list),el('div',{class:'rx-dates'},dateBox(from),'〜',dateBox(to)),err,button('この日付にする',go,{class:'rough-side'})),{width:348}));
  }
  // 遅刻・欠勤 counts over its own months (直近3か月…, as スキマくんAI says them), chosen in the same place as the period.
  const spanWord=()=>TREND_SPANS.find(([v])=>v===view.att.months)[1];

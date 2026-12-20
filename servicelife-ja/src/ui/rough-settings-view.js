@@ -7,6 +7,7 @@ import {checklistsPanel} from './rough-checklists.js';
 import {GST_ASKS,gstAsk,setGstAsk} from './rough-gst-answers.js';
 import {STAFF,resetStaffColors,setClosedRule} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
+import {dressed} from './rough-date.js';
 import {routeHash} from '../core/router.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 
@@ -778,7 +779,7 @@ function paymentsPanel(initialTab,templatesHref){
 }
 
 export function field(label,control,width,help,tip=''){
- const error=el('p',{class:'rough-field-error',role:'alert',hidden:true}),name=el('label',{text:label});
+ control=dressed(control,label);const error=el('p',{class:'rough-field-error',role:'alert',hidden:true}),name=el('label',{text:label});
  // tip: a note behind a ⓘ beside the label, next to it rather than inside it so a tap does not move into the input.
  const box=el('div',{class:'root-setting-field','data-field':label,style:'--field-width:'+width+'px'},tip?el('div',{class:'rough-field-head'},name,infoTip(tip,label+'の説明')):name,control,help||null,error);
  box.setError=text=>{error.textContent=text||'';error.hidden=!text;control.classList?.toggle('is-invalid',!!text);control.querySelector?.('input')?.classList.toggle('is-invalid',!!text);};
@@ -789,9 +790,6 @@ const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.valu
 // accounts) or a table's cell; it stays a list, so it never outgrows its place.
 function pickFrom(options,value){const s=el('select',{},options.map(([v,label])=>el('option',{value:v},label)));s.value=value;return s;}
 const choice=(options,value)=>sw(pickFrom(options,value));
-// Native time input with the browser's own clock button, as in the existing
-// 勤務予定 screen, so a click on the icon always opens the picker.
-const timeBox=value=>{const x=input(value,{type:'time',step:'300'});return [x,el('div',{class:'rough-time'},x)];};
 const sub=(title,action=null)=>el('div',{class:'rough-sub'},el('div',{class:'rough-sub-inner'},el('h3',{text:title}),action));
 const help=text=>el('p',{class:'root-setting-help',text});
 const linkNote=companyHref=>el('div',{class:'rough-link-note'},icon('link'),el('p',{text:LINK_NOTE}),el('a',{href:companyHref,class:'rough-link-button'},icon('building'),' 会社情報を開く'));
@@ -820,9 +818,9 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  const gstRows=el('div',{class:'root-setting-row'},gstFields.basis,gstFields.period),depositRow=el('div',{class:'root-setting-row'},gstFields.deposit);
  const syncGst=()=>{gstRows.hidden=depositRow.hidden=gst.value!=='yes';depositRow.hidden||=payTiming()!=='deposit';};gst.addEventListener('change',syncGst);
  const showTz=()=>tzHelp.textContent=TIMEZONES.find(([v])=>v===tz.value)[2];tz.addEventListener('change',showTz);showTz();
- const [start,startBox]=timeBox(h.start),[end,endBox]=timeBox(h.end);
+ const start=input(h.start,{type:'time',step:'300'}),end=input(h.end,{type:'time',step:'300'});
  const f={name:field('会社名',name,600),phone:field('電話番号',phone,292),email:field('メールアドレス',email,292),address:field('住所',address,600),url:field('ウェブサイトURL',url,600),tz:field('タイムゾーン',tz,292,tzHelp),currency:field('通貨',currency,292),abn:field('ABN（事業者番号）',abn,292,null,'入れると、見積書・請求書・領収書の発行者情報に載ります。\nオーストラリアでは、GST抜きで75ドル以上の取引の領収書に業者のABNが要るため、必須です。'),
-  ...gstFields,gst:field('GST（消費税）の申請',gst,292,null,'GSTを除いた売上が75,000ドル以上になると、21日以内に税務署（ATO）への申請が必要です。\n売上は「今月と前の11か月」か「今月と次の11か月の見込み」で数えます。\n少なくても、自分から申請できます。\n\n・申請している：請求書と領収書の見出しに「Tax invoice」が付き、書類にGSTの金額が載ります。\n・申請していない：書類に「GST込み」と書きません。'),start:field('営業開始',startBox,140),end:field('営業終了',endBox,140)};
+  ...gstFields,gst:field('GST（消費税）の申請',gst,292,null,'GSTを除いた売上が75,000ドル以上になると、21日以内に税務署（ATO）への申請が必要です。\n売上は「今月と前の11か月」か「今月と次の11か月の見込み」で数えます。\n少なくても、自分から申請できます。\n\n・申請している：請求書と領収書の見出しに「Tax invoice」が付き、書類にGSTの金額が載ります。\n・申請していない：書類に「GST込み」と書きません。'),start:field('営業開始',start,140),end:field('営業終了',end,140)};
  const status=el('span',{role:'status',class:'rough-saved'});
  const check=()=>{
   const e={name:!name.value.trim()&&'会社名を入力してください。',phone:!phone.value.trim()&&'電話番号を入力してください。',email:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())&&'メールアドレスの形式を確認してください。',address:!address.value.trim()&&'住所を入力してください。',start:!start.value&&'営業開始を入力してください。',end:(!end.value&&'営業終了を入力してください。')||(start.value&&end.value&&start.value>=end.value&&'営業開始より後の時刻にしてください。'),url:url.value.trim()&&!/^https?:\/\/[^\s/]+\.[^\s]+$/.test(url.value.trim())&&'https:// から入力してください。',

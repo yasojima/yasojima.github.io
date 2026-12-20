@@ -1,3 +1,4 @@
+import {dateBox} from './rough-date.js';
 import {el,button,icon,select} from './elements.js';
 import {sw} from './rough-switch.js';
 import {countCards} from './rough-cards.js';
@@ -261,7 +262,7 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
  const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to});
  from.addEventListener('change',()=>{view.from=from.value;paint();});to.addEventListener('change',()=>{view.to=to.value;paint();});
  const stateSel=select('対応状況',[{value:'',label:'すべての対応状況'},...Object.entries(STATES).map(([value,[label]])=>({value,label}))],'',v=>{view.state=v;paint();});
- const filters=el('div',{class:'filters rough-exp-filters',role:'search','aria-label':'経費を絞り込む'},el('span',{class:'rough-exp-period'},from,'〜',to),
+ const filters=el('div',{class:'filters rough-exp-filters',role:'search','aria-label':'経費を絞り込む'},el('span',{class:'rough-exp-period'},dateBox(from),'〜',dateBox(to)),
   select('区分',[{value:'',label:'すべての経費'},{value:'booking',label:'予約の経費'},{value:'own',label:'事業の経費'}],'',v=>{view.kind=v;paint();}),
   soloStaff()?null:select('チーム',[{value:'',label:'すべてのチーム'},...Object.keys(TEAMS).map(t=>({value:t,label:t})),{value:'-',label:'チームなし'}],'',v=>{view.team=v;paint();}),
   select('車両',[{value:'',label:'すべての車両'},...CARS.map(c=>({value:c,label:c})),{value:'-',label:'車両なし'}],view.car,v=>{view.car=v;paint();}),

@@ -25,7 +25,7 @@
 .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover{background:none;color:#1f2937}
 .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover::before{content:'';position:absolute;z-index:-1;inset:3px;border-radius:5px;background:#e9ecf0}
 .rough-top-seg.is-part>.rough-top-segbtn.is-on{z-index:1;border-color:#43a047;background:#fff;box-shadow:none;font-weight:700;color:#2e7d32}
-.rough-top-seg.is-part.is-even{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}.rough-top-seg.is-part.is-even>.rough-top-segbtn{min-width:46px;padding:0 7px;text-align:center}
+.rough-top-seg.is-part.is-even{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}.rough-top-seg.is-part.is-even>.rough-top-segbtn{min-width:56px;padding:0 7px;text-align:center}
 .rough-part-bar{flex:none;width:1px;height:20px;margin:0 2px;background:#d5dae0}
 /* The other pieces of the same rows: the search, the lists to choose from, the dates, the buttons, and the number cards under them. */
 .rough-cal-bar>.rough-cal-sidebtn{height:var(--top-h)}

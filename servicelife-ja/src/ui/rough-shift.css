@@ -21,11 +21,9 @@
 .rough-shift .rough-shift-table thead th{padding:11px 8px;text-align:center}
 .rough-shift .rough-shift-table thead th:first-child{padding-left:14px;text-align:left}
 .rough-shift .rough-shift-table thead th.is-num{text-align:right;padding-right:14px}
-.rough-shift .rough-shift-table th.is-today{background:#2e7d32}
 .rough-shift .rough-shift-table tbody th,.rough-shift .rough-shift-table tfoot th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px 6px 14px;border-bottom:1px solid var(--border);background:#fff}
 .rough-shift .rough-shift-table td{padding:5px 4px;text-align:center}
 .rough-shift .rough-shift-table td.is-num{text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
-.rough-shift .rough-shift-table td.is-today{background:#f3f9f3}
 .rough-shift .rough-shift-table tbody tr{cursor:default}
 .rough-shift .rough-shift-table tbody tr:last-child th{border-bottom:0}
 .rough-shift .rough-shift-table tbody tr:hover{background:none}
@@ -33,7 +31,6 @@
 .rough-shift .rough-shift-table tfoot td.is-num{color:var(--subtle)}
 .rough-shift .rough-shift-table td.rough-shift-edit,.rough-shift .rough-shift-table th.rough-shift-edit{text-align:center}
 .rough-shift .rough-shift-group th{padding:5px 14px;background:#f6f7f8;font-size:11px;font-weight:700;color:var(--subtle);text-align:left;border-bottom:1px solid var(--border)}
-.rough-shift .rough-shift-date{white-space:nowrap}
 
 /* The person: face, then the whole name (and the red bell when the phone's notifications were off). */
 .rough-shift .rough-shift-name{display:flex;align-items:center;gap:10px;min-width:0}
@@ -201,7 +198,6 @@
 .rough-shift .rough-shift-cell.rough-shift-key{display:inline-block;flex:none;width:20px;height:12px;padding:0;border-radius:3px}
 .rough-shift .rough-shift-cell.rough-shift-key::after{top:-2px;right:1px;font-size:9px}
 .rough-shift .booking-table thead th{position:sticky;top:0;z-index:2;background:var(--head-bg,var(--sidebar))}
-.rough-shift .booking-table thead th.is-today{background:#2e7d32}
 @media(min-width:901px){.rough-shift .table-scroll{overflow:clip}}
 /* No. (the order registered). */
 .rough-shift .booking-table th.rough-shift-no,.rough-shift .booking-table td.rough-shift-no{text-align:center;padding-left:4px;padding-right:4px;color:var(--subtle);font-variant-numeric:tabular-nums}
@@ -272,9 +268,6 @@
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-key::before{margin:0;vertical-align:2px}
 .rough-shift.rough-tool .rough-shift-cell.is-off.is-changed:not(:hover)::after{display:none}
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-key.is-changed::after{top:3px;left:7px}
-.rough-shift.rough-tool .booking-table thead th.is-today{background:var(--head-bg,var(--sidebar))}
-.rough-shift.rough-tool .booking-table thead th.is-today .rough-shift-date{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff;color:#1b5e20}
-.rough-shift.rough-tool .rough-shift-table td.is-today{background:#f7fbf7}
 /* The groups: 現場 green, 事務 indigo, 削除したスタッフ grey; the head row tinted with a dot and the count, and a bar on the
    left of each row of the group, as Deputy's areas (2026-12-13 本人). */
 .rough-shift :is(.rough-shift-group,.rough-shift-in).is-site{--grp:#2e7d32;--grp-bg:#f3f4f6}

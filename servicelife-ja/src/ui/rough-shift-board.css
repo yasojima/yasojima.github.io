@@ -5,8 +5,9 @@
    Every tab has the same places: the second row 56px, the table from 106px of the sheet. */
 .is-board .rough-board>.rough-shift-bar.rough-shift-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:12px 16px 0}
 .is-board .rough-shift-bar>.rough-shift-ctl{display:flex;flex:none;align-items:center;gap:8px}.is-board .rough-shift-spans{display:inline-flex}.is-board .rough-shift-spans[hidden]{display:none}
-.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;width:auto;min-width:90px;max-width:none;margin:0 0 0 auto}.is-board .rough-board>.rough-shift-bar>.rough-search[hidden]{display:none}
-.is-board .rough-shift-bar>.rough-shift-end{flex:none;display:flex;margin:0}.is-board .rough-shift-end>.rough-top-seg>.rough-top-segbtn{padding:0 10px}.is-board .rough-search[hidden]+.rough-shift-end{margin-left:auto}
+.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;width:auto;min-width:80px;max-width:none;margin:0 0 0 auto}.is-board .rough-board>.rough-shift-bar>.rough-search[hidden]{display:none}
+.is-board .rough-shift-bar>.rough-shift-end{flex:none;display:flex;gap:8px;margin:0}.is-board .rough-shift-end>.rough-top-seg>.rough-top-segbtn{padding:0 10px}.is-board .rough-search[hidden]+.rough-shift-end{margin-left:auto}
+.is-board .rough-shift-end .rough-chat-line{width:16px;height:16px;margin-right:5px;vertical-align:-3px;stroke-width:2.2}
 .is-board .rough-board:not(:has(>:is(.rough-shift-kpis,.rough-shift-filters):not([hidden])))>.rough-shift-bar.rough-shift-bar{padding-bottom:12px}
 /* The labels: the number, the colour's meaning and the filter in one. */
 .is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]),.is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters:not([hidden]){display:flex;flex-wrap:nowrap;align-items:center;gap:7px;width:auto;height:56px;min-height:0;margin:0;padding:0 16px;box-sizing:border-box}
@@ -30,13 +31,11 @@
 .is-rough .rough-shift.rough-tool.is-board .booking-table>tbody>tr.rough-shift-group>th{height:32px;padding:0 14px;vertical-align:middle;box-sizing:border-box;line-height:18px}
 .is-rough .rough-shift.rough-tool.is-board .booking-table>tbody>tr:not(.rough-shift-group)>:is(th,td){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle;box-sizing:border-box}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-records>tbody>tr.rough-shift-group>th{position:sticky;top:44px;z-index:1}
-.is-board .rough-board-day{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.is-board .rough-board-day{display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums}
 .is-board .rough-board-day small{font-size:11px;font-weight:500;color:#78858c}
-.is-board .rough-board-day b{min-width:26px;height:26px;padding:0 4px;border-radius:13px;font-size:14px;font-weight:700;line-height:26px;color:#263238;box-sizing:border-box}
-.is-board .rough-board-day.is-now b{background:var(--today-bg);color:var(--today-ink)}
+.is-board .rough-board-day b{font-size:14px;font-weight:700;line-height:26px;color:#263238}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody :is(th,td){border-bottom-color:#f3f5f5}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table td.rough-shift-day-cell.rough-shift-day-cell{padding:0 3px}
-.is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody td.is-today{background:#f7f8fa}
 .is-board .rough-board-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:38px;min-height:0;margin:0;padding:0 2px;border:1px solid transparent;border-radius:8px;background:var(--cell,#fff);color:#263238;font-size:12px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 .is-board .rough-board-top{font-weight:600}
 .is-board .rough-board-under{font-size:11px;line-height:13px;letter-spacing:-.25px;color:var(--word,#6b7a80)}

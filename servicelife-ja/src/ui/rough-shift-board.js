@@ -9,7 +9,7 @@ import {beforeMin,overMin,lengthText} from './rough-gap.js';
 // シフト and 打刻 in one table, the numbers as small labels that are also the colours' key and the filter, and a day's window beside
 // the square pressed. The numbers, the rules and what is saved are in rough-shift-view.js.
 const part=d=>{const x=new Date(d+'T12:00');return [x.getMonth()+1,x.getDate(),WEEK[x.getDay()]];};
-export const boardDay=(date,today)=>{const [m,d,w]=part(date);return el('span',{class:'rough-board-day'+(date===today?' is-now':'')},el('small',{text:w}),el('b',{text:d===1?m+'/'+d:String(d)}));};
+export const boardDay=date=>{const [m,d,w]=part(date);return el('span',{class:'rough-board-day'},el('b',{text:d===1?m+'/'+d:String(d)}),el('small',{text:'（'+w+'）'}));};
 
 // One square: what happened on top (the punches), the shift under it; days to come, the shift alone.
 // p: the shift's day, d: the record's (dayModel of each).

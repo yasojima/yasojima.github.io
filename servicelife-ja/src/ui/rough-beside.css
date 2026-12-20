@@ -42,15 +42,25 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 /* The date field (rough-date.js): the year, month and day are three small inputs in one box, and the whole box opens the calendar. */
 .rough-date{position:relative;display:flex;align-items:center;box-sizing:border-box;width:100%;height:40px;padding-left:10px;border:1px solid var(--border);border-radius:6px;background:#fff;font-size:14px;cursor:pointer}
 .rough-dialog.is-beside .rough-date{height:36px}
-.rough-date:is(:focus-within,.is-open){border-color:#2e7d32}.rough-date.is-invalid{border-color:#c62828}
+.rough-date:is(:focus-within,.is-open){border-color:#2e7d32}.rough-date:is(.is-invalid,:has(>.is-invalid)){border-color:#c62828}.rough-date[hidden]{display:none}
 .rough-date.rough-date.rough-date>.rough-date-part{flex:none;width:24px;height:26px;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;outline:none;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer}
 .rough-date.rough-date.rough-date>.rough-date-part.is-year{width:42px}
 .rough-date.rough-date.rough-date>.rough-date-part:focus{background:#e3e7ea}
 .rough-date>.rough-date-part::selection{background:transparent;color:inherit}
 .rough-date-part::placeholder{color:#9aa7ae}.rough-date-slash{color:#78858c}
-.rough-date.rough-date.rough-date>input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
-.rough-date:has(>input[type=date]:disabled){background:#f3f5f6;color:#90a4ae;cursor:default}
+.rough-date.rough-date.rough-date>input:is([type=date],[type=time]){position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.rough-date:has(>input:is([type=date],[type=time]):disabled){background:#f3f5f6;color:#90a4ae;cursor:default}
 .rough-date-pop{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:320px;padding:14px;border:0;border-radius:12px;background:#fff;color:#1f2937;box-shadow:0 10px 32px rgba(20,40,30,.24);cursor:default}
+.rough-date-pop.is-times{width:112px;padding:6px}.rough-date-times{position:relative;max-height:228px;overflow-y:auto;display:grid;gap:2px}
+.rough-date-pop.rough-date-pop.rough-date-pop .rough-date-times>button{height:32px;min-height:0;padding:0;border:0;border-radius:6px;background:none;color:#1f2937;font-size:14px;font-weight:400;text-align:center;font-variant-numeric:tabular-nums}
+.rough-date-pop.rough-date-pop.rough-date-pop .rough-date-times>button:hover{background:#f0f2f4}.rough-date-pop.rough-date-pop.rough-date-pop .rough-date-times>button.is-on{background:#2e7d32;color:#fff;font-weight:700}
+/* Its width and height where it stands beside other fields. */
+.rough-dialog.is-new .rough-new .rough-date,.rx-dates>.rough-date{height:36px}
+.rx-dates>.rough-date{flex:1;min-width:0;border-radius:8px}
+.rough-exp-period>.rough-date{width:126px;height:38px;border-radius:var(--box-r)}
+.rough-shift-usual>.rough-date,.rough-shift-part>.rough-date,.rough-shift-subrow>.rough-date{width:120px;flex:1 1 120px;min-width:0}.rough-shift-usual>.rough-date{flex:none}
+.rough-chat-when>.rough-date{width:180px}.rough-rep-timerow>.rough-date,.rough-rep-mailpick>.rough-date{width:160px}
+.rough-cs-range>.rough-date{flex:1 1 0;min-width:0;padding-left:4px}.rough-cs-range>.rough-date>.rough-date-part.rough-date-part{flex:none;font-size:13px}
 .rough-pick.rough-pick .rough-pick-act{height:30px;padding:0 8px;border-radius:8px;color:#37474f;font-size:12px;font-weight:600;white-space:nowrap}
 .rough-pick.rough-pick .rough-pick-act:hover:not(:disabled){background:#eef0f3}
 .rough-pick.rough-pick button:disabled{color:#c3cbd0;cursor:default}.rough-pick.rough-pick .rough-pick-days>button:disabled>span{background:none}

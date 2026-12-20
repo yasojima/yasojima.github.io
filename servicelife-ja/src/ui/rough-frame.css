@@ -69,7 +69,6 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .is-rough .rough-shift .rough-shift-tools>button:not(.rough-info){height:36px}
 .rough-shift .rough-shift-foot{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
 .rough-shift .rough-shift-foot:empty{display:none}
-.is-rough .rough-shift .booking-table thead th.is-today .rough-shift-date{background:var(--today-bg);color:var(--today-ink)}
 .rough-shift .rough-shift-subrow{display:flex;align-items:center;gap:12px;height:31px;font-size:13px;font-weight:400}
 .rough-shift .rough-shift-subrow>button.primary{margin-left:auto;height:28px;min-height:0;padding:0 14px}
 .is-rough .rough-shift .rough-shift-asklist thead th .rough-info{width:16px;height:16px;min-height:0;padding:0;float:right;text-align:center}
@@ -101,7 +100,6 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 @media(max-width:1000px){.is-rough .admin-audit-log .admin-filter{flex-wrap:wrap}.is-rough .admin-audit-log .admin-audit-fields{flex-basis:100%}}
 .is-rough .admin-audit-log .primary{background:var(--primary);border-color:var(--primary);color:var(--sidebar);font-weight:600}
 /* 勤怠管理: the same 39px head and 44px rows on every tab (the row of a team's name stays thin). */
-.is-rough .rough-shift.rough-tool .booking-table thead th.is-today .rough-shift-date{margin:-5px -6px;padding:0 10px;border-radius:13px;line-height:25px;vertical-align:top}
 .is-rough .rough-shift .booking-table>tbody>tr:has(>.rough-shift-no)>:is(td,th),.is-rough .booking-table.rough-pay-table>tbody>tr>:is(td,th),.is-rough .rough-shift .rough-shift-asklist>tbody>tr>:is(td,th){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
 .is-rough .rough-shift.rough-tool .rough-shift-table>thead>tr>th{height:39px;padding-top:0;padding-bottom:0;vertical-align:middle}
 /* 社内チャット: its own bar is row 1, so the tabs and the head of the talk start at 138px as row 2 does elsewhere. */
