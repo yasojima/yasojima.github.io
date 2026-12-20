@@ -36,3 +36,6 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-dialog:not(.is-beside) .rough-form>:is(.rough-shift-who:not(:has(+.rough-shift-note)),.rough-shift-who+.rough-shift-note){margin-bottom:10px}
 .rough-dialog .rough-shift-fixask{margin-bottom:12px}
 .rough-dialog .root-setting-field .rough-cf-bool{display:inline-flex;gap:8px}
+/* チェックリスト is the exception: its answers are half as wide as the window, so they and the list's name stand in the middle (2026-12-20 本人). */
+.rough-dialog .rough-cl-form>.root-setting-field{margin-left:auto;margin-right:auto}
+.rough-dialog .rough-cl-form>h3{justify-content:center}
