@@ -3,7 +3,7 @@ import {toast,clipText,roughDialog,closedOn,withTip} from './rough-settings-view
 import * as settings from './rough-settings-view.js';
 import * as bookings from './rough-bookings-view.js';
 import {sampleBookings,needsAction,statusOf,whoOn,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
-import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor} from './rough-staff.js';
+import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor,wall,plus24,isOvernight,ymd as dayOf} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {fieldOn} from './rough-shift-submit.js';
 import {onSite} from './rough-groups.js';
@@ -326,12 +326,16 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
    ...whos.flatMap((who,i)=>{const team=teamOf(who),sh=who&&!team?workShift(who,date):null,n=Math.max(1,...of[i].map(p=>p.group.n));
     const body=el('div',{class:'rough-wk-body is-across',style:`height:${n*ROW_H}px;grid-template-columns:repeat(${last-first},${HOUR_W}px)`,'data-date':date},...cells(date,closed,offOf(who,date)),...of[i].map(p=>card(p,need,true)));
     if(office){const to=soloStaff()?undefined:who;dropOn(body,date,to,true);pressOn(body,date,closed,to,true);}
-    return [el('div',{class:'rough-ac-who'},team?null:faces(who,24),el('div',{},el('strong',{class:'rough-clip',text:who||'割り当てなし'}),el('span',{class:'rough-clip',text:!who?'担当がまだ':team?team.join('・'):sh?sh.from+'〜'+sh.to:awayWord(who,date)}))),...(any?[el('div',{class:'rough-ac-any'},topLines(tops[i],need,date,who))]:[]),body];}));
+    return [el('div',{class:'rough-ac-who'},team?null:faces(who,24),el('div',{},el('strong',{class:'rough-clip',text:who||'割り当てなし'}),el('span',{class:'rough-clip',text:!who?'担当がまだ':team?team.join('・'):sh?shiftWords(sh):awayWord(who,date)}))),...(any?[el('div',{class:'rough-ac-any'},topLines(tops[i],need,date,who))]:[]),body];}));
   if(!scroller.isConnected)return;
   if(kept)[scroller.scrollLeft,scroller.scrollTop]=kept;else{shownWeek=key;scroller.scrollLeft=(Math.min(bookHours[0]??first,...of.flat().map(p=>Math.floor(p.from)))-first)*HOUR_W;scroller.scrollTop=0;}
  }
  // The hours a person does not work (a team and 割り当てなし have none of their own).
- const offOf=(who,date)=>{if(!who||teamOf(who))return null;const sh=workShift(who,date);return h=>{const t=pad(h)+':00';return !sh||t<sh.from.padStart(5,'0')||t>=sh.to.padStart(5,'0');};};
+ // A night shift goes on into the next morning (kept past 24:00, rough-staff.js): its small hours are worked on the day after.
+ const dayBefore=date=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()-1);return dayOf(d);};
+ const offOf=(who,date)=>{if(!who||teamOf(who))return null;const sh=workShift(who,date),pr=workShift(who,dayBefore(date));
+  return h=>{const t=pad(h)+':00';return !(sh&&t>=sh.from.padStart(5,'0')&&t<sh.to.padStart(5,'0'))&&!(isOvernight(pr)&&plus24(t)<pr.to);};};
+ const shiftWords=sh=>wall(sh.from).replace(/^0/,'')+'〜'+(isOvernight(sh)?'翌':'')+wall(sh.to).replace(/^0/,'');
  function personDay(who,date,closed,placed,need,top){
   const team=teamOf(who),sh=who&&!team?workShift(who,date):null;
   const body=el('div',{class:'rough-wk-body',style:'grid-auto-rows:'+row+'px','data-date':date},...cells(date,closed,offOf(who,date)),...placed.map(p=>card(p,need)));
@@ -339,7 +343,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const count=[...placed.map(p=>p.v),...top].filter(v=>v.b).length;
   return el('div',{class:'rough-wk-day'+(closed?' is-closed':'')},
    el('div',{class:'rough-wk-head is-who'},el('div',{class:'rough-wk-date'},team?null:faces(who,22),el('strong',{class:'rough-clip',text:who||'割り当てなし'}),el('b',{text:count?count+'件':''})),
-    el('div',{class:'rough-wk-meta'},clipText(!who?'担当がまだの予約':team?team.join('・'):sh?'出勤 '+sh.from+'〜'+sh.to:awayWord(who,date))),topLines(top,need,date,who)),body);
+    el('div',{class:'rough-wk-meta'},clipText(!who?'担当がまだの予約':team?team.join('・'):sh?'出勤 '+shiftWords(sh):awayWord(who,date))),topLines(top,need,date,who)),body);
  }
  // By month (Jobber's and Housecall Pro's Month view): Monday-first weeks of the month of `day`. A day shows the count of
  // bookings (下見 not counted, as in the week) and every visit in time order; its date opens that day by person. A booking dragged to another day keeps its time (Jobber moves the date only in the month view).

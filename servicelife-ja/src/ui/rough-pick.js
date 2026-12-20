@@ -1,0 +1,32 @@
+import {el,button,icon} from './elements.js';
+import {popupFrame} from './rough-settings-view.js';
+
+// A pulldown in the second row of a screen, choosing what the row's labels then count: 「● 全員 20人 ⌄」 (勤怠管理's シフト:
+// everyone, 日勤・夜勤, each 分類) or 「● 承認 ⌄」 (対応が必要: 承認・履歴). One choice at a time, in parts with a small head each
+// (2026-12-21 本人: the list on the left says where and who, the labels on its right what of them). The panel is the one of
+// rough-filter-chip.js. sections() gives the parts now: [{head, items:[{v, label, count}]}]; a part with no items is left out.
+export function pickBox(aria,sections,now,set){
+ const word=el('span',{class:'rough-pick-word'}),num=el('strong',{class:'rough-pick-num'});
+ const node=button([el('i',{class:'rough-pick-dot','aria-hidden':'true'}),word,num,icon('chevron-down')],()=>panel?shut():show(),{class:'rough-pick','aria-haspopup':'listbox','aria-expanded':'false'});
+ // now: the value, or a function giving it (the screen's own state, read each time it is drawn).
+ let panel=null,value=typeof now==='function'?now():now;
+ const all=()=>sections().flatMap(x=>x.items);
+ const mark=()=>{if(typeof now==='function')value=now();const on=all().find(x=>x.v===value)||all()[0];if(on&&on.v!==value)value=on.v;word.textContent=on?.label||'';num.textContent=on?.count??'';num.hidden=on?.count==null;
+  node.setAttribute('aria-label',aria+'：'+(on?.label||'')+(on?.count!=null?' '+on.count:''));};
+ function shut(){if(!panel)return;panel.remove();panel=null;node.setAttribute('aria-expanded','false');removeEventListener('pointerdown',outside,true);removeEventListener('keydown',keys,true);removeEventListener('resize',shut);removeEventListener('scroll',away,true);}
+ const outside=e=>{if(!panel.contains(e.target)&&!node.contains(e.target))shut();},away=e=>{if(!panel?.contains(e.target))shut();};
+ const keys=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shut();node.focus();return;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const list=[...panel.querySelectorAll('button')],i=list.indexOf(document.activeElement);if(!list.length)return;e.preventDefault();list[(i+(e.key==='ArrowDown'?1:list.length-1))%list.length].focus();}};
+ function show(){
+  const parts=sections().filter(x=>x.items.length);
+  panel=el('div',{class:'rough-chip-panel rough-pick-panel',role:'listbox','aria-label':aria},...parts.flatMap(x=>[x.head?el('p',{class:'rough-pick-head',text:x.head}):null,
+   ...x.items.map(it=>button([el('span',{class:'rough-clip',text:it.label}),it.count!=null?el('b',{text:it.count}):null],()=>{value=it.v;shut();node.focus();set(it.v);mark();},
+    {role:'option','aria-selected':String(it.v===value),class:it.v===value?'is-on':''}))]).filter(Boolean));
+  document.body.append(panel);node.setAttribute('aria-expanded','true');
+  const f=popupFrame(),r=f.at(node.getBoundingClientRect()),top=r.bottom+6;
+  panel.style.left=Math.max(8,Math.min(r.left,f.w-8-panel.offsetWidth))+'px';panel.style.top=top+'px';panel.style.maxHeight=Math.max(160,f.h-top-12)+'px';
+  addEventListener('pointerdown',outside,true);addEventListener('keydown',keys,true);addEventListener('resize',shut);addEventListener('scroll',away,true);
+  (panel.querySelector('.is-on')||panel.querySelector('button'))?.focus();
+ }
+ mark();return Object.assign(node,{shut,mark});
+}

@@ -16,7 +16,7 @@ export const boardDay=date=>{const [m,d,w]=part(date);return el('span',{class:'r
 export function boardCell(p,d,open){
  const shift=p.from&&['work','late','absent','sick','noshow','ask'].includes(p.state)&&p.text!=='休み'?p.plain:'';
  let kind='plan',top=shift,under='';
- if(d.state==='ask'){kind='ask';top=d.punch||'打刻なし';under='申請中';}
+ if(d.state==='ask'){kind='ask';top=d.punch||'打刻なし';under='調整中';}
  else if(d.state==='work'||d.state==='open'){kind=p.state==='late'?'late':d.state==='open'?'open':'came';top=d.state==='open'?d.punch:d.text;under=p.state==='late'?p.under:d.state==='open'?'勤務中':shift?'予定 '+shift:'シフトなし';}
  else if(['absent','sick','noshow'].includes(p.state)){kind=p.state;top=p.text;under='予定 '+shift;}
  else if(p.state==='leave'){kind='leave';top='休暇';}

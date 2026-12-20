@@ -1,6 +1,6 @@
 import {el,button,tileIcon} from './elements.js';
 import {infoTip,companySnapshot,roughDialog} from './rough-settings-view.js';
-import {STAFF,nameOf,punchOf,punch,startTimer,stopTimer,runOf,ymd,keepShifts,staffAvatar,UNPAID_KIND,idOf} from './rough-staff.js';
+import {STAFF,nameOf,punchOf,punch,startTimer,stopTimer,runOf,ymd,keepShifts,staffAvatar,UNPAID_KIND,idOf,plus24,wall} from './rough-staff.js';
 import {nowHM,todayOf} from './rough-timers.js';
 import {roughOn} from './rough-mode.js';
 
@@ -21,8 +21,7 @@ const WEEK='日月火水木金土';
 const ZONES={'Australia/Sydney':'シドニー','Australia/Melbourne':'メルボルン','Australia/Brisbane':'ブリスベン','Australia/Adelaide':'アデレード','Australia/Perth':'パース','Australia/Hobart':'ホバート','Australia/Darwin':'ダーウィン','Pacific/Auckland':'オークランド','Asia/Tokyo':'東京'};
 const pad=n=>String(n).padStart(2,'0');
 const dayBefore=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()-1);return ymd(d);};
-const plus24=t=>pad(+t.slice(0,2)+24)+t.slice(2);
-const time=s=>s.replace(/^0/,'');
+const time=s=>wall(s).replace(/^0/,'');
 const dayText=day=>{const d=new Date(day+'T12:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）';};
 
 // The PINs: 打刻くん's own, one per person of スキマくん's staff (by their ID), 4 digits, none the same, none like 1111 or 1234

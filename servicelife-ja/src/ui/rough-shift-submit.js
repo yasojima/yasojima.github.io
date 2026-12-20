@@ -1,7 +1,7 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf,inShift} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf,inShift,wall} from './rough-staff.js';
 import {goalGroups,goalState,goalOn,anyGoal} from './rough-goals.js';
 import {groupPeople,siteGroup} from './rough-groups.js';
-import {submits} from './rough-shift-rules.js';
+import {submits,patternAsks} from './rough-shift-rules.js';
 import {pastLeaves} from './rough-staff-past.js';
 import {NOW} from './rough-bookings-view.js';
 import {nowHM} from './rough-timers.js';
@@ -109,9 +109,23 @@ const FIX_PAST=[['Kevin Doyle','2026-10-02'],['Kevin Doyle','2026-10-23'],['Kevi
 export const fixAsks=()=>shiftState.fixes||(shiftState.fixes=[{id:'P-1',who:idOf('Kevin Doyle'),date:'2026-12-04',from:'08:00',to:'17:05',
  why:'勤務開始を押し忘れて、現場に着いてから押しました。8時には倉庫に来ていました（Marcusさんと一緒）。',t:+new Date(2026,11,7,8,15),state:'wait'},...FIX_PAST]);
 export const fixAskOn=(who,date)=>fixAsks().find(f=>f.state==='wait'&&f.who===idOf(who)&&f.date===date)||null;
+// The asks waiting for 管理者's answer, of every kind (2026-12-21 本人: 勤怠管理's 対応が必要 lists them together): 休暇の申請, 打刻の修正 and
+// 初期設定の変更, of the people on the staff now. 対応が必要's number, its 承認 list and the bell's lines read this one list. Each id says its
+// kind (K- 休暇, P- 打刻の修正, S- 初期設定の変更). {type, id, who, t, item}.
+export const ASK_TYPES=[['leave','休暇'],['fix','打刻の修正'],['pattern','初期設定の変更']];
+export function waitingAsks(){
+ const on=who=>STAFF.some(p=>p.id===who);
+ return [...asks().filter(a=>a.state==='wait'&&on(a.who)).map(a=>({type:'leave',id:a.id,who:a.who,t:a.t,item:a})),
+  ...fixAsks().filter(f=>f.state==='wait'&&on(f.who)).map(f=>({type:'fix',id:f.id,who:f.who,t:f.t,item:f})),
+  ...patternAsks().filter(a=>a.state==='wait'&&on(a.who)).map(a=>({type:'pattern',id:a.id,who:a.who,t:a.t,item:a}))];
+}
+// Kept one release for a page still holding the old bell (they now open 対応が必要).
 export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who,view:'done'}));
-export const fixBellItems=role=>role==='company_admin'?fixAsks().filter(f=>f.state==='wait').map(f=>({kind:'打刻の修正の申請',
- text:nameOf(f.who)+'さん：'+mdw(f.date)+' '+hm(f.from)+'–'+hm(f.to),href:FIX_HREF(role,f.who,f.date)})):[];
+export const fixBellItems=()=>[];
+// The bell (管理者権限以上): 打刻の修正 and 初期設定の変更 waiting, each opening its row on 対応が必要 (休暇の申請 is told on 社内チャット's card).
+export const askBellItems=role=>role==='company_admin'&&!soloStaff()?waitingAsks().filter(x=>x.type!=='leave').map(({type,id,who,item})=>type==='fix'
+ ?{kind:'打刻の修正の申請',text:nameOf(who)+'さん：'+mdw(item.date)+' '+hm(item.from)+'–'+hm(item.to),href:ASKS_HREF(role,'',id)}
+ :{kind:'初期設定の変更の申請',text:nameOf(who)+'さんが、シフトの初期設定の変更を申請しています',href:ASKS_HREF(role,'',id)}):[];
 // 人員の不足 (管理者権限以上, red): each day short within the days set, opening its week; in the words of the table's foot
 // (目標・出勤・−○人).
 export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:mdw(x.date)+'：'+x.label+' 目標 '+x.min+'人・出勤 '+x.count+'人（−'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true})):[];
@@ -126,7 +140,7 @@ export const plannedShift=(who,date,today=todayNow())=>{if(inShift(who)&&!shiftS
 // The time a person comes on a day: the shift shown, from the time they come when late; none on 当日欠勤・病欠・無断欠勤, or when
 // they come after it ends. 勤怠管理's 出勤の人数 and hours, 予約スケジュール's 出勤◯人 and the bell's 人数が足りません all count by
 // this one, so they say the same number (予約一覧 offers people by workShift, the shift decided).
-const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+const addMin=(t,n)=>{const m=Math.min(48*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
 export const cameShift=(who,date,today=todayNow())=>{const s=plannedShift(who,date,today),m=s?markOf(who,date):null;if(!m)return s;if(m.kind!=='late')return null;const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;};
 export const groupOn=(date,g)=>groupPeople(g).filter(p=>cameShift(p.id,date)).length;
 // 予約スケジュール's 出勤○人: the people who go out to the bookings (現場).
@@ -163,8 +177,8 @@ export const askOn=(who,date)=>asks().find(a=>a.state==='wait'&&a.who===idOf(who
 export const askDays=a=>a.from===a.to?mdw(a.from):mdw(a.from)+'〜'+mdw(a.to);
 // The days of an ask the person was to work (the others are off anyway).
 export const askWork=a=>datesIn(a.from,a.to).filter(d=>shiftOf(a.who,d));
-// 勤怠's 申請 page (show=asks), on a list: wait・ok・no・missing (シフトの提出の状況); id: the ask's row, shown and marked.
-export const ASKS_HREF=(role,list='',id='')=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'asks',...(list?{list}:{}),...(id?{id}:{})}));
+// 勤怠管理's 対応が必要 (show=asks; 担当スタッフ's 申請): id, the ask's row, shown and marked (one answered: 管理者権限以上 see it in 履歴).
+export const ASKS_HREF=(role,list='',id='')=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'asks',...(id?{id}:{})}));
 // The list an ask is on (its state; one taken back is on none, so the page opens on 調整中).
 export const listOf=a=>['wait','ok','no'].includes(a.state)?a.state:'wait';
 // 「チャットで相談」 (rough-chores.js leaveChatHref) talks with the other person: 管理者, the person who asked; the person who
@@ -177,7 +191,7 @@ export const markSeen=a=>{a.seen=true;keepShifts();};
 // 社内チャット's cards of 勤怠 (rough-chat-cards.js), so the one reading knows which thing is meant without asking (2026-12-13 本人
 // 「受け手が聞き直さなくても、なるほどね、この件ね」): a day of a person (id 'U-0003|2026-12-08': their shift that day) or a period
 // handed in (id 'U-0003|2026-12-14~2026-12-20'). Opening one shows that day on the week, or the period on the 申請 page.
-const hm=t=>t.replace(/^0/,'');
+const hm=t=>wall(t).replace(/^0/,'');
 export const shiftText=s=>s?hm(s.from)+'–'+hm(s.to):'休み';
 export function shiftRef(id){
  const [who,when]=String(id).split('|');if(!who||!when||!STAFF.some(p=>p.id===who)&&!shiftState.former?.[who])return null;

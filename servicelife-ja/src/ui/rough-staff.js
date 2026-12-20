@@ -396,7 +396,18 @@ export function setMark(who,date,next,why,by,t){
  const k=dayKey(who,date),was=shiftState.marks?.[k],prev=markOf(who,date);
  (shiftState.marks||={})[k]={...(next||{kind:null}),edits:[...(was?.edits||[]),{t,by,prev,next,why}]};keepShifts();
 }
-const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return pad(Math.floor(m/60))+':'+pad(m%60);};
+// A shift into the next morning is kept past 24:00 on the day it starts ({from:'20:00',to:'29:00'}: 5:00 the next day), as 打刻くん
+// keeps a night's punches (rough-kiosk.js) and as Personio and 7shifts count a night shift on the day it began (2026-12-21 本人). So the
+// times compare as words and the minutes add up; only the screen writes them on a 24-hour clock (wall).
+const addMin=(t,n)=>{const m=Math.min(48*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return pad(Math.floor(m/60))+':'+pad(m%60);};
+export const plus24=t=>pad(+t.slice(0,2)+24)+t.slice(2,5);
+export const wall=t=>t&&+t.slice(0,2)>=24?pad(+t.slice(0,2)-24)+t.slice(2,5):t;
+// The end as typed ('05:00') after the start ('20:00') is the next day's: kept as '29:00'.
+export const overnightTo=(from,to)=>from&&to&&to<=from?plus24(to):to;
+export const isOvernight=s=>!!s?.to&&s.to>'24:00';
+// 夜勤: a shift into the next day, or one starting at 18:00 or later (the shift's time decides it, not a setting on the person).
+export const isNight=s=>!!s&&(isOvernight(s)||s.from>='18:00');
+const prevDay=date=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()-1);return ymd(d);};
 // The time a person is there on a day: the shift, from the time they come when late; none when absent (当日欠勤・病欠・無断欠勤).
 // 予約一覧 offers people by it, and the hours planned count by it.
 export function workShift(who,date){
@@ -409,6 +420,9 @@ export function workShift(who,date){
 // Late only when they come after the start. out: the shift (from, to) does not take in the job from time to end, as when its hours
 // were changed after the booking was given to them; the same measure as workingFor. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
 export function awayAt(who,date,time,end=''){
+ if(time&&end&&end<=time)end=plus24(end);
+ // The small hours: the night shift begun the day before may hold them.
+ if(time&&+time.slice(0,2)<24){const p=prevDay(date),ps=shiftOf(who,p);if(isOvernight(ps)&&plus24(time)<ps.to&&!awayAt(who,p,plus24(time),end&&plus24(end)))return null;}
  const s=shiftOf(who,date),m=markOf(who,date);
  if(!s)return {kind:shiftState.days[dayKey(who,date)]?.leave?'leave':'off'};
  if(m&&m.kind!=='late')return {kind:m.kind};
@@ -420,17 +434,18 @@ export const AWAY_WORD={absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤
 // Staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];
- const date=at.slice(0,10),time=at.slice(11,16);
- return STAFF.map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=time&&time<s.to;});
+ const date=at.slice(0,10),time=at.slice(11,16),late=plus24(time),before=prevDay(date);
+ return STAFF.map(s=>s.name).filter(n=>{const s=workShift(n,date),p=workShift(n,before);return s&&s.from<=time&&time<s.to||isOvernight(p)&&late<p.to;});
 }
 // Staff working the whole of a job: from its start ('YYYY-MM-DDTHH:MM') for its length in hours (Jobber and Housecall
-// Pro offer the people free for the visit's whole length). A job running past midnight has no one.
+// Pro offer the people free for the visit's whole length). A job past midnight is held by a night shift (to past 24:00); a job in the
+// small hours by the night shift begun the day before.
 export function workingFor(at,hours=0){
  if(!at)return [];
  const date=at.slice(0,10),from=at.slice(11,16),m=Number(from.slice(0,2))*60+Number(from.slice(3,5))+Math.round(hours*60);
- if(m>24*60)return [];
- const to=pad(Math.floor(m/60))+':'+pad(m%60);
- return STAFF.map(s=>s.name).filter(n=>{const s=workShift(n,date);return s&&s.from<=from&&(hours?to<=s.to:from<s.to);});
+ if(m>48*60)return [];
+ const to=pad(Math.floor(m/60))+':'+pad(m%60),fits=(s,a,b)=>s&&s.from<=a&&(hours?b<=s.to:a<s.to),before=prevDay(date);
+ return STAFF.map(s=>s.name).filter(n=>fits(workShift(n,date),from,to)||m<=24*60&&fits(workShift(n,before),plus24(from),plus24(to)));
 }
 export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // The actual start and end of work that day ({from,to}; to is '' while working). Fair Work: time records are kept for

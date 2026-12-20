@@ -638,3 +638,11 @@
 /* 担当スタッフ's own steps (休暇を申請・シフトを提出), at the top of the page on every tab. */
 .rough-shift-ownrow{display:flex;gap:8px;white-space:nowrap}.rough-shift-ownrow>button.primary{height:36px;min-height:0;padding:0 16px;border-radius:var(--box-r);font-size:13px}
 @media(min-width:900px){.is-rough .page-header:has(>.rough-shift-ownrow){position:relative}.page-header>.rough-shift-ownrow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
+/* 夜勤: 「翌日 12/11（金）」 beside 終了, and how long it is under the times (rough-shift-view.js nightHint). */
+.rough-dialog .rough-shift-nexttag{display:inline-block;margin-left:8px;padding:0 6px;border-radius:4px;background:#eceff1;color:#455a64;font-size:12px;font-weight:600;line-height:18px;vertical-align:1px}
+.rough-dialog .rough-shift-nexttag[hidden],.rough-dialog .rough-shift-nightline[hidden]{display:none}
+.rough-dialog .rough-shift-nightline{margin:-6px 0 12px;font-size:12px;line-height:17px;color:#5b6870}
+/* 対応が必要 › 承認 and 担当スタッフ's 申請: every kind of ask in one list (rough-shift-view.js askTable). */
+.rough-shift .rough-shift-asklist.is-needs th.is-kind{width:150px}.rough-shift .rough-shift-asklist.is-needs th.is-books{width:68px}
+.rough-shift .rough-shift-asklist.is-needs th.is-state{width:96px}.rough-shift .rough-shift-asklist.is-needs.is-mine th.rough-shift-actcol{width:110px}
+.rough-shift .rough-shift-asklist.is-needs.is-mine th.is-why{width:22%}.rough-shift .rough-shift-asklist.is-needs.is-mine th.rough-shift-actcol.is-tip{width:46px}

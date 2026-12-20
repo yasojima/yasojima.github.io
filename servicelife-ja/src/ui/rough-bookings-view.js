@@ -3136,9 +3136,10 @@ function laborDialog(b,r){
  const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,292),fTo=field('終えた時刻',to,292),fMemo=field('メモ',memo,600);
  roughDialog('作業時間を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fWho,fDay),el('div',{class:'root-setting-row'},fFrom,fTo),fMemo),{saveLabel:'追加',tip:'人件費は、作業時間 × その人の1時間の給与で出します。\n給与は、設定の「スタッフとチーム」の給与のうち、作業した日のものです。\n日当は7.6時間で、月給は週38時間で割った1時間の額です。\n年金（super）の上乗せ（設定の「スタッフとチーム」）も足します。集計レポートの人件費と同じです。\n保存した後に給与を変えても、この予約の人件費は変わりません。',onSave(){
   [fDay,fFrom,fTo].forEach(f=>f.setError(''));
-  const t=x=>+new Date(day.value+'T'+x.value);
+  // An end before the start is the next morning's (a night's work, as 勤怠管理's 夜勤).
+  const t=x=>+new Date(day.value+'T'+x.value)+(x===to&&to.value<from.value?864e5:0);
   if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
-  if(!from.value||!to.value||!(t(to)>t(from))){fTo.setError('終えた時刻は、始めた時刻より後にしてください。');to.focus();return '入力を確認してください。';}
+  if(!from.value||!to.value||to.value===from.value){fTo.setError(from.value&&to.value?'終えた時刻は、始めた時刻と違う時刻にしてください。':'始めた時刻と終えた時刻を入れてください。');to.focus();return '入力を確認してください。';}
   b.labor=[...typedLabor(b),laborRow(who.value,t(from),t(to),memo.value.trim())];note(b,'作業時間（'+who.value+'）を記録しました');r();toast('受付番号 '+b.no+'：作業時間を追加しました');}});
 }
 function laborCard(b,r){

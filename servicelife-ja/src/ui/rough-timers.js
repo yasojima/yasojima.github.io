@@ -8,10 +8,10 @@
 import {el,button} from './elements.js';
 import {toast,confirmPopup} from './rough-settings-view.js';
 import {sampleBookings,heldTimes,teamOf,NOW,statusOf} from './rough-bookings-view.js';
-import {punchOf,runOf,startTimer,stopTimer,clockHM,timerFloor,PART_KINDS,WORK_KIND,JOB_KIND,partName,nameOf,ymd} from './rough-staff.js';
+import {punchOf,runOf,startTimer,stopTimer,clockHM,timerFloor,PART_KINDS,WORK_KIND,JOB_KIND,partName,nameOf,ymd,wall} from './rough-staff.js';
 
 const pad=n=>String(n).padStart(2,'0');
-const time=s=>s.replace(/^0/,'');
+const time=s=>wall(s).replace(/^0/,'');
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
 export const nowHM=()=>clockHM(NOW);
 export const todayOf=()=>ymd(new Date(NOW));
