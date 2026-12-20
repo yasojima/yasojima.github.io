@@ -179,8 +179,7 @@ function patternText(p,week){
  const off=[1,2,3,4,5,6,0].filter(i=>!week[i]).map(i=>WEEK[i]),month=(p?.monthly||[]).length?'毎月'+p.monthly.join('・')+'日':'';
  return p?.how==='cycle'?[p.on+'勤'+p.off+'休（'+md(p.start)+'から、'+time(p.from)+'–'+time(p.to)+'）',month&&month+'が休み'].filter(Boolean).join('・'):'休み：'+([off.length?off.join('・')+'曜日':'',month].filter(Boolean).join('・')||'なし');
 }
-// The groups opened at the foot of the week's table, kept on this device. Until someone presses, 現場 with a goal is open and
-// 事務 shut (2026-12-20 本人「現場の方が比重は多い…それぞれに展開と閉じる」).
+// The groups opened at the foot of the week's table, kept on this device. Until someone presses, both are shut.
 const FOOT_STORE='sukimakun-shift-foot';let footNow=null;
 const footKept=()=>{try{const v=localStorage.getItem(FOOT_STORE);return v===null||v==='1'?null:v;}catch{return footNow;}};
 const keepFoot=groups=>{footNow=groups.join();try{localStorage.setItem(FOOT_STORE,footNow);}catch{/* kept until reload */}};
@@ -763,7 +762,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   date.value=from;let chosen=false;
   const fd=field('日付',date,292),fn=field(name+'の目標',count,292),base=el('p',{class:'rough-goal-base'}),every=el('input',{type:'checkbox'}),everyText=el('span'),everyRow=el('label',{class:'rough-check rough-goal-every'},every,everyText);
   const open=()=>date.value&&date.value>=today&&!closedDay(date.value),weekday=()=>new Date(date.value+'T12:00').getDay(),day=()=>WEEK[weekday()]+'曜日';
-  const sync=()=>{const ok=open();fd.setError(!date.value?'':date.value<today?'今日から後の日付を選んでください。':ok?'':'この日は休業日です。');if(ok&&!chosen)count.value=String(goalOn(date.value,gk));
+  const sync=()=>{const ok=open();fd.setError(!date.value?'':date.value<today?'過ぎた日時を選択することはできません。':ok?'':'この日は休業日です。');if(ok&&!chosen)count.value=String(goalOn(date.value,gk));
    base.textContent=ok?'初期設定（'+day()+'）：'+word(baseGoal(date.value,gk)):'';
    everyText.textContent=(date.value?'毎週'+day():'この曜日')+'の初期設定にする';every.disabled=!ok||Number(count.value)===baseGoal(date.value,gk);if(every.disabled)every.checked=false;everyRow.classList.toggle('is-off',every.disabled);};
   date.addEventListener('change',()=>{every.checked=false;sync();});count.addEventListener('change',()=>{chosen=true;sync();});sync();
@@ -842,19 +841,19 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
     return el('td',{class:at(d)},n<0&&canSet(d)?button(text,()=>shortDialog(d,t,gk,-n),{title,class:'rough-shift-cell rough-shift-footcell '+cls,'aria-label':dayText(d)+' '+t+'：'+-n+'人不足（入れる人を見る）'}):el('span',{class:cls,title,text}));};
    const lineHead=(t,more={})=>el('th',{scope:'row',colspan:numbered()?'2':'1',...stick(numbered()?'no':'name'),...more},t);
    const footWord=text=>el('td',{...cls('rough-shift-footword is-stickend',stick('hours')),colspan:String(1+STATS.length)},text);
-   // Each group opens on its own: open it is 目標・出勤・差, shut only 差 (出勤 while it has no goal), so the people keep the
-   // screen (2026-12-20 本人「不要な方は閉じたまま」). 展開・閉じる says what the press does, and 「…」 beside it, always in the
+   // Each group opens on its own: shut it is 目標・差, which already tell how many come; open, 出勤 stands between them. With no
+   // goal there is only 出勤 (2026-12-20 本人). 展開・閉じる says what the press does, and 「…」 beside it, always in the
    // same place, changes one day's goal.
    const hasGoal=Object.fromEntries(lines.map(([gk])=>[gk,days.some(d=>!closedDay(d)&&goalOn(d,gk))]));
-   const footGroups=()=>{const kept=footKept();return lines.map(([gk])=>gk).filter(gk=>kept===null?gk==='site'&&hasGoal[gk]:kept.split(',').includes(gk));};
+   const footGroups=()=>{const kept=footKept();return lines.map(([gk])=>gk).filter(gk=>kept?.split(',').includes(gk));};
    const tfoot=el('tfoot');
    const footBtn=(gk,t,open)=>button([el('span',{text:open?'閉じる':'展開'}),icon('chevron-down')],()=>{const now=footGroups();keepFoot(open?now.filter(g=>g!==gk):[...now,gk]);tfoot.replaceChildren(...footRows());tfoot.querySelector('tr.is-'+gk+' .rough-shift-footopen')?.focus({preventScroll:true});},
-    {class:'rough-shift-footopen'+(open?' is-open':''),'aria-expanded':String(open),'aria-label':t+'の目標・出勤の行を'+(open?'閉じる':'展開')});
+    {class:'rough-shift-footopen'+(open?' is-open':''),'aria-expanded':String(open),'aria-label':t+'の出勤の行を'+(open?'閉じる':'展開')});
    // The day 「…」 starts from: the first open day of the dates shown that can still be changed, else the next open day.
    const goalFrom=()=>[...days,...nextDays(today)].find(d=>d>=today&&!closedDay(d))||today;
    const goalBtn=(gk,t)=>button(icon('ellipsis-h'),()=>goalDialog(gk,goalFrom()),{class:'rough-icon-button rough-bk-more','aria-label':t+'の目標を変更','aria-haspopup':'dialog',title:'目標を変更'});
    const footRows=()=>{const opened=footGroups();return lines.flatMap(([gk,t])=>{const open=opened.includes(gk);
-    return [['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t)]].filter(([k])=>open||k===(hasGoal[gk]?'gap':'have')).map(([k,word,cell],i,l)=>
+    return [['goal','目標',goalCell(gk,t)],['have','出勤',haveCell(gk)],['gap','差',gapCell(gk,t)]].filter(([k])=>open||(k==='have')!==hasGoal[gk]).map(([k,word,cell],i,l)=>
      el('tr',{class:'rough-shift-countrow is-'+gk+' is-'+k+(l.length===1?' is-only':'')+(i?'':' is-top')},i?null:lineHead(el('span',{class:'rough-shift-foothead'},el('span',{class:'rough-shift-groupname',text:t}),footBtn(gk,t,open),admin&&!soloStaff()?goalBtn(gk,t):null),{rowspan:String(l.length),scope:'rowgroup'}),footWord(word),...days.map(cell),el('td',{class:'rough-shift-edit'})));});};
    if(g.all.length>1)tfoot.append(...footRows());
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));

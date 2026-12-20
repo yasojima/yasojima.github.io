@@ -316,7 +316,7 @@
 .rough-shift .rough-shift-countrow b{font-weight:500}
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell{display:flex;align-items:center;justify-content:center;width:100%;height:24px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:12px;font-weight:500;line-height:18px;color:#55636c}
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell:hover{background:#e2e8ec}
-.rough-shift .rough-shift-gap,.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell.rough-shift-gap{font-size:14px;font-weight:700}
+.rough-shift .rough-shift-gap,.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell.rough-shift-gap{font-size:12px;font-weight:700}
 .rough-shift .rough-shift-gap.is-over{color:#1565c0}
 .rough-shift .rough-shift-gap.is-short,.rough-shift.rough-tool .rough-shift-cell.rough-shift-footcell.is-short{color:#c62828}
 .rough-shift .rough-shift-gap.is-even{color:#78858c}
@@ -325,6 +325,8 @@
 /* The ring stands beside the number, which stays in line with the ones under it. */
 .rough-shift .rough-shift-countrow .is-own{position:relative}.rough-shift .rough-shift-countrow span.is-own{display:block}
 .rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px auto 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
+/* One line: the room under the select beside it is empty. */
+.rough-form:has(.rough-goal-every) .rough-field-error{white-space:nowrap}
 /* 目標人数を設定 (rough-goal-dialog.js): a line for each day of the week, 現場 and 事務 side by side. */
 .rough-goal-line{display:grid;grid-template-columns:112px repeat(var(--goal-cols),minmax(0,1fr));gap:0 12px;align-items:center;min-height:32px;padding:0 10px;margin-bottom:6px;font-size:13px}
 .rough-goal-line.is-head{min-height:0;margin-bottom:4px}
