@@ -108,7 +108,7 @@
 .is-rough .rough-shift.is-board .rough-board .rough-shift-addpick:hover{background:#f5f7f8}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-clearpicks{flex:none;height:28px;min-height:0;padding:0 6px;border:0;background:none;color:#455a64;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 /* 「札を選ぶ」: opened beneath ＋, title in the middle and × on the right; ticked labels are added at once. */
-.rough-pickpanel{position:fixed;z-index:60;width:320px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:10px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
+.rough-pickpanel{position:fixed;z-index:60;width:352px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:10px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
 .rough-pickpanel>header{position:relative;display:flex;align-items:center;justify-content:center;height:40px;border-bottom:1px solid #eceff1}
 .rough-pickpanel>header strong{font-size:13px;font-weight:700}
 .rough-pickpanel .rough-pickpanel-x{position:absolute;right:6px;top:6px;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:#607d8b;font-size:16px;line-height:1;cursor:pointer}
@@ -125,3 +125,10 @@
 .rough-pickpanel .rough-pickset-item b{flex:none;font-size:12px;font-weight:700}
 .rough-pickpanel .is-late{--dot:#f2b400}.rough-pickpanel .is-absent{--dot:#8e24aa}.rough-pickpanel .is-noshow{--dot:#37474f}.rough-pickpanel .is-missing{--dot:#ef6c00}
 .rough-pickpanel :focus-visible{outline:none}.rough-pickpanel .rough-pickset-item:has(input:focus-visible){border-color:#90a4ae}
+/* 履歴's labels (rough-shift-view.js LOG_LABELS): the colours of their lines in the table. */
+.is-board .rough-board .rough-shift-logpicks{display:contents}
+.rough-shift-logpicks .rough-shift-kpi.is-sick,.rough-pickpanel.is-log .is-sick{--dot:#90a4ae}.rough-shift-logpicks .rough-shift-kpi.is-leave,.rough-pickpanel.is-log .is-leave{--dot:#1e88e5}
+.rough-shift-logpicks .rough-shift-kpi.is-fix,.rough-pickpanel.is-log .is-fix{--dot:#78909c}.rough-shift-logpicks .rough-shift-kpi.is-pattern,.rough-pickpanel.is-log .is-pattern{--dot:#5c6bc0}
+.rough-shift-logpicks .rough-shift-kpi.is-adjust,.rough-pickpanel.is-log .is-adjust{--dot:#ef6c00}
+.is-board .rough-board .rough-shift-added.is-paused{opacity:.45}
+.is-board .rough-board .rough-shift-added.is-paused>.rough-shift-addedx{cursor:default}

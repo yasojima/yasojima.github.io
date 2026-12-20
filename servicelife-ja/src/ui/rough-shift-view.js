@@ -31,7 +31,7 @@ import {partSwitch} from './rough-part-switch.js';
 import {periodTitle} from './rough-period.js';
 import {boardDay,dayLine,besideCell} from './rough-shift-board.js';
 import {shiftCell} from './rough-shift-cell.js';
-import {LOG_KINDS,logRows,logOn,logTable} from './rough-attendance-log.js';
+import {logRows,logOn,logTable} from './rough-attendance-log.js';
 import {listPager} from './rough-pager.js';
 import {WEEK,pad,dayText,head,md,time,toMin,hoursOf,hoursText,pieceName,hm,mondayOf,datesOf,leaveOn} from './rough-shift-days.js';
 
@@ -578,11 +578,14 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // The second row (2026-12-21 本人「左の選ぶ欄で、どこを・誰を見るか」「右の札で、その中の何を見るか」): whoF, the people of シフト (all, day, night,
  // g:分類); picks, the labels chosen there (any number, a person shown when one of them fits); kinds, the kinds chosen on 対応が必要.
  // Kept for this person on this device (the name searched is not).
- const kept=lookOf(name);let whoF=kept.who||'all';const picks=new Set(kept.picks||[]),kinds=new Set(kept.kinds||[]),uses={...(kept.uses||{})};
+ const kept=lookOf(name);let whoF=kept.who||'all';const picks=new Set(kept.picks||[]),kinds=new Set(kept.kinds||[]),logPicks=new Set(kept.logs||[]),uses={...(kept.uses||{})};
  let mineLog=false;
- const keepNow=()=>keepLook(name,{who:whoF,picks:[...picks],kinds:[...kinds],uses});
- // 履歴 has a day of its own, so シフト and 出退勤 stay where they were: logAt (and findWas, the name searched there), seen by 日・月度・3か月 (three pay periods); logKind: the item chosen.
- let logSpan='quarter',logAt=ymd(new Date(NOW)),logKind='',findWas='';
+ const keepNow=()=>keepLook(name,{who:whoF,picks:[...picks],kinds:[...kinds],logs:[...logPicks],uses});
+ // 履歴 has a day of its own, so シフト and 出退勤 stay where they were: logAt (and findWas, the name searched there), seen by 日・月度・3か月 (three pay periods); logPicks: the labels added.
+ let logSpan='quarter',logAt=ymd(new Date(NOW)),findWas='';
+ // Come from a day's 勤怠の履歴 › 開く (2026-12-21 PM): every line of that person's day, the labels added kept but not applied (faded)
+ // until the name or the day is left, or a label is added or taken off.
+ let logFocus=null;
  const logPager=listPager('sukimakun-rough-shift-log-size',()=>paint());
  const label=el('span'),grid=el('div',{class:'rough-shift-grid'}),bar=el('div',{class:'rough-shift-bar'}),tools=el('div',{class:'rough-shift-tools'});
  // Row 1 in three parts, so that typing in the search is never cut by drawing again; under the table, マスの見方.
@@ -621,7 +624,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  kindSel.addEventListener('change',()=>{kindF=kindSel.value;paint();});checkSel.addEventListener('change',()=>{checkF=checkSel.value;paint();});
  // 履歴: one item, in the same place as 出退勤's boxes. The coloured labels count the people of シフト, so they are not here
  // (2026-12-19 本人「この部分って関係ないもんね。全体に関係するものだから」).
- const logSel=el('select',{'aria-label':'項目'},[['','すべての項目'],...LOG_KINDS].map(([v,l])=>el('option',{value:v},l)));logSel.addEventListener('change',()=>{logKind=logSel.value;logPager.first();paint();});
+ // 履歴's labels (2026-12-21 本人「同じセクション内だったら、操作方法が同じ方が分かりやすい」): the same ＋ as 承認's, kept apart from them.
+ const LOG_LABELS=[['late','遅刻'],['absent','当欠'],['sick','病欠'],['noshow','無欠'],['leave','休暇'],['fix','打刻の修正'],['pattern','初期設定の変更'],['adjust','調整の依頼']];
+ const logSel=el('span',{class:'rough-shift-logpicks'});
  const filters=el('div',{class:'filters rough-shift-filters',role:'search','aria-label':'勤務の記録を絞り込む'},logSel,kindSel,checkSel,tools);
  const findBox=searchBox(search),[before,today0,after]=stepButtons(n=>move(n)),spanSlot=el('span',{class:'rough-shift-spans'});ctl.append(before,rangeBtn,after,today0,spanSlot);bar.append(ctl,findBox,rowEnd);
  const hits=who=>{const q=find.trim().toLowerCase();return !q||nameOf(who).toLowerCase().includes(q);};
@@ -668,7 +673,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const doneSpans=solo=>[...(admin&&!solo?[['day','日']]:[]),['week','週'],['pay','月度']];
  const LOG_SPANS=[['day','日'],['pay','月度'],['quarter','3か月']];
  // 「開く」 of a shift's window: that person's lines of that day; 月度 and 3か月 then show the same person over a longer time.
- const goLog=(who,d)=>{if(mode!=='log')findWas=find;mode='log';logSpan='day';logAt=d;logKind='';find=search.value=soloStaff()?'':nameOf(who);logPager.first();paint();};
+ const goLog=(who,d)=>{if(mode!=='log')findWas=find;mode='log';logSpan='day';logAt=d;find=search.value=soloStaff()?'':nameOf(who);logFocus={find,at:d};logPager.first();paint();};
+ const focusNow=()=>{if(logFocus&&!(mode==='log'&&logSpan==='day'&&logAt===logFocus.at&&find===logFocus.find))logFocus=null;return !!logFocus;};
  // From a shift's window to that day's punches, its row marked.
  const goPunches=(who,d)=>{mode='done';doneSpan=admin&&!soloStaff()?'day':'week';dayAt=d;monday=mondayOf(new Date(d+'T12:00'));kindF=checkF='';markDay=idOf(who)+'|'+d;paint();
   // The row brought into the table's own window; the page itself stays at its top.
@@ -693,7 +699,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   kpis.replaceChildren(...(!listing&&!log&&!solo?cards(days,today,o):[]));
   kpis.hidden=listing||!kpis.childElementCount;headTip.hidden=kpis.hidden||mode==='asks';
   findBox.hidden=!admin||solo;
-  filters.hidden=!listing&&!log;logSel.hidden=!log;logSel.value=logKind;kindSel.hidden=checkSel.hidden=!listing;
+  filters.hidden=!listing&&!log;logSel.hidden=!log;
+  logSel.replaceChildren(...(log?labelRow({id:'log',set:logPicks,labels:LOG_LABELS,count:k=>log.filter(r=>r.k===k).length+'件',paused:focusNow()}):[]));kindSel.hidden=checkSel.hidden=!listing;
   // 対応が必要's pulldown stands first in whichever second row is shown (承認: the labels; 履歴: the item box).
   needPick.mark();needPick.hidden=!(!solo&&(admin?mode==='asks'||mode==='log':mode==='asks'));if(!needPick.hidden&&log)filters.prepend(needPick);
   // 承認 lists every ask waiting, whatever the period: the date says so, its arrows not pressable.
@@ -712,8 +719,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 履歴: the lines of the days shown for the names searched, then those of the item chosen.
  function logFound(days){const from=days[0],to=days.at(-1);return logRows().filter(r=>r.date<=to&&r.to>=from&&hits(r.who));}
  function paintLog(found){
-  const rows=found.filter(r=>!logKind||r.k===logKind);
-  grid.replaceChildren(logTable(logPager.cut(rows),who=>{find=search.value=nameOf(who);logPager.first();paint();},find.trim()||logKind?'該当する記録はありません。':'この期間に、理由を書いた記録はありません。',{heads:whoHeads(),cells:(who,node)=>whoCells(who,false,node),banded}));
+  const rows=found.filter(r=>focusNow()||!logPicks.size||logPicks.has(r.k));
+  grid.replaceChildren(logTable(logPager.cut(rows),who=>{find=search.value=nameOf(who);logPager.first();paint();},find.trim()||logPicks.size&&!logFocus?'該当する記録はありません。':'この期間に、理由を書いた記録はありません。',{heads:whoHeads(),cells:(who,node)=>whoCells(who,false,node),banded}));
   foot.replaceChildren(logPager.node);
  }
  // The second row (2026-12-21 本人「左の選ぶ欄で、どこを・誰を見るか」→「右の札で、その中の何を見るか（いくつでも組み合わせる）」→「名前で検索で
@@ -762,18 +769,19 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // count:k=>'n人'}) gives the labels added (each with its ×), ＋ and すべて外す. The labels of both rows are kept in one map of uses
  // (their keys differ), so よく使う札 is each row's own.
  let pickerOpen=false,pickerNode=null,pickerFocus='',pickerMode='';
- const setLabels=(set,ks,on)=>{for(const k of ks){if(on&&!set.has(k)){set.add(k);uses[k]=(uses[k]||0)+1;}else if(!on)set.delete(k);}mark='';keepNow();paint();};
+ const useKey=(id,k)=>(id?id+':':'')+k;
+ const setLabels=(spec,ks,on)=>{const {set,id=''}=spec;for(const k of ks){if(on&&!set.has(k)){set.add(k);uses[useKey(id,k)]=(uses[useKey(id,k)]||0)+1;}else if(!on)set.delete(k);}mark='';if(id==='log'){logFocus=null;logPager.first();}keepNow();paint();};
  const shutPicker=()=>{pickerOpen=false;pickerNode?.remove();pickerNode=null;removeEventListener('pointerdown',awayPicker,true);removeEventListener('keydown',escPicker,true);removeEventListener('resize',shutPicker);removeEventListener('scroll',scrollPicker,true);pickerFocus='';};
  const scrollPicker=e=>{if(!pickerNode?.contains(e.target))shutPicker();};
  const awayPicker=e=>{if(!pickerNode||pickerNode.contains(e.target)||e.target.closest?.('.rough-shift-addpick'))return;shutPicker();};
  const escPicker=e=>{if(e.key==='Escape'){e.stopPropagation();shutPicker();node.querySelector('.rough-shift-addpick')?.focus();}};
  function drawPicker(spec,plus){
-  const {set,labels,count}=spec,often=labels.filter(([k])=>uses[k]>0).sort((a,b)=>uses[b[0]]-uses[a[0]]);
-  const part=(head,items)=>el('section',{class:'rough-pickset'},el('div',{class:'rough-pickset-head'},el('span',{text:head}),button('すべて選択',()=>setLabels(set,items.map(([k])=>k),true),{class:'rough-pickset-all',disabled:items.every(([k])=>set.has(k))})),
+  const {set,labels,count,id=''}=spec,u=k=>uses[useKey(id,k)]||0,often=labels.filter(([k])=>u(k)>0).sort((a,b)=>u(b[0])-u(a[0]));
+  const part=(head,items)=>el('section',{class:'rough-pickset'},el('div',{class:'rough-pickset-head'},el('span',{text:head}),button('すべて選択',()=>setLabels(spec,items.map(([k])=>k),true),{class:'rough-pickset-all',disabled:items.every(([k])=>set.has(k))})),
    el('div',{class:'rough-pickset-grid'},items.map(([k,l])=>{const box=el('input',{type:'checkbox'});box.checked=set.has(k);box.dataset.k=k;
-    box.addEventListener('change',()=>{pickerFocus=k;setLabels(set,[k],box.checked);});
+    box.addEventListener('change',()=>{pickerFocus=k;setLabels(spec,[k],box.checked);});
     return el('label',{class:'rough-pickset-item is-'+k},box,el('i',{class:'rough-pickset-dot','aria-hidden':'true'}),el('span',{class:'rough-pickset-name',text:l}),el('b',{text:count(k)}));})));
-  const panel=el('div',{class:'rough-pickpanel',role:'dialog','aria-label':'札を選ぶ'},
+  const panel=el('div',{class:'rough-pickpanel'+(id?' is-'+id:''),role:'dialog','aria-label':'札を選ぶ'},
    el('header',{},el('strong',{text:'札を選ぶ'}),button('×',()=>{shutPicker();plus.focus();},{class:'rough-pickpanel-x','aria-label':'閉じる'})),
    part('札',labels),often.length?part('よく使う札',often):null);
   const r=plus.getBoundingClientRect();Object.assign(panel.style,{left:Math.round(r.left)+'px',top:Math.round(r.bottom+6)+'px'});
@@ -784,12 +792,13 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  function openPicker(spec,plus){if(pickerOpen)return shutPicker();pickerOpen=true;pickerMode=mode;drawPicker(spec,plus);
   addEventListener('pointerdown',awayPicker,true);addEventListener('keydown',escPicker,true);addEventListener('resize',shutPicker);addEventListener('scroll',scrollPicker,true);pickerNode.querySelector('input')?.focus();}
  function labelRow(spec){
-  const {set,labels,count}=spec;for(const k of [...set])if(!labels.some(([v])=>v===k))set.delete(k);
+  const {set,labels,count,paused=false}=spec;for(const k of [...set])if(!labels.some(([v])=>v===k))set.delete(k);
+  // paused: kept, faded and not pressable, while 履歴 shows a day opened from its cell whole.
   const added=labels.filter(([k])=>set.has(k)).map(([k,l])=>{const t=count(k);
-   return el('span',{class:'rough-shift-added'},chip(k,l,t,{hot:parseInt(t,10)>0}),button('×',()=>setLabels(set,[k],false),{class:'rough-shift-addedx','aria-label':l+'を外す',title:l+'を外す'}));});
+   return el('span',{class:'rough-shift-added'+(paused?' is-paused':''),title:paused?'この日の記録を全部表示しています。名前かこの日の絞り込みを外すと、札が当たります。':null},chip(k,l,t,{hot:parseInt(t,10)>0}),button('×',()=>setLabels(spec,[k],false),{class:'rough-shift-addedx','aria-label':l+'を外す',title:l+'を外す',disabled:paused}));});
   const plus=button('＋',()=>openPicker(spec,plus),{class:'rough-shift-addpick','aria-label':'札を足す',title:'札を足す','aria-haspopup':'dialog'});
   if(pickerOpen)queueMicrotask(()=>plus.isConnected?drawPicker(spec,plus):shutPicker());
-  return [...added,plus,set.size>1?button('すべて外す',()=>setLabels(set,[...set],false),{class:'rough-shift-clearpicks'}):null].filter(Boolean);
+  return [...added,plus,set.size>1?button('すべて外す',()=>setLabels(spec,[...set],false),{class:'rough-shift-clearpicks'}):null].filter(Boolean);
  }
  function cards(days,today,o){
   const from=days[0],to=days.at(-1);
@@ -1208,7 +1217,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  if(show==='asks'&&!soloStaff()){mode='asks';const id=query.get('id')||'',kind=id[0];
   const a=kind==='K'?askById(id):kind==='P'?fixAsks().find(x=>x.id===id):kind==='S'?patternAsks().find(x=>x.id===id):null,day=a?(a.from||a.date||ymd(new Date(a.at||a.t))):'';
   if(a&&(admin||a.who===idOf(name))){mark=a.id;kinds.clear();
-   if(admin&&a.state!=='wait'){findWas=find;mode='log';logSpan='pay';logAt=day;logKind='';find=search.value=nameOf(a.who);mark='';}
+   if(admin&&a.state!=='wait'){findWas=find;mode='log';logSpan='pay';logAt=day;find=search.value=nameOf(a.who);mark='';}
    else{if(!admin)mineLog=a.state!=='wait';monday=mondayOf(new Date(day+'T12:00'));}}}
  paint();
  if(fromBell&&query.get('open')==='1'&&!subOf(name,fromBell.from))setTimeout(()=>submitDialog(name,fromBell,name,today1,paint),0);
