@@ -77,7 +77,8 @@ function freeFor(b,at=b.at,hours=lengthOf(b)){
 }
 // 担当の替えが必要 (2026-12-13 本人「裏側で勤怠とその割り当てが整合性が合っているかどうか…合っていなかった場合は、鈴のアラートで
 // 通知」): a booking whose person, or someone of its team, is off on its day as 勤怠 has it now (当日欠勤・無断欠勤・休暇・休み) or
-// comes late after its start. One check (awayFor), read by 対応が必要 (needsAction: the dashboard and the bell alike), the
+// comes late after its start, or whose shift no longer takes in the job (its hours changed after the assignment, 2026-12-20).
+// One check (awayFor), read by 対応が必要 (needsAction: the dashboard and the bell alike), the
 // warning on the booking's 割り当て and the reason an assignment is taken off (dropWhy). It goes once the assignment or 勤怠 is
 // changed; opening it does not take it off (it has to be put right). A one-person business: the one person, on every booking.
 // The big ones tell the manager the same way: When I Work's Absence asks for the shift to be covered (Find Replacement), and
@@ -86,8 +87,10 @@ function freeFor(b,at=b.at,hours=lengthOf(b)){
 const hmOf=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes());};
 const dayOfT=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
 // The people away for one time of a booking: [{name, kind, min, at}].
-const awayFor=(who,t)=>(soloStaff()?staffPeople().slice(0,1):teamOf(who)||[who]).map(name=>({name,...awayAt(name,dayOfT(t),hmOf(t)==='00:00'?'23:59':hmOf(t))})).filter(x=>x.kind);
-const awayWord=x=>x.kind==='late'?'遅刻（'+x.min+'分）':AWAY_WORD[x.kind];
+// len: the job's hours. A time not yet set (00:00, 時間未定) asks only whether they are there that day.
+const endOf=(t,len)=>{const m=Number(hmOf(t).slice(0,2))*60+Number(hmOf(t).slice(3))+Math.round(len*60);return pad(Math.floor(m/60))+':'+pad(m%60);};
+const awayFor=(who,t,len)=>(soloStaff()?staffPeople().slice(0,1):teamOf(who)||[who]).map(name=>({name,...awayAt(name,dayOfT(t),...(hmOf(t)==='00:00'?[]:[hmOf(t),endOf(t,len)]))})).filter(x=>x.kind);
+const awayWord=x=>x.kind==='late'?'遅刻（'+x.min+'分）':x.kind==='out'?'シフトの時間外（'+(x.from+'〜'+x.to).replace(/(^|〜)0/g,'$1')+'）':AWAY_WORD[x.kind];
 // What is said of it: the 本人's words, the reason as 勤怠 has it.
 function awayText(b,x){
  const what=x.part==='survey'?'この予約の下見は':x.part==='extra'?'この予約の追加の日時（'+when(x.t)+'）は':'この予約は',late=x.away.length===1&&x.away[0].kind==='late';
@@ -104,9 +107,9 @@ export function awayBookings(){
  for(const b of visible()){if(b.status==='cancelled'||statusOf(b)==='done')continue;
   for(const h of heldTimes(b)){if(!h.who||dayOfT(h.from)<today)continue;
    const part=surveyOpen(b)&&+new Date(b.survey.at)===h.from&&h.who===b.survey.staff?'survey':b.at&&+new Date(b.at)===h.from&&h.who===b.staff?'main':'extra';
-   const away=awayFor(h.who,h.from);if(!away.length)continue;
+   const away=awayFor(h.who,h.from,h.len);if(!away.length)continue;
    // id: for the bell's and the dashboard's read mark; a new reason (欠勤 after 遅刻, another member) is a new line.
-   const x={b,part,who:h.who,t:h.from,away,step:part==='survey'?'survey':part==='extra'?'date':'fixed',id:['away',b.no,h.from,part,h.who,...away.map(y=>y.name+':'+y.kind+(y.min||''))].join('|')};x.text=awayText(b,x);out.push(x);}}
+   const x={b,part,who:h.who,t:h.from,away,step:part==='survey'?'survey':part==='extra'?'date':'fixed',id:['away',b.no,h.from,part,h.who,...away.map(y=>y.name+':'+y.kind+(y.min||(y.kind==='out'?y.from+y.to:'')))].join('|')};x.text=awayText(b,x);out.push(x);}}
  return out;
 }
 // The bookings a person goes to on a day ('YYYY-MM-DD') still to come (勤怠's 「この日に割り当ての予約が…」): a one-person business,
@@ -119,7 +122,7 @@ const awayMark=(b,part,t)=>{const x=awayBookings().find(y=>y.b===b&&y.part===par
 const withAway=(name,mark)=>mark?el('span',{class:'rough-bk-awayname'},name,mark):name;
 // Why an assignment cannot stay at a new time: someone off or late as 勤怠 has it (the words of 担当の替えが必要), a team not all
 // there, the person on another booking, or not working at that time.
-const dropWhy=(b,at)=>{const away=at?awayFor(b.staff,+new Date(at)):[];
+const dropWhy=(b,at)=>{const away=at?awayFor(b.staff,+new Date(at),lengthOf(b)):[];
  if(away.length)return (teamOf(b.staff)?'メンバーの'+away.map(x=>x.name).join('・')+'が':'')+'勤怠管理で'+away.map(awayWord).join('・')+'になっている';
  return teamOf(b.staff)?'その時間に全員がそろわない':workingFor(at,lengthOf(b)).includes(b.staff)?'その時間に他の予約がある':'その時間に出勤していない';};
 const canWork=(name,working=[])=>teamOf(name)?teamOf(name).every(p=>working.includes(p)):working.includes(name);

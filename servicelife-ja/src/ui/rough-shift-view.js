@@ -56,7 +56,7 @@ function newAwayList(change){
 }
 const newAway=change=>newAwayList(change).length;
 // Said once, before the change is saved (2026-12-13 本人: 勤怠 does not stop it; the booking is changed on 予約一覧 by hand).
-const AWAY_TIP='予約一覧で割り当てた予約がある日を、休み・欠勤にします（遅刻で、予約の始まりに間に合わない時も同じです）。\n保存しても、予約の割り当ては変わりません。\n\n保存すると、管理者の通知（ベル）とダッシュボードの「対応が必要」に「担当の替えが必要」が出ます。\n予約一覧で割り当てを替えると、消えます。\n\n受付番号を押した時も、この変更を保存してから、予約一覧を開きます。';
+const AWAY_TIP='予約一覧で割り当てた予約がある日を、休み・欠勤にします（遅刻や、シフトの時間の変更で、予約の時間に働けなくなる時も同じです）。\n保存しても、予約の割り当ては変わりません。\n\n保存すると、管理者の通知（ベル）とダッシュボードの「対応が必要」に「担当の替えが必要」が出ます。\n予約一覧で割り当てを替えると、消えます。\n\n受付番号を押した時も、この変更を保存してから、予約一覧を開きます。';
 // The bookings stand in it as on the day's window (the time and the name, the number under them): a number saves the change and opens the booking on the card where the person is
 // changed (2026-12-19 本人「必要なところを抽出して、もうすぐいける」). The answer is false, true, or {go} (where to, once saved).
 async function okAway(list,extra=[]){

@@ -403,15 +403,17 @@ export function workShift(who,date){
 }
 // Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・sick・noshow・
 // leave (休暇の申請を承認した休暇)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
-// Late only when they come after the start. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
-export function awayAt(who,date,time){
+// Late only when they come after the start. out: the shift (from, to) does not take in the job from time to end, as when its hours
+// were changed after the booking was given to them; the same measure as workingFor. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
+export function awayAt(who,date,time,end=''){
  const s=shiftOf(who,date),m=markOf(who,date);
  if(!s)return {kind:shiftState.days[dayKey(who,date)]?.leave?'leave':'off'};
  if(m&&m.kind!=='late')return {kind:m.kind};
+ if(time&&(s.from>time||(end?end>s.to:time>=s.to)))return {kind:'out',from:s.from,to:s.to};
  if(m){const at=addMin(s.from,m.min);if(time&&at>time)return {kind:'late',min:m.min,at};}
  return null;
 }
-export const AWAY_WORD={absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻'};
+export const AWAY_WORD={absent:'当日欠勤',sick:'病欠',noshow:'無断欠勤',leave:'休暇',off:'休み',late:'遅刻',out:'時間外'};
 // Staff working at that moment ('YYYY-MM-DDTHH:MM'): 予約一覧 offers only these people.
 export function workingAt(at){
  if(!at)return [];

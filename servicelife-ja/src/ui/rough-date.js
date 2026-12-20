@@ -28,9 +28,10 @@ function numberBox(input,{cls,sep,home,split,typed:read,pasted,empty,list,label}
  const tidy=p=>{const n=digits(p.value);p.value=n?pad(Number(n),p.max===4?1:2):/\S/.test(p.value)?p.kept||'':'';p.kept=p.value;};
  // wrong: something is written and it is no date (2月31日).
  const commit=()=>{parts.forEach(tidy);const v=typed();input.wrong=!v&&parts.some(p=>p.value);set(v);};
- const go=(p,way)=>{const to=parts[parts.indexOf(p)+way];if(to){to.focus();to.select();to.fresh=true;}return to;};
+ const go=(p,way)=>{const to=parts[parts.indexOf(p)+way];if(to){to.focus();to.select();to.fresh=to.passed=true;}return to;};
+ const last=parts.at(-1);
  parts.forEach(p=>{
-  p.addEventListener('focus',()=>p.select());
+  p.addEventListener('focus',()=>{p.passed=false;p.held='';p.select();});
   p.addEventListener('blur',()=>tidy(p));
   p.addEventListener('compositionend',()=>{if(document.activeElement!==p)tidy(p);});
   p.addEventListener('change',e=>e.stopPropagation());
@@ -38,13 +39,19 @@ function numberBox(input,{cls,sep,home,split,typed:read,pasted,empty,list,label}
   p.addEventListener('input',e=>{e.stopPropagation();
    // What the input method hands over as the last part is left is not typed here: nothing was pressed since.
    if(p.fresh){p.value=p.kept;p.select();return;}
-   const n=digits(p.value);
+   let n=digits(p.value);
+   // Numbers typed on past the last part, pressed itself (分 pressed, then 1300): they were the whole, so the first of them go to the home part.
+   if(p.held&&n){if(Number(p.held)<=start.most){start.value=start.kept=pad(Number(p.held));p.passed=true;}p.held='';}
+   // 1215 typed on the year is no year: the month and the day, the year as it was.
+   if(p===parts[0]&&p!==start&&n.length===4&&Number(n)<1900&&p.kept){const [a,b]=[n.slice(0,2),n.slice(2)];if(Number(a)>=1&&Number(a)<=12&&Number(b)>=1&&Number(b)<=31){p.value=p.kept;start.value=a;last.value=b;last.focus();last.passed=true;commit();last.select();last.fresh=true;return;}}
    // Full, or no second digit can follow (4月, 9時): on to the next part, as in the browser's own field.
-   if(n.length>=p.max||p.most&&Number(n)*10>p.most||n&&/[/.:\-\u3002\u30fb\uff0f\uff0d\uff1a\u30fc]$/.test(p.value)){p.value=n.slice(0,p.max);if(!go(p,1)){tidy(p);commit();p.select();p.fresh=true;}}
+   if(n.length>=p.max||p.most&&Number(n)*10>p.most||n&&/[/.:\-\u3002\u30fb\uff0f\uff0d\uff1a\u30fc]$/.test(p.value)){p.value=n.slice(0,p.max);if(!go(p,1)){const whole=!p.passed&&p!==start;tidy(p);commit();p.select();p.fresh=true;if(whole)p.held=n;}}
    else if(!e.isComposing&&p.value!==n)p.value=n;
    if(pop)pane.show(typed());});
-  p.addEventListener('keydown',e=>{p.fresh=false;if(e.isComposing||e.keyCode===229)return;
+  p.addEventListener('keydown',e=>{p.fresh=false;if(/^(Arrow|Back|Del|Enter|Tab|Esc)/.test(e.key))p.held='';if(e.isComposing||e.keyCode===229)return;
    const step={ArrowUp:1,ArrowDown:-1}[e.key],way={ArrowRight:1,ArrowLeft:-1}[e.key];
+   // On to the next field, not into the list.
+   if(e.key==='Tab'){shut?.();return;}
    if(e.key==='ArrowDown'&&e.altKey){e.preventDefault();show();}
    else if(step){e.preventDefault();const n=num(p),size=p.most-p.low+1;p.value=!p.most?String(n===null?empty():n+step):pad(n===null?(step>0?p.low:p.most):(n-p.low+step+size)%size+p.low);commit();p.select();}
    else if(way){e.preventDefault();go(p,way);}
@@ -55,7 +62,7 @@ function numberBox(input,{cls,sep,home,split,typed:read,pasted,empty,list,label}
  // A press beside the numbers, or on an empty field, starts at the home part: 1215 is the whole date, as the year seldom changes.
  let mouse=true;
  box.addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';if(pop?.contains(e.target)){e.preventDefault();return;}
-  if(input.disabled)return;e.preventDefault();if(mouse){const p=parts.includes(e.target)&&parts.some(x=>x.value)?e.target:start;p.focus();p.select();}});
+  if(input.disabled)return;e.preventDefault();if(mouse){const p=parts.includes(e.target)&&parts.some(x=>x.value)?e.target:start;p.focus();p.passed=false;p.held='';p.select();}});
  box.addEventListener('mousedown',e=>e.preventDefault());
  box.addEventListener('click',e=>{if(!input.disabled&&!pop&&!e.composedPath().some(x=>x.classList?.contains('rough-date-pop')))show();});
 
@@ -69,7 +76,7 @@ function numberBox(input,{cls,sep,home,split,typed:read,pasted,empty,list,label}
   pane.show(typed());
   const away=e=>{if(!box.contains(e.target))shut();},scrolled=e=>{if(!pop?.contains(e.target))shut();};
   addEventListener('pointerdown',away,true);addEventListener('scroll',scrolled,true);addEventListener('resize',scrolled);
-  shut=()=>{removeEventListener('pointerdown',away,true);removeEventListener('scroll',scrolled,true);removeEventListener('resize',scrolled);pop?.remove();pop=null;shut=null;box.classList.remove('is-open');};
+  shut=()=>{removeEventListener('pointerdown',away,true);removeEventListener('scroll',scrolled,true);removeEventListener('resize',scrolled);const was=pop;pop=null;shut=null;box.classList.remove('is-open');was?.remove();};
  }
  Object.defineProperty(input,'value',{configurable:true,get(){return value();},set(v){proto.set.call(this,v);input.wrong=false;fill();}});
  input.addEventListener('change',()=>{if(value())fill();});
