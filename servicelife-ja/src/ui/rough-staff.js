@@ -14,9 +14,8 @@ const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // 'YYYY-MM-DD', the company's date; null = from the start), oldest first. A change applies from its day, as pay rates do
 // in Xero and Jobber: the days before keep the pay they had (集計レポートの人件費, 予約の作業時間). payOn gives a day's pay.
 // role and dept: the role (利用者と権限) and 部署. All of these are edited in 設定 › スタッフとチーム.
-// group: which 勤怠の表の組 (rough-groups.js) the person stands in, on 勤怠's table and in 目標人数. Nobody is left out of anything by
-// it: everyone registered shows wherever staff show and can be assigned (2026-12-19 本人「そういうスタッフ名が表示されるところ…には、
-// 一律全員表示される」「ルールは決めなくていい」).
+// group: the person's 分類 (rough-groups.js), on 勤怠管理's table and in 目標人数. A 分類 can be left off the shifts (inShift); there is no
+// such switch for one person (2026-12-19・12-20 本人).
 // id: the person's own number (in production, the server's). 勤怠 keeps the records by it, so a new name, or someone
 // with the name of a person removed, never takes another person's records.
 // Half of the samples have a picture of their own (drawn for the sample, nobody real), the rest the grey figure, as a real business
@@ -381,8 +380,10 @@ export function fillDecided(){
  return filled;
 }
 if((addMissing()|fillDecided())&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}}
+// Whether a person's 分類 is on 勤怠管理's shifts. Off it they have no shift from today on; the days before stay as they were counted.
+export const inShift=who=>{const id=idOf(who),g=STAFF.find(p=>p.id===id)?.group;return shiftState.groups?.find(x=>x.id===g)?.shift!==false;};
 // The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the decided period's, else the 初期設定.
-export const shiftOf=(who,date)=>{const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return baseShift(who,date);};
+export const shiftOf=(who,date)=>{if(date>=TODAY&&!inShift(who))return null;const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return baseShift(who,date);};
 // 遅刻・当日欠勤・無断欠勤 of a day: {kind, min} or null. MARK_NAME: the words of each (the dialog); markText: the word on the week.
 // 病欠 is apart from 当日欠勤 (2026-12-16 本人「当欠と病欠は別だよっていう事業所もある…風邪だったら…しょうがないねっていう場合も」;
 // Sling: sick callout apart from no show; 7shifts: Sick a flag of its own): not worked that day, but not counted with the absences.

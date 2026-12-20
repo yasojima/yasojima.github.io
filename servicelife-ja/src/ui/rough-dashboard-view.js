@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 import {sw} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
 import {bookingHref,when,sampleBookings,NOW,money,moneyDues,dueSpan,dueDot,seriesEnds,statusOf,teamOf,placeLink,staffBookingPage,staffOpens,memoCell,lengthOf} from './rough-bookings-view.js';
-import {soloStaff,staffInfo,shiftOf,punchOf,punch,runOf,partName} from './rough-staff.js';
+import {soloStaff,staffInfo,inShift,shiftOf,punchOf,punch,runOf,partName} from './rough-staff.js';
 import {timerNow,timerControls,nowHM} from './rough-timers.js';
 import {chores,involves,isAdmin,opensBookings,workHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
@@ -105,7 +105,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   if(!me)return null;
   const date=ymd(new Date(NOW)),s=shiftOf(me,date),p=punchOf(me,date),open=p&&!p.to;
   // While working: the timer running now (勤務, 作業 on a booking, 移動…), and the choice of the next one (Jobber's Track time).
-  return el('div',{class:'rough-dash-work'},el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:open?'今：'+timerNow(me,date).text:'今日の勤務：'+(s?s.from+' 〜 '+s.to:'休み')})),
+  return el('div',{class:'rough-dash-work'},el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:open?'今：'+timerNow(me,date).text:'今日の勤務：'+(s?s.from+' 〜 '+s.to:inShift(me)?'休み':'シフトなし')})),
    open?timerControls(me,{date}):null,p&&p.to?null:button(p?'勤務終了':'勤務開始',press,{class:p?'rough-work-end':'primary'}));
  };
  const notice=el('div',{class:'rough-myday-noticeslot'});

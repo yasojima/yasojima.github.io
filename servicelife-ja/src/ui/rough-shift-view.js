@@ -12,7 +12,7 @@ import {listFace} from './rough-face.js';
 import {closedDay,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,mdw,missing,periodShort,
  asks,askOn,askDays,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn} from './rough-shift-submit.js';
-import {groups,groupById,groupIdOf,groupPeople} from './rough-groups.js';
+import {groups,groupById,groupIdOf,onShifts} from './rough-groups.js';
 import {countBox} from './rough-count.js';
 import {goalOn,baseGoal,goalChanged,setGoal,goalGroups,goalState,weekGoals,setWeekGoals} from './rough-goals.js';
 import {trendOf,trendAll} from './rough-attendance.js';
@@ -650,14 +650,17 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // On 承認 the asks without an answer are all there, whatever the period, so none is missed.
  const inSpan=(a,from,to)=>mode==='asks'&&a.state==='wait'||a.from<=to&&from<=a.to;
  const ATT_KINDS=['late','absent','noshow'],ASK_KINDS=['wait','ok','no'];
- function pickedOf(k,days,today,o){
+ function pickedOf(k,days,today,o){const all=new Set(roster().map(idOf)),some=peopleOf(k,days,today,o);return mode==='asks'?some:new Set([...some].filter(w=>all.has(w)));}
+ function peopleOf(k,days,today,o){
   const from=days[0],to=days.at(-1);
   if(ATT_KINDS.includes(k))return new Set(trendAll(from,to).filter(t=>t[k]>0).map(t=>idOf(t.who)));
   if(ASK_KINDS.includes(k))return new Set(asks().filter(a=>a.state===k&&inSpan(a,from,to)).map(a=>idOf(a.who)));
   if(k==='missing'&&o)return new Set(missing(o.from,today).map(idOf));
   return new Set();
  }
- const headCount=()=>people(name).length;
+ // Those on the table: 出退勤 everyone, as the punches are of everyone; the shifts those whose 分類 is on them (設定).
+ const roster=()=>{const all=admin?people(name):[name];return mode==='done'?all:onShifts(all);};
+ const headCount=()=>roster().length;
  function cards(days,today,o){
   const from=days[0],to=days.at(-1),week=periodShort({from,to});
   const mine=trendOf(name,from,to),people=k=>pickedOf(k,days,today,o).size+'人';
@@ -726,7 +729,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const teamOf=who=>groupIdOf(staffInfo(nameOf(who)));
  const banded=(rows,keyOf,wordOf,unit,span,draw,team=false)=>{const m=new Map();for(const x of rows){const k=keyOf(x);m.has(k)?m.get(k).push(x):m.set(k,[x]);}return [...m].flatMap(([k,l])=>[band(wordOf(k),l.length+unit,span,team?k:''),...l.map(draw)]);};
  const NONE='該当するスタッフはいません。';
- const noneRow=n=>el('tr',{},el('td',{colspan:String(n),class:'rough-bk-linesempty',text:NONE}));
+ const noneRow=(n,text=NONE)=>el('tr',{},el('td',{colspan:String(n),class:'rough-bk-linesempty',text}));
  // 操作 (the row's end), as on 予約一覧 and 顧客名簿 (2026-12-15 本人「設定のところを他のセクションと同じように操作に揃えて」):
  // the 「…」 opens the row's menu (openMenu, the same one); シフトの初期設定 is in it.
  const rowActs=who=>[...(admin&&patternAskOf(who)?[{text:'初期設定の変更の申請（調整中）',fn:()=>patternAskDialog(patternAskOf(who),name,ymd(new Date(NOW)),paint)}]:[]),{text:'シフトの初期設定',fn:()=>patternDialog(who,name,admin,ymd(new Date(NOW)),paint)},...(admin?[{text:'休暇を追加',fn:()=>leaveDialog(who,name,ymd(new Date(NOW)),paint)}]:[])];
@@ -735,13 +738,13 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // worked that week. Grouped as 現場 (assigned to bookings), 事務 and 削除したスタッフ, as Deputy groups by area.
  function groupsOf(days){
   const gone=admin&&mode==='done'?formerStaff().filter(n=>days.some(d=>punchOf(n,d))&&hits(n)):[];
-  const list=admin?people(name).filter(hits):[name];
+  const list=admin?roster().filter(hits):roster();
   // [the group's id ('gone' for those removed, '' when the list is not parted), its people].
   const parts=[...groups().map(x=>[x.id,list.filter(n=>teamOf(n)===x.id)]),['gone',gone]].filter(([,l])=>l.length);
   // ordered: by No. (the order registered), for the looks that list everyone together; the removed last.
   const ordered=[...list].sort((a,b)=>staffNo(a)-staffNo(b)).concat(gone);
   // all: everyone, whatever the name search, for the table's foot (the people and hours of the whole business).
-  const all=admin?people(name):[name];
+  const all=roster();
   return {gone,all,rows:parts.flatMap(([,l])=>l),ordered,groups:parts.length>1||parts.length&&twoTeams()?parts:[['',parts[0]?.[1]||[]]]};
  }
  const weekHours=(who,days)=>days.reduce((n,d)=>n+hoursOf(cameShift(who,d)),0);
@@ -837,7 +840,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    // straight across. 目標 is only to read: it is changed from 「…」 beside the group's name, the one way in
    // (2026-12-19 本人「各列ごとに…そうじゃなくて、この空いた余白に」). From today on the red opens who can come in. Everyone, whatever the name search. 出勤 counts the shifts, less the
    // people marked absent (groupOn).
-   const everyone=admin?people(name):[name],lines=groups().filter(x=>everyone.some(n=>teamOf(n)===x.id)).map(x=>[x.id,x.name]);
+   const everyone=onShifts(admin?people(name):[name]),lines=groups().filter(x=>everyone.some(n=>teamOf(n)===x.id)).map(x=>[x.id,x.name]);
    const have=(gk,d)=>groupOn(d,gk);
    const none=()=>el('span',{class:'rough-shift-zero',text:'—'});
    const goalCell=gk=>d=>{const n=goalOn(d,gk);if(closedDay(d))return el('td',{},none());
@@ -867,7 +870,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    const headCell=(k,t)=>el('th',{scope:'col',...cls('rough-shift-colhead is-'+k,stick(k))},t.replace('(','\u200b('));
    const headRow=el('tr',{},numbered()?el('th',{scope:'col',...cls('rough-shift-no',stick('no'))},'No.'):null,el('th',{scope:'col',...cls('rough-shift-who',stick('name'))},'スタッフ'),
     headCell('hours','時間'),...STATS.map(([k,t])=>headCell(k,t)),...days.map(dayHead),el('th',{scope:'col',class:'rough-shift-edit is-center is-narrow',text:'操作'}));
-   if(!g.groups.some(([,l])=>l.length))body.push(noneRow(span));
+   if(!g.groups.some(([,l])=>l.length))body.push(noneRow(span,admin||g.all.length?NONE:'あなたのシフトはありません。打刻の記録は「出退勤」で見られます。'));
    // 月度: every day at a set width, the table wider than the page. 週: the days share the rest of a wide screen, 97px at least.
    const sum=cols.reduce((n,c)=>n+(c.w||COLS.dayMin),0);
    return el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-shift-table'+(long?' is-long':' is-week'),style:(long?'width:':'min-width:')+sum+'px'},
@@ -996,7 +999,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // for someone and decides the period; a person sees theirs (handed in from the top row).
  function paintSubmit(today){
   const o=openPeriod(today);if(!o)return null;
-  const everyone=admin?people(name):[name],out=w=>!submits(w)&&!subOf(w,o.from),all=everyone.filter(w=>!out(w)),list=[...all,...everyone.filter(out)].filter(hits),done=all.filter(w=>subOf(w,o.from)).length,late=isLate(o.from,today);
+  const everyone=onShifts(admin?people(name):[name]),out=w=>!submits(w)&&!subOf(w,o.from),all=everyone.filter(w=>!out(w)),list=[...all,...everyone.filter(out)].filter(hits),done=all.filter(w=>subOf(w,o.from)).length,late=isLate(o.from,today);
   const changed=w=>{const s=subOf(w,o.from);if(!s)return '—';const d=Object.keys(s.days).filter(d=>JSON.stringify(s.days[d])!==JSON.stringify(defaultShift(w,d)&&{from:defaultShift(w,d).from,to:defaultShift(w,d).to}));return d.length?d.map(head).join('・'):'—';};
   const tip=admin?'スタッフが次の期間の働ける日と時間を出します。\n締め切りの前の日の朝9時に、まだの人と管理者の通知（ベル）に出ます。\n\n・未提出：締め切りの前はオレンジ、過ぎたら赤です。\n・代わりに入力：電話などで聞いた時に、管理者が入れたものです。\n・変えた日：初期設定と違う日です。\n\n全員がそろったら「予定を決める」を押します。\nまだの人は、初期設定の形で決まります。\n\n・提出しない：シフトの提出をしない人です。いつも初期設定の形で決まります。\n変える時は、シフトの表の右の「操作」の「…」の「シフトの初期設定」から変えます。':SUBMIT_TIP;
   const act=w=>admin&&!out(w)?button(subOf(w,o.from)?'直す':'代わりに入力',()=>submitDialog(w,o,name,today,paint),{class:'rough-side'}):null;

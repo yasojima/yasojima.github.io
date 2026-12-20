@@ -1,6 +1,6 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf,inShift} from './rough-staff.js';
 import {goalGroups,goalState,goalOn,anyGoal} from './rough-goals.js';
-import {groupPeople,bookedGroups} from './rough-groups.js';
+import {groupPeople,siteGroup} from './rough-groups.js';
 import {submits} from './rough-shift-rules.js';
 import {pastLeaves} from './rough-staff-past.js';
 import {NOW} from './rough-bookings-view.js';
@@ -122,15 +122,15 @@ export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({
 export const NEED_DAYS=[1,2,3,5,7,14];
 // The shift shown for a day (勤怠管理's table): a day of a period not decided yet is what the person handed in (シフトの提出),
 // else the 初期設定 or the day's own change (shiftOf).
-export const plannedShift=(who,date,today=todayNow())=>{if(!shiftState.days[dayKey(who,date)]&&undecided(date,today)){const w=wishOf(who,date);if(w!==undefined)return w;}return shiftOf(who,date);};
+export const plannedShift=(who,date,today=todayNow())=>{if(inShift(who)&&!shiftState.days[dayKey(who,date)]&&undecided(date,today)){const w=wishOf(who,date);if(w!==undefined)return w;}return shiftOf(who,date);};
 // The time a person comes on a day: the shift shown, from the time they come when late; none on 当日欠勤・病欠・無断欠勤, or when
 // they come after it ends. 勤怠管理's 出勤の人数 and hours, 予約スケジュール's 出勤◯人 and the bell's 人数が足りません all count by
 // this one, so they say the same number (予約一覧 offers people by workShift, the shift decided).
 const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
 export const cameShift=(who,date,today=todayNow())=>{const s=plannedShift(who,date,today),m=s?markOf(who,date):null;if(!m)return s;if(m.kind!=='late')return null;const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;};
 export const groupOn=(date,g)=>groupPeople(g).filter(p=>cameShift(p.id,date)).length;
-// 予約スケジュール's 出勤○人: the groups 設定 counts there.
-export const fieldOn=date=>bookedGroups().reduce((n,g)=>n+groupOn(date,g.id),0);
+// 予約スケジュール's 出勤○人: the people who go out to the bookings (現場).
+export const fieldOn=date=>groupOn(date,siteGroup().id);
 // The groups short on a day: [{date, g, label, count, min}] ([] when none is short, the day is closed, or nothing is set).
 export const shortOn=date=>{if(soloStaff()||closedDay(date))return [];
  return goalGroups().map(([g,label])=>({date,g,label,count:groupOn(date,g),min:goalOn(date,g)})).filter(x=>x.count<x.min);};

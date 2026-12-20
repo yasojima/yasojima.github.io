@@ -1,5 +1,5 @@
 import {shiftState,keepShifts,ymd,closedDay} from './rough-staff.js';
-import {groups,groupPeople} from './rough-groups.js';
+import {groups,groupPeople,shiftGroups} from './rough-groups.js';
 
 // 目標人数 (2026-12-16 本人「それぞれの列に対して目標値がある」「一括で基準となる初期設定をしつつ、個別でもできる」): how many
 // people each day needs, each group (rough-groups.js) apart. The 初期設定 is one number for each day of the week, set in one window
@@ -29,8 +29,8 @@ export const setWeekGoals=(week,before,today)=>{const s=goalState();s.base=[...s
 // リセット (目標人数を設定): from today on nothing is set, by weekday or for one day; the days before keep the goal they had.
 export const clearGoals=today=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today}];
  s.days=Object.fromEntries(Object.entries(s.days).filter(([d])=>d<today));keepShifts();};
-export const anyGoal=()=>groups().some(({id})=>goalState().base.at(-1)[id]?.some(Boolean)||Object.values(goalState().days).some(d=>d[id]));
+export const anyGoal=()=>shiftGroups().some(({id})=>goalState().base.at(-1)[id]?.some(Boolean)||Object.values(goalState().days).some(d=>d[id]));
 // A weekday closed every week (定休日): nothing to set for it. The next 8 of them, so 隔週 and 第○曜日 stay open.
 export const closedWeekday=(w,today)=>{const first=dayAdd(today,(w-weekdayOf(today)+7)%7);return [...Array(8)].every((_,i)=>closedDay(dayAdd(first,i*7)));};
-// The groups the business has people in: [id, name].
-export const goalGroups=()=>groups().filter(g=>groupPeople(g.id).length).map(g=>[g.id,g.name]);
+// The groups on the shifts the business has people in: [id, name].
+export const goalGroups=()=>shiftGroups().filter(g=>groupPeople(g.id).length).map(g=>[g.id,g.name]);

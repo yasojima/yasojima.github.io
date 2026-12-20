@@ -1,4 +1,4 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,soloStaff} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,idOf,nameOf,soloStaff,inShift} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 
 // Two rules around a person's シフトの初期設定 (2026-12-16 本人「手順が変わるかどうかで、スイッチがいるかいらないか」: not a label on the
@@ -11,7 +11,7 @@ import {routeHash} from '../core/router.js';
 //    asked for as 休暇の申請 in every period.
 export const patternNeedsOk=()=>!soloStaff()&&!!shiftState.patternOk;
 export const setPatternNeedsOk=on=>{shiftState.patternOk=!!on;keepShifts();};
-export const submits=who=>!(shiftState.noSubmit||[]).includes(idOf(who));
+export const submits=who=>inShift(who)&&!(shiftState.noSubmit||[]).includes(idOf(who));
 export function setSubmits(who,on){const id=idOf(who),rest=(shiftState.noSubmit||[]).filter(x=>x!==id);shiftState.noSubmit=on?rest:[...rest,id];}
 
 // A change asked for: {id, who, pattern, week (the 初期設定 as asked), was:{pattern, week}, t, state: wait・ok・no・drop, by, byId, at,

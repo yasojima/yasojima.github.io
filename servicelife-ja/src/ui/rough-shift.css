@@ -310,7 +310,15 @@
 .rough-shift .rough-shift-gap.is-over{color:#1565c0}
 .rough-shift .rough-shift-gap.is-short{color:#c62828}
 .rough-shift .rough-shift-gap.is-even{color:#78858c}
-/* 設定 › 勤怠管理: the colour of a group (rough-groups.js). */
+/* 設定 › スタッフとチーム: the colour of a 分類 (rough-groups.js), and the palette it is chosen from (rough-palette.js). */
+.rough-palette-grid{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.rough-dialog .rough-palette-cell{height:28px;min-height:0;min-width:0;padding:0;border:0;border-radius:6px;background:var(--chip);cursor:pointer}
+.rough-dialog .rough-palette-cell:is(:hover,:focus-visible){background:var(--chip);filter:brightness(.88)}
+.rough-dialog .rough-palette-cell[aria-checked=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #263238}
+.rough-palette-own{position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;margin-top:10px;padding:0 12px 0 6px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500;cursor:pointer}
+.rough-palette-own:is(:hover,:focus-within){background:#f3f4f6}
+.rough-palette-now{width:20px;height:20px;border-radius:5px;background:var(--chip);box-shadow:inset 0 0 0 1px rgba(38,50,56,.2)}
+.rough-dialog .rough-palette-own input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
 .rough-group-dot{display:inline-block;vertical-align:middle;width:12px;height:12px;border-radius:50%;background:var(--grp)}
 .rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px auto 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
 /* One line: the room under the select beside it is empty. */

@@ -2,10 +2,11 @@ import {el,button,icon} from './elements.js';
 import {toast,clipText,roughDialog,closedOn,withTip} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import * as bookings from './rough-bookings-view.js';
-import {sampleBookings,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
+import {sampleBookings,needsAction,statusOf,whoOn,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
 import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {fieldOn} from './rough-shift-submit.js';
+import {onSite} from './rough-groups.js';
 import {pickDay} from './rough-day-picker.js';
 import {stepButtons,periodButton} from './rough-topbar.js';
 import {partSwitch} from './rough-part-switch.js';
@@ -304,12 +305,12 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   grid.classList.add('is-holding');const held=sampleBookings().find(b=>b.no===dragging.no);
   if(held&&statusOf(held)==='pick')for(const w of held.slots||[])for(const body of grid.querySelectorAll('.rough-wk-body[data-date="'+w.at.slice(0,10)+'"]'))body.append(el('div',{class:'rough-wk-wish',style:`top:${(hourOf(w)-first)*row}px;height:${dragging.len*row-2}px`,text:'希望 '+w.at.slice(11,16).replace(/^0/,'')}));
  }
- // By day: a column for 割り当てなし, then each team and person with a visit, then the others at work (field staff only), as Jobber's
- // vertical day view. The hours a person does not work are grey.
+ // By day: a column for 割り当てなし, then each team and person with a visit, then the others at work who go out to bookings (現場, as
+ // 出勤○人), as Jobber's vertical day view. The hours a person does not work are grey.
  function paintDay(all,need){
   const date=ymd(day),closed=closedOn(day);title.textContent=dayLabel(day);
   const here=all.filter(v=>v.at.slice(0,10)===date),mine=here.filter(v=>v.item?.type!=='event'),both=here.filter(v=>v.item?.type==='event'),busy=n=>mine.some(v=>v.staff===n),asked=n=>!onlyWho.size||onlyWho.has(n)||[...onlyWho].some(w=>(teamOf(n)||[]).includes(w));
-  const people=STAFF.map(s=>s.name).filter(n=>office||n===me).filter(n=>workShift(n,date)||busy(n));
+  const out=new Set(STAFF.filter(onSite).map(s=>s.name)),people=STAFF.map(s=>s.name).filter(n=>office||n===me).filter(n=>busy(n)||out.has(n)&&workShift(n,date));
   const solo=soloStaff(),whos=solo?[STAFF[0].name]:[...(office&&(!onlyWho.size||onlyWho.has(''))?['']:[]),...Object.keys(TEAMS).filter(busy),...people.filter(busy),...people.filter(n=>!busy(n)&&asked(n))];
   if(!whos.length)return grid.replaceChildren(el('p',{class:'rough-cal-none rough-cal-dayempty',text:'この日の予定はありません'}));
   // A 社内の予定 is everyone's, so it stands in every column.
@@ -444,7 +445,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const setView=(v,keep=false)=>{if(!keep){const t=new Date(NOW);day=view==='week'?(inWeek(t)?t:new Date(start)):view==='month'&&inMonth(t)?t:new Date(day);day.setHours(12,0,0,0);}view=v;start=monday(day);views.mark(view);paint();};
  const views=partSwitch([['month','月'],['week','週'],['day','日']],view,v=>setView(v),'表示'),[back,now,next]=stepButtons(n=>move(n));
  // 担当 and 状態, as Jobber's Team and Status above its schedule. 担当スタッフ sees only their own visits, so only 状態.
- const whoChip=office&&!soloStaff()?filterChip('担当',()=>[{v:'',label:'割り当てなし'},...Object.keys(TEAMS).map(t=>({v:t,label:t,face:faces(t,20,3)})),...STAFF.map(s=>({v:s.name,label:s.name,face:faces(s.name,20)}))],w=>{onlyWho=w;paint();},{find:true}):null;
+ const whoChip=office&&!soloStaff()?filterChip('担当',()=>[{v:'',label:'割り当てなし'},...Object.keys(TEAMS).map(t=>({v:t,label:t,face:faces(t,20,3)})),...STAFF.filter(s=>onSite(s)||sampleBookings().some(b=>whoOn(b).includes(s.name))).map(s=>({v:s.name,label:s.name,face:faces(s.name,20)}))],w=>{onlyWho=w;paint();},{find:true}):null;
  const stateChip=filterChip('状態',()=>[...(office?[{v:'need',label:'対応が必要'}]:[]),{v:'offered',label:'返事待ち'},{v:'unpaid',label:'支払い待ち'},{v:'fixed',label:'予約確定'},{v:'done',label:'作業終了'},{v:'survey',label:'下見'}],w=>{onlyState=w;paint();});
  const moreBtn=button(icon('ellipsis-h'),()=>bookings.openMenu('予約スケジュールの操作',[{text:'まとめて変更',check:!!picked,fn:()=>choose(!picked)},{text:'土日を隠す',check:hideEnds,fn:()=>weekend(!hideEnds)},{text:'日：時間を横に並べる',check:!!look.day,fn:()=>setLook({day:look.day?'':'across'})},{text:'同じ時間を重ねて表示',check:!!look.lap,fn:()=>setLook({lap:look.lap?'':'lap'})},...KINDS.filter(([k])=>k!=='reminder'||role==='company_admin').map(([k,t])=>({text:t+'を表示',check:!hide.has(k),fn:()=>{hide.has(k)?hide.delete(k):hide.add(k);keepHidden(hide);paint();}}))],moreBtn),{class:'rough-chip-filter rough-cal-more2','aria-label':'ほかの操作','aria-haspopup':'menu','aria-expanded':'false',title:'ほかの操作'});
  side.addEventListener('dragover',e=>{if(!dragging?.dated)return;e.preventDefault();side.classList.add('is-over');});

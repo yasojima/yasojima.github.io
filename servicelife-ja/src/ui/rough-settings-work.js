@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 import {sw,asList} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
 import {listFace} from './rough-face.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,inShift,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
@@ -11,11 +11,11 @@ import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT} from './rough-shift-s
 import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
 import {GAP_CHOICES,gapFrom,setGapFrom} from './rough-gap.js';
 import {goalState,goalGroups,weekGoals,closedWeekday} from './rough-goals.js';
-import {groups,groupById,groupIdOf,groupPeople,groupDot,shiftGroupDialog,removeShiftGroup} from './rough-groups.js';
+import {groups,groupById,groupIdOf,groupPeople,groupDot,siteGroup,visitsAhead,shiftGroupDialog,removeShiftGroup} from './rough-groups.js';
 import {goalWeekDialog,WEEK_ORDER,beforeText} from './rough-goal-dialog.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
-// - スタッフとチーム: each person's role, 部署, whether they go out to sites, pay (勤怠・集計レポートの人件費),
+// - スタッフとチーム: the 分類 of the staff (rough-groups.js), each person's role, 部署, 分類, pay (勤怠・集計レポートの人件費),
 //   and the teams 予約一覧 assigns like one person.
 // - 経費の種類と承認先: the kinds (each with the 勘定科目 it starts with), the 勘定科目 and the approvers in 経費の申請.
 // - 社内チャットのグループ: the groups, their 概要 and members.
@@ -56,7 +56,7 @@ function personDialog(p,draw,me){
  const dept=pick([['','なし'],...departmentNames().map(d=>[d,d])],p?.dept||''),group=asList(pick(groups().map(g=>[g.id,g.name]),groupIdOf(p)));
  const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'}),since=el('input',{type:'date'});since.value=TODAY;
  const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',asList(dept),292);
- const fField=field('勤怠の表の組',group,292,null,'勤怠管理の表で、どの組に並べるかです。\n目標人数も、この組ごとに数えます。\n\nどの組の人も、予約に割り当てられます。\n\n組を足す・名前を変える時は、設定の「勤怠管理」の「勤怠の表の組」で変えます。');
+ const fField=field('分類',group,292,null,'現場・事務など、その人の仕事の種類です。\n勤怠管理の表と目標人数が、この分類ごとに分かれます。\n\n分類を追加する・名前や色を変える時は、この画面の一番上の「分類」で行います。');
  const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠管理の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
  // A pay changed applies from a day: the days worked before it keep the pay they had (rough-staff.js setPay).
  // A person added has one pay from the start (no day to choose), so no day they worked is counted at $0.
@@ -76,11 +76,12 @@ function personDialog(p,draw,me){
  showFace();
  const body=el('div',{class:'rough-form'},fPhoto,fColor,el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate),p?el('div',{class:'root-setting-row'},fSince):null);
  roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:600,saveLabel:'スタッフを保存',onSave(){
-  [fName,fRate,fRole,fSince].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
+  [fName,fRate,fRole,fSince,fField].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(STAFF.some(x=>x!==p&&x.name===v)){fName.setError('同じ名前のスタッフがいます。');name.focus();return '入力を確認してください。';}
   if(p&&v!==p.name&&(teamsOf(p.name).length||bookedBy(p.name).length)){fName.setError('チームや予約に入っているので、名前は変えられません（見本の制限）。');name.focus();return '入力を確認してください。';}
   if(p&&p.role==='company_admin'&&role.value!=='company_admin'&&STAFF.filter(x=>x.role==='company_admin').length<2){fRole.setError('会社管理者は最低1人必要です。');role.focus();return '入力を確認してください。';}
+  if(p&&groupById(group.value)?.shift===false&&visitsAhead(p.name)){fField.setError('これからの予約が割り当てられています。この分類はシフトに追加しないので、予約一覧で割り当てを変えてから選んでください。');group.focus();return '入力を確認してください。';}
   if(rate.value.trim()&&!(r>0)){fRate.setError('金額を数字で入れてください。');rate.focus();return '入力を確認してください。';}
   if(p&&!since.value){fSince.setError('給与を適用する日を入れてください。');since.focus();return '入力を確認してください。';}
   const next={name:v,role:role.value,dept:dept.value,group:group.value,photo:photo.value,color:colorPick.read()};
@@ -215,23 +216,27 @@ export function staffPanel(me,permsHref){
    el('td',{},actions(iconBtn('edit',p.name+'を編集',()=>personDialog(p,draw,me)),iconBtn('trash',p.name+'を削除',()=>removePerson(p,draw,me),'rough-icon-delete')))));
   const teams=Object.keys(TEAMS).map(t=>el('tr',{},el('td',{text:TEAMS[t].length+'人'}),el('td',{},el('strong',{class:'rough-strong'},clipText(t))),el('td',{},clipText(TEAMS[t].join('・'))),
    el('td',{},actions(iconBtn('edit',t+'を編集',()=>teamDialog(t,draw)),iconBtn('trash',t+'を削除',()=>removeTeam(t,draw),'rough-icon-delete')))));
-  panel.replaceChildren(...head('スタッフとチーム','スタッフ一人ひとりの役割・部署・給与と、一緒に現場へ出るチームを登録します。勤怠管理・予約一覧の割り当て・社内チャット・経費・集計レポートの人件費に使います。',null),
-   subHead('スタッフ',addBtn('スタッフを追加',()=>personDialog(null,draw,me))),
-   table(['役割','組','給与','部署','名前',''],people,'スタッフは未登録です。',[104,80,104,88,0,72]),
+  panel.replaceChildren(...head('スタッフとチーム','スタッフの分類（現場・事務など）、一人ひとりの役割・部署・給与と、一緒に現場へ出るチームを登録します。勤怠管理・予約一覧の割り当て・社内チャット・経費・集計レポートの人件費に使います。',null),
+   ...(soloStaff()?[]:[subHead('分類',addBtn('分類を追加',()=>shiftGroupDialog(null,draw)),true),
+    table(['色','スタッフ','勤怠管理のシフト','名前',''],groups().map(g=>el('tr',{},el('td',{},groupDot(g)),el('td',{text:groupPeople(g.id).length+'人'}),el('td',{text:g.shift===false?'追加しない':'追加する'}),el('td',{},el('strong',{class:'rough-strong'},clipText(g.name))),
+     el('td',{},actions(iconBtn('edit',g.name+'を編集',()=>shiftGroupDialog(g,draw)),g===siteGroup()?null:iconBtn('trash',g.name+'を削除',()=>removeShiftGroup(g,draw),'rough-icon-delete'))))),'',[56,88,136,0,72]),
+    note('スタッフを、仕事の種類で分けます。勤怠管理の表と目標人数が、この分類ごとに分かれます。だれがどの分類かは、下の「スタッフ」の鉛筆で選びます。')]),
+   subHead('スタッフ',addBtn('スタッフを追加',()=>personDialog(null,draw,me)),true),
+   table(['役割','分類','給与','部署','名前',''],people,'スタッフは未登録です。',[104,80,104,88,0,72]),
    el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
    el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
-   soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw))),
+   soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw)),true),
    soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]));
  };
  draw();return panel;
 }
 // 勤怠管理 (2026-12-13 本人「設定のセクションからその根本の部分で」): the rules of the business for the 勤怠管理 page, apart from
 // the people (スタッフとチーム). A person's own shift is set from the gear on the 勤怠管理 table (シフトの初期設定).
-export function attendancePanel(){
+export function attendancePanel(staffHref){
  const panel=panelOf('attendance');
  const line=(label,text,edit)=>el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:label+'：'+text}),edit);
  // The people who hand in no shifts, by name.
- const quiet=()=>STAFF.filter(p=>!submits(p.id)).map(p=>p.name);
+ const quiet=()=>STAFF.filter(p=>inShift(p.id)&&!submits(p.id)).map(p=>p.name);
  const draw=()=>{
   panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
    subHead('給与の締め日'),line('締め日',payCloseText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
@@ -243,12 +248,9 @@ export function attendancePanel(){
     note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'+(submitSetting().on?'提出しない人は、勤怠管理の表の「操作」の「…」の「シフトの初期設定」で、一人ずつ外せます'+(quiet().length?'（今は'+quiet().join('・')+'）':'')+'。':'')),
     subHead('シフトの初期設定'),line('スタッフが自分で変える時',patternOkText(),iconBtn('edit','初期設定の変更の承認を編集',()=>patternOkDialog(draw))),
     note('毎週の曜日や時間（シフトの初期設定）を、スタッフが自分で変える時に、管理者の承認が要るかどうかです。'),
-    subHead('勤怠の表の組',addBtn('組を追加',()=>shiftGroupDialog(null,draw)),true),
-    table(['色','スタッフ','予約スケジュールの出勤','名前',''],groups().map(g=>el('tr',{},el('td',{},groupDot(g)),el('td',{text:groupPeople(g.id).length+'人'}),el('td',{text:g.booked?'数える':'数えない'}),el('td',{},el('strong',{class:'rough-strong'},clipText(g.name))),
-     el('td',{},actions(iconBtn('edit',g.name+'を編集',()=>shiftGroupDialog(g,draw)),iconBtn('trash',g.name+'を削除',()=>removeShiftGroup(g,draw),'rough-icon-delete'))))),'',[56,88,176,0,72]),
-    note('勤怠管理の表と目標人数を、この組に分けます。「日勤」「夜勤」のように、事業所に合う名前に変えられます。だれがどの組かは、「スタッフとチーム」の「勤怠の表の組」で決めます。'),
     subHead('目標人数'),line('お知らせ通知',beforeText(goalState().before),iconBtn('edit','目標人数を設定',()=>goalWeekDialog(draw))),goalTable(),
-    note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、多い人数・足りない人数が出ます。1日だけ変える時は、表の一番下の「…」を押します。')]),
+    note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、多い人数・足りない人数が出ます。1日だけ変える時は、表の一番下の「…」を押します。'),
+    el('p',{class:'root-setting-help'},'「現場」「事務」などの分類の追加と、名前・色の変更は ',el('a',{href:staffHref,text:'スタッフとチーム'}),' で行います。')]),
    subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),
