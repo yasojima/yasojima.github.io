@@ -3079,7 +3079,7 @@ function fieldRows(b,r){
   button(icon('edit'),()=>fieldsDialog(b,r,list[0]),{class:'rough-icon-button rough-bk-fieldsedit','aria-label':'自由な欄を直す',title:'自由な欄を直す'}):null]);
 }
 function fieldsDialog(b,r,first){
- const list=fieldsFor('booking',b.got),ctls=list.map(f=>({f,c:fieldControl(f,fieldOf(b,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,['bool','area','number'].includes(f.type)?292:600));
+ const list=fieldsFor('booking',b.got),ctls=list.map(f=>({f,c:fieldControl(f,fieldOf(b,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,600));
  roughDialog('自由な欄',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),...fs),{tip:'設定の「自由な欄」で決めた、この業者だけの欄です。\n社内の人だけが見ます（お客様には届きません）。\n欄を足す・名前を変える時は、設定の「自由な欄」から行います。',onSave(){
   let bad=null;ctls.forEach(({c},i)=>{const e=c.check();fs[i].setError(e);if(e&&!bad)bad=fs[i];});
   if(bad){bad.querySelector('input,select')?.focus();return '入力を確認してください。';}

@@ -29,33 +29,10 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-dialog:not(.is-beside) .rough-form>:is(.rough-bk-changeopts,.rough-bk-stats){justify-content:center}
 /* The scroll bar's place is kept, so a switch does not step aside when the window's content gets shorter; on both sides, so the middle stays the middle. */
 .rough-dialog:not(.is-beside)>.dialog-body:has(.rough-press){scrollbar-gutter:stable both-edges}
-/* Said once for every window, in the middle of the screen or beside a square: a line of text stands in the middle; lines that
-   are read down (a time and a name, 項目 and its value) keep one start, and the block of them stands in the middle. */
-.rough-dialog :is(.rough-form,.rough-timer-list)>:is(.rough-shift-who,.rough-shift-note,.rough-shift-alert,.rough-shift-topunch,.rough-bk-nowdate),
-.rough-dialog .rough-form>div>:is(.root-setting-help,.rough-bk-later):only-child,
-.rough-dialog .rough-form>.root-setting-field:has(>.rough-bk-nowdate){text-align:center}
-.rough-dialog:not(.is-beside) .rough-form>:is(.rough-shift-who:not(:has(+.rough-shift-note)),.rough-shift-note,.rough-shift-paysum.is-form){margin-bottom:10px}
-.rough-dialog .rough-shift-own .rough-shift-day{text-align:center}
-.rough-dialog .rough-shift-own .rough-shift-day ul{width:fit-content;max-width:100%;margin:0 auto;text-align:left}
-.rough-dialog .rough-bk-route.rough-slot-day{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
-.rough-dialog .rough-bell-mail{display:grid;grid-template-columns:1fr auto minmax(0,auto) 1fr;column-gap:4px}
-.rough-dialog .rough-bell-mail>*{grid-column:1/-1}.rough-dialog .rough-bell-mail>.rough-bell-mailline{grid-column:2/4;display:grid;grid-template-columns:subgrid}
-.rough-dialog .rough-bell-mail>:not(.rough-bell-mailline){width:0;min-width:100%;text-align:center;word-break:auto-phrase}
-.rough-dialog .rough-bell-mailline strong{max-width:290px;word-break:auto-phrase;overflow-wrap:anywhere}
-/* A narrow answer (はい・いいえ, a number, a size) is a half field, alone in its line. */
-.rough-dialog:not(.is-beside) .rough-cl-form>.root-setting-field{margin-left:auto;margin-right:auto}
-.rough-dialog:not(.is-beside) .rough-form .root-setting-row{justify-content:center}
-.rough-dialog:not(.is-beside) .rough-shift-paysum.is-form{justify-content:center}
+/* Only the window's name stands in the middle; what is inside starts at the left edge, as it is read (2026-12-20 本人). The × is as wide as the room kept on the left. */
+.rough-dialog>header{position:relative}.rough-dialog>header>.close{position:absolute;right:20px}.rough-dialog.is-beside>header>.close{right:16px}
+.rough-dialog>header>h2{text-align:center;padding:0 36px}
+/* The line above a field does not touch the field's name. */
+.rough-dialog:not(.is-beside) .rough-form>:is(.rough-shift-who:not(:has(+.rough-shift-note)),.rough-shift-who+.rough-shift-note){margin-bottom:10px}
+.rough-dialog .rough-shift-fixask{margin-bottom:12px}
 .rough-dialog .root-setting-field .rough-cf-bool{display:inline-flex;gap:8px}
-/* A line of text between or under the fields, and the boxes to tick in one row (曜日), stand in the middle too. */
-.rough-dialog:not(.is-beside) .rough-form>:is(.root-setting-help,.rough-rule-preview){text-align:center}
-.rough-dialog:not(.is-beside) .rough-form>.root-setting-field:has(.rough-week){width:fit-content}
-.rough-dialog .rough-form :is(.rough-bk-settle,.rough-bk-checked){justify-content:center;text-align:center}
-.rough-dialog .rough-bk-check{max-width:none}.rough-dialog .rough-bk-checkacts{justify-content:center}
-.rough-dialog .rough-bk-check>:is(button,.rough-bk-signimg){justify-self:center}
-.rough-dialog .rough-shift-fixask{justify-content:center;margin-bottom:12px}
-/* The customer's own pages (作業内容のご確認・お支払い・お見積もり): the lines in the middle, the table as wide as the window. */
-.rough-cust>:is(.rough-cust-company,.rough-cust-lead,.rough-cust-note,.rough-cust-error){text-align:center;text-wrap:balance}
-.rough-cust>:is(.rough-cust-agree,.rough-cust-keep),.rough-cust-tips{justify-content:center}
-.rough-cust .rough-cust-tiphead{text-align:center}
-.rough-cust>.root-setting-field{width:100%;margin-left:auto;margin-right:auto}
