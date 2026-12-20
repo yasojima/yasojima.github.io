@@ -1,5 +1,6 @@
 import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf} from './rough-staff.js';
-import {GOAL_GROUPS,goalState,goalOn,anyGoal} from './rough-goals.js';
+import {goalGroups,goalState,goalOn,anyGoal} from './rough-goals.js';
+import {groupPeople,bookedGroups} from './rough-groups.js';
 import {submits} from './rough-shift-rules.js';
 import {pastLeaves} from './rough-staff-past.js';
 import {NOW} from './rough-bookings-view.js';
@@ -119,9 +120,6 @@ export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({
 // short of their 目標人数 (rough-goals.js), from today to the days set ahead. Counted: the staff with a shift that day, 遅刻 counted,
 // 当日欠勤・病欠・無断欠勤 not; 定休日・臨時休業 not warned.
 export const NEED_DAYS=[1,2,3,5,7,14];
-// Read only by a copy of the screens still in a browser's cache from before rough-goals.js (a missing export stops the page).
-export const needSetting=()=>({min:0,office:0,before:goalState().before});
-const inGroup=(p,g)=>g==='office'?p.field===false:p.field!==false;
 // The shift shown for a day (勤怠管理's table): a day of a period not decided yet is what the person handed in (シフトの提出),
 // else the 初期設定 or the day's own change (shiftOf).
 export const plannedShift=(who,date,today=todayNow())=>{if(!shiftState.days[dayKey(who,date)]&&undecided(date,today)){const w=wishOf(who,date);if(w!==undefined)return w;}return shiftOf(who,date);};
@@ -130,11 +128,12 @@ export const plannedShift=(who,date,today=todayNow())=>{if(!shiftState.days[dayK
 // this one, so they say the same number (予約一覧 offers people by workShift, the shift decided).
 const addMin=(t,n)=>{const m=Math.min(24*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
 export const cameShift=(who,date,today=todayNow())=>{const s=plannedShift(who,date,today),m=s?markOf(who,date):null;if(!m)return s;if(m.kind!=='late')return null;const from=addMin(s.from,m.min);return from<s.to?{...s,from}:null;};
-export const groupOn=(date,g)=>STAFF.filter(p=>inGroup(p,g)&&cameShift(p.id,date)).length;
-export const fieldOn=date=>groupOn(date,'site');
+export const groupOn=(date,g)=>groupPeople(g).filter(p=>cameShift(p.id,date)).length;
+// 予約スケジュール's 出勤○人: the groups 設定 counts there.
+export const fieldOn=date=>bookedGroups().reduce((n,g)=>n+groupOn(date,g.id),0);
 // The groups short on a day: [{date, g, label, count, min}] ([] when none is short, the day is closed, or nothing is set).
 export const shortOn=date=>{if(soloStaff()||closedDay(date))return [];
- return GOAL_GROUPS.map(([g,label])=>({date,g,label,count:groupOn(date,g),min:goalOn(date,g)})).filter(x=>x.count<x.min);};
+ return goalGroups().map(([g,label])=>({date,g,label,count:groupOn(date,g),min:goalOn(date,g)})).filter(x=>x.count<x.min);};
 export const shortDays=(today=todayNow())=>soloStaff()||!anyGoal()?[]:[...Array(goalState().before+1)].flatMap((_,i)=>shortOn(dayAdd(today,i)));
 // 休暇の申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
 // byId, at, why (取り消しの理由, may be ''), seen (the person has opened the line about it on the bell)}. Kept with the shifts.

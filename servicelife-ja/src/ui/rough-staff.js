@@ -8,13 +8,13 @@ import {pastMarks,pastLeaveDays} from './rough-staff-past.js';
 const STORE='sukimakun-preview-shifts-9';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-// field: goes out to the sites (can be assigned to a booking). notify: the phone app's
+// notify: the phone app's
 // notifications, as of the last time the app was opened (null = on).
 // pays: how the person is paid (時給 hour・日当 day・月給 month) and the amount, each with the day it applies from (from:
 // 'YYYY-MM-DD', the company's date; null = from the start), oldest first. A change applies from its day, as pay rates do
 // in Xero and Jobber: the days before keep the pay they had (集計レポートの人件費, 予約の作業時間). payOn gives a day's pay.
 // role and dept: the role (利用者と権限) and 部署. All of these are edited in 設定 › スタッフとチーム.
-// field: only which group of 勤怠's table and of 目標人数 the person stands in (現場 true・事務 false). Nobody is left out of anything by
+// group: which 勤怠の表の組 (rough-groups.js) the person stands in, on 勤怠's table and in 目標人数. Nobody is left out of anything by
 // it: everyone registered shows wherever staff show and can be assigned (2026-12-19 本人「そういうスタッフ名が表示されるところ…には、
 // 一律全員表示される」「ルールは決めなくていい」).
 // id: the person's own number (in production, the server's). 勤怠 keeps the records by it, so a new name, or someone
@@ -23,28 +23,28 @@ const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 // would (2026-12-19 本人「何個かアイコンを混ぜて、なんかそれっぽいリアルな感じ」).
 const pic=n=>new URL('./icons/staff-'+n+'.png',import.meta.url).href;
 const STAFF_SAMPLE=[
- {id:'U-0001',name:'Alex Morgan',photo:pic('alex'),role:'company_admin',dept:'全社共通',field:true,notify:null,pays:[{from:null,how:'hour',rate:36}]},
- {id:'U-0002',name:'Priya Nair',photo:pic('priya'),role:'company_admin',dept:'営業部',field:true,notify:null,pays:[{from:null,how:'hour',rate:34}]},
- {id:'U-0003',name:'Marcus Bell',photo:pic('marcus'),role:'technician',dept:'',field:true,notify:'2026-12-07',pays:[{from:null,how:'day',rate:260}]},
- {id:'U-0004',name:'Kevin Doyle',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
- {id:'U-0005',name:'Jordan Rivera',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'month',rate:5200}]},
+ {id:'U-0001',name:'Alex Morgan',photo:pic('alex'),role:'company_admin',dept:'全社共通',group:'site',notify:null,pays:[{from:null,how:'hour',rate:36}]},
+ {id:'U-0002',name:'Priya Nair',photo:pic('priya'),role:'company_admin',dept:'営業部',group:'site',notify:null,pays:[{from:null,how:'hour',rate:34}]},
+ {id:'U-0003',name:'Marcus Bell',photo:pic('marcus'),role:'technician',dept:'',group:'site',notify:'2026-12-07',pays:[{from:null,how:'day',rate:260}]},
+ {id:'U-0004',name:'Kevin Doyle',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0005',name:'Jordan Rivera',role:'csr',dept:'経理部',group:'office',notify:null,pays:[{from:null,how:'month',rate:5200}]},
  // A larger business's staff too (20 in all), so every screen is seen at the size it has to hold (2026-12-13 本人「15人とか
  // 20人とかっていう大規模になった場合どうなるか」), as 予約一覧 shows 25 bookings.
- {id:'U-0006',name:'Liam Walker',photo:pic('liam'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
- {id:'U-0007',name:'Olivia Chen',photo:pic('olivia'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
- {id:'U-0008',name:'Noah Patel',photo:pic('noah'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:250}]},
- {id:'U-0009',name:'Mia Thompson',photo:pic('mia'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
- {id:'U-0010',name:'Ethan Brooks',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:33}]},
- {id:'U-0011',name:'Ava Nguyen',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
- {id:'U-0012',name:'Lucas Reid',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'day',rate:240}]},
- {id:'U-0013',name:'Chloe Martin',photo:pic('chloe'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:31}]},
- {id:'U-0014',name:'Jack Wilson',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:29}]},
- {id:'U-0015',name:'Grace Kim',photo:pic('grace'),role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:30}]},
- {id:'U-0016',name:'Henry Scott',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:32}]},
- {id:'U-0017',name:'Zoe Clarke',role:'technician',dept:'',field:true,notify:null,pays:[{from:null,how:'hour',rate:29}]},
- {id:'U-0018',name:'Oscar Hughes',photo:pic('oscar'),role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:4800}]},
- {id:'U-0019',name:'Ruby Evans',role:'csr',dept:'経理部',field:false,notify:null,pays:[{from:null,how:'hour',rate:30}]},
- {id:'U-0020',name:'Leo Turner',role:'csr',dept:'営業部',field:false,notify:null,pays:[{from:null,how:'month',rate:5000}]},
+ {id:'U-0006',name:'Liam Walker',photo:pic('liam'),role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:32}]},
+ {id:'U-0007',name:'Olivia Chen',photo:pic('olivia'),role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:31}]},
+ {id:'U-0008',name:'Noah Patel',photo:pic('noah'),role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'day',rate:250}]},
+ {id:'U-0009',name:'Mia Thompson',photo:pic('mia'),role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0010',name:'Ethan Brooks',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:33}]},
+ {id:'U-0011',name:'Ava Nguyen',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0012',name:'Lucas Reid',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'day',rate:240}]},
+ {id:'U-0013',name:'Chloe Martin',photo:pic('chloe'),role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:31}]},
+ {id:'U-0014',name:'Jack Wilson',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:29}]},
+ {id:'U-0015',name:'Grace Kim',photo:pic('grace'),role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0016',name:'Henry Scott',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:32}]},
+ {id:'U-0017',name:'Zoe Clarke',role:'technician',dept:'',group:'site',notify:null,pays:[{from:null,how:'hour',rate:29}]},
+ {id:'U-0018',name:'Oscar Hughes',photo:pic('oscar'),role:'csr',dept:'営業部',group:'office',notify:null,pays:[{from:null,how:'month',rate:4800}]},
+ {id:'U-0019',name:'Ruby Evans',role:'csr',dept:'経理部',group:'office',notify:null,pays:[{from:null,how:'hour',rate:30}]},
+ {id:'U-0020',name:'Leo Turner',role:'csr',dept:'営業部',group:'office',notify:null,pays:[{from:null,how:'month',rate:5000}]},
 ];
 // チーム (the people sent out together): 予約一覧 assigns a team like one person, 経費 can name one.
 const TEAMS_SAMPLE={'Aチーム':['Alex Morgan','Marcus Bell'],'Bチーム':['Priya Nair','Marcus Bell'],'Cチーム':['Alex Morgan','Priya Nair','Marcus Bell']};
@@ -53,6 +53,8 @@ const roster=(()=>{try{return JSON.parse(sessionStorage.getItem(ROSTER));}catch{
 // Changed in place, so every screen that imported them sees the change. Written only when changed.
 // A roster kept before the samples had pictures gets them (photo is '' once one was taken off).
 for(const p of roster?.staff||[])if(p.photo===undefined){const was=STAFF_SAMPLE.find(x=>x.id===p.id&&x.name===p.name);if(was?.photo)p.photo=was.photo;}
+// A roster kept from when the group was one of two has it by its name.
+for(const p of roster?.staff||[])if(p.group===undefined){p.group=p.field===false?'office':'site';delete p.field;}
 export const STAFF=roster?.staff||structuredClone(STAFF_SAMPLE);
 export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
 // 年金（super）: the part the business pays on top of the pay, as a % of it, one rate for the business (設定 › スタッフとチーム).

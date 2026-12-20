@@ -268,11 +268,9 @@
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-key::before{margin:0;vertical-align:2px}
 .rough-shift.rough-tool .rough-shift-cell.is-off.is-changed:not(:hover)::after{display:none}
 .rough-shift.rough-tool .rough-shift-cell.rough-shift-key.is-changed::after{top:3px;left:7px}
-/* The groups: 現場 green, 事務 indigo, 削除したスタッフ grey; the head row tinted with a dot and the count, and a bar on the
+/* The groups, each with its own colour (--grp, rough-groups.js), 削除したスタッフ grey; the head row tinted with a dot and the count, and a bar on the
    left of each row of the group, as Deputy's areas (2026-12-13 本人). */
-.rough-shift :is(.rough-shift-group,.rough-shift-in).is-site{--grp:var(--grp-site);--grp-bg:#f3f4f6}
-.rough-shift :is(.rough-shift-group,.rough-shift-in).is-office{--grp:var(--grp-office);--grp-bg:#f3f4f6}
-.rough-shift :is(.rough-shift-group,.rough-shift-in).is-gone{--grp:#9e9e9e;--grp-bg:#f3f4f5}
+.rough-shift :is(.rough-shift-group,.rough-shift-in){--grp-bg:#f3f4f6}
 .rough-shift .rough-shift-group[class*=is-] th{padding:7px 14px;background:var(--grp-bg);box-shadow:inset 4px 0 0 var(--grp);font-size:12px;color:var(--ink);border-top:1px solid var(--border)}
 .rough-shift .rough-shift-groupname{display:inline-flex;align-items:center;gap:7px;font-weight:700}
 .rough-shift .rough-shift-groupname::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--grp)}
@@ -293,15 +291,14 @@
 .rough-shift .rough-shift-table tfoot tr.is-top:not(:first-child)>*{--top:inset 0 1px 0 rgba(38,50,56,.4)}
 .rough-shift .rough-shift-table tfoot .is-stickend{--end:inset -1px 0 0 #d3dae0}
 .rough-shift .rough-shift-table tfoot tr:not(.is-only)>td.is-summed{background-image:repeating-linear-gradient(90deg,#9fadb7 0 2px,transparent 2px 5px);background-size:42px 1px;background-position:center bottom;background-repeat:no-repeat}
-.rough-shift .rough-shift-foothead{display:flex;align-items:center;gap:10px}
+.rough-shift .rough-shift-foothead{display:flex;align-items:center;gap:6px}
 .rough-shift.rough-tool .rough-shift-footopen{display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;width:64px;min-height:24px;padding:0 4px;border:0;background:none;color:var(--ink);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
 .rough-shift .rough-shift-footopen span{text-decoration:underline;text-underline-offset:2px}
 .rough-shift .rough-shift-footopen i{font-size:10px;transform:rotate(180deg)}.rough-shift .rough-shift-footopen.is-open i{transform:none}
 .rough-shift.rough-tool .rough-shift-footopen:is(:hover,:focus-visible){color:#1b5e20}
-.rough-shift .rough-shift-foothead .rough-shift-groupname{min-width:44px}
+.rough-shift .rough-shift-foothead .rough-shift-groupname{flex:0 0 58px;min-width:0}.rough-shift .rough-shift-foothead .rough-shift-groupname::before{flex:none}.rough-shift .rough-shift-foothead .rough-clip{min-width:0}
 .rough-shift .rough-shift-foothead .rough-bk-more:hover{background:#e2e8ec}
-.rough-shift .rough-shift-countrow .rough-shift-groupname{--grp:var(--grp-site)}
-.rough-shift .rough-shift-countrow.is-office .rough-shift-groupname{--grp:var(--grp-office)}
+.rough-shift .rough-shift-table tfoot.is-many tr.is-only>*{height:24px}
 .rough-shift .rough-shift-table tfoot td.rough-shift-footword{padding-right:14px;text-align:right;font-size:11px;font-weight:500;color:#55636c;white-space:nowrap}
 .rough-shift .rough-shift-table tfoot tr.is-gap>td.rough-shift-footword{font-weight:700;color:#263238}
 .rough-shift .rough-shift-table tfoot tr:is(.is-goal,.is-have)>td{color:#55636c;font-size:11px;font-weight:500}
@@ -313,12 +310,12 @@
 .rough-shift .rough-shift-gap.is-over{color:#1565c0}
 .rough-shift .rough-shift-gap.is-short{color:#c62828}
 .rough-shift .rough-shift-gap.is-even{color:#78858c}
-/* 設定 › 勤怠管理: the colours of the two groups (rough-group-colors.js). */
-.rough-group-dots{display:inline-flex;align-items:center;gap:14px}.rough-group-dot{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--ink)}.rough-group-dot::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--grp)}
+/* 設定 › 勤怠管理: the colour of a group (rough-groups.js). */
+.rough-group-dot{display:inline-block;vertical-align:middle;width:12px;height:12px;border-radius:50%;background:var(--grp)}
 .rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px auto 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
 /* One line: the room under the select beside it is empty. */
 .rough-form:has(.rough-goal-every) .rough-field-error{white-space:nowrap}
-/* 目標人数を設定 (rough-goal-dialog.js): a line for each day of the week, 現場 and 事務 side by side. */
+/* 目標人数を設定 (rough-goal-dialog.js): a line for each day of the week, the groups side by side. */
 .rough-goal-line{display:grid;grid-template-columns:112px repeat(var(--goal-cols),minmax(0,1fr));gap:0 12px;align-items:center;min-height:32px;padding:0 10px;margin-bottom:6px;font-size:13px}
 .rough-goal-line.is-head{min-height:0;margin-bottom:4px}
 .rough-goal-head{font-size:12px;font-weight:600;color:var(--subtle)}

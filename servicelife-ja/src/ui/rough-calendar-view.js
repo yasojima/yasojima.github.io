@@ -5,7 +5,7 @@ import * as bookings from './rough-bookings-view.js';
 import {sampleBookings,needsAction,statusOf,teamOf,NOW,lengthOf,scheduleDrop,isArchived} from './rough-bookings-view.js';
 import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
-import {groupOn} from './rough-shift-submit.js';
+import {fieldOn} from './rough-shift-submit.js';
 import {pickDay} from './rough-day-picker.js';
 import {stepButtons,periodButton} from './rough-topbar.js';
 import {partSwitch} from './rough-part-switch.js';
@@ -209,7 +209,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // One day of the week: its head (the date, pressed for that day by person; the counts; whether it takes bookings), then the
  // hours with the visits at their times. The button for 満了 opens the window of the whole day's hours.
  function weekDay(d,placed,need,top){
-  const date=ymd(d),closed=closedOn(d),count=[...placed.map(p=>p.v),...top].filter(v=>v.b&&!v.survey).length,working=groupOn(date,'site');
+  const date=ymd(d),closed=closedOn(d),count=[...placed.map(p=>p.v),...top].filter(v=>v.b&&!v.survey).length,working=fieldOn(date);
   const on=bookHours.filter(h=>full.has(date+'|'+h)),all=on.length>0&&on.length===bookHours.length,word=all?'満了':on.length?'一部満了':'受付中',cls=all?' is-full':on.length?' is-part':'';
   const pill=closed?null:office?button(word,()=>openFull(d,pill),{class:'rough-wk-state'+cls,'aria-label':dayLabel(d)+'の受付：'+word,...(on.length&&!all?{title:ranges(on)+' 満了'}:{})}):on.length?el('span',{class:'rough-wk-state is-word'+cls,text:word}):null;
   const body=el('div',{class:'rough-wk-body',style:'grid-auto-rows:'+row+'px','data-date':date},...cells(date,closed),...placed.map(p=>card(p,need)));
