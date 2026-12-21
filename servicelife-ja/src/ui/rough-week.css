@@ -158,12 +158,12 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button:hover{border-color:#8a959d}
 .rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button[aria-pressed=true]{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
 @media(max-width:1200px){.rough-cal .rough-cal-bar{flex-wrap:wrap}.rough-cal-filters{flex:0 0 auto}}
-/* The pulldown at the start of a second row (rough-pick.js): as tall as the labels beside it, its panel the filter's. */
-.rough-pick.rough-pick{display:inline-flex;flex:none;align-items:center;gap:6px;height:28px;min-height:0;margin:0;padding:0 10px;border:0;border-radius:var(--box-r);background:#f3f4f6;color:var(--ink);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer}
-.rough-pick.rough-pick:hover{filter:brightness(.97)}.rough-pick[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px #43a047}
-.rough-pick>.rough-pick-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#43a047}
-.rough-pick>.rough-pick-num{font-size:13px;font-weight:700}.rough-pick>.rough-pick-num[hidden]{display:none}.rough-pick>.fa-chevron-down{font-size:10px;color:#5b6870}
-.rough-pick-panel.rough-pick-panel{width:220px;gap:1px}
-.rough-pick-panel>.rough-pick-head{margin:6px 8px 2px;font-size:11px;font-weight:600;color:#78858c}.rough-pick-panel>.rough-pick-head:first-child{margin-top:2px}
-.rough-pick-panel>button{justify-content:space-between}.rough-pick-panel>button>b{font-weight:600;color:#5b6870;font-variant-numeric:tabular-nums}
-.rough-pick-panel>button.is-on{background:#eef6ee;font-weight:600}
+/* The pulldown at the start of a second row (rough-pick.js; its own names, rough-who-pick: rough-pick is the calendar's, rough-year.css): as tall as the labels beside it, its panel the filter's. */
+.rough-who-pick.rough-who-pick{display:inline-flex;flex:none;align-items:center;gap:6px;height:28px;min-height:0;margin:0;padding:0 10px;border:0;border-radius:var(--box-r);background:#f3f4f6;color:var(--ink);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer}
+.rough-who-pick.rough-who-pick:hover{filter:brightness(.97)}.rough-who-pick[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px #43a047}
+.rough-who-pick>.rough-who-pick-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#43a047}
+.rough-who-pick>.rough-who-pick-num{font-size:13px;font-weight:700}.rough-who-pick>.rough-who-pick-num[hidden]{display:none}.rough-who-pick>.fa-chevron-down{font-size:10px;color:#5b6870}
+.rough-who-pick-panel.rough-who-pick-panel{width:220px;gap:1px}
+.rough-who-pick-panel>.rough-who-pick-head{margin:6px 8px 2px;font-size:11px;font-weight:600;color:#78858c}.rough-who-pick-panel>.rough-who-pick-head:first-child{margin-top:2px}
+.rough-who-pick-panel>button{justify-content:space-between}.rough-who-pick-panel>button>b{font-weight:600;color:#5b6870;font-variant-numeric:tabular-nums}
+.rough-who-pick-panel>button.is-on{background:#eef6ee;font-weight:600}

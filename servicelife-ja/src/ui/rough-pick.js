@@ -6,8 +6,8 @@ import {popupFrame} from './rough-settings-view.js';
 // (2026-12-21 本人: the list on the left says where and who, the labels on its right what of them). The panel is the one of
 // rough-filter-chip.js. sections() gives the parts now: [{head, items:[{v, label, count}]}]; a part with no items is left out.
 export function pickBox(aria,sections,now,set){
- const word=el('span',{class:'rough-pick-word'}),num=el('strong',{class:'rough-pick-num'});
- const node=button([el('i',{class:'rough-pick-dot','aria-hidden':'true'}),word,num,icon('chevron-down')],()=>panel?shut():show(),{class:'rough-pick','aria-haspopup':'listbox','aria-expanded':'false'});
+ const word=el('span',{class:'rough-who-pick-word'}),num=el('strong',{class:'rough-who-pick-num'});
+ const node=button([el('i',{class:'rough-who-pick-dot','aria-hidden':'true'}),word,num,icon('chevron-down')],()=>panel?shut():show(),{class:'rough-who-pick','aria-haspopup':'listbox','aria-expanded':'false'});
  // now: the value, or a function giving it (the screen's own state, read each time it is drawn).
  let panel=null,value=typeof now==='function'?now():now;
  const all=()=>sections().flatMap(x=>x.items);
@@ -19,7 +19,7 @@ export function pickBox(aria,sections,now,set){
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){const list=[...panel.querySelectorAll('button')],i=list.indexOf(document.activeElement);if(!list.length)return;e.preventDefault();list[(i+(e.key==='ArrowDown'?1:list.length-1))%list.length].focus();}};
  function show(){
   const parts=sections().filter(x=>x.items.length);
-  panel=el('div',{class:'rough-chip-panel rough-pick-panel',role:'listbox','aria-label':aria},...parts.flatMap(x=>[x.head?el('p',{class:'rough-pick-head',text:x.head}):null,
+  panel=el('div',{class:'rough-chip-panel rough-who-pick-panel',role:'listbox','aria-label':aria},...parts.flatMap(x=>[x.head?el('p',{class:'rough-who-pick-head',text:x.head}):null,
    ...x.items.map(it=>button([el('span',{class:'rough-clip',text:it.label}),it.count!=null?el('b',{text:it.count}):null],()=>{value=it.v;shut();node.focus();set(it.v);mark();},
     {role:'option','aria-selected':String(it.v===value),class:it.v===value?'is-on':''}))]).filter(Boolean));
   document.body.append(panel);node.setAttribute('aria-expanded','true');
