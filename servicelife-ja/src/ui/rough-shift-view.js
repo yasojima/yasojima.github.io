@@ -32,6 +32,8 @@ import {periodTitle} from './rough-period.js';
 import {boardDay,dayLine,besideCell} from './rough-shift-board.js';
 import {shiftCell} from './rough-shift-cell.js';
 import {logRows,logOn,logTable} from './rough-attendance-log.js';
+import {csvButton} from './rough-csv.js';
+import {csvItems} from './rough-shift-csv.js';
 import {listPager} from './rough-pager.js';
 import {WEEK,pad,dayText,head,md,time,toMin,hoursOf,hoursText,pieceName,hm,mondayOf,datesOf,leaveOn} from './rough-shift-days.js';
 
@@ -438,7 +440,7 @@ const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'�
 const partsText=p=>(p?.parts||[]).map(x=>partName(x)+' '+time(x.from)+'–'+time(x.to)).join('、');
 // One line of the history: a correction (prev → next, why), or the approval taken on or off, or paid.
 function historyLine(e){
- const what=e.kind==='approve'?'承認':e.kind==='paid'?'支払い済み':e.kind==='unapprove'?(e.paid?'承認を外す（支払い済みも外す）':'承認を外す')
+ const what=e.kind==='import'?'CSVの取り込み（'+(e.file||'CSV')+'）':e.kind==='approve'?'承認':e.kind==='paid'?'支払い済み':e.kind==='unapprove'?(e.paid?'承認を外す（支払い済みも外す）':'承認を外す')
   :span(e.prev)+' → '+span(e.next)+(partsText(e.prev)!==partsText(e.next)?'・時間の種類を変更':'')+(e.reopen?'・支払い済みと承認が外れる':e.approved?'・承認済みのまま':'')+'（'+e.why+'）';
  return el('li',{},el('span',{class:'rough-shift-at',text:stamp(e.t)}),clipText(e.by+'　'+what));
 }
@@ -625,7 +627,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 履歴: one item, in the same place as 出退勤's boxes. The coloured labels count the people of シフト, so they are not here
  // (2026-12-19 本人「この部分って関係ないもんね。全体に関係するものだから」).
  // 履歴's labels (2026-12-21 本人「同じセクション内だったら、操作方法が同じ方が分かりやすい」): the same ＋ as 承認's, kept apart from them.
- const LOG_LABELS=[['late','遅刻'],['absent','当欠'],['sick','病欠'],['noshow','無欠'],['leave','休暇'],['fix','打刻の修正'],['pattern','初期設定の変更'],['adjust','調整の依頼']];
+ const LOG_LABELS=[['late','遅刻'],['absent','当欠'],['sick','病欠'],['noshow','無欠'],['leave','休暇'],['fix','打刻の修正'],['pattern','初期設定の変更'],['adjust','調整の依頼'],['import','CSVの取り込み']];
  const logSel=el('span',{class:'rough-shift-logpicks'});
  const filters=el('div',{class:'filters rough-shift-filters',role:'search','aria-label':'勤務の記録を絞り込む'},logSel,kindSel,checkSel,tools);
  const findBox=searchBox(search),[before,today0,after]=stepButtons(n=>move(n)),spanSlot=el('span',{class:'rough-shift-spans'});ctl.append(before,rangeBtn,after,today0,spanSlot);bar.append(ctl,findBox,rowEnd);
@@ -1106,7 +1108,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const n=v=>el('span',{class:'rough-bk-num',text:String(v)});
   const dateCell=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':head(d)},n(x.getMonth()+1),'/',n(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
   const length=lengthText;
-  const how=p=>p.edits?.some(e=>!e.kind)?'修正':p.kiosk?.length?DAKOKU:p.proxy?.length?'代わりに打刻':'アプリ';
+  const how=p=>p.edits?.some(e=>!e.kind)?'修正':p.imp?'取り込み':p.kiosk?.length?DAKOKU:p.proxy?.length?'代わりに打刻':'アプリ';
   const state=r=>r.check==='ask'?['調整中','orange']:r.check==='missing'?['打刻なし','red']:r.check==='stale'?['16時間を超えて勤務中','red']:r.check==='zero'?['0分の記録','red']:r.going?['勤務中','grey']
    :r.p.paid?['支払い済み','green']:r.p.ok?['承認済み','green']:['未承認','grey'];
   if(byDay)return paintDayRecords(list,today,{dateCell,length,how,state});
@@ -1235,6 +1237,14 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const onChange=()=>paint();addEventListener('vendor-settings',onChange);addEventListener('rough-shifts',onChange);
  // 打刻くん (another tab; 2026-12-15 本人「どこのページにも表示させてる方がいい」): 管理者権限以上, in the page's head, the same place on
  // every tab; light grey as a way off the page's own steps. Punching for someone is in today's window (代わりに打刻).
- return {title:'勤怠管理',titleIcon:'calendar-alt',headTip,node,refresh:onChange,headerExtra:admin?dakokuLink(DAKOKU,{class:'rough-dakoku-open'}):ownRow,mount(){},
+ // 「CSV ▾」 (管理者権限以上; 2026-12-21 本人「他の CMS からの乗り換え」): the tab open says what is in it (rough-shift-csv.js). Written out:
+ // the days and the people on the table now (the name searched, the labels chosen).
+ const csvShown=()=>{const today=ymd(new Date(NOW)),o=submitOn()?openPeriod(today):null;
+  return mode==='plan'?roster().filter(w=>hits(w)&&shownIds(onScreen,today,o).has(idOf(w))):roster().filter(hits);};
+ const csvAsks=()=>[...asks().map(a=>({type:'leave',item:a})),...fixAsks().map(a=>({type:'fix',item:a})),...patternAsks().map(a=>({type:'pattern',item:a}))]
+  .filter(x=>x.item.state!=='drop'&&hits(x.item.who)&&(!kinds.size||kinds.has(x.type))).sort((a,b)=>b.item.t-a.item.t);
+ const csvBtn=admin?csvButton(()=>csvItems({mode,me:name,who:csvShown,dates:()=>onScreen,range:()=>[onScreen[0],onScreen.at(-1)],asks:csvAsks,
+  log:()=>logFound(onScreen).filter(r=>focusNow()||!logPicks.size||logPicks.has(r.k)),logKinds:LOG_LABELS,toast,after:onChange}),{class:'rough-side rough-cs-csvbtn rough-shift-csv'}):null;
+ return {title:'勤怠管理',titleIcon:'calendar-alt',headTip,node,refresh:onChange,headerExtra:admin?[csvBtn,dakokuLink(DAKOKU,{class:'rough-dakoku-open'})]:ownRow,mount(){},
   dispose(){removeEventListener('rough-attendance-log',onLog);removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

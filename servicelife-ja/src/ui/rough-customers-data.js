@@ -8,6 +8,7 @@ import {mediumName,media,DIRECT} from './rough-ads.js';
 // What belongs to the customer itself is kept in this browser tab only: contact edits (a new row each,
 // the old ones stay), tags, notes, MSG drafts, merges (and their undo), CSV imports and deletes.
 import {STORE,readStore,intoOf,addressKey} from './rough-customers-gone.js';
+import {norm,parseCsv,guessColumn} from './rough-csv.js';
 export {STORE};
 export {customerNotesFor,placeNoteFor,addressKey} from './rough-customers-gone.js';
 const blankStore=()=>({v:2,people:{},merges:[],imports:[],apart:[],batches:[]});
@@ -20,7 +21,7 @@ export const own=id=>saved.people[id]||(saved.people[id]={});
 // parts of the sample (rough-sample-reset).
 export const resetStore=()=>{saved=blankStore();try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}};
 export const round2=n=>Math.round(n*100)/100;
-export const norm=s=>(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+export {norm};
 export const digits=s=>(s||'').replace(/[^0-9]/g,'');
 
 // 支払い済みの利用: the work is done and paid. A quote only, a cancelled booking and work not yet paid do not count.
@@ -245,15 +246,8 @@ export const CSV_FIELDS=[['name','名前',['名前','氏名','お名前','name',
  ['chase','支払いの催促',['支払いの催促','receives automatic invoice follow-ups?']],['archived','アーカイブ',['アーカイブ','archived']]];
 // The columns to match: the fixed ones and the 顧客's 自由な欄 in use (one each, by its name).
 export const csvFields=()=>[...CSV_FIELDS,...customFields('customer').filter(f=>f.type!=='area').map(f=>['cf:'+f.id,f.name,[norm(f.name)]])];
-export function parseCsv(text){
- const rows=[];let row=[],cell='',q=false;
- for(let i=0;i<text.length;i++){const c=text[i];
-  if(q){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;continue;}
-  if(c==='"')q=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell='';}else cell+=c;}
- if(cell||row.length){row.push(cell);rows.push(row);}
- return rows.filter(r=>r.some(x=>x.trim()));
-}
-export const guessColumn=(heads,words)=>heads.findIndex(h=>words.includes(norm(h)));
+// Kept one release under the old names (a page still holding the old files reads them here); the part is rough-csv.js.
+export {parseCsv,guessColumn};
 const YES=['yes','y','true','1','はい','する','送る','会社'],NO=['no','n','false','0','いいえ','しない','送らない','個人'];
 const yn=v=>{const x=norm(v);return YES.includes(x)?true:NO.includes(x)?false:null;};
 const split=v=>(v||'').split(/[,、・;]/).map(x=>x.trim()).filter(Boolean);

@@ -4,13 +4,13 @@ import {sw} from './rough-switch.js';
 import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,roughDialog,customFields,fieldText} from './rough-settings-view.js';
 import {money,placeLink,listWhen,openMenu} from './rough-bookings-view.js';
 import {flagName,flags,markers,markerColor} from './rough-settings-extra.js';
-import {STORE,people,reviewPairs,resetStore,parseCsv,guessColumn,judgeRows,addImports,csvFields,SAMPLE_CSV,matchesText,batches,undoImport,own} from './rough-customers-data.js';
+import {STORE,people,reviewPairs,resetStore,judgeRows,addImports,csvFields,SAMPLE_CSV,matchesText,batches,undoImport,own} from './rough-customers-data.js';
 import {WORD,ARCHIVED,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
 import {openBeside} from './rough-beside.js';
 import * as detail from './rough-customers-detail.js';
 import {detailView,customerActs} from './rough-customers-detail.js';
 import {reviewDialog} from './rough-customers-review.js';
-import {documentLink} from '../core/local-files.js';
+import {importDialog as openImport,downloadCsv,csvButton} from './rough-csv.js';
 export {customerHref};
 
 // Rough of 顧客名簿 (叩き台, not adopted). Four layouts of the same list are compared (左メニューの「顧客名簿の見本（確認用）」):
@@ -212,49 +212,17 @@ function columnDialog(redraw){
 // 「CSVに書き出す」 can be read back as it is.
 const IMPORT_TIP='業者が持っている名簿を取り込みます。\n名前と、電話番号かメールのどちらかが同じ人は、今のお客様と同じ人として追加しません。\n取り込んだ人は、今までのお客様として「利用あり」になります（新規の印は付きません）。\n\n列の名前が合えば、自動で合わせます。違う時は、項目ごとに列を選びます。\n・名前：「名前」か、「名（First）」と「姓（Last）」\n・住所：「住所」の1列か、「通り」「地域」「州」「郵便番号」の4列\n・メール：カンマで区切ると、2つ目からは「ほかのメール」\n・マーカー・きっかけ：設定にあるものだけ入ります\n・お知らせ・お返事のお願い・支払いの催促：「いいえ」の人は送らない設定になります\n\n過去の売上・残高は取り込みません。\n取り込んだ分は、後で「取り込みの履歴」から、まとめて取り消せます。';
 const UNDO_TIP='その回に取り込んだお客様を、まとめて顧客名簿から消します。\n取り込んだ後に付けたメモ・マーカー・ファイルも消えます。\nほかのお客様と統合した人と、予約のある人は残します。\n\n消したお客様は、元に戻せません。';
-function historyBlock(onUndo){
- const list=[...batches()].reverse();if(!list.length)return null;
- const day=t=>{const d=new Date(t);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
- return el('div',{},el('h3',{},'取り込みの履歴',infoTip(UNDO_TIP,'取り込みの履歴の説明')),
-  rows([['日時'],['ファイル'],['人数','is-num'],['']],list.map(x=>el('tr',{},el('td',{text:day(x.t)}),el('td',{},clipText(x.file||'—')),el('td',{class:'is-num',text:x.ids.length+'人'}),
-   el('td',{},x.undone?el('span',{class:'rough-cs-default',text:'取り消し済み（'+x.undone.n+'人）'}):button('取り消す',()=>onUndo(x),{class:'rough-side rough-cs-undoimport','aria-label':(x.file||'')+'の取り込みを取り消す'})))),'','rough-cs-history'));
-}
 function importDialog(redraw){
- let rowsIn=[],heads=[],map={},close=()=>{},fileName='';
- const file=el('input',{type:'file',accept:'.csv,text/csv','aria-label':'CSVのファイル'});
- const step=el('div',{class:'rough-cs-import'}),go=button('取り込む',()=>run(),{class:'primary',disabled:true});
- const KIND={add:'追加する',same:'追加しない',bad:'読めない'};
  const fields=csvFields();
- async function undo(x){
-  if(!await confirmPopup('取り込みを取り消す',['「'+(x.file||'CSV')+'」で取り込んだ '+x.ids.length+'人を、顧客名簿から消しますか？','元に戻せません。'],{tip:UNDO_TIP}))return;
-  const r=undoImport(x.id);redraw();start();toast(r.gone+'人の取り込みを取り消しました'+(r.kept?'（統合・予約のある '+r.kept+'人は残しました）':''));
- }
- function draw(name){
-  const judged=judgeRows(rowsIn,map),n=k=>judged.filter(x=>x.kind===k).length;
-  go.disabled=!n('add');go.textContent=n('add')?n('add')+'人を取り込む':'取り込む';
-  const maps=el('div',{class:'rough-cs-maps'},fields.map(([k,label])=>field(label,el('select',{'aria-label':label+'の列',onchange:e=>{map[k]=Number(e.target.value);draw(name);}},
-   [el('option',{value:-1,text:'使わない'}),...heads.map((h,i)=>{const o=el('option',{value:i,text:h||'（'+(i+1)+'列目）'});o.selected=map[k]===i;return o;})]),132)));
-  step.replaceChildren(el('p',{class:'rough-cs-importfile',text:name+'（'+rowsIn.length+'行）'}),
-   el('h3',{text:'列を合わせる'}),maps,
-   el('h3',{},'取り込む前の確認',el('span',{class:'rough-cs-importsum',text:'追加 '+n('add')+'人・同じお客様 '+n('same')+'人・読めない '+n('bad')+'行'})),
-   rows([['行','is-num'],['名前'],['会社名'],['電話番号'],['メール'],['住所'],['結果']],judged.map((x,i)=>el('tr',{class:'is-'+x.kind},el('td',{class:'is-num',text:String(i+2)}),el('td',{},clipText(x.v.name||'—')),el('td',{},clipText(x.v.company||'—')),el('td',{},clipText(x.v.phone||'—')),
-    el('td',{},clipText(x.v.mail||'—')),el('td',{},clipText(x.v.address||'—')),el('td',{},x.why?tipText(KIND[x.kind]+(x.kind==='add'?'（一部）':''),x.why):clipText(KIND[x.kind])))),'行がありません。','rough-cs-importtable'));
- }
- const load=(text,name)=>{const all=parseCsv(text.replace(/^﻿/,''));heads=all[0]||[];rowsIn=all.slice(1);fileName=name;
-  map=Object.fromEntries(fields.map(([k,,words])=>[k,guessColumn(heads,words)]));draw(name);};
- file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(String(r.result),f.name);r.readAsText(f);});
- function run(){
-  const add=judgeRows(rowsIn,map).filter(x=>x.kind==='add').map(x=>x.v);
-  addImports(add,fileName);close();redraw();
-  const x=batches().at(-1);undoToast(add.length+'人を取り込みました',{onUndo(){undoImport(x.id);redraw();toast('取り込みを取り消しました');},onDone:()=>{}});
- }
- function start(){file.value='';rowsIn=[];go.disabled=true;go.textContent='取り込む';
-  step.replaceChildren(el('p',{class:'rough-cs-empty',text:'1行目に列の名前があるCSVを選んでください。'}),file,historyBlock(undo));}
- start();
- plainDialog('CSVを取り込む',IMPORT_TIP,step,c=>{close=c;return [
-  el('span',{class:'rough-foot-left'},button('見本のCSVを使う',()=>load(SAMPLE_CSV,'見本.csv'))),button('キャンセル',c),go];},860).classList.add('rough-cs-importdialog');
+ openImport({tip:IMPORT_TIP,fields,judge:judgeRows,kinds:{add:'追加する',same:'追加しない',bad:'読めない'},
+  sum:n=>'追加 '+n('add')+'人・同じお客様 '+n('same')+'人・読めない '+n('bad')+'行',goText:n=>n+'人を取り込む',
+  heads:[['名前'],['会社名'],['電話番号'],['メール'],['住所']],cells:x=>[x.v.name,x.v.company,x.v.phone,x.v.mail,x.v.address],
+  add(list,file){addImports(list.map(x=>x.v),file);const x=batches().at(-1);return {text:list.length+'人を取り込みました',undo:()=>undoImport(x.id)};},
+  history:{list:()=>batches().map(x=>({...x,n:x.ids.length})),count:'人数',unit:'人',tip:UNDO_TIP,
+   ask:x=>['「'+(x.file||'CSV')+'」で取り込んだ '+x.ids.length+'人を、顧客名簿から消しますか？','元に戻せません。'],
+   undo(x){const r=undoImport(x.id);return r.gone+'人の取り込みを取り消しました'+(r.kept?'（統合・予約のある '+r.kept+'人は残しました）':'');}},
+  sample:{text:SAMPLE_CSV,name:'見本.csv'},after:redraw});
 }
-const csvCell=v=>/[",\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v;
 // The columns of the import first (so the file can be read back), then the numbers worked out from the bookings.
 function exportCsv(list){
  const cf=customFields('customer').filter(f=>f.type!=='area'),yn=v=>v===false?'いいえ':'はい';
@@ -266,10 +234,7 @@ function exportCsv(list){
    p.marks.join(','),p.notes.map(n=>n.text).join(' / '),p.found,yn(c.remind),yn(c.yes),yn(c.chase),p.archived?'はい':'いいえ',
    ...cf.map(f=>{const v=o.fields&&f.id in o.fields?o.fields[f.id]:f.value;return f.type==='bool'?(v==='yes'?'はい':v==='no'?'いいえ':''):fieldText(f,v);}),
    (p.archived?ARCHIVED.name:flagName(p.flag))||'',String(p.count),String(p.total),String(p.owed),day(p.first),day(p.latest),day(p.since),p.pay];})];
- const blob=new Blob(['﻿'+lines.map(r=>r.map(x=>csvCell(String(x??''))).join(',')).join('\r\n')],{type:'text/csv'});
- // A download goes through documentLink, the one gate the guard lets a local file out by.
- const a=documentLink(el('a',{download:'customers-'+new Date().toISOString().slice(0,10)+'.csv'}),URL.createObjectURL(blob));
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ downloadCsv('customers-'+new Date().toISOString().slice(0,10)+'.csv',lines);
  toast(list.length+'人をCSVに書き出しました');
 }
 
@@ -287,7 +252,7 @@ function listView(role,me){
  const columns=button(icon('table-columns'),()=>columnDialog(draw),{class:'rough-side rough-cs-funnel rough-cs-columns','aria-label':'表示する列',title:'表示する列'});
  const clear=button('条件をクリア',()=>{state.filter=structuredClone(EMPTY);state.page=1;draw();},{class:'rough-link-button rough-cs-clear'});
  // CSV (Jobber の More actions › Import・Export, Housecall Pro の Actions › Export): one button, 管理者権限以上だけ.
- const csv=admin?button([icon('file-csv'),' CSV',icon('caret-down')],e=>openMenu('CSV',[{text:'CSVを取り込む',fn:()=>importDialog(draw)},{text:'CSVに書き出す',fn:()=>exportCsv(shownList)}],e.currentTarget),{class:'rough-side rough-cs-csvbtn','aria-haspopup':'menu','aria-expanded':'false'}):null;
+ const csv=admin?csvButton(()=>[{text:'CSVを取り込む',fn:()=>importDialog(draw)},{text:'CSVに書き出す',fn:()=>exportCsv(shownList)}]):null;
  // フラグ and マーカー as 予約一覧's 対応状況: a pick on the bar, each choice with how many there are now.
  const flagPick=select(WORD.flag,[],'',v=>{state.filter={...state.filter,flags:v?[v]:[],withArchived:false};state.page=1;draw();},{class:'rough-cs-pick'});
  const markPick=select(WORD.tag,[],'',v=>{state.filter={...state.filter,markMode:v?'and':'',marks:v?[v]:[]};state.page=1;draw();},{class:'rough-cs-pick'});

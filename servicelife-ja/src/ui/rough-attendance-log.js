@@ -6,6 +6,7 @@ import {patternAsks} from './rough-shift-rules.js';
 import * as adjust from './rough-adjust.js';
 import {WEEK,time} from './rough-shift-days.js';
 import {listFace} from './rough-face.js';
+import {importLog} from './rough-shift-csv.js';
 
 // 勤怠の履歴 (2026-12-19 本人「何らかの理由があった事象に対して記録を残してあげる」「どういう理由で休んだかって…うろ覚えになる…可視化して
 // 確認…なんか最近この人不調じゃんみたいな…ケアもしやすい」): everything in 勤怠 that was saved with a reason, one line each, read from where it
@@ -13,7 +14,7 @@ import {listFace} from './rough-face.js';
 // answered on 対応が必要 (承認, by whom and when; 2026-12-21 本人: 返事をした物は履歴へ). Other changes with no reason are not here.
 // 管理者権限以上 only, as the reasons say how a person is.
 // A line: {k (a LOG_KINDS key), who, date, to, t, by, what, why, more}.
-export const LOG_KINDS=[['late','遅刻'],['absent','当日欠勤'],['sick','病欠'],['noshow','無断欠勤'],['leave','休暇'],['fix','打刻の修正'],['pattern','初期設定の変更'],['adjust','調整の依頼']];
+export const LOG_KINDS=[['late','遅刻'],['absent','当日欠勤'],['sick','病欠'],['noshow','無断欠勤'],['leave','休暇'],['fix','打刻の修正'],['pattern','初期設定の変更'],['adjust','調整の依頼'],['import','CSVの取り込み']];
 const FIX_ASKED='打刻の修正の申請：';
 const span=p=>p?time(p.from)+'–'+(p.to?time(p.to):'勤務中'):'打刻なし';
 export function logRows(){
@@ -37,10 +38,12 @@ export function logRows(){
   add('pattern',a.who,day,a.at,a.by,a.state==='ok'?'初期設定の変更の承認':'初期設定の変更の取り消し',a.why||'','',day,true);}
  for(const a of adjust.adjustLog?.()||[]){const ask=a.key.startsWith('leave:')?askById(a.key.slice(6)):null,[who,date]=ask?[ask.who,ask.from]:cut(a.key);
   if(date)add('adjust',who,date,a.at,a.by,'調整の依頼',a.text,'',ask?.to||date);}
+ // CSVの取り込みとその取り消し (rough-shift-csv.js): by whom, when, how many days, each person a line.
+ for(const r of importLog())out.push({...r,by:nameOf(r.by)});
  return out.sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
 }
 export const logOn=(who,date)=>logRows().filter(r=>r.who===idOf(who)&&r.date<=date&&date<=r.to);
-const LOG_TIP='理由を書いて保存した勤怠の記録と、返事をした申請を、1件ずつ新しい日から並べます。\n・遅刻・当日欠勤・病欠・無断欠勤\n・打刻の修正と、その申請\n・休暇の申請と取り消し\n・申請の承認と取り消し（休暇・打刻の修正・初期設定の変更。承認には理由がありません）\n・調整の依頼\n\n左のスタッフの名前を押すと、その人の記録だけになります。\n左上の上の「＋」で札を足すと、その記録だけになります。\n理由にカーソルを当てると、全文と、入力した人・日時が出ます。\n\n付けた後に直した時は、直した記録も1件になります。\n回数は、集計レポートの「スタッフ」で見ます。';
+const LOG_TIP='理由を書いて保存した勤怠の記録と、返事をした申請を、1件ずつ新しい日から並べます。\n・遅刻・当日欠勤・病欠・無断欠勤\n・打刻の修正と、その申請\n・休暇の申請と取り消し\n・申請の承認と取り消し（休暇・打刻の修正・初期設定の変更。承認には理由がありません）\n・調整の依頼\n・CSVの取り込みと、その取り消し（誰が・いつ・何日分）\n\n左のスタッフの名前を押すと、その人の記録だけになります。\n左上の上の「＋」で札を足すと、その記録だけになります。\n理由にカーソルを当てると、全文と、入力した人・日時が出ます。\n\n付けた後に直した時は、直した記録も1件になります。\n回数は、集計レポートの「スタッフ」で見ます。';
 const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
 const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
 // More than one day (休暇): the first and the last, each with its day of the week as on 承認.

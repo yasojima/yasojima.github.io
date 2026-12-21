@@ -12,7 +12,6 @@ import {media,mediumName,DIRECT} from './rough-ads.js';
 import {adSpend,expenseTotal,expenseGst,expenseHrefOf,gstIn} from './rough-expenses-view.js';
 import {STAFF,PAY_HOW,workedBetween,soloStaff,people,formerStaff,formerOf,nameOf,shiftState,payOn,costOn,payExtra} from './rough-staff.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {GST_STORE,GST_ASKS,gstAsk,resetGstAsks} from './rough-gst-answers.js';
 import {documentLink} from '../core/local-files.js';
 import {spanOf,trendAll,pct as trendPct,TREND_TIP,TREND_SPANS,TREND_SPAN} from './rough-attendance.js';
 import {lastMonths,GAP} from './rough-attendance-year.js';
@@ -111,7 +110,7 @@ const dueWords=(late,soon)=>late.length||soon.length?(late.length?'期日切れ 
 // (https://help.getjobber.com/en/articles/invoices-list-page-and-key-metrics/ , https://help.getjobber.com/en/articles/invoices-report/ ):
 // the invoice after the work, a cancellation fee's invoice, a receipt for work paid on the spot or ahead with no invoice,
 // and a 1か月ごと month's bill (its visits are not billed one by one). Each:
-// {key, no, b, kind ('invoice'|'fee'|'receipt'|'month'|'void'), t (issued), due, paidAt (null: not paid), total, balance,
+// {key, no, b, kind ('invoice'|'fee'|'receipt'|'month'|'void'), t (issued), due, paidAt (null: not paid), total, gross (a month's bill before its refunds), balance,
 //  status ('awaiting'|'late'|'paid'|'bad'|'void'), days (issued → paid, whole days; null: not paid), lines [{name, qty, unit, free}]}.
 // The numbers are 予約一覧's own (docNo: the prefix, the booking's number, -2 for a paper made again). The lines are 予約一覧's
 // own (linesOf), with its 値引き as the last line (a negative unit). share: the part of a line that is taxable (1, 0 for a
@@ -142,7 +141,7 @@ export function invoiceRows(){
  for(const x of monthBills()){
   const visits=list.filter(y=>x.visits.includes(y.no)),b=visits[0]||list.find(y=>y.series===x.series);if(!b||x.t==null)continue;
   const refunds=sum(x.refunds,r=>r.sum),balance=x.paid||x.bads.some(y=>!y.undone)?0:round2(x.sum),bad=x.bads.some(y=>!y.undone);
-  out.push({key:x.series+'|'+x.month,no:numberOf(b,'month',{key:x.month}),b,kind:'month',t:x.t,due:x.due,paidAt:x.paid||null,total:round2(x.sum-refunds),balance,status:statusFor(balance,x.due,bad),days:x.paid?Math.max(0,Math.round((dayNo(x.paid)-dayNo(x.t))/DAY)):null,
+  out.push({key:x.series+'|'+x.month,no:numberOf(b,'month',{key:x.month}),b,kind:'month',t:x.t,due:x.due,paidAt:x.paid||null,total:round2(x.sum-refunds),gross:round2(x.sum),balance,status:statusFor(balance,x.due,bad),days:x.paid?Math.max(0,Math.round((dayNo(x.paid)-dayNo(x.t))/DAY)):null,
    lines:visits.map(y=>({name:y.service+'（'+slash(y.at)+'）',qty:1,unit:amount(y),share:gstShare(y),free:gstShare(y)<0.0001}))});
  }
  return out.sort((x,y)=>x.t-y.t);
@@ -263,7 +262,6 @@ function drill(title,tip,list,cols){
  roughDialog(title,el('div',{class:'rough-rep-drill'},el('p',{class:'rough-rep-count',text:list.length+'件'}),table(cols.map(([h,,cls])=>[h,cls]),rows,'該当するものはありません。')),{width:820,tip});
 }
 const BK=[['受付番号',noLink],['お客様',b=>clipText(b.name)]];
-const facts=pairs=>el('dl',{class:'rough-rep-facts'},pairs.filter(Boolean).map(([k,v])=>[el('dt',{text:k}),el('dd',{},v)]));
 // Charts are drawn here with plain boxes (no outside chart library), with the numbers beside them.
 // Rows: one horizontal bar per item, with the number beside it.
 export function bars(items,fmt){
@@ -304,7 +302,7 @@ export function profitOf(from,to){
  return {sales,spent,staff,fees,profit:round2(sales-spent-staff-fees),rows};
 }
 // 経費 of a period (経費の画面の合計, 修正依頼中は除く): before tax for a business with GST, less the GST it can claim (an
-// expense over $82.50 without a tax invoice keeps its GST in the cost until one is attached, as 仕入れのGST does).
+// expense over $82.50 without a tax invoice keeps its GST in the cost until one is attached: claimable).
 export function spentOf(from,to){
  const total=expenseTotal(from,to);
  return gstIncluded()?round2(total-sum(expenseGst(from,to).map(claimable),x=>x.gst)):total;
@@ -317,249 +315,48 @@ export function spentByKind(from,to){
 }
 
 // --- GST（消費税）: only for a business that has applied for it ---
-// Jobber's Taxation report shows two views of the same sales: accrual (based on sent invoices, bad debt in its own
-// section) and cash (based on collected payments). Australia's rules (GST Act; 仕様書/国別の接続方法.md, AU 1):
-// - accrual: a sale counts in the period of its invoice or of the first money received, whichever is earlier
-//   (s 29-5); a later change of the amount counts on the document that settles it (s 29-20). Of an invoice made
-//   again only the new one counts, and one made void counts nothing (only the money received);
-// - a refund (adjustment note) lowers the GST in the period it is given back (s 29-20);
-// - accrual only: a debt lowers it once written off (回収不能) or 12 months past its due date, whichever comes first
-//   and only once (s 21-5); money received after that raises it again in the period received (s 21-10), with the
-//   past period left as it was;
-// - a cancelled booking: money paid as part of the price counts as it came, and the cancellation lowers the sale to
-//   what is kept (the cancellation fee, or the money not given back yet); a deposit held as security (s 99) counts
-//   only when kept on the cancellation or put to the price.
-// Each line: {b,t,kind ('sale'|'refund'|'cancel'|'bad'|'recover'),label,sum (GST included),gst,ref}.
+// As Jobber's Taxation report (https://help.getjobber.com/en/articles/taxation-report/ ): the sales of a period seen two
+// ways, with the taxable amount and the tax of each rate (GST 10% and GST-free). スキマくん only counts what its own papers
+// and money say; lodging the tax (which period a sale belongs to by law, bad debts, adjustments of a period already
+// lodged) is the accounting program's or the accountant's, and goes from here as the CSV.
+// - 請求した日で数える (Jobber's accrual: sent invoices): each bill sent in the period (請求と入金's 請求書の一覧, voids left
+//   out) with the amount of its lines, and each adjustment note (調整書) given on a refund, on its day;
+// - 受け取った日で数える (Jobber's cash: collected payments): the money received and given back in the period, as 概要's 入金.
+// Each line: {b, t, kind ('sale'|'refund'), label, ref (the paper's number, else the booking's), sum (GST included),
+// taxed (the part of sum with GST), free (the GST-free part), gst}.
 
-// The vendor's GST answers (rough-gst-answers.js, set in 設定「会社情報」).
-const BAS_PRESET={month:'month',quarter:'quarter',year:'fy'};
-const BASES=GST_ASKS[0].choices;
-
-const byT=(x,y)=>x.t-y.t;
-const earliest=list=>{const t=list.filter(v=>v!=null);return t.length?Math.min(...t):null;};
-// A document made again (請求書を直す, a receipt made again) keeps the day of the first one, as an invoice edited in Xero keeps its
-// date: the sale stays in its period with the new amount. Once that period is lodged, the difference comes as a 前の期の調整
-// (Xero: an edit to a transaction in a finalised BAS goes to the next BAS as an unfiled amount). A void, a fee taken back (取りやめ), or a document from before the booking was put back (予約を戻す) ends the chain.
-const lastMove=b=>Math.max(0,...(b.moves||[]).map(m=>m.t));
-const firstDay=(b,k,t)=>{if(t==null)return null;let at=t;const cut=lastMove(b);
- for(const p of [...(b.prev||[])].reverse()){if(p.k!==k)continue;if(p.end?.how==='void'||p.end?.how==='undone'||p.undone||cut&&p.t<=cut)break;if(p.t!=null)at=Math.min(at,p.t);}return at;};
-const docTimes=b=>{const d=b.docs||{},on=x=>x&&!x.undone?x.t:null;return [['請求書',firstDay(b,'invoice',on(d.invoice))],['領収書',firstDay(b,'receipt',on(d.receipt))],['月の請求',d.month?.t]].filter(([,t])=>t!=null).sort((x,y)=>x[1]-y[1]);};
-// The booking's money as consideration, in time order: [{t,sum,label,kind ('pay'|'refund'|'cancel'),ref}]. A deposit held
-// as security is not consideration until it is put to the price (the first invoice or receipt) or kept on a
-// cancellation; a refund while it is held gives it back first, with no GST.
-function moneyOf(b){
- // Each time as it was then: cancelled up to each 予約を戻す (b.moves), and as it is now after the last.
- const security=gstAsk('deposit')==='security',cancelled=b.status==='cancelled',cut=lastMove(b);
- const now=security?(cancelled?b.cancelAt??null:docTimes(b).find(([,t])=>t>cut)?.[1]??null):null;
- const puts=security?[...(b.moves||[]).flatMap(m=>[{t:m.cancelAt??m.t,put:true,gone:true},{t:m.t,reopen:true,m}]),...(now!=null?[{t:now,put:true,gone:cancelled}]:[])]:[];
- const steps=[...(b.pays||[]).map(p=>({t:p.t,p})),...(b.refunds||[]).map(r=>({t:r.t,r})),...puts].sort(byT);
- const out=[];let held=0,open=security;
- for(const s of steps){
-  // Put back (予約を戻す): what was kept on the cancellation is taken back and held as security again (s 99), until it is
-  // put to the price on the work's document. So it counts then, not when put back.
-  if(s.reopen){open=true;held=round2(sum(out,x=>x.sum));if(held>0.004)out.push({t:s.t,sum:-held,label:'キャンセル料の取りやめ',kind:'cancel',ref:s.m.paper?adjustNo(b,s.m):''});else held=0;continue;}
-  if(s.put){open=false;if(held>0.004)out.push({t:s.t,sum:round2(held),label:s.gone?'キャンセル（預かり金）':'一部入金を代金に充当',kind:s.gone?'cancel':'pay'});held=0;}
-  else if(s.p){if(open&&s.p.label==='一部入金')held+=s.p.sum;else out.push({t:s.t,sum:s.p.sum,label:s.p.label||'入金',kind:'pay'});}
-  else{const back=Math.min(held,s.r.sum);held-=back;if(s.r.sum-back>0.004)out.push({t:s.t,sum:-round2(s.r.sum-back),label:s.r.label||'返金',kind:'refund',ref:adjustNo(b,s.r)});}
- }
- return out;
-}
-// 回収不能 as 予約一覧 records it (b.bads): each close with its day and amount, kept when it is undone (undone: the day).
-// A month's bill closed puts each visit's share on that visit, so money for the month comes on each visit's own pays.
-const yearAfter=t=>{const [y,m,d]=partsOf(ymd(t));return endOn(cal(y+1,m,d));};
-// Accrual only (s 21-5, 21-10): each close and the 12th month past the due date lower the GST by what is not lowered yet;
-// money received after that raises it by what was lowered. A close undone raises what it lowered, except what is still
-// owed 12 months past the due date. m: {total, pays, refunds, bads, due} of the booking (or of a month's bill).
-function badLines(b,m,add){
- const steps=[];
- for(const x of m.bads){const c={t:x.t,owed:x.sum,label:'回収不能',v:0};steps.push(c);if(x.undone)steps.push({t:x.undone,undo:c});}
- const t12=m.due!=null&&yearAfter(m.due)<=NOW?yearAfter(m.due):null;
- const owedAt=t=>round2(m.total-sum(m.pays.filter(p=>p.t<=t),p=>p.sum)+sum(m.refunds.filter(r=>r.t<=t),r=>r.sum));
- if(t12!=null&&owedAt(t12)>0.004)steps.push({t:t12,owed:owedAt(t12),label:'期日から12か月',v:0});
- if(!steps.length)return;
- // Undone and closed again on the same day for the same amount, with no money between: the first close stands (one line,
-// not three). Closed again for another amount (the invoice was changed between), each stays.
- const all=[...steps,...m.pays.map(p=>({t:p.t,paid:p.sum}))].sort(byT);
- for(let i=0;i<all.length-1;i++)if(all[i].undo&&all[i+1].owed!=null&&!all[i+1].undo&&ymd(all[i].t)===ymd(all[i+1].t)&&Math.abs(all[i+1].owed-all[i].undo.owed)<0.005){all.splice(i,2);i--;}
- let lowered=0;
- for(const s of all){
-  if(s.paid!=null){const v=Math.min(s.paid,lowered);lowered-=v;add(b,s.t,'recover','回収',v);}
-  else if(s.undo){const floor=t12!=null&&s.t>=t12?Math.max(0,owedAt(s.t)):0,v=Math.max(0,Math.min(s.undo.v,lowered-floor));s.undo.v-=v;lowered-=v;add(b,s.t,'recover','回収不能の取り消し',v);}
-  else{const v=Math.max(0,s.owed-lowered);s.v=v;lowered+=v;add(b,s.t,'bad',s.label,-v);}
- }
-}
 // The GST of an amount of a booking, as its papers count it (予約一覧, a line can be GST-free: Jobber's Exempt from tax):
-// 1/11 of the taxable part (gstShare). A sale, a refund and its adjustment note take the booking's share; what a
-// cancelled booking keeps (its cancellation fee, and that fee left unpaid) is all taxable, as its fee invoice.
+// 1/11 of the taxable part (gstShare). What a cancelled booking keeps (its cancellation fee) is all taxable, as its fee invoice.
 const gstOfShare=(v,share)=>gstIn(round2(v*share));
-const gstOf=(b,v,kind)=>gstOfShare(v,kind!=='refund'&&b.status==='cancelled'?1:gstShare(b));
-const MONTH_PAY=/^定期（.+分）$/;
-const monthLabel=k=>+k.slice(5)+'月分';
-function liveLines(basis){
- const out=[],add=(b,t,kind,label,v,ref='',g)=>{if(t!=null&&(Math.abs(v)>0.004||g&&Math.abs(g)>0.004))out.push({b,t,kind,label,sum:round2(v),gst:g??gstOf(b,round2(v),kind),ref});};
- const list=sampleBookings(),bills=monthBills(),ahead=payTiming()==='before',covered=new Map();
- // 全額前払い・1か月ごと: the month is paid ahead as one bill for all its visits, some not made yet. So the money and the sale
- // are the bill's; a visit counts only what differs from its share (1回の金額).
- if(ahead)for(const x of bills){
-  const b=list.find(y=>x.visits.includes(y.no))||list.filter(y=>y.series===x.series).at(-1);if(!b)continue;
-  for(const no of x.visits)covered.set(no,x);
-  const paid=x.paid?[{t:x.paid,sum:x.sum}]:[],label='定期（'+monthLabel(x.month)+'）';
-  // A month given back when the 定期 ends (the visits not made) lowers it in full, on the booking that carries its adjustment
-  // note (on) and with that note's number; a receipt made again instead has no note.
-  const back=()=>{for(const r of x.refunds){const on=list.find(y=>y.no===r.on)||b;add(on,r.t,'refund','返金',-r.sum,r.paper?adjustNo(on,r):'');}};
-  if(basis==='cash'){for(const p of paid)add(b,p.t,'sale',label,p.sum);back();continue;}
-  add(b,earliest([x.t,x.paid]),'sale','月の請求（'+monthLabel(x.month)+'）',x.sum);
-  back();
-  badLines(b,{total:x.sum,pays:paid,refunds:x.refunds,bads:x.bads,due:x.due},add);
- }
- for(const b of list){
-  const bill=covered.get(b.no),items=moneyOf(bill?{...b,pays:(b.pays||[]).filter(p=>!MONTH_PAY.test(p.label||''))}:b),kind=x=>x.kind==='pay'?'sale':x.kind;
-  // Cash, and an invoice made void with none in its place: the money as it came and went.
-  // A fee put back to the booking (予約を戻す) moves no money: the fee's money becomes the booking's, on that day.
-  if(basis==='cash'||b.voided&&!b.docs?.invoice){for(const x of items)add(b,x.t,kind(x),x.label,x.sum,x.ref);
-   // (A deposit held as security: taken back into it in moneyOf, and counted when put to the price.)
-   if(gstAsk('deposit')!=='security')for(const m of b.moves||[]){add(b,m.t,'cancel','キャンセル料の取りやめ',-m.sum,m.paper?adjustNo(b,m):'',gstIn(-m.sum));add(b,m.t,'sale','キャンセル料から回したお金',m.sum);}continue;}
-  const cancelled=b.status==='cancelled';
-  if(bill){
-   const share=b.quote??b.price,more=cancelled?0:round2(amount(b)-share);
-   // Known on its document, else on the money, else when the work was finished (作業終了).
-   if(Math.abs(more)>0.004)add(b,docTimes(b)[0]?.[1]??earliest(items.map(x=>x.t))??(b.events||[]).find(e=>e.kind==='done')?.t??Date.parse(b.at),'sale','金額の変更',more);
-   refundLines(b,more,items.filter(x=>x.kind==='pay'),items.filter(x=>x.kind==='refund'),add);
-   continue;
-  }
-  const bads=b.bads||(b.bad?[b.bad]:[]),mb=b.series&&b.docs?.month?bills.find(y=>y.series===b.series&&y.month===b.docs.month.key):null,monthDue=mb?mb.due:undefined;
-  // 予約を戻した after a fee was kept (b.moves): up to each return, the booking as it was cancelled; on that day the fee is
-  // taken back (取りやめ, its adjustment note) and the money moved counts as this booking's, as received that day.
-  const moves=[...(b.moves||[])].sort(byT);
-  if(moves.length){
-   let start=null;
-   for(const m of moves){
-    const part=[],put=(...a)=>{const n=out.length;add(...a);part.push(...out.splice(n));};
-    const feeDoc=[...(b.prev||[])].reverse().find(p=>p.k==='invoice'&&p.end?.t===m.t);
-    one(b,[...opening(items,start,moves),...items.filter(x=>(start==null||x.t>start)&&x.t<=m.t)],
-     {part:true,cancelled:true,c:m.cancelAt??m.t,until:m.t,fee:m.fee,feeDoc,docs:[],bads:bads.filter(x=>(start==null||x.t>start)&&x.t<=m.t)},put);
-    out.push(...part);
-    add(b,m.t,'cancel','キャンセル料の取りやめ',-sum(part,x=>x.sum),m.paper?adjustNo(b,m):'',-sum(part,x=>x.gst));
-    start=m.t;
-   }
-   one(b,[...opening(items,start,moves),...items.filter(x=>x.t>start)],
-    {cancelled,c:cancelled?b.cancelAt??start:null,fee:b.fee,feeDoc:b.docs?.invoice,docs:docTimes(b).filter(([,t])=>t>start),bads:bads.filter(x=>x.t>start),part:true,monthDue},add);
-   continue;
-  }
-  one(b,items,{cancelled,c:cancelled?b.cancelAt??earliest(items.map(x=>x.t)):null,fee:b.fee,feeDoc:b.docs?.invoice,docs:docTimes(b),bads,monthDue},add);
- }
- return out;
-}
-// One booking's accrual lines from its money (items) and its state st: {cancelled, c (the cancellation), fee, feeDoc (the
-// fee's invoice), docs (its documents [label, t]), bads}.
-function one(b,items,st,add){
- const {cancelled,c}=st;
- if(cancelled&&c==null)return;
- const before=t=>!cancelled||t<c,docs=st.docs.filter(([,t])=>before(t)),first=items.find(x=>x.sum>0&&before(x.t));
- const base=b.quote??b.price;let counted=0;
- // The GST of the sale is the GST of its documents: each step adds what the total's GST grew by (one cent kept right).
- const share=gstShare(b),count=(t,label,v)=>{const g=round2(gstOfShare(round2(counted+v),share)-gstOfShare(round2(counted),share));counted=round2(counted+v);add(b,t,'sale',label,v,'',g);};
- // A payment taken with the document on the same day (作業終了後, with its receipt) counts on the document.
- if(docs[0]&&(!first||ymd(docs[0][1])<=ymd(first.t)))count(docs[0][1],docs[0][0],amount(b));
- else if(first){count(first.t,first.label+'の日',base);
-  // More money before the document (an added date paid ahead): counted as it comes, beyond what is counted (s 29-5).
-  for(const x of items)if(x.kind==='pay'&&x!==first&&before(x.t)&&(!docs[0]||x.t<docs[0][1])){const got=sum(items.filter(y=>y.t<=x.t),y=>y.sum);if(got>counted+0.004)count(x.t,x.label+'の日',got-counted);}
-  if(docs[0])count(docs[0][1],'金額の変更',amount(b)-counted);}
- if(cancelled){
-  // Lowered on the cancellation to what is kept: the fee, or the money not given back yet; later refunds as they come.
-  // A customer's cancel checked later (キャンセルを確かめる): the fee is known on that day (its invoice, or the money held
-  // put to it), so what it adds beyond the money kept counts then (s 29-5), not on the day the customer cancelled.
-  const feeAt=b.cancelBy==='customer'&&b.checked>c&&(st.until==null||b.checked<=st.until)?b.checked:c;
-  const kept=Math.max(feeAt===c?st.fee||0:0,sum(items.filter(x=>x.t<=c),x=>x.sum));
-  add(b,c,'cancel','キャンセル',kept-counted,'',round2(gstIn(round2(kept))-gstOfShare(counted,share)));
-  if(feeAt!==c&&(st.fee||0)>kept+0.004)add(b,feeAt,'cancel','キャンセル料',round2(st.fee-kept),'',round2(gstIn(round2(st.fee))-gstIn(round2(kept))));
-  for(const x of items)if(x.kind==='refund'&&x.t>c)add(b,x.t,'refund',x.label,x.sum,x.ref);
-  // A cancellation fee billed and not paid: closed as 回収不能, or 12 months past the fee invoice's due date.
-  const fee=st.feeDoc;
-  if(st.fee&&fee)badLines(b,{total:st.fee,...moneyIn(b,items,st),bads:st.bads,due:fee.due??termsDue(fee.t,invoiceRule().terms)},add);
-  return;
- }
- refundLines(b,amount(b),items.filter(x=>x.kind==='pay'),items.filter(x=>x.kind==='refund'),add);
- // Nothing sold (予約を戻した: the fee invoice made void, nothing received): no debt to lower either.
- if(counted<=0.004)return;
- // The day a debt fell due stays when it is paid later (dueOf says null once paid), so the 12 months are counted from it.
- badLines(b,{total:amount(b),...moneyIn(b,items,st),bads:st.bads,due:st.monthDue??dueOf({...b,bad:null,paid:false})},add);
-}
-// The payments and refunds for 回収不能: the booking's own, or after it was put back (st.part) the part's money.
-const moneyIn=(b,items,st)=>st.part?{pays:items.filter(x=>x.kind==='pay'),refunds:items.filter(x=>x.kind==='refund').map(x=>({...x,sum:-x.sum}))}:{pays:b.pays||[],refunds:b.refunds||[]};
-// The money a booking holds when it is put back (予約を戻す): one payment on that day, named as moved when it is the fee's.
-function opening(items,t,moves){
- if(t==null)return [];const v=round2(sum(items.filter(x=>x.t<=t),x=>x.sum)),m=moves.find(x=>x.t===t);
- return v>0.004?[{t,sum:v,label:m&&Math.abs(m.sum-v)<0.005?'キャンセル料から回したお金':'予約を戻した時のお金',kind:'pay'}]:[];
-}
-// Accrual: a refund lowers the sale only by what goes beyond the money received over the amount. Money given back because
-// the amount was lowered (差額の返金) is already in the lower amount (s 29-20 counts the change once).
-function refundLines(b,total,pays,refunds,add){
- let paid=0,back=0;
- for(const x of [...pays,...refunds].sort(byT)){
-  if(x.kind==='pay'){paid+=x.sum;continue;}
-  const over=Math.max(0,round2(paid-back-total)),v=round2(-x.sum),beyond=round2(v-Math.min(v,over));back+=v;
-  if(beyond>0.004)add(b,x.t,'refund',x.label,-beyond,x.ref);
- }
-}
-
-// --- 申告した期（lock date）: a period lodged stays as it was lodged ---
-// Xero: set a lock date once the BAS is finalised, and an entry or change in a finalised period (an edit, a void, a
-// deletion) goes to the next BAS as an unfiled amount. GST Act s 29-20: an adjustment counts in the period it becomes
-// known. So the lines up to the lock day are the ones kept when the vendor recorded it; what has changed in them since
-// comes as one 前の期の調整 per booking (or expense), on the day it changed, else the day recorded.
-// Kept per set of samples (支払いの時期・見積もり・定期利用), as the bookings are.
-const lockKey=()=>GST_STORE+'-lock-'+payTiming()+'-'+vendorSetting('quote')+'-'+vendorSetting('recurring');
-export function gstLock(){try{return JSON.parse(sessionStorage.getItem(lockKey())||'null');}catch{return null;}}
-// The day a booking was corrected in a way that changes its past lines: a document made again or void (prev), and a payment
-// record edited (pays[].edits) or deleted (paysDeleted). Refunds, closes and new money are lines of their own day, and other
-// records (mails, notes) change nothing here, so they do not move it.
-const fixedAt=b=>Math.max(0,...(b.prev||[]).map(p=>p.end?.t||0),b.voided?.t||0,...(b.pays||[]).flatMap(p=>(p.edits||[]).map(e=>e.t)),...(b.paysDeleted||[]).map(d=>d.t),...(b.moves||[]).map(m=>m.t));
-function withLock(live,kept,keyOf,changedOf,adjust,from,to){
- const lock=gstLock(),inside=x=>inRange(x.t,from,to);
- if(!lock)return live.filter(inside).sort(byT);
- const old=x=>ymd(x.t)<=lock.date,diff=new Map();
- const put=(x,k)=>{const d=diff.get(keyOf(x))||{x,sum:0,gst:0,held:0};d.sum+=k*x.sum;d.gst+=k*x.gst;d.held+=k*(x.held||0);if(k>0)d.x=x;diff.set(keyOf(x),d);};
- live.filter(old).forEach(x=>put(x,1));kept.filter(old).forEach(x=>put(x,-1));
- const moved=[...diff.values()].filter(d=>Math.abs(d.sum)>0.004||Math.abs(d.gst)>0.004||Math.abs(d.held)>0.004).map(d=>{const t=changedOf(d.x)||0;return adjust(d.x,t>lock.at?t:lock.at,round2(d.sum),round2(d.gst),round2(d.held));});
- return [...kept.filter(old),...live.filter(x=>!old(x)),...moved].filter(inside).sort(byT);
-}
-const stub=x=>sampleBookings().find(b=>b.no===x.no)||{no:x.no,name:x.name,service:x.service};
+const BILL_NAME={invoice:'請求書',fee:'キャンセル料の請求書',receipt:'領収書',month:'月の請求'};
+const part=(b,t,kind,label,ref,v,share)=>{const sum=round2(v),taxed=round2(sum*share);return {b,t,kind,label,ref,sum,taxed,free:round2(sum-taxed),gst:gstOfShare(sum,share)};};
 export function gstLines(basis,from,to){
- const kept=(gstLock()?.sales?.[basis]||[]).map(x=>({...x,b:stub(x)}));
- return withLock(liveLines(basis),kept,x=>x.b.no,x=>x.b.events?fixedAt(x.b):0,(x,t,sum,gst)=>({b:x.b,t,kind:'adjust',label:'前の期の調整',sum,gst,ref:''}),from,to);
+ const out=[];
+ if(basis==='cash'){
+  // The money as 入金 counts it; a payment of a cancelled booking is its fee (all taxable), a refund the booking's share.
+  for(const x of moves(from,to)){const refund=x.sum<0;out.push(part(x.b,x.t,refund?'refund':'sale',refund?'返金':x.p?.label||'入金',x.b.no,x.sum,!refund&&x.b.status==='cancelled'?1:gstShare(x.b)));}
+  return out;
+ }
+ // A bill's GST is its own (xeroLines: 1/11 of its taxable lines, the cents kept to the paper's).
+ for(const x of invoiceRows().filter(x=>x.kind!=='void'&&inRange(x.t,from,to))){
+  const rows=xeroLines(x),sum=round2(rows.reduce((n,r)=>n+r.v,0)),taxed=round2(rows.filter(r=>!r.free).reduce((n,r)=>n+r.v,0));
+  // A month paid ahead (全額前払い) bills visits not made yet: its amount is the bill's, shared as the visits made are.
+  if(x.kind==='month'&&Math.abs(x.gross-sum)>0.004){out.push(part(x.b,x.t,'sale',BILL_NAME.month,x.no,x.gross,sum>0.004?taxed/sum:1));continue;}
+  out.push({b:x.b,t:x.t,kind:'sale',label:BILL_NAME[x.kind],ref:x.no,sum,taxed,free:round2(sum-taxed),gst:round2(rows.reduce((n,r)=>n+r.gst,0))});
+ }
+ // Adjustment notes (予約一覧's b.adjusts): a refund takes the booking's share, a fee taken back (取りやめ) is all taxable.
+ for(const b of sampleBookings())for(const a of b.adjusts||[])if(inRange(a.t,from,to))
+  out.push(part(b,a.t,'refund',a.kind==='undo'?'キャンセル料の取りやめ':'返金',docNo(b,'adjust@'+a.n),-a.sum,a.kind==='undo'?1:gstShare(b)));
+ return out.sort((x,y)=>x.t-y.t);
 }
-const ALL=['1900-01-01','2999-12-31'];
-// 1-4: a sales line of a booking with GST-free lines is two parts, as BAS and Xero count them apart (GST on Income and GST
-// Free Income): the booking's taxable share of it (the share its GST was counted with, gstOf) and the rest. → [{sum, gst, free}].
-function splitFree(x){
- const share=x.b?.status?(x.kind!=='refund'&&x.b.status==='cancelled'?1:gstShare(x.b)):1,taxed=round2(x.sum*share),rest=round2(x.sum-taxed);
- return [...(share>0.0001?[{sum:taxed,gst:x.gst,free:false}]:[]),...(Math.abs(rest)>0.004||share<=0.0001?[{sum:rest,gst:share>0.0001?0:x.gst,free:true}]:[])];
-}
-const buyKey=x=>x.no?'b:'+x.no+':'+(x.id||x.kind+'|'+x.t):'e:'+x.id;
-// An expense over $82.50 without a tax invoice: its GST cannot be claimed (ATO) until one is kept, so it counts 0 and
-// keeps what it would be (held).
+// An expense over $82.50 without a tax invoice keeps its GST in the cost of 人件費と利益 until one is attached (ATO): the GST
+// is not taken from it there. The GST tab lists it with its GST and the mark only.
 const claimable=x=>x.noInvoice?{...x,gst:0,held:x.gst}:x;
-// The payment companies' fees (1-2) are purchases too: their GST is claimed with the expenses'.
-const feeBuys=()=>sampleBookings().flatMap(b=>(b.pays||[]).filter(p=>feeOf(p)>0.004).map(p=>({id:'fee-'+p.t,no:b.no,kind:'決済の手数料',vendor:p.how||'',memo:p.payoutId?'入金 '+p.payoutId:'',t:p.t,sum:feeOf(p),gst:gstIn(feeOf(p)),noInvoice:false,changed:0})));
-export function gstBuys(from,to){
- return withLock([...expenseGst(...ALL).map(claimable),...feeBuys()],gstLock()?.buys||[],buyKey,x=>x.changed||0,(x,t,sum,gst,held)=>({id:x.id,no:x.no,kind:'前の期の調整',memo:x.memo,vendor:x.vendor,t,sum,gst,...(held>0.004?{noInvoice:true,held}:{noInvoice:false})}),from,to);
-}
-// Recorded by the vendor once a BAS is lodged: the last day of that period (null: none). It keeps the lines up to it as
-// they are shown now, for both ways of counting.
-function setGstLock(date){
- if(!date){try{sessionStorage.removeItem(lockKey());}catch{/* kept until reload */}return;}
- const sale=x=>({no:x.b.no,name:x.b.name,service:x.b.service,t:x.t,kind:x.kind,label:x.label,sum:x.sum,gst:x.gst,ref:x.ref||''});
- const lock={date,at:NOW,sales:Object.fromEntries(BASES.map(([k])=>[k,gstLines(k,ALL[0],date).map(sale)])),buys:gstBuys(ALL[0],date).map(({id,no,kind,memo,vendor,t,sum,gst,noInvoice,held})=>({id,no,kind,memo,vendor,t,sum,gst,noInvoice,held}))};
- try{sessionStorage.setItem(lockKey(),JSON.stringify(lock));}catch{/* kept until reload */}
-}
-// The last days of the periods already over (the vendor's BAS period), newest first.
-function periodEnds(){
- const out=[],step={month:1,quarter:3,year:12}[gstAsk('period')],first=gstAsk('period')==='year'?fyStart():0;
- let [y,m]=partsOf(ymd(NOW));while((m-first+12)%step)m--; // the first month of the period now
- for(let i=0;i<8;i++){out.push(at(y,m,0));m-=step;if(m<0){m+=12;y--;}}
- return out;
-}
+// The payment companies' fees (1-2) are purchases too.
+const feeBuys=(from,to)=>sampleBookings().flatMap(b=>(b.pays||[]).filter(p=>feeOf(p)>0.004&&inRange(p.t,from,to)).map(p=>({id:'fee-'+p.t,no:b.no,kind:'決済の手数料',vendor:p.how||'',memo:p.payoutId?'入金 '+p.payoutId:'',t:p.t,sum:feeOf(p),gst:gstIn(feeOf(p)),noInvoice:false})));
+// 仕入れのGST: the expenses of 経費 (paid in the period, 修正依頼中 left out) and the fees, each with its GST.
+export function gstBuys(from,to){return [...expenseGst(from,to),...feeBuys(from,to)].sort((x,y)=>x.t-y.t);}
+const GST_BASES=[['accrual','請求した日で数える'],['cash','受け取った日で数える']];
 const ddmmyyyy=t=>{const [y,m,d]=ymd(t).split('-');return d+'/'+m+'/'+y;};
 
 const TIP={
@@ -579,17 +376,14 @@ const TIP={
  reportMail:'送るメールの見本です（この見本では送りません）。\nレポートと日を選ぶと、その日に送る分になります。\n期間の途中の日を選ぶと、期間の初めからその日までの分です。\n最初の予約より前の日を選ぶと、始めたばかりの業者に届くメールになります。\n\n数字は、集計レポートとスキマくんAIと同じ計算です。\n比べは、1つ前の同じ長さの期間とです（日報は前日比）。\n週間・月間の途中経過は、先週・先月の同じ日数分と比べます。\n前の期間が0の時は、%を出しません。\n未払いと、日報の明日の予定のお金の期日は、今日の時点です。',
  owed:'請求したお金のうち、まだ受け取っていない金額です（期間によらず、今日の時点）。\n顧客名簿の「未払い」と、取引明細書の「残り」と同じ数字です。\n\n・入るもの：作業の後の請求書、1か月ごとの請求、キャンセル料の請求書。期日の前のものも入ります。\n・入らないもの：まだ請求していないお金（作業の前の予約、一部入金の後の残り、月の請求を待っている作業）、回収不能として閉じたもの、取り消した請求書。\n\n期日から：請求書（1か月ごとの予約は、その月の請求）の支払いの期日を過ぎてからの日数です。期日の日が終わってから数えます。',
  bad:'回収不能として閉じた予約の、閉じた残りの金額です（期間によらず、今日の時点）。\n未収金には入りません。\n売上はそのままです。\n取り消すと、未収金に戻ります。',
- gstAccrual:()=>'発生主義：請求書を送った日か、お金を受け取った日の、早い方の期で数えます。'+(payTiming()==='after'||payTiming()==='deposit'&&gstAsk('deposit')==='security'?'':'\n'+(payTiming()==='deposit'?'一部入金':'前払い')+'を受け取った時は、その日に予約の金額を全部数えます。')+'\n作業の後に金額が変わった時は、差の分を請求書（または領収書）の日に数えます。\n差額を返した時は、この差で数えたので、返金では減らしません。\n請求書を直した時は、最初の請求書の日のまま、新しい金額で数えます。\n無効にした請求書は数えず、受け取ったお金だけを、受け取った日の期で数えます。'+(payTiming()==='before'?'\n定期の1か月ごとは、その月の分をまとめた請求の日に数えます。':''),
- gstCash:'現金主義：お金を受け取った日の期で数えます。\n受け取っていないお金は数えません。',
- gstCommon:accrual=>'・返金：返した日の期で、GSTを減らします（調整書）。\n'+(gstAsk('deposit')==='security'&&payTiming()==='deposit'?'・一部入金：預かり金として、まだ数えません。\n作業をした時は、請求書（または領収書）の日に代金に充てて数えます。\n取り消した時は、返さなかった分を、取り消した日の期で数えます。':accrual?'・キャンセル：取り消した日の期で、売上を、残すお金（キャンセル料か、まだ返していないお金）まで減らします。':'・キャンセル：受け取ったお金は受け取った日の期で、返したお金は返した日の期で数えます。')+'\n・予約を戻した時：残したキャンセル料を、戻した日の期で取りやめます（調整書）。\n受け取ったお金は、その日にこの予約の代金として受け取ったものとして数えます。',
- gstBad:'・回収不能：閉じた日の期で、GSTを減らします。\n・支払いの期日から12か月たった未払い：閉じていなくても、12か月たった日の期で減らします。\n閉じた日と12か月の早い方で、1回だけ減らします。\n・回収：その後に受け取ったお金は、受け取った日の期で、GSTを増やします。\n前の期は直しません。\n・回収不能の取り消し：取り消した日の期で、減らした分を増やします（期日から12か月たった分は、減らしたままです）。',
- gstLock:'BAS（税の申告書）を出したら、その期の最後の日を記録します。\nその日までの数字は、記録した時のまま固まります。\n\nその後に、固めた期の予約や経費を直した時（請求書の直し・無効・返金・回収不能・受け取りの記録の直し・経費の直しなど）は、前の期を数え直しません。\n直した日の期に、「前の期の調整」の行で、差だけを数えます。\n記録していない期は、今の記録で数え直します（請求書を直した時は、最初の請求書の日のまま）。\n\n間違えて記録した時は、前の日を選び直すか、「記録しない」にします。\nその時は、外した期を今の記録で数え直します。',
+ gstAccrual:'請求した日で数える：期間に送った請求書・領収書・月の請求・キャンセル料の請求書を、送った日で数えます（無効にした請求書は入りません）。\n金額は、その書類の金額です。\n返金で出した調整書は、出した日に引きます。',
+ gstCash:'受け取った日で数える：期間に受け取ったお金を受け取った日で、返したお金を返した日で数えます（概要の「入金」と同じ）。\n受け取っていないお金は入りません。',
  gstRule:'GST＝GST込みの金額÷11（セント単位で計算し、1セントに丸めます）',
- gstFree:'明細で「GSTなし」にした分です（GST Free Income）。\nGSTはかかりません。\nBASでは、GSTのかかる売上と分けて書きます。\nCSVでも、行ごとに税区分を分けます。',
+ gstFree:'明細で「GSTなし」にした分です（GST Free Income）。\nGSTはかかりません。\nCSVでは、行ごとに税区分を分けます。',
  bills:'送った請求書の一覧です（作業の後の請求書・キャンセル料の請求書・1か月ごとの請求、その場で受け取った時の領収書）。\n\n・支払い待ち：期日の前で、まだ受け取っていない\n・期日切れ：期日の日が終わっても、受け取っていない\n・支払い済み：全部受け取った\n・回収不能：回収不能として閉じた\n・無効：無効にした請求書\n\n残り：まだ受け取っていない金額です（顧客名簿の「未払い」と同じ数え方）。\n入金までの日数：発行した日から、支払われた日までの日数です。',
  exportAll:'書き出すファイルを選びます。\n\n・売上：期間の予約ごとに1行（確定金額・受け取った金額・返金・チップなど）\n・請求書（会計ソフト用）：期間に発行した請求書を、明細1つに1行で出します（Xeroの請求書の取り込みの形）。\n・支払いと返金（会計ソフト用）：期間の支払いと返金を、どの請求書の分かと一緒に出します（決済の手数料と、決済会社からの入金の番号つき）。\n\n請求書のCSVの金額はGST込みです。\nXeroに取り込む時は、「金額はGST込み（Tax inclusive）」を選んでください。\n勘定科目は、初めは 200（Sales）です。\nチップと払いすぎのお金は入れません（Jobber と同じく、会計ソフトで照らし合わせます）。',
- gstBuy:'経費の画面の「予約の経費」と「事業の経費」です（支払日で数えます。修正依頼中は除きます）。\n発生主義と現金主義のどちらも、支払日で数えます。\nGSTが含まれていない経費は、0です。\n\n$82.50（GST込み）を超える経費は、Tax invoice（GSTの書かれた領収書）がないと、GSTを差し引けません。\n「！」の付いた経費は、Tax invoiceを付けるまで、仕入れのGSTに入れません。\n申告の前に、経費の画面で領収書を付けてください。',
- gstDue:'納めるGST＝売上のGST－回収不能で減らすGST＋回収で増やすGST－仕入れのGST\nマイナスの時は、税務署（ATO）から戻ります。\n\nBAS（税の申告書）に書く前に、税理士か会計ソフトで確かめてください。',
+ gstBuy:'経費の画面の「予約の経費」と「事業の経費」と、決済の手数料です（支払日で数えます。修正依頼中は除きます）。\nどちらの数え方でも、支払日で数えます。\nGSTが含まれていない経費は、0です。\n\n「！」の付いた経費は、$82.50（GST込み）を超えているのに、Tax invoice（GSTの書かれた領収書）が付いていません。\n経費の画面で領収書を付けてください。',
+ gstSales:'お客様からのお金にかかるGSTです。\nGSTのかかる売上（GST込み）と、うちGSTを、税率ごとに並べます。\n\n申告に使う数字は、CSVを会計ソフトに取り込むか、税理士に見せて確かめてください。',
  leads:'初めてのお客様（フラグ「新規」）の受付を、受付日で数えます。\n同じお客様は、何回受け付けても1人です。\n「予約が確定」は、そのうち予約が確定したお客様です。',
  booked:'期間に予約が確定した数です（確定した日で数えます）。\n後でキャンセルされたものも入ります。\n定期の2回目からは、同じ定期の続きなので数えません。',
  askRate:'受付の成約率＝期間に受けた受付のうち、見積書を送ったか予約が確定したもの÷期間に受けた受付。\n同じ受付どうしで比べるので、100%を超えません。\n定期の2回目からは受付に入りません。',
@@ -599,18 +393,6 @@ const TIP={
  kinds:'勤務開始・勤務終了を押した日を、時間の種類ごとに分けて数えます（期間のうち今日まで）。\n・勤務：ほかの種類のタイマーを動かしていない時間です。\n・作業：予約のタイマーの時間です。\n・移動・事務などの種類は、設定の「勤怠管理」で決めます。\n\n休憩は給与を払わない時間なので、合計に入りません。\n押していない日（予定だけの日）は入りません。',
 };
 
-function lockDialog(redraw){
- const now=gstLock()?.date||'',ends=periodEnds();
- const pick=el('select',{'aria-label':'申告した期の最後の日'},el('option',{value:''},'記録しない'),...[...new Set([...(now&&!ends.includes(now)?[now]:[]),...ends])].map(d=>el('option',{value:d},slash(d+'T12:00')+' まで')));
- pick.value=now||ends[0];
- const fp=field('申告した期の最後の日',pick,600);
- roughDialog('申告した期を記録',el('div',{class:'rough-form'},fp),{width:440,saveLabel:'記録',tip:TIP.gstLock,async onSave(){
-  const v=pick.value;fp.setError('');
-  if(v===now){fp.setError('変更がありません。');pick.focus();return '入力を確認してください。';}
-  const back=now&&(!v||v<now);
-  if(!await confirmPopup('申告した期を記録',back?[v?slash(v+'T12:00')+' までに戻しますか？':'申告した期の記録を外しますか？','外した期は、今の記録で数え直します。']:[slash(v+'T12:00')+' までを申告済みにしますか？','その日までの数字は、今のまま固まります。'],back?{}:{go:true}))return false;
-  setGstLock(v||null);redraw();toast(v?slash(v+'T12:00')+' までを申告済みにしました':'申告した期の記録を外しました');}});
-}
 // The CSV files: 売上 (one row per booking of the period) and GST (one row per document, payment, refund and
 // expense, as an accounting program (Xero) takes them in: the date as DD/MM/YYYY, the amount with GST and the GST
 // as plain numbers, and Xero's name of the tax rate). Each: {name, blob}.
@@ -659,10 +441,12 @@ function paymentCsv(from,to){
   ...list.map(x=>[ddmmyyyy(x.t),billOf(rows,x.b)?.no||'',x.b.no,x.b.name,x.kind,x.how||'',x.sum.toFixed(2),x.fee.toFixed(2),x.p.payoutId||'',x.p.payoutDate?ddmmyyyy(x.p.payoutDate):''])])};
 }
 function gstCsv(basisKey,from,to){
- const basis=BASES.find(([k])=>k===basisKey)[1];
+ const basis=GST_BASES.find(([k])=>k===basisKey)[1],tax=(free,v,gst)=>[v.toFixed(2),gst.toFixed(2),free?'GST Free Income':'GST on Income',basis];
+ // A sales line with GST-free lines in it is two rows (GST on Income and GST Free Income), as Xero takes them in.
  return {name:'GST_'+basis+'_'+from+'_'+to+'.csv',blob:csvBlob([['日付（Date）','区分（Type）','番号（Reference）','相手（Contact）','内容（Description）','GST込みの金額（Amount）','GST（Tax amount）','税区分（Tax rate）','数え方（Basis）'],
-  ...gstLines(basisKey,from,to).flatMap(x=>splitFree(x).map(y=>[ddmmyyyy(x.t),{sale:'売上',refund:'返金',cancel:'キャンセル',bad:'回収不能',recover:'回収',adjust:'前の期の調整'}[x.kind],x.ref||x.b.no,x.b.name,x.label+'：'+x.b.service,y.sum.toFixed(2),y.gst.toFixed(2),y.free?'GST Free Income':'GST on Income',basis])),
-  ...gstBuys(from,to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,x.vendor||'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.noInvoice?'BAS Excluded':x.gst?'GST on Expenses':'GST Free Expenses',basis])])};
+  ...gstLines(basisKey,from,to).flatMap(x=>{const head=[ddmmyyyy(x.t),x.kind==='refund'?'返金':'売上',x.ref||x.b.no,x.b.name,x.label+'：'+x.b.service];
+   return [...(Math.abs(x.taxed)>0.004||Math.abs(x.free)<=0.004?[[...head,...tax(false,x.taxed,x.gst)]]:[]),...(Math.abs(x.free)>0.004?[[...head,...tax(true,x.free,0)]]:[])];}),
+  ...gstBuys(from,to).map(x=>[ddmmyyyy(x.t),'経費',x.no||x.id,x.vendor||'',x.kind+(x.memo?'：'+x.memo:'')+(x.noInvoice?'（Tax invoiceなし）':''),x.sum.toFixed(2),x.gst.toFixed(2),x.gst?'GST on Expenses':'GST Free Expenses',basis])])};
 }
 
 // --- 定時レポート: the reports sent by mail on their own (仕様書/売上管理.md「定時レポート」). One setting for the business:
@@ -691,10 +475,10 @@ let sendSetting=null;
 const sendSet=()=>sendSetting??=(()=>{try{const kept=JSON.parse(sessionStorage.getItem(SEND_STORE)||'null');if(kept&&Array.isArray(kept.on))return kept;}catch{/* none kept */}
  return {on:['day','week'],to:[companySnapshot().email||''],time:{how:'before',hours:2,at:'18:00'}};})();
 const keepSend=()=>{try{sessionStorage.setItem(SEND_STORE,JSON.stringify(sendSetting));}catch{/* kept until reload */}};
-// 「見本を最初に戻す」 (rough-sample-reset): the GST answers, the BAS recorded (every set of samples) and 定時レポート start again.
+// 「見本を最初に戻す」 (rough-sample-reset): 定時レポート starts again.
 addEventListener('rough-sample-reset',()=>{
- try{for(const k of Object.keys(sessionStorage))if(k===GST_STORE||k.startsWith(GST_STORE+'-lock-')||k===SEND_STORE)sessionStorage.removeItem(k);}catch{/* nothing kept */}
- resetGstAsks();sendSetting=null;
+ try{sessionStorage.removeItem(SEND_STORE);}catch{/* nothing kept */}
+ sendSetting=null;
 });
 const minutesOf=hm=>+hm.slice(0,2)*60+ +hm.slice(3,5),hmOf=n=>{n=Math.max(0,Math.min(23*60+59,n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};
 // The time of the day's mails: the end of 営業時間 less the hours chosen, or a set time. 営業時間 is the same on
@@ -770,7 +554,7 @@ export function periodNumbers(from,to){
  const refunds=F.pays.filter(x=>x.how==='返金'),cancels=sampleBookings().filter(b=>b.status==='cancelled'&&inRange(b.cancelAt,from,to)).sort((x,y)=>x.cancelAt-y.cancelAt);
  const tips=allTips().filter(x=>inRange(x.t,from,to)),tipBy=tipPeople(tipParts(from,to));
  const media=mediaRows(from,to,true),tagged=media.filter(r=>r.k),ad=mediaTotal(media);
- const gst=gstIncluded()?round2(sum(gstLines(gstAsk('basis'),from,to),x=>x.gst)-sum(gstBuys(from,to),x=>x.gst)):null;
+ const gst=gstIncluded()?round2(sum(gstLines('accrual',from,to),x=>x.gst)):null;
  return {sales:P.sales,collected:F.collected,booked:F.booked.length,done:F.done.length,avg:F.avg,leads:F.leads.length,askRate:F.askRate,backRate:F.backRate,
   cancelN:cancels.length,cancelSum:sum(cancels,amount),cancels:cancels.map(b=>({no:b.no,name:b.name,sum:amount(b),t:b.cancelAt,by:b.cancelBy||'',b})),refundN:refunds.length,refundSum:round2(-sum(refunds,x=>x.sum)),
   tipN:tips.length,tipSum:sum(tips,x=>x.sum),tipBy,tips:[...tips].sort((x,y)=>x.t-y.t).map(x=>({no:x.b.no,name:x.b.name,sum:x.sum,t:x.t,how:x.how||'',who:x.who||[],b:x.b})),
@@ -784,7 +568,7 @@ const NUMBERS=()=>[
  {k:'cancelN',label:'キャンセル',kind:'count',body:true,also:n=>money(n.cancelSum)},{k:'refundSum',label:'返金',kind:'money',body:true,also:n=>n.refundN+'件'},
  {k:'tipSum',label:'チップ',kind:'money',body:true,also:n=>n.tipN+'件'},{k:'adJobs',label:'広告からの予約',kind:'count',body:true,also:n=>money(n.adRevenue)},
  {k:'spent',label:'経費',kind:'money',body:'long'},{k:'staff',label:'人件費',kind:'money',body:'long'},{k:'fees',label:'決済の手数料',kind:'money'},{k:'profit',label:'利益',kind:'money',body:'long'},
- ...(gstIncluded()?[{k:'gst',label:'納めるGST',kind:'money',body:'long'}]:[]),
+ ...(gstIncluded()?[{k:'gst',label:'売上のGST（請求した日）',kind:'money',body:'long'}]:[]),
  {k:'done',label:'作業終了',kind:'count'},{k:'avg',label:'平均単価',kind:'money'},{k:'leads',label:'新しいお客様',kind:'count'},{k:'askRate',label:'受付の成約率',kind:'rate'},{k:'backRate',label:'リピートの割合',kind:'rate'},
  {k:'feeSales',label:'売上のうちキャンセル料',kind:'money'},{k:'payDays',label:'入金までの日数',kind:'days'},{k:'cancelSum',label:'キャンセルの金額',kind:'money'},{k:'refundN',label:'返金の件数',kind:'count'},{k:'tipN',label:'チップの件数',kind:'count'},
  {k:'adAsked',label:'広告からの受付',kind:'count'},{k:'adRevenue',label:'広告からの予約の金額',kind:'money'},{k:'adCost',label:'広告費',kind:'money'}];
@@ -860,7 +644,7 @@ function reportMail(every,day,to=sendSet().to){
  const rows=list.map(n=>[n.label,valueText(now[n.k],n.kind),valueText(was[n.k],n.kind),diffText(now[n.k],was[n.k],n.kind)||'—']);
  const mediaLines=now.media.filter(r=>r.k||r.list.length).map(r=>{const p=was.media.find(x=>x.k===r.k);return [mediumName(r.k),r.list.length+'件',r.jobs.length+'件',money(r.revenue),r.cost==null?'—':money(r.cost),diffText(r.jobs.length,p?p.jobs.length:0,'count')||'—'];});
  const nums=csvOf('集計の数字_'+e[1]+'_'+from+'_'+toDay+'.csv',[['項目',cur+'（'+from+'〜'+toDay+'）',e[5]+'（'+pf+'〜'+pt+'）',vs],...rows,[],['広告の媒体','受付','予約','予約の金額','広告費','予約の'+vs],...mediaLines,[],['チップ（人ごと）','渡す額','本人の受け取り（申告）','合計'],...now.tipBy.map(x=>[x.who,x.company.toFixed(2),x.own.toFixed(2),x.sum.toFixed(2)])]);
- const pdfName=e[1]+'_'+from+'_'+toDay+'.pdf',files=[nums,salesCsv(from,toDay),...(gstIncluded()?[gstCsv(gstAsk('basis'),from,toDay)]:[])];
+ const pdfName=e[1]+'_'+from+'_'+toDay+'.pdf',files=[nums,salesCsv(from,toDay),...(gstIncluded()?[gstCsv('accrual',from,toDay)]:[])];
  const docTable=(heads,body,empty)=>el('table',{class:'rough-doc-table rough-rep-doctable'},el('thead',{},el('tr',{},heads.map(h=>el('th',{text:h})))),
   el('tbody',{},body.length?body.map(r=>el('tr',{},r.map(c=>el('td',{text:c})))):el('tr',{},el('td',{text:empty}),...heads.slice(1).map(()=>el('td')))));
  const pdf=()=>{const pays=now.F.pays.filter(x=>x.how!=='返金'),methods=[...new Set(pays.map(x=>x.how))].map(how=>{const l=pays.filter(x=>x.how===how);return [how,l.length+'件',money(sum(l,x=>x.sum))];});
@@ -983,15 +767,15 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const TABS=()=>[['sales','概要'],['ads','広告の媒体'],['labour','人件費と利益'],['bills','請求と入金'],...(gstIncluded()?[['gst','GST']]:[]),...(admin?[['staff','スタッフ']]:[])];
  const asked=query.get('tab'),first=OLD_TABS[asked]?'staff':asked,open=TABS().some(([k])=>k===first);
  const view={preset:'month',from:f0,to:t0,chosen:false,tab:open?first:'sales',kpi:{sales:'sales',ads:'revenue',bills:'owed',staff:asked==='hours'&&query.get('view')==='close'?'close':OLD_TABS[asked]||(STAFF_VIEWS.includes(query.get('view'))?query.get('view'):'hours')},
-  line:'sum',list:{sales:'day',labour:'jobs',bills:'bills',gst:'sale',hours:'staff'},src:'tag',basis:gstAsk('basis'),flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc',who:''},job:{sort:'at',dir:'desc'},year:{year:+staffDay(new Date(NOW)).slice(0,4),kind:'days'}};
+  line:'sum',list:{sales:'day',labour:'jobs',bills:'bills',gst:'sale',hours:'staff'},src:'tag',basis:'accrual',flt:{staff:'',service:''},bill:{on:'t',status:''},att:{months:TREND_SPAN,sort:'offRate',dir:'desc',who:''},job:{sort:'at',dir:'desc'},year:{year:+staffDay(new Date(NOW)).slice(0,4),kind:'days'}};
  const payroll=payrollPanel({me,paint:()=>paint()});let closing=null;
  const prev=()=>before(view.preset,view.from,view.to),wasName=()=>{const p=prev(),t=p?spanTitle(...p):'';return /^(\d+年)?\d+月$/.test(t)?t:'前の期間';};
  const until=()=>{const t=ymd(NOW);return view.to<t?view.to:t;};
  // Row 1: the tabs, ‹ the period ›, 絞り込み, CSV.
  const bar=el('div',{class:'rough-rep-bar rx-bar'}),basisSlot=el('div',{class:'rough-rep-basis'}),body=el('div',{class:'rough-rep-body'});
  const setPeriod=(preset,from,to)=>{view.preset=preset;view.from=from;view.to=to;view.chosen=true;paint();};
- // Until a period is chosen, GST opens on the BAS's period and the rest on this month.
- const usual=()=>{if(view.chosen)return;view.preset=view.tab==='gst'?BAS_PRESET[gstAsk('period')]:'month';[view.from,view.to]=rangeOf(view.preset);};
+ // Until a period is chosen, every tab opens on this month.
+ const usual=()=>{if(view.chosen)return;view.preset='month';[view.from,view.to]=rangeOf(view.preset);};
  function pickPeriod(anchor){
   const from=el('input',{type:'date','aria-label':'期間の始め',value:view.from}),to=el('input',{type:'date','aria-label':'期間の終わり',value:view.to}),err=el('p',{class:'rx-empty',hidden:true,role:'alert'});let win=null;
   const go=()=>{err.hidden=true;if(!from.value||!to.value||to.value<from.value){err.textContent=!from.value||!to.value?'始めと終わりの日を入れてください。':'終わりの日は、始めの日と同じか、それより後にしてください。';err.hidden=false;(from.value?to:from).focus();return;}win.close();setPeriod('custom',from.value,to.value);};
@@ -1258,30 +1042,31 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   return [hero(cells,on,press,lead),listBox(tabs,{tip,right},tbl)];
  }
 
- // GST: the sales of the chosen view (発生主義・現金主義) and the purchases, then what is to be paid.
+ // GST: as Jobber's Taxation report, the sales of the chosen view (請求した日・受け取った日) with the taxable amount and the
+ // tax of each rate, and beside them the GST on purchases. Nothing is taken from anything: lodging is the accountant's.
  function gst(){
   const accrual=view.basis==='accrual',lines=gstLines(view.basis,view.from,view.to),buys=gstBuys(view.from,view.to);
-  const kinds=[['sale','売上'],['refund','返金'],['cancel','キャンセル'],...(lines.some(x=>x.kind==='adjust')?[['adjust','前の期の調整']]:[])];
-  const debt=x=>x.kind==='bad'||x.kind==='recover',sold=lines.filter(x=>!debt(x)),bad=lines.filter(x=>x.kind==='bad'),back=lines.filter(x=>x.kind==='recover');
-  const parts=sold.flatMap(x=>splitFree(x).map(y=>({...x,...y}))),taxedList=parts.filter(x=>!x.free),freeList=parts.filter(x=>x.free);
-  const salesGst=sum(sold,x=>x.gst),badGst=sum(bad,x=>x.gst),backGst=sum(back,x=>x.gst),buyGst=sum(buys,x=>x.gst),due=round2(salesGst+badGst+backGst-buyGst),saleGst=round2(salesGst+badGst+backGst);
-  const lineCols=[['日付',x=>slash(x.t)],['受付番号',x=>noLink(x.b)],['お客様',x=>clipText(x.b.name)],['内容',x=>clipText(x.label)],['GST込み',x=>money(x.sum),'is-num'],['GST',x=>money(x.gst),'is-num']];
-  const salesTip=(accrual?TIP.gstAccrual():TIP.gstCash)+'\n\n'+TIP.gstCommon(accrual)+(accrual?'\n'+TIP.gstBad:'')+'\n\n'+TIP.gstRule,buyTip=TIP.gstBuy+'\n\n'+TIP.gstRule;
-  const buyCols=[['支払日',x=>slash(x.t)],['経費',x=>el('a',{href:expenseHrefOf(x),text:x.no||'事業の経費'})],['種類',x=>clipText(x.kind)],['金額',x=>money(x.sum),'is-num'],['GST',x=>x.noInvoice?el('span',{class:'rough-exp-warn',title:'Tax invoiceがないので差し引けません',text:'！'+money(x.held)}):x.gst?money(x.gst):'—','is-num']];
-  const dueName=due<0?'戻るGST':'納めるGST',dueRows=[['売上のGST',money(salesGst)],...(accrual?[['回収不能で減らすGST',money(badGst)],...(back.length?[['回収で増やすGST',money(backGst)]]:[])]:[]),['仕入れのGST',money(-buyGst)],[dueName,el('strong',{text:money(Math.abs(due))})]];
-  const dueDrill=()=>roughDialog(dueName,el('div',{class:'rough-rep-drill rough-rep-due'},facts(dueRows)),{width:560,tip:TIP.gstDue});
-  const fall=box(dueName,{tip:TIP.gstDue,right:[until()<view.to?el('span',{text:(([,m,d])=>(m+1)+'月'+d+'日')(partsOf(until()))+'までの分'}):null,more('計算を見る',dueDrill)]},el('p',{class:'rx-big',text:money(Math.abs(due))}),
-   steps([{label:'売上のGST',value:saleGst,kind:'start',color:TONE.sales,text:money(saleGst)},{label:'仕入れのGST',value:buyGst,kind:'minus',color:TONE.grey,text:money(-buyGst)},{label:dueName,value:due,kind:'end',color:TONE.profit,good:true,text:money(Math.abs(due))}],{height:222}));
-  // 仕入れのGST: per kind of expense, then the ones that cannot be claimed yet.
-  const byKind=[...new Set(buys.map(x=>x.kind))].map(k=>{const l=buys.filter(x=>x.kind===k);return {k,l,sum:sum(l,x=>x.sum),gst:sum(l,x=>x.gst)};}).sort((a,b)=>(a.k==='前の期の調整')-(b.k==='前の期の調整')||b.gst-a.gst);
-  const missing=buys.filter(x=>x.noInvoice),free=buys.filter(x=>!x.gst&&!x.noInvoice&&x.kind!=='前の期の調整'),kindOpen=r=>()=>drill(r.k,buyTip,r.l,buyCols);
+  const kinds=accrual?[['sale','送った書類'],['refund','調整書（返金）']]:[['sale','受け取ったお金'],['refund','返したお金']];
+  const taxedList=lines.filter(x=>Math.abs(x.taxed)>0.004).map(x=>({...x,sum:x.taxed})),freeList=lines.filter(x=>Math.abs(x.free)>0.004).map(x=>({...x,sum:x.free,gst:0}));
+  const salesGst=round2(sum(lines,x=>x.gst)),buyGst=round2(sum(buys,x=>x.gst)),taxedSum=round2(sum(lines,x=>x.taxed)),freeSum=round2(sum(lines,x=>x.free)),refunds=lines.filter(x=>x.kind==='refund');
+  const lineCols=[['日付',x=>slash(x.t)],['受付番号',x=>noLink(x.b)],['書類',x=>clipText(x.ref||'')],['お客様',x=>clipText(x.b.name)],['内容',x=>clipText(x.label)],['GST込み',x=>money(x.sum),'is-num'],['GST',x=>money(x.gst),'is-num']];
+  const salesTip=(accrual?TIP.gstAccrual:TIP.gstCash)+'\n\n'+TIP.gstRule,buyTip=TIP.gstBuy+'\n\n'+TIP.gstRule;
+  const mark=x=>el('span',{class:'rough-exp-warn',title:'Tax invoiceが付いていません',text:'！'+money(x.gst)});
+  const buyCols=[['支払日',x=>slash(x.t)],['経費',x=>el('a',{href:expenseHrefOf(x),text:x.no||'事業の経費'})],['種類',x=>clipText(x.kind)],['金額',x=>money(x.sum),'is-num'],['GST',x=>x.noInvoice?mark(x):x.gst?money(x.gst):'—','is-num']];
+  const salesOpen=(label,list,tip=salesTip)=>list.length?button(label,()=>drill(label,tip,list,lineCols),{class:'rx-link'}):label;
+  const salesBox=box('売上のGST',{tip:TIP.gstSales+'\n\n'+salesTip,right:[until()<view.to?el('span',{text:(([,m,d])=>(m+1)+'月'+d+'日')(partsOf(until()))+'までの分'}):null]},el('p',{class:'rx-big'},button(money(salesGst),()=>drill('売上のGST',salesTip,lines,lineCols),{class:'rx-link'})),
+   note(salesOpen('GSTのかかる売上（10%・GST込み）',taxedList),money(taxedSum)),note('うちGST',money(salesGst)),note(salesOpen('GSTのかからない売上（明細の「GSTなし」）',freeList,salesTip+'\n\n'+TIP.gstFree),money(freeSum)),
+   note(salesOpen(accrual?'うち調整書（返金）':'うち返したお金',refunds),refunds.length?money(sum(refunds,x=>x.sum)):'なし'));
+  // 仕入れのGST: per kind of expense, and the ones without a tax invoice marked.
+  const byKind=[...new Set(buys.map(x=>x.kind))].map(k=>{const l=buys.filter(x=>x.kind===k);return {k,l,sum:sum(l,x=>x.sum),gst:sum(l,x=>x.gst)};}).sort((a,b)=>b.gst-a.gst);
+  const missing=buys.filter(x=>x.noInvoice),free=buys.filter(x=>!x.gst),kindOpen=r=>()=>drill(r.k,buyTip,r.l,buyCols);
   const costs=box('仕入れのGST',{tip:buyTip,right:[more('経費を見る','#/expenses/?rough=1')]},el('p',{class:'rx-big'},button(money(buyGst),()=>drill('仕入れのGST',buyTip,buys,buyCols),{class:'rx-link'})),ranks(byKind.slice(0,5).map(r=>({label:r.k,value:r.gst,text:money(r.gst),side:buyGst>0?Math.round(r.gst/buyGst*100)+'%':'',color:TONE.cost,open:kindOpen(r)})),{empty:'この期間の経費はありません。'}),
-   note(missing.length?button('Tax invoiceのない経費 '+missing.length+'件',()=>drill('Tax invoiceのない経費',buyTip,missing,buyCols),{class:'rx-link'}):'Tax invoiceのない経費',missing.length?'差し引けない '+money(sum(missing,x=>x.held)):'なし',missing.length?'is-minus':''),note('GSTが含まれていない経費',free.length?button(free.length+'件',()=>drill('GSTが含まれていない経費',buyTip,free,buyCols),{class:'rx-link'}):'なし'));
+   note(missing.length?button('Tax invoiceのない経費 '+missing.length+'件',()=>drill('Tax invoiceのない経費',buyTip,missing,buyCols),{class:'rx-link'}):'Tax invoiceのない経費',missing.length?'！ '+money(sum(missing,x=>x.gst)):'なし'),note('GSTが含まれていない経費',free.length?button(free.length+'件',()=>drill('GSTが含まれていない経費',buyTip,free,buyCols),{class:'rx-link'}):'なし'));
   const tabs=tableSwitch('gst',[['sale','売上のGST'],['buy','仕入れのGST']]),sale=view.list.gst==='sale';
   const line=(label,list,cls='',tip=salesTip)=>el('tr',{class:cls},el('td',{},list.length?button(label,()=>drill(label,tip,list,lineCols),{class:'rx-link'}):label),num(list.length+'件'),num(money(sum(list,x=>x.sum))),strong(money(sum(list,x=>x.gst))));
-  const tbl=sale?sheet([['区分'],['件数','is-num',140],['GST込み','is-num',200],['GST','is-num',200]],[...kinds.map(([k,l])=>line(l,sold.filter(x=>x.kind===k))),line('売上の計',sold,'is-sum'),line('うちGSTのかかる売上',taxedList),line('うちGSTのかからない売上（明細の「GSTなし」）',freeList,'',salesTip+'\n\n'+TIP.gstFree),...(accrual?[line('回収不能',bad),...(back.length?[line('回収',back)]:[])]:[])])
+  const tbl=sale?sheet([['区分'],['件数','is-num',140],['GST込み','is-num',200],['GST','is-num',200]],[...kinds.map(([k,l])=>line(l,lines.filter(x=>x.kind===k))),line('売上の計',lines,'is-sum'),line('うちGSTのかかる売上（10%）',taxedList),line('うちGSTのかからない売上（明細の「GSTなし」）',freeList,'',salesTip+'\n\n'+TIP.gstFree)])
    :sheet([['経費の種類'],['件数','is-num',140],['金額','is-num',200],['GST','is-num',200]],byKind.map(r=>el('tr',{},el('td',{},button(r.k,kindOpen(r),{class:'rx-link'})),num(r.l.length+'件'),num(money(r.sum)),strong(money(r.gst)))),{empty:'この期間の経費はありません。',foot:byKind.length?el('tr',{},el('td',{text:'仕入れの計'}),num(buys.length+'件'),num(money(sum(buys,x=>x.sum))),num(money(buyGst))):null});
-  return [row('is-two',fall,costs),listBox(tabs,{tip:sale?salesTip:buyTip},tbl)];
+  return [row('is-two',salesBox,costs),listBox(tabs,{tip:sale?salesTip:buyTip},tbl)];
  }
 
  // スタッフ: the strip 稼働時間・人件費・遅刻・欠勤・チップ・締め, the one pressed under it. 管理者権限以上 only.
@@ -1402,9 +1187,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   closing=view.tab==='staff'&&view.kpi.staff==='close'?payroll.draw():null;
   const old=bar.querySelector('a.rough-rep-csv');if(old)URL.revokeObjectURL(old.href);
   bar.replaceChildren(switchGroup(TABS(),view.tab,v=>{view.tab=v;usual();paint();},'集計の種類'),periodPart(),el('span',{class:'rx-ends'},filterButton(),csv()));
-  const lock=view.tab==='gst'?gstLock():null;
-  basisSlot.replaceChildren(...(view.tab==='gst'?[partSwitch([['accrual','請求した日で数える'],['cash','受け取った日で数える']],view.basis,v=>{view.basis=v;paint();},'数え方'),infoTip('・請求した日で数える：'+TIP.gstAccrual()+'\n\n・受け取った日で数える：'+TIP.gstCash+'\n\n初めの数え方は、設定の「会社情報」で選んだものです。','数え方の説明'),
-   el('span',{class:'rough-rep-lock'},el('span',{text:lock?'申告済み：'+slash(lock.date+'T12:00')+' まで':'申告済みの期：なし'}),role==='company_admin'?button('申告した期を記録',()=>lockDialog(paint),{class:'rough-side'}):null)]:[]));
+  basisSlot.replaceChildren(...(view.tab==='gst'?[partSwitch(GST_BASES,view.basis,v=>{view.basis=v;paint();},'数え方'),infoTip('・'+TIP.gstAccrual+'\n\n・'+TIP.gstCash+'\n\n初めは「請求した日で数える」です。','数え方の説明')]:[]));
   body.replaceChildren(...({sales,ads,labour,bills:billsTab,gst,staff:staffTab})[view.tab]());
  }
  node.append(bar,basisSlot,body);usual();paint();

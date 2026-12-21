@@ -85,7 +85,7 @@
 .is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 288px))}
 .is-board .rough-board>.rough-shift-bar .rough-search>input{padding-left:12px}
 .rough-log-what{display:flex;align-items:center;gap:7px;min-width:0}.rough-log-what::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
-.rough-log-what.is-late{--dot:#f2b400}.rough-log-what.is-absent{--dot:#8e24aa}.rough-log-what.is-sick{--dot:#90a4ae}.rough-log-what.is-noshow{--dot:#37474f}.rough-log-what.is-leave{--dot:#1e88e5}.rough-log-what.is-fix{--dot:#78909c}.rough-log-what.is-adjust{--dot:#ef6c00}.rough-log-what.is-pattern{--dot:#5c6bc0}
+.rough-log-what.is-late{--dot:#f2b400}.rough-log-what.is-absent{--dot:#8e24aa}.rough-log-what.is-sick{--dot:#90a4ae}.rough-log-what.is-noshow{--dot:#37474f}.rough-log-what.is-leave{--dot:#1e88e5}.rough-log-what.is-fix{--dot:#78909c}.rough-log-what.is-adjust{--dot:#ef6c00}.rough-log-what.is-pattern{--dot:#5c6bc0}.rough-log-what.is-import{--dot:#26a69a}
 .is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;gap:6px;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
 .is-rough .rough-shift.is-board.is-log .rough-shift-foot{padding:0 2px}
 .rough-dialog .rough-shift-openlog{height:32px;min-height:0;padding:0 18px;font-size:13px}
@@ -130,5 +130,10 @@
 .rough-shift-logpicks .rough-shift-kpi.is-sick,.rough-pickpanel.is-log .is-sick{--dot:#90a4ae}.rough-shift-logpicks .rough-shift-kpi.is-leave,.rough-pickpanel.is-log .is-leave{--dot:#1e88e5}
 .rough-shift-logpicks .rough-shift-kpi.is-fix,.rough-pickpanel.is-log .is-fix{--dot:#78909c}.rough-shift-logpicks .rough-shift-kpi.is-pattern,.rough-pickpanel.is-log .is-pattern{--dot:#5c6bc0}
 .rough-shift-logpicks .rough-shift-kpi.is-adjust,.rough-pickpanel.is-log .is-adjust{--dot:#ef6c00}
+.rough-shift-logpicks .rough-shift-kpi.is-import,.rough-pickpanel.is-log .is-import{--dot:#26a69a}
 .is-board .rough-board .rough-shift-added.is-paused{opacity:.45}
 .is-board .rough-board .rough-shift-added.is-paused>.rough-shift-addedx{cursor:default}
+/* 勤怠管理のCSV (rough-shift-csv.js): the import window's check, its date and time columns kept to their length. */
+.rough-cs-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.rough-cs-template{height:32px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.rough-att-csv .rough-cs-importtable th:nth-child(n+3){width:110px}.rough-att-csv .rough-cs-importtable th:nth-child(3){width:136px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(4){width:72px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(5),.rough-att-csv.is-done .rough-cs-importtable th:nth-child(6){width:148px}.rough-att-csv.is-done .rough-cs-importtable th:last-child{width:118px}.rough-att-csv .rough-cs-importtable th:last-child{width:150px}.rough-att-csv .rough-cs-importtable th:nth-child(2){width:auto}
