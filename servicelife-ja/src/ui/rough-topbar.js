@@ -24,3 +24,8 @@ export const stepButtons=(move,now='今日')=>[
 // month to pick a day from (rough-day-picker.js). Jobber's schedule shows the month as bold words with ⌄ that open a date picker.
 export const periodButton=(title,open)=>{title.classList.add('rough-top-range');
  return button([title,icon('chevron-down')],()=>open(),{class:'rough-top-btn rough-top-period','aria-haspopup':'dialog','aria-label':'日付を選ぶ'});};
+
+// The shown period as the row's heading (2026-12-21 本人 案2, as Jobber's timesheets and ServiceLife): bold words with a small ⌄ and no box,
+// the head of the row, ‹ › and the way back to now after it. It opens the same month to pick a day from (rough-day-picker.js).
+export const periodHeading=(title,open)=>{title.classList.add('rough-top-range');
+ return button([title,icon('chevron-down')],()=>open(),{class:'rough-top-heading','aria-haspopup':'dialog','aria-label':'日付を選ぶ'});};

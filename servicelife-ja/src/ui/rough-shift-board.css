@@ -1,16 +1,57 @@
 /* 勤怠管理 (rough-shift-board.js). One white sheet: the period as its title, small labels, the table. */
 .is-rough .rough-shift.rough-tool.is-board>.rough-board{--line:#eceff1;--head-bg:#fff;--head-ink:#5b6870;padding:0;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(20,40,30,.08),0 6px 20px rgba(20,40,30,.04);overflow:clip}
-/* 2026-12-20 本人: the row of Jobber's timesheets — ‹ the date › and the periods as boxes of one height, then the search and the section's switch,
-   every piece a box (rough-topbar.css); under it the numbers as coloured labels, as wide as the row, so left and right are equal.
-   Every tab has the same places: the second row 56px, the table from 106px of the sheet. */
-.is-board .rough-board>.rough-shift-bar.rough-shift-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:12px 16px 0}
-.is-board .rough-shift-bar>.rough-shift-ctl{display:flex;flex:none;align-items:center;gap:8px}.is-board .rough-shift-spans{display:inline-flex}.is-board .rough-shift-spans[hidden]{display:none}
-.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:0 1 220px;width:auto;min-width:80px;max-width:none;margin:0 0 0 auto}.is-board .rough-board>.rough-shift-bar>.rough-search[hidden]{display:none}
-.is-board .rough-shift-bar>.rough-shift-end{flex:none;display:flex;gap:8px;margin:0}.is-board .rough-shift-end>.rough-top-seg>.rough-top-segbtn{padding:0 10px}.is-board .rough-search[hidden]+.rough-shift-end{margin-left:auto}
-.is-board .rough-shift-end .rough-chat-line{width:16px;height:16px;margin-right:5px;vertical-align:-3px;stroke-width:2.2}
-.is-board .rough-board:not(:has(>:is(.rough-shift-kpis,.rough-shift-filters):not([hidden])))>.rough-shift-bar.rough-shift-bar{padding-bottom:12px}
+/* 2026-12-22 本人 v3 (Jobber's timesheets, 「Jobberの上の段を忠実に写した」, with the Japanese written plainer): two rows. Row 1: the period as the
+   heading (150px, so ← → stand still), ← → and the way back to now in white boxes, the length in a grey switch at the right end. Row 2: what to
+   see as round labels (分類｜全員 20人), the 札 and ＋, the search at the right end. 16px between the rows. Where a row is longer than the window
+   (a long language, many labels), it scrolls sideways rather than folding (CLAUDE.md 6項). */
+.is-board .rough-board>.rough-shift-bar.rough-shift-bar{--ink:#1d2a30;display:block;height:auto;min-height:0;margin:0;padding:12px 16px;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.is-board .rough-shift-bar>:is(.rough-shift-row1,.rough-shift-row2){display:flex;flex-wrap:nowrap;align-items:center;min-width:max-content}
+.is-board .rough-shift-bar>.rough-shift-row1{height:32px}
+.is-board .rough-shift-bar>.rough-shift-row2{height:40px;margin-top:16px;gap:8px}
+.is-board .rough-shift-bar .rough-shift-ctl{display:flex;flex:none;align-items:center;margin-right:auto}
+.is-board .rough-shift-mark{display:inline-flex;flex:none}.is-board .rough-shift-mark svg{display:block;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.is-rough .is-board .rough-shift-bar .rough-top-heading.rough-top-heading{width:150px;height:32px;gap:13px;margin:0 21px 0 0;padding:0;border-radius:0;background:none;color:var(--ink);justify-content:flex-start}
+.is-rough .is-board .rough-shift-bar .rough-top-heading.rough-top-heading:not(:disabled):hover,.is-rough .is-board .rough-shift-bar .rough-top-heading.is-opened{background:none;color:#000}
+.is-rough .is-board .rough-shift-bar .rough-top-heading>.rough-top-range{font-size:18px;font-weight:700;letter-spacing:0}
+.is-board .rough-shift-bar .rough-top-heading:disabled>.rough-shift-mark{visibility:hidden}
+.is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn:is(.rough-top-step,.rough-shift-now){display:inline-grid;place-items:center;height:32px;min-height:0;margin:0 0 0 9px;border:1px solid #ddd;border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:400;line-height:1;box-shadow:none}
+.is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-step{width:38px;padding:0}
+.is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn.rough-shift-now{min-width:73px;margin-left:8px;padding:0 16px;white-space:nowrap}
+.is-rough .is-board .rough-shift-bar .rough-top-heading+.rough-top-btn.rough-top-btn.rough-top-step{margin-left:0}
+.is-rough .is-board .rough-shift-bar .rough-top-btn:is(.rough-top-step,.rough-shift-now):not(:disabled):hover{background:#f6f6f4}
+.rough-shift-now>span{grid-area:1/1}.rough-shift-now>span:not(.is-on){visibility:hidden}
+/* 承認 (全部の期間): no ← → nor 今週, and the heading where it stands on the other tabs. */
+.is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn:is(.rough-shift-now,.rough-top-step).is-blank{display:none}
+/* The length: a grey switch, the one chosen white (Jobber's Day | Week), every choice as wide as the widest. 承認 keeps its place, empty. */
+.is-board .rough-shift-bar .rough-shift-spans{display:inline-flex;flex:none;margin-left:16px}.is-board .rough-shift-bar .rough-shift-spans.is-blank{visibility:hidden}
+.is-board .rough-shift-spanset{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);height:32px;border-radius:8px;background:#deddd4}
+.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn{height:32px;min-height:0;margin:0;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:13px;font-weight:400;line-height:1;white-space:nowrap;box-shadow:none;cursor:pointer}
+.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn.is-on{background:#fff;box-shadow:inset 0 0 0 1px #e2e2e2;cursor:default}
+.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn:not(.is-on):hover{color:#000}
+/* 確認's records to check: a small round on its label. */
+.rough-who-pick>.rough-who-pick-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1e88e5;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}.rough-who-pick>.rough-who-pick-badge[hidden]{display:none}
+.is-board .rough-shift-bar :is(.rough-shift-kpis,.rough-shift-filters)[hidden]{display:none}
+.is-rough .is-board .rough-board>.rough-shift-bar :is(.rough-shift-kpis,.rough-shift-filters).rough-shift-filters:not([hidden]),.is-rough .is-board .rough-board>.rough-shift-bar .rough-shift-kpis.rough-shift-kpis:not([hidden]){display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:8px;width:auto;height:auto;min-height:0;margin:0;padding:0;background:none;box-shadow:none}
+/* What to see, as a round label: its word, a thin line, the choice (分類｜全員 20人, 表示｜承認, 並べ方｜1日ごと, 確認｜すべて). No dot nor ⌄. */
+.is-rough .is-board .rough-shift-bar .rough-who-pick.rough-shift-pill{display:inline-flex;align-items:center;gap:0;height:40px;min-height:0;padding:0 17px;border:0;border-radius:20px;background:#e0ddd3;color:var(--ink);font-size:13px;font-weight:400;line-height:1;white-space:nowrap;box-shadow:none}
+.is-rough .is-board .rough-shift-bar .rough-who-pick.rough-shift-pill:hover{filter:none;background:#d6d3c8}
+.is-board .rough-shift-pill>:is(.rough-who-pick-dot,.fa-chevron-down){display:none}
+.is-board .rough-shift-pill>.rough-shift-pillsep{flex:none;width:1px;height:16px;margin:0 10px;background:var(--ink)}
+.is-rough .is-board .rough-shift-bar .rough-shift-pill>:is(.rough-who-pick-word,.rough-who-pick-num){color:var(--ink);font-weight:400}
+.is-board .rough-shift-pill>.rough-who-pick-num:not([hidden]){margin-left:.3em}
+.is-board .rough-shift-pill>.rough-who-pick-badge{margin-left:8px}
+.is-rough .is-board .rough-shift-bar .rough-shift-tools{flex:none;display:flex;align-items:center;gap:4px;margin:0}
+.is-rough .is-board .rough-shift-bar .rough-shift-picked{margin:0 4px;font-size:12px;white-space:nowrap}
+.is-board .rough-shift-bar .rough-shift-row2>.rough-search{flex:none;margin-left:auto}.is-board .rough-shift-bar .rough-shift-row2>.rough-search[hidden]{display:none}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-kpis>.rough-shift-addleave{flex:none;margin:0;height:32px;min-height:0;padding:0 12px;border-radius:var(--box-r);font-size:13px}
+/* The section's switch, in the page's head 24px from the name's ⓘ (ServiceLife's head). The ⓘ keeps its place on the tabs that have none, so the
+   switch stands still; the count of asks waiting is a small blue round after its word. */
+.is-rough .page-header:has(>.rough-shift-end)>h1{flex:none}
+.is-rough .page-header>.rough-shift-end{display:flex;flex:1 1 auto;min-width:0;margin:0 0 0 16px}
+.is-rough .page-header>.rough-shift-end>.rough-top-seg{height:36px}
+.is-rough .page-header>.rough-shift-end .rough-top-segbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:76px;padding:0 12px;box-sizing:border-box;font-weight:500}
+.is-rough .page-header>.rough-shift-end .rough-top-segbtn.is-on{font-weight:700}
 /* The labels: the number, the colour's meaning and the filter in one. */
-.is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]),.is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters:not([hidden]){display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:auto;height:56px;min-height:0;margin:0;padding:0 16px;box-sizing:border-box}
 .is-board .rough-board .rough-shift-kpiset{display:contents}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi{display:inline-flex;flex:none;flex-direction:row;align-items:center;justify-content:center;gap:7px;width:auto;height:28px;min-height:0;margin:0;padding:0 10px;border:0;border-radius:var(--box-r);background:var(--chip,#f3f4f6);box-shadow:none;color:var(--ink);cursor:pointer}
 .is-rough .is-board .rough-board .rough-shift-kpi.rough-shift-kpi small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--num,var(--ink));white-space:nowrap}
@@ -22,9 +63,10 @@
 .is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.is-on{box-shadow:inset 0 0 0 1.5px var(--dot,#90a4ae)}.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.is-all.is-on{background:#f3faf3}
 /* The labels as wide as their words, 8px apart from the left (2026-12-21 本人, 勤怠管理 only); a label chosen has × after its number. */
 .is-board .rough-board .rough-shift-kpi>.rough-shift-kpix{margin-left:-1px;font-style:normal;font-size:13px;font-weight:600;line-height:1;color:var(--num,var(--ink))}
-.is-rough .is-board .rough-board>.rough-shift-filters.rough-shift-filters>select{height:34px;min-height:0;font-size:12px}.is-board .rough-board>.rough-shift-filters[hidden]{display:none}
 /* The table. */
-.is-rough .rough-shift.rough-tool.is-board .table-scroll{max-height:max(320px,calc(100vh - 218px));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+/* The sideways bar's room is kept on every length (週 fits, 月度 scrolls), as the page keeps its own with scrollbar-gutter, so the
+   table's box and its last row stand still when the length is changed (2026-12-21 本人「カクカク動く」). */
+.is-rough .rough-shift.rough-tool.is-board .table-scroll{overflow-x:scroll;overflow-y:auto;max-height:max(320px,calc(100vh - 224px));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 .is-rough .rough-shift.rough-tool.is-board .booking-table thead th{box-shadow:inset 0 -1px var(--line)}
 .is-rough .rough-shift.rough-tool.is-board :is(.rough-shift-table,.rough-shift-daylist,.rough-shift-records,.rough-shift-asklist)>thead>tr>th{height:44px;padding-top:0;padding-bottom:0;vertical-align:middle;box-sizing:border-box}
 /* Every band is 32px and every row 44px, so a row stands at the same height on every tab. */
@@ -36,7 +78,8 @@
 .is-board .rough-board-day b{font-size:14px;font-weight:700;line-height:26px;color:#263238}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody :is(th,td){border-bottom-color:#f3f5f5}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table td.rough-shift-day-cell.rough-shift-day-cell{padding:0 3px}
-.is-board .rough-board-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:38px;min-height:0;margin:0;padding:0 2px;border:1px solid transparent;border-radius:8px;background:var(--cell,#fff);color:#263238;font-size:12px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+/* The cells square (2026-12-21 本人: 丸い箱が1つずつ並ぶと「ポップで可愛らしい」→ 四角くカクカクに). */
+.is-board .rough-board-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:38px;min-height:0;margin:0;padding:0 2px;border:1px solid transparent;border-radius:2px;background:var(--cell,#fff);color:#263238;font-size:12px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 .is-board .rough-board-top{font-weight:600}
 .is-board .rough-board-under{font-size:11px;line-height:13px;letter-spacing:-.25px;color:var(--word,#6b7a80)}
 .is-board .rough-board-cell.is-plan{border-color:#dfe3e8}.is-board .rough-board-cell.is-plan .rough-board-top{font-weight:500}
@@ -64,15 +107,12 @@
 .rough-dialog.is-beside .rough-shift-markbox>.root-setting-row{display:block}
 .rough-dialog.is-beside .rough-shift-day{margin-bottom:12px}.rough-dialog .rough-shift-day li.is-booking{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 10px}.rough-dialog .rough-shift-day li.is-booking>a{grid-column:1/-1;justify-self:start}.rough-dialog .rough-shift-day li.is-booking+li{margin-top:8px}.rough-dialog .rough-shift-day li>a{flex:none;color:#1565c0;text-underline-offset:3px;font-variant-numeric:tabular-nums}.rough-dialog.is-beside textarea{height:62px;min-height:62px}.rough-dialog.is-beside .rough-form>:last-child{margin-bottom:0}
 .rough-dialog.is-beside:has(.rough-shift-parts){width:500px!important}
-.is-rough .rough-shift.rough-tool.is-board .table-scroll:has(>.rough-shift-records){max-height:max(320px,calc(100vh - 218px))}
-@media(max-width:1200px){.is-board .rough-board>.rough-shift-bar.rough-shift-bar{flex-wrap:wrap}.is-board .rough-shift-bar>.rough-shift-end{max-width:100%;margin-left:auto}.is-board .rough-board>.rough-shift-bar>.rough-search.rough-search{flex:1 1 160px}
- .is-rough .rough-shift.is-board .rough-board>.rough-shift-kpis.rough-shift-kpis:not([hidden]),.is-rough .rough-shift.is-board .rough-board>.rough-shift-filters.rough-shift-filters:not([hidden]){flex-wrap:wrap;height:auto;min-height:56px;padding:10px 16px}.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi{flex:none}}
-@media(max-width:600px){.is-board .rough-shift-bar>.rough-shift-ctl{flex-wrap:wrap;max-width:100%}.is-board .rough-shift-bar>.rough-shift-end{margin:0}.is-rough .rough-shift.is-board .rough-board .rough-shift-kpi.rough-shift-kpi.rough-shift-kpi{flex:1 0 auto}.is-board .rough-shift-filters>.rough-shift-tools{flex:1 0 100%}}
+.is-rough .rough-shift.rough-tool.is-board .table-scroll:has(>.rough-shift-records){max-height:max(320px,calc(100vh - 224px))}
 .is-board .rough-board-ok{margin-left:2px;font-style:normal;font-size:11px;font-weight:700;color:#2e7d32}.is-board .rough-board-ok.is-paid{color:#90a4ae}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody tr.rough-shift-group>:is(th,td){background:#f3f4f6}
 
-/* 承認's number of asks without an answer. */
-.rough-top-segbtn .rough-shift-waiting{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#1e88e5;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}
+/* 要対応's number of asks without an answer, after its word. */
+.rough-top-segbtn .rough-shift-waiting{position:static;display:inline-block;min-width:18px;height:18px;margin:0;padding:0 5px;border-radius:9px;background:#1e88e5;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}
 /* 出退勤's second row: its period, as tall as the labels of the other views. */
 .rough-dialog .rough-shift-topunch{margin:0 0 8px}
 .is-rough .rough-shift.rough-tool.is-board tr.is-marked>*{background:#fff8e1}
@@ -82,15 +122,13 @@
 .rough-shift .rough-shift-records.rough-log th.is-date{width:190px}.rough-log-days{white-space:nowrap}.rough-shift .rough-log th.is-what{width:170px}
 .rough-shift .rough-log :is(th,td):not(.rough-shift-no,.rough-shift-who){padding-left:8px;padding-right:8px}
 /* The foot's pages stay on the first screen. */
-.is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 288px))}
-.is-board .rough-board>.rough-shift-bar .rough-search>input{padding-left:12px}
+.is-rough .rough-shift.rough-tool.is-board.is-log .table-scroll{max-height:max(320px,calc(100vh - 294px))}
 .rough-log-what{display:flex;align-items:center;gap:7px;min-width:0}.rough-log-what::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
 .rough-log-what.is-late{--dot:#f2b400}.rough-log-what.is-absent{--dot:#8e24aa}.rough-log-what.is-sick{--dot:#90a4ae}.rough-log-what.is-noshow{--dot:#37474f}.rough-log-what.is-leave{--dot:#1e88e5}.rough-log-what.is-fix{--dot:#78909c}.rough-log-what.is-adjust{--dot:#ef6c00}.rough-log-what.is-pattern{--dot:#5c6bc0}.rough-log-what.is-import{--dot:#26a69a}
 .is-rough .rough-shift .rough-log .rough-log-who{display:flex;align-items:center;gap:6px;width:100%;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:2px}
 .is-rough .rough-shift.is-board.is-log .rough-shift-foot{padding:0 2px}
 .rough-dialog .rough-shift-openlog{height:32px;min-height:0;padding:0 18px;font-size:13px}
 .is-log .rough-shift-foot>.rough-bk-foot{width:100%}
-.is-rough .rough-shift.is-board .rough-shift-kpis>.rough-shift-addleave{flex:none;margin:0 0 0 auto;height:30px;min-height:0;padding:0 12px;border-radius:var(--box-r);font-size:12px}
 /* The bookings in 割り当て済みの予約が○件あります: the time and the person, the number under them, in the middle as the window's words; the date, the
    time and the name start at the same place on every line (listWhen, as 予約一覧). Every one
    of them. From five on, three and the top of the fourth stand there and the list alone scrolls. */
@@ -104,20 +142,21 @@
 .is-board .rough-board .rough-shift-added{position:relative;display:inline-flex;flex:none}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-added>.rough-shift-addedx{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:16px;height:16px;min-width:0;min-height:0;padding:0;border:1px solid #cfd8dc;border-radius:50%;background:#fff;color:#455a64;font-size:11px;font-weight:700;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-added>.rough-shift-addedx:hover{background:#eceff1}
-.is-rough .rough-shift.is-board .rough-board .rough-shift-addpick{flex:none;display:grid;place-items:center;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:1px solid #dfe3e8;border-radius:var(--box-r);background:#fff;color:#2e7d32;font-size:16px;font-weight:600;line-height:1}
-.is-rough .rough-shift.is-board .rough-board .rough-shift-addpick:hover{background:#f5f7f8}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-addpick{flex:none;display:grid;place-items:center;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font-size:16px;font-weight:600;line-height:1}
+/* 札を足す「＋」: an icon only, as CLAUDE.md 6項's icon buttons (2026-12-21 本人「外枠みたいなやつ…外していい」「とにかく緑じゃない方がいい」); a cursor darkens it, no grey box. */
+.is-rough .rough-shift.is-board .rough-board .rough-shift-addpick:is(:hover,:focus-visible){background:none;color:#000}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-clearpicks{flex:none;height:28px;min-height:0;padding:0 6px;border:0;background:none;color:#455a64;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 /* 「札を選ぶ」: opened beneath ＋, title in the middle and × on the right; ticked labels are added at once. */
-.rough-pickpanel{position:fixed;z-index:60;width:352px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:10px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
+.rough-pickpanel{position:fixed;z-index:60;width:352px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:var(--box-r);background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
 .rough-pickpanel>header{position:relative;display:flex;align-items:center;justify-content:center;height:40px;border-bottom:1px solid #eceff1}
 .rough-pickpanel>header strong{font-size:13px;font-weight:700}
 .rough-pickpanel .rough-pickpanel-x{position:absolute;right:6px;top:6px;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:#607d8b;font-size:16px;line-height:1;cursor:pointer}
 .rough-pickpanel .rough-pickset{padding:8px 12px 0}
 .rough-pickpanel .rough-pickset-head{display:flex;align-items:center;justify-content:space-between;height:28px;font-size:11px;font-weight:600;color:#607d8b}
-.rough-pickpanel .rough-pickset-all{height:24px;min-height:0;padding:0 8px;border:0;border-radius:6px;background:#eceff1;color:#37474f;font-size:11px;font-weight:600;cursor:pointer}
+.rough-pickpanel .rough-pickset-all{height:24px;min-height:0;padding:0 8px;border:0;border-radius:var(--box-r);background:#eceff1;color:#37474f;font-size:11px;font-weight:600;cursor:pointer}
 .rough-pickpanel .rough-pickset-all:disabled{opacity:.45;cursor:default}
 .rough-pickpanel .rough-pickset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.rough-pickpanel .rough-pickset-item{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border:1px solid #eceff1;border-radius:8px;cursor:pointer;white-space:nowrap}
+.rough-pickpanel .rough-pickset-item{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border:1px solid #eceff1;border-radius:var(--box-r);cursor:pointer;white-space:nowrap}
 .rough-pickpanel .rough-pickset-item:hover{background:#f7f9fa}
 .rough-pickpanel .rough-pickset-item input{margin:0;flex:none}
 .rough-pickpanel .rough-pickset-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,#b0bec5)}
@@ -137,3 +176,17 @@
 .rough-cs-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .rough-cs-template{height:32px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .rough-att-csv .rough-cs-importtable th:nth-child(n+3){width:110px}.rough-att-csv .rough-cs-importtable th:nth-child(3){width:136px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(4){width:72px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(5),.rough-att-csv.is-done .rough-cs-importtable th:nth-child(6){width:148px}.rough-att-csv.is-done .rough-cs-importtable th:last-child{width:118px}.rough-att-csv .rough-cs-importtable th:last-child{width:150px}.rough-att-csv .rough-cs-importtable th:nth-child(2){width:auto}
+
+/* The buttons inside 勤怠管理 (休暇を追加, 打刻, 取り消し・承認, …): the corners of the row above (2026-12-21 本人). The round ones (dots,
+   faces, counts) are not buttons. */
+.is-rough :is(.rough-shift,.rough-pickpanel) :is(button,select,input:not([type=checkbox],[type=radio])):not(.rough-shift-waiting,.rough-info){border-radius:var(--box-r)}
+
+/* 2026-12-22 本人 v3 (「日本語はダサい」: 記号と太字を減らす): in the sheet, bold only for the period's heading and the staff's names; every other
+   word, number and label in the normal weight. Icon fonts keep their own weight (their glyphs need it), and the buttons theirs (緑のボタン 600,
+   CLAUDE.md 6項: 承認・休暇を追加, and 取り消し beside them). */
+.is-rough .rough-shift.is-board .rough-board *:not([class*="fa-"],svg,svg *,.primary,.primary *,button:not([class]),button:not([class]) *){font-weight:400!important}
+.is-rough .rough-shift.is-board .rough-board .rough-shift-bar .rough-top-heading>.rough-top-range:not(#_):not(#__),
+.is-rough .rough-shift.is-board .rough-board .rough-shift-nameline .rough-clip:not(#_):not(#__),
+.is-rough .rough-shift.is-board .rough-board .rough-log-who:not(#_):not(#__){font-weight:700!important}
+/* 承認's heading (返事待ちの申請 3件) has no ← → after it, so it takes its own width. */
+.is-rough .is-board .rough-shift-bar .rough-top-heading.rough-top-heading:disabled{width:auto}

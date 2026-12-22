@@ -1,7 +1,8 @@
 /* The row above 予約スケジュール and 勤怠管理 (rough-topbar.js): one part, the same on both screens (2026-12-15 本人「書体も多分
    違うし、文字の大きさも違えし」). Every piece in the row is as tall as 予約一覧's filter boxes (select, measured 38px with the
    Inter of the new screens), words 13px; the period 14px, weight 700. Every piece is a box of one shape, its corners --box-r (2026-12-20 本人, from
-   the row of Jobber's timesheets 「並ぶなら…こういう風に綺麗に」「どうせだったら…揃ってる方が良くない？」「他のセクションにも…同じように」). */
+   the row of Jobber's timesheets 「並ぶなら…こういう風に綺麗に」「どうせだったら…揃ってる方が良くない？」「他のセクションにも…同じように」).
+   勤怠管理 alone has its corners at 2px for now (its block at the end). */
 :root{--top-h:38px;--box-r:8px;--box-line:#d9dfe3;--today-bg:var(--primary);--today-ink:#fff}
 /* 今日 on every calendar and table: the green and the ink of the main buttons (2026-12-16 本人「緑なら緑でいい…同じにした方が
    いい…統一されるし」). */
@@ -37,3 +38,28 @@
 .is-rough :is(.rough-cs-tools,.rough-exp-csvslot,.filters)>.rough-side,.is-rough .filters .rough-rep-csv,.is-rough .rough-cal-bar>.rough-cal-sidebtn{border-radius:var(--box-r)}
 .is-rough .is-cards>.dashboard-kpis>.dashboard-kpi{border-radius:var(--box-r)}
 .is-rough .rough-rep-ask select{border-radius:var(--box-r);padding-left:12px}
+/* The period as the row's heading (periodHeading, 2026-12-21 本人 案2): bold words with no box and a small ⌄; a cursor puts a light grey under it. */
+.rough-top-heading.rough-top-heading{display:inline-flex;align-items:center;gap:6px;flex:none;height:32px;min-height:0;margin:0 6px 0 0;padding:0 6px;border:0;border-radius:var(--box-r);background:none;color:#1c262b;white-space:nowrap;cursor:pointer}
+.rough-top-heading>.rough-top-range{margin:0;font-size:18px;font-weight:700;line-height:1;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.rough-top-heading>.fa-chevron-down{flex:none;font-size:10px;color:#90a4ae}
+.rough-top-heading.rough-top-heading:not(:disabled):hover,.rough-top-heading.is-opened{background:#f1f3f5}
+.rough-top-heading.rough-top-heading:disabled{cursor:default;opacity:1}.rough-top-heading:disabled>.fa-chevron-down{visibility:hidden}
+/* 勤怠管理 only (its page is .rough-shift.is-board; the windows it opens hang on body, hence :has): corners at 2px, as 勤怠のマス
+   (2026-12-21 本人「そのカレンダーのところとかもちゃんと考えてやれよ」: no in-between roundness), ‹ › as the arrows alone with no box
+   (本人「何でもかんでも囲われていて、すごいチープな感じ」), the chosen one of the switch a white piece with a thin edge and a soft shadow
+   (案B 本人「角がなくなったBで」). The other screens keep the shapes above until 勤怠管理's are settled (2026-12-22). */
+body:has(.rough-shift.is-board){--box-r:2px}
+body:has(.rough-shift.is-board) .rough-top-btn.rough-top-step{border-color:transparent;background:none;color:#5b6870}
+body:has(.rough-shift.is-board) .rough-top-btn.rough-top-step:not(:disabled):is(:hover,:focus-visible){background:none;color:#111}
+body:has(.rough-shift.is-board) .rough-top-seg>.rough-top-segbtn{border-radius:var(--box-r)}
+body:has(.rough-shift.is-board) .rough-top-seg:not(.is-part)>.rough-top-segbtn.is-on{box-shadow:0 0 0 1px rgba(20,30,40,.14),0 2px 4px rgba(20,30,40,.16)}
+body:has(.rough-shift.is-board) .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover::before,
+body:has(.rough-shift.is-board) .rough-date-pop,body:has(.rough-shift.is-board) .rough-date-pop.rough-date-pop.rough-date-pop .rough-date-times>button,
+body:has(.rough-shift.is-board) .rx-dates>.rough-date,body:has(.rough-shift.is-board) .rough-pick.rough-pick .rough-pick-act,
+body:has(.rough-shift.is-board) .rough-chip-panel,body:has(.rough-shift.is-board) .rough-chip-panel button,
+body:has(.rough-shift.is-board) .rough-pick .rough-pick-title,body:has(.rough-shift.is-board) .rough-pick .rough-pick-step,
+body:has(.rough-shift.is-board) .rough-pick .rough-pick-months>button,body:has(.rough-shift.is-board) .rough-day-day:hover,
+body:has(.rough-shift.is-board) a.rough-side,body:has(.rough-shift.is-board) .rough-cs-csvbtn{border-radius:var(--box-r)}
+body:has(.rough-shift.is-board) .rough-dialog.is-beside.rough-pick{border-radius:var(--box-r)!important}
+body:has(.rough-shift.is-board) .rough-pick .rough-pick-days>.is-from:not(.is-to){border-radius:var(--box-r) 0 0 var(--box-r)}
+body:has(.rough-shift.is-board) .rough-pick .rough-pick-days>.is-to:not(.is-from){border-radius:0 var(--box-r) var(--box-r) 0}

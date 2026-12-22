@@ -41,14 +41,18 @@ export function monthPane({at,today,isShown,go,off=()=>false,acts=[]}){
    return button(el('span',{text:d.getDate()}),()=>go(d),{class:(d.getMonth()===m?'':'is-other')+(is?' is-today':'')+(on?' is-shown':'')+(on&&!isShown(day(i-1))?' is-from':'')+(on&&!isShown(day(i+1))?' is-to':''),...(off(d)?{disabled:true}:{}),'aria-label':dayLabel(d)+(is?'（今日）':''),...(on?{'aria-current':'date'}:{})});}));};
  const months=()=>el('div',{class:'rough-pick-months'},...[...Array(12).keys()].map(i=>button((i+1)+'月',()=>{m=i;year=false;draw();},{class:(today.startsWith(y+'-'+pad(i+1))?'is-today':'')+(i===m?' is-shown':'')})));
  const draw=()=>{title.replaceChildren(y+'年'+(year?'':(m+1)+'月'),icon('chevron-down'));title.setAttribute('aria-expanded',String(year));body.replaceChildren(year?months():days());};
- draw();return {nodes:[el('div',{class:'rough-pick-head'},title,...acts,step('chevron-left',-1,'前へ'),step('chevron-right',1,'次へ')),body],show(d){if(d){y=d.getFullYear();m=d.getMonth();year=false;}draw();}};
+ draw();return {nodes:[el('div',{class:'rough-pick-head'},title,...acts,step('chevron-left',-1,'前へ'),step('chevron-right',1,'次へ')),body],show(d){if(d){y=d.getFullYear();m=d.getMonth();year=false;}draw();},isYear:()=>year};
 }
 
 // The period itself, picked under its words on 勤怠管理 (2026-12-19 本人: a small window beside it, not over the screen).
-// under: the period's button; at(): a day now shown; toToday(): whether 今日に戻る stands at the foot.
-export function pickPeriod({under,at,today,isShown,pick,toToday}){
- const go=d=>{dlg.close();pick(d);},foot=el('footer',{},button('今日に戻る',()=>go(new Date(today+'T12:00')),{class:'rough-pick-today'}));foot.hidden=!toToday();
- const dlg=el('dialog',{class:'dialog rough-dialog is-beside rough-pick','aria-label':'期間を選ぶ',tabindex:'-1'},...monthPane({at:at(),today,isShown,go}).nodes,foot);
+// under: the period's button; at(): a day now shown; now(): {word, at} — the way back to the present, in the words of the length shown
+// (今日・今週・今月度), standing where the date fields' 「今日」 does (2026-12-21 本人「今のリアルタイムに戻る動線のボタン」; Google
+// Calendar and Jobber keep a Today beside the month). On the twelve months it turns back to this month's days; on the days it moves there.
+export function pickPeriod({under,at,today,isShown,pick,now}){
+ const go=d=>{dlg.close();pick(d);},back=now();
+ const act=button(back.word,()=>pane.isYear()?pane.show(new Date(today+'T12:00')):go(back.at),{class:'rough-pick-act'});
+ const pane=monthPane({at:at(),today,isShown,go,acts:[act]});
+ const dlg=el('dialog',{class:'dialog rough-dialog is-beside rough-pick','aria-label':'期間を選ぶ',tabindex:'-1'},...pane.nodes);
  dlg.addEventListener('click',e=>{const r=dlg.getBoundingClientRect();if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dlg.close();});
  dlg.addEventListener('close',()=>{under.classList.remove('is-opened');dlg.remove();under.blur();},{once:true});
  document.body.append(dlg);dlg.showModal();dlg.focus();under.classList.add('is-opened');
