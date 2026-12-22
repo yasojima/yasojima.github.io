@@ -14,7 +14,7 @@
 .is-rough .is-board .rough-shift-bar .rough-top-heading.rough-top-heading:not(:disabled):hover,.is-rough .is-board .rough-shift-bar .rough-top-heading.is-opened{background:none;color:#000}
 .is-rough .is-board .rough-shift-bar .rough-top-heading>.rough-top-range{font-size:18px;font-weight:700;letter-spacing:0}
 .is-board .rough-shift-bar .rough-top-heading:disabled>.rough-shift-mark{visibility:hidden}
-.is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn:is(.rough-top-step,.rough-shift-now){display:inline-grid;place-items:center;height:32px;min-height:0;margin:0 0 0 9px;border:1px solid #ddd;border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:400;line-height:1;box-shadow:none}
+.is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn:is(.rough-top-step,.rough-shift-now){display:inline-grid;place-items:center;height:32px;min-height:0;margin:0 0 0 9px;border:1px solid #ddd;border-radius:var(--box-r);background:#fff;color:var(--ink);font-size:13px;font-weight:400;line-height:1;box-shadow:none}
 .is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-step{width:38px;padding:0}
 .is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn.rough-shift-now{min-width:73px;margin-left:8px;padding:0 16px;white-space:nowrap}
 .is-rough .is-board .rough-shift-bar .rough-top-heading+.rough-top-btn.rough-top-btn.rough-top-step{margin-left:0}
@@ -24,9 +24,9 @@
 .is-rough .is-board .rough-shift-bar .rough-top-btn.rough-top-btn:is(.rough-shift-now,.rough-top-step).is-blank{display:none}
 /* The length: a grey switch, the one chosen white (Jobber's Day | Week), every choice as wide as the widest. 承認 keeps its place, empty. */
 .is-board .rough-shift-bar .rough-shift-spans{display:inline-flex;flex:none;margin-left:16px}.is-board .rough-shift-bar .rough-shift-spans.is-blank{visibility:hidden}
-.is-board .rough-shift-spanset{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);height:32px;border-radius:8px;background:#deddd4}
-.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn{height:32px;min-height:0;margin:0;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:13px;font-weight:400;line-height:1;white-space:nowrap;box-shadow:none;cursor:pointer}
-.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn.is-on{background:#fff;box-shadow:inset 0 0 0 1px #e2e2e2;cursor:default}
+.is-board .rough-shift-spanset{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);height:32px;border-radius:var(--box-r);background:#deddd4}
+.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn{height:32px;min-height:0;margin:0;padding:0 10px;border:2px solid transparent;border-radius:var(--box-r);background:none;background-clip:padding-box;color:var(--ink);font-size:13px;font-weight:400;line-height:1;white-space:nowrap;box-shadow:none;cursor:pointer}
+.is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn.is-on{background-color:#fff;box-shadow:inset 0 0 0 1px #e2e2e2;cursor:default}
 .is-rough .is-board .rough-shift-spanset>.rough-shift-spanbtn:not(.is-on):hover{color:#000}
 /* 確認's records to check: a small round on its label. */
 .rough-who-pick>.rough-who-pick-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1e88e5;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}.rough-who-pick>.rough-who-pick-badge[hidden]{display:none}
@@ -181,12 +181,24 @@
    faces, counts) are not buttons. */
 .is-rough :is(.rough-shift,.rough-pickpanel) :is(button,select,input:not([type=checkbox],[type=radio])):not(.rough-shift-waiting,.rough-info){border-radius:var(--box-r)}
 
-/* 2026-12-22 本人 v3 (「日本語はダサい」: 記号と太字を減らす): in the sheet, bold only for the period's heading and the staff's names; every other
-   word, number and label in the normal weight. Icon fonts keep their own weight (their glyphs need it), and the buttons theirs (緑のボタン 600,
+/* 2026-12-22 本人 v3 (「日本語はダサい」: 記号と太字を減らす): in the sheet, bold only for the period's heading, the staff's names and 差 at the
+   foot (small, so it needs the weight); every other word, number and label in the normal weight. Icon fonts keep their own weight (their glyphs need it), and the buttons theirs (緑のボタン 600,
    CLAUDE.md 6項: 承認・休暇を追加, and 取り消し beside them). */
 .is-rough .rough-shift.is-board .rough-board *:not([class*="fa-"],svg,svg *,.primary,.primary *,button:not([class]),button:not([class]) *){font-weight:400!important}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-bar .rough-top-heading>.rough-top-range:not(#_):not(#__),
 .is-rough .rough-shift.is-board .rough-board .rough-shift-nameline .rough-clip:not(#_):not(#__),
+.is-rough .rough-shift.is-board .rough-board .rough-shift-gap:not(#_):not(#__),
+.is-rough .rough-shift.is-board .rough-board tr.is-gap>.rough-shift-footword:not(#_):not(#__),
 .is-rough .rough-shift.is-board .rough-board .rough-log-who:not(#_):not(#__){font-weight:700!important}
 /* 承認's heading (返事待ちの申請 3件) has no ← → after it, so it takes its own width. */
 .is-rough .is-board .rough-shift-bar .rough-top-heading.rough-top-heading:disabled{width:auto}
+/* 承認's 休暇を追加: at the second row's right end, 8px left of the search and as tall (38px). */
+.is-board .rough-shift-bar .rough-shift-row2>.rough-shift-askadd{flex:none;display:flex;margin-left:auto}.is-board .rough-shift-bar .rough-shift-row2>.rough-shift-askadd[hidden]{display:none}
+.is-board .rough-shift-bar .rough-shift-row2>.rough-shift-askadd:not([hidden])+.rough-search{margin-left:0}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-askadd>.rough-shift-addleave{height:38px;min-height:0;margin:0;padding:0 14px;border-radius:var(--box-r);font-size:13px}
+/* The sideways bar's ground white, so only its thumb shows when there is something to scroll. */
+.is-rough .rough-shift.rough-tool.is-board .table-scroll{scrollbar-color:#c1c1c1 #fff}
+/* 担当スタッフ's period under the table: not bold (v3: bold is dates and names only), 12px below the table, ⓘ just after the words. */
+.is-rough .rough-shift.is-board .rough-shift-foot .rough-shift-paysum.is-own{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;font-weight:400}
+/* シフトを提出's day (12/14（月）, 78px wide) inside its own box; the switch beside it keeps its place (the box 6px wider, the gap 6px less). */
+.rough-shift-subrow>.rough-shift-subday{width:78px;margin-right:-6px}

@@ -45,7 +45,7 @@ export function logRows(){
 export const logOn=(who,date)=>logRows().filter(r=>r.who===idOf(who)&&r.date<=date&&date<=r.to);
 const LOG_TIP='理由を書いて保存した勤怠の記録と、返事をした申請を、1件ずつ新しい日から並べます。\n・遅刻・当日欠勤・病欠・無断欠勤\n・打刻の修正と、その申請\n・休暇の申請と取り消し\n・申請の承認と取り消し（休暇・打刻の修正・初期設定の変更。承認には理由がありません）\n・調整の依頼\n・CSVの取り込みと、その取り消し（誰が・いつ・何日分）\n\n左のスタッフの名前を押すと、その人の記録だけになります。\n左上の上の「＋」で札を足すと、その記録だけになります。\n理由にカーソルを当てると、全文と、入力した人・日時が出ます。\n\n付けた後に直した時は、直した記録も1件になります。\n回数は、集計レポートの「スタッフ」で見ます。';
 const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
-const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),'（'+WEEK[x.getDay()]+'）');};
+const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),' '+WEEK[x.getDay()]);};
 // More than one day (休暇): the first and the last, each with its day of the week as on 承認.
 const daysOf=r=>r.to===r.date?dateOf(r.date):el('span',{class:'rough-log-days'},dateOf(r.date),'〜',dateOf(r.to));
 // Who typed it and when are on the reason's hover: as columns, they were a second name and date beside the first
