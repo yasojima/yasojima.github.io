@@ -1,16 +1,48 @@
-/* 集計レポート (rough-report-parts.js; 2026-12-16, the pictures the owner chose). Row 1 and its heights are rough-frame.css's; from 138px the
-   boxes start (GST: its 36px row first, then 186px). Words are ink or grey; green is left to the buttons that go on. */
+/* 集計レポート (rough-report-parts.js; 2026-12-16, the pictures the owner chose). Row 1 is the top of the white sheet, from 84px;
+   the boxes start under it at 140px. Words are ink or grey; green is left to the buttons that go on. */
 .rough-rx{--rx-ink:#1f2529;--rx-sub:#667077;--rx-mute:#7b868d;--rx-line:#e8ebee;--rx-blue:#2f6fd0;color:var(--rx-ink);font-variant-numeric:tabular-nums}
 .rough-rx .rough-rep-body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;line-height:18px}
-/* Row 1 */
-.rough-rx .rx-bar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
-.rx-bar>.rx-span{display:flex;align-items:center;gap:8px;min-width:0}
-.rx-bar>.rx-span .rough-top-range{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rx-bar .rough-rep-attperiod{width:auto}
-.rx-bar>.rx-ends{display:flex;gap:10px;margin-left:auto;flex:none}
-.rx-bar>.rx-ends .rough-side{display:inline-flex;align-items:center;gap:6px;height:var(--top-h);margin:0;border-radius:var(--box-r)}
+/* 2026-12-23 本人「配置は新しく、角は丸いまま」: 勤怠管理's layout. In the page's head, the tabs beside the name and CSV before 更新;
+   row 1 at the top of the white sheet (the period as the heading, ← → and the way back to now, at the right end what changes the
+   tab's view), joined to the first box under it. Corners as the other screens: boxes 8px, the switch's knob 6px. Only on this screen:
+   switchGroup, partSwitch and --box-r stay as the other screens have them. */
+.is-rough .page-header:has(>.rough-rep-headtabs)>h1{flex:none}
+.is-rough .page-header>.rough-rep-headtabs{display:flex;flex:1 1 auto;min-width:0;margin:0 12px 0 16px}
+.is-rough .page-header>.rough-rep-headtabs>.rough-top-seg{height:36px}
+.is-rough .page-header>.rough-rep-headtabs .rough-top-segbtn{display:inline-flex;align-items:center;justify-content:center;min-width:60px;padding:0 8px;box-sizing:border-box;font-weight:500}
+.is-rough .page-header>.rough-rep-headtabs .rough-top-segbtn.is-on{font-weight:700}
+.page-header>.rough-rep-headtabs .rough-top-segbtn{flex-direction:column}.page-header>.rough-rep-headtabs .rough-top-segbtn::after{content:attr(data-label);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:700}
+/* CSV keeps its place on every tab (as wide as 「CSV ▾」), there or not. */
+.is-rough .page-header>.rough-rep-headcsv{display:flex;flex:none;justify-content:flex-start;min-width:85px;margin:0 16px 0 0}
+.is-rough .page-header>.rough-rep-headcsv>.rough-side{display:inline-flex;align-items:center;gap:6px;height:38px;min-height:0;margin:0;padding:0 12px;border-radius:var(--box-r);font-size:13px;white-space:nowrap;text-decoration:none}
+.page-header>.rough-rep-headcsv .fa-caret-down{font-size:11px;color:var(--subtle)}
+.is-rough .rough-rx>.rx-bar.rx-bar{display:flex;align-items:center;flex-wrap:nowrap;height:56px;min-height:0;margin:0;padding:12px 16px;box-sizing:border-box;border:1px solid var(--rx-line);border-radius:16px;background:#fff;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.is-rough .rough-rx:not(:has(>.rough-rep-body>.rx-box:first-child))>.rx-bar.rx-bar{margin-bottom:14px;padding-bottom:11px}
+.is-rough .rough-rx:has(>.rough-rep-body>.rx-box:first-child)>.rx-bar.rx-bar{border-bottom:0;border-radius:16px 16px 0 0}
+.rough-rx>.rx-bar+.rough-rep-body>.rx-box:first-child{border-top-left-radius:0;border-top-right-radius:0}
+.rx-bar>.rx-ctl{display:flex;flex:none;align-items:center;margin-right:auto}
+.is-rough .rough-rx .rx-bar .rough-top-heading.rough-top-heading{min-width:150px;height:32px;gap:13px;margin:0 21px 0 0;padding:0;border-radius:0;background:none;color:var(--rx-ink);justify-content:flex-start}
+.is-rough .rough-rx .rx-bar .rough-top-heading.rough-top-heading:not(:disabled):hover,.is-rough .rough-rx .rx-bar .rough-top-heading.is-opened{background:none;color:#000}
+.is-rough .rough-rx .rx-bar .rough-top-heading>.rough-top-range{font-size:18px;font-weight:700;letter-spacing:0}
+.rough-top-mark{display:inline-flex;flex:none}.rough-top-mark svg{display:block;fill:none;stroke:var(--rx-ink,#1d2a30);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.is-rough .rough-rx .rx-ctl>.rough-top-btn.rough-top-btn{display:inline-grid;place-items:center;height:32px;min-height:0;margin:0 0 0 9px;border:1px solid #ddd;border-radius:var(--box-r);background:#fff;color:var(--rx-ink);font-size:13px;font-weight:400;line-height:1;box-shadow:none}
+.is-rough .rough-rx .rx-ctl>.rough-top-btn.rough-top-step{width:38px;padding:0}
+.is-rough .rough-rx .rx-ctl>.rough-top-heading+.rough-top-btn.rough-top-btn{margin-left:0}
+.is-rough .rough-rx .rx-ctl>.rough-top-btn.rough-top-btn:not(.rough-top-step){min-width:73px;margin-left:8px;padding:0 16px;white-space:nowrap}
+.is-rough .rough-rx .rx-ctl>.rough-top-btn.rough-top-btn:not(:disabled):hover{background:#f6f6f4}
+.rough-rx .rx-ctl>.rough-top-btn.is-blank{visibility:hidden}
+.rx-bar>.rx-ends{display:flex;flex:none;align-items:center;gap:10px;margin-left:16px}
+.is-rough .rough-rx .rx-bar>.rx-ends>.rough-side{display:inline-flex;align-items:center;gap:6px;height:32px;min-height:0;margin:0;padding:0 16px;border:1px solid #ddd;border-radius:var(--box-r);background:#fff;color:var(--rx-ink);font-size:13px;font-weight:400;box-shadow:none}
+.is-rough .rough-rx .rx-bar>.rx-ends>.rough-side:hover{background:#f6f6f4}
 .rx-bar .rx-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rx-blue);color:#fff;font-size:11px;font-weight:700}
-.rough-rx .rough-rep-basis{margin:0 0 var(--card-gap)}
+/* Every switch inside a tab (合計・日別・月別, the tables' kinds, 週・2週・月, GST's way of counting): 勤怠管理's grey switch of the length,
+   the one chosen white, every choice as wide as the widest. */
+.is-rough .rough-rx .rough-top-seg.is-part{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,auto);gap:0;height:32px;min-height:0;padding:0;border:0;border-radius:var(--box-r);background:#deddd4;box-sizing:border-box}
+.is-rough .rough-rx .rough-top-seg.is-part.is-even{grid-auto-columns:minmax(68px,1fr)}
+.is-rough .rough-rx .rough-top-seg.is-part>.rough-top-segbtn{min-width:0;height:32px;min-height:0;margin:0;padding:0 10px;border:2px solid transparent;border-radius:6px;background:none;background-clip:padding-box;color:var(--rx-ink);font-size:13px;font-weight:400;line-height:1;white-space:nowrap;box-shadow:none;cursor:pointer}
+.is-rough .rough-rx .rough-top-seg.is-part>.rough-top-segbtn.is-on{background-color:#fff;box-shadow:inset 0 0 0 1px #e2e2e2;color:var(--rx-ink);font-weight:400;cursor:default}
+.is-rough .rough-rx .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover{background:none;color:#000}
+.rough-rx .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover::before{content:none}
 /* Boxes */
 .rx-box{min-width:0;border:1px solid var(--rx-line);border-radius:16px;background:#fff}
 .rx-pad{min-width:0;padding:15px 18px 16px}
@@ -87,14 +119,13 @@
 /* スタッフ's wide tables: hours of a year still fit their columns. */
 .rx-tight+.rx-scroll :is(th,td):not(:first-child){padding-left:6px}.rx-tight+.rx-scroll :is(th,td):not(:first-child,:last-child){padding-right:6px}
 /* 締め: rough-payroll.js's own table and buttons, in this box. */
-.rx-hero .rx-paybar{display:flex;align-items:center;gap:10px;padding:10px 18px;min-height:56px}.rx-paybar>.primary{height:36px;min-height:0;padding:0 14px}
+.rx-hero .rx-paybar{display:flex;align-items:center;gap:10px;padding:10px 18px;min-height:56px}.rx-paybar>.rough-pay-picked{margin-left:auto}.rx-paybar>.primary{height:36px;min-height:0;padding:0 14px}
 .rx-hero>.table-scroll{border-radius:0;box-shadow:none}
 /* 期間 and 絞り込み (windows beside what was pressed) */
 .rx-presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rx-presets>button{height:34px;min-height:0;padding:0 12px;border:1px solid #dfe2e6;border-radius:var(--box-r);background:#fff;font-size:13px;text-align:left;color:#1f2529}
 .rx-presets>button:hover{background:#f1f4f7}.rx-presets>button.is-on{border-color:#43a047;box-shadow:inset 0 0 0 1px #43a047;font-weight:600}
 .rx-dates{display:flex;align-items:center;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid #e8ebee}.rx-dates>input{flex:1;min-width:0;height:36px;padding:0 8px;border-radius:8px;font-size:13px}
 .rx-dates+.rx-empty{margin:6px 0 0;color:#c62828}.rx-dates~button{width:100%;height:36px;margin-top:10px}
-@media(max-width:1100px){.rough-rx .rx-bar{flex-wrap:wrap}}
 @media(max-width:900px){.rx-row.is-three,.rx-row.is-two,.rx-halves{grid-template-columns:minmax(0,1fr)}.rx-halves>*+*{border-left:0;border-top:1px solid var(--rx-line)}.rx-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.rx-head{flex-wrap:wrap}.rx-bar .rough-top-seg{max-width:100%;overflow-x:auto}}
 .rx-table .is-mid{padding:0 2px;text-align:center;font-variant-numeric:tabular-nums}.rx-table th.is-now{color:#1b5e20;font-weight:700}
 .rx-yearbar{display:flex;align-items:center;gap:8px 12px;min-height:32px;margin-top:8px;font-size:12px;color:var(--rx-sub)}.rx-year-steps{display:inline-flex;align-items:center;gap:2px}.rx-year-steps>b{min-width:60px;font-size:14px;text-align:center;color:var(--rx-ink)}

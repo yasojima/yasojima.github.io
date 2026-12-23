@@ -86,10 +86,10 @@
 /* 締め (集計レポート › 勤務時間, rough-payroll.js) */
 .booking-table.rough-pay-table{table-layout:fixed;min-width:900px}
 .booking-table.rough-pay-table .is-pick{width:44px;text-align:center}
-.booking-table.rough-pay-table th:nth-child(4){width:96px}
-.booking-table.rough-pay-table th:nth-child(n+5):nth-child(-n+7){width:76px}
+.booking-table.rough-pay-table th:nth-child(4){width:124px}
+.booking-table.rough-pay-table th:nth-child(n+5):nth-child(-n+7){width:108px}
 /* 働いた時間 holds a month's hours (101.5時間) since the 月 follows 給与の締め日. */
-.booking-table.rough-pay-table th.is-num:nth-child(6){width:100px}
+.booking-table.rough-pay-table th.is-num:nth-child(6){width:108px}
 .booking-table.rough-pay-table th:nth-child(n+8){width:104px}
 .booking-table.rough-pay-table tbody th{text-align:left;font-size:13px;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);background:#fff}
 .booking-table.rough-pay-table td{padding:11px 8px;font-size:13px}

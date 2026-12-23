@@ -5,8 +5,8 @@ import {NOW} from './rough-bookings-view.js';
 import {keepShifts,people,shiftOf,punchOf,ymd,nameOf,idOf,JOB_KIND,UNPAID_KIND,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,staffNo,payPeriodOf,markOf,markText,markEdits} from './rough-staff.js';
 import {periodShort,fixAsks} from './rough-shift-submit.js';
 import {listFace} from './rough-face.js';
-import {pickDay} from './rough-day-picker.js';
-import {stepButtons,periodButton} from './rough-topbar.js';
+import {pickPeriod} from './rough-day-picker.js';
+import {stepButtons,periodHeading,markSteps} from './rough-topbar.js';
 import {partSwitch} from './rough-part-switch.js';
 import {dayText,toMin,hoursText,pieceName,mondayOf,datesOf,leaveOn,formerWith} from './rough-shift-days.js';
 
@@ -61,13 +61,16 @@ function exportCsv(list,dates,today,range){
 }
 const whoText=list=>list.length===1?nameOf(list[0]):nameOf(list[0])+'ほか'+(list.length-1)+'人';
 
-// Jobber's Approve Timesheets and Confirm Payroll on one table: tick the staff, then 承認 or 支払い済みにする. draw() → {span: the period's controls,
-// csv, tools: the second row, node: the table}; paint: the page draws again.
+// Jobber's Approve Timesheets and Confirm Payroll on one table: tick the staff, then 承認 or 支払い済みにする. draw() → {heading, back, next, now:
+// the period's row as 勤怠管理's (the period as the heading, ← → and the way back to now), lengths: 週・2週・月 for the row's right end, csv,
+// tools: the row over the table, node: the table}; paint: the page draws again.
 export function payrollPanel({me='',paint}){
  const picked=new Set(),name=me,label=el('span');let period='month',base=new Date(NOW),dates=[];
  const nextTo=(ends,n)=>{const d=new Date(ends[n>0?1:0]+'T12:00');d.setDate(d.getDate()+n);return d;};
  const move=n=>{picked.clear();if(n===0)base=new Date(NOW);else if(period==='month')base=nextTo(periodOf('month',base).map(ymd),n);else base.setDate(base.getDate()+n*(period==='week'?7:14));paint();};
- const rangeBtn=periodButton(label,()=>pickDay({at:new Date(dates[0]+'T12:00'),today:ymd(new Date(NOW)),back:rangeBtn,isShown:d=>dates.includes(ymd(d)),pick:d=>{picked.clear();base=d;paint();}}));
+ // The month under the heading, as 勤怠管理's (pickPeriod), with the way back to the period holding today.
+ const nowWord=()=>({week:'今週',fortnight:'今の2週',month:'今月'})[period];
+ const rangeBtn=periodHeading(label,()=>pickPeriod({under:rangeBtn,at:()=>new Date(dates[0]+'T12:00'),today:ymd(new Date(NOW)),now:()=>({word:nowWord(),at:new Date(NOW)}),isShown:d=>dates.includes(ymd(d)),pick:d=>{picked.clear();base=d;paint();}}));
  function draw(){
   const today=ymd(new Date(NOW));dates=datesOf(periodOf(period,base));const ends=[dates[0],dates.at(-1)];
   label.textContent=periodShort({from:ends[0],to:ends[1]});
@@ -92,7 +95,8 @@ export function payrollPanel({me='',paint}){
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分を支払い済みにしました');},{class:'primary'});
   approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok);
   const csv=button([icon('file-csv'),' CSV'],()=>exportCsv(list,dates,today,ends),{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力'});
-  const tools=[partSwitch(PERIODS,period,v=>{period=v;picked.clear();paint();},'締めの期間'),el('span',{class:'rough-pay-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,
+  const lengths=partSwitch(PERIODS,period,v=>{period=v;picked.clear();paint();},'締めの期間');
+  const tools=[el('span',{class:'rough-pay-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,
    infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n稼働時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、「遅刻・欠勤」の列に入り、時間は0で出ます）。\n給与と残業は、事業所の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を勤務の内訳ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「出退勤」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
   const pick=r=>{const box=el('input',{type:'checkbox','aria-label':nameOf(r.who)+'を選ぶ'});box.checked=picked.has(r.who);box.disabled=!can(r);box.addEventListener('change',()=>{box.checked?picked.add(r.who):picked.delete(r.who);paint();});return box;};
   const gone=w=>!people(name).includes(w);
@@ -102,8 +106,8 @@ export function payrollPanel({me='',paint}){
     return el('tr',{},el('td',{class:'rough-pay-no',text:String(staffNo(r.who)??'—')}),el('td',{class:'is-pick'},pick(r)),el('th',{scope:'row'},el('div',{class:'rough-pay-name'},listFace(nameOf(r.who)),clipText(nameOf(r.who)),gone(r.who)?el('span',{class:'rough-shift-tag',text:'削除済み'}):null)),
      el('td',{},el('span',{class:'rough-bk-dot is-'+c},t)),el('td',{class:'is-num',text:r.days?r.days+'日':'—'}),el('td',{class:'is-num',text:r.mins?hoursText(r.mins/60):'—'}),el('td',{class:'is-num',text:r.brk?hoursText(r.brk/60):'—'}),
      el('td',{class:'is-num',text:r.leave?r.leave+'日':'—'}));}).concat(sheets.length?[]:[el('tr',{},el('td',{colspan:'8',class:'rough-bk-linesempty',text:'スタッフがいません。'}))]))));
-  const [back,now,next]=stepButtons(move);
-  return {span:el('span',{class:'rough-pay-period'},back,rangeBtn,next,now),csv,tools,node};
+  const [back,now,next]=stepButtons(move,nowWord());markSteps(rangeBtn,back,next);
+  return {heading:rangeBtn,back,next,now,lengths,csv,tools,node};
  }
  return {draw};
 }

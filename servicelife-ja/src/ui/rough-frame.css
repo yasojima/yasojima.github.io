@@ -54,7 +54,7 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 /* 予約スケジュール: the colours' key under the calendar. */
 .is-rough .rough-cal>.rough-cal-legend{margin:8px 0 0}
 /* 集計レポート: 絞り込み is row 2 on the tabs that have it. */
-.is-rough :is(.rough-rep-filter,.rough-rep-basis:not(:empty)){min-height:36px;margin:0 0 var(--card-gap)}
+.is-rough .rough-rep-filter{min-height:36px;margin:0 0 var(--card-gap)}
 /* 勤怠管理 */
 .is-rough .rough-shift .rough-shift-kpiset{display:contents}
 .is-rough .rough-shift .rough-shift-kpi{width:100%;min-width:0;margin:0;padding:0 9px;gap:6px}
@@ -73,7 +73,6 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .rough-shift .rough-shift-subrow>button.primary{margin-left:auto;height:28px;min-height:0;padding:0 14px}
 .is-rough .rough-shift .rough-shift-asklist thead th .rough-info{width:16px;height:16px;min-height:0;padding:0;float:right;text-align:center}
 .is-rough .rough-shift .rough-shift-asklist th.rough-shift-actcol.is-one{width:132px}
-.is-rough .rough-rep-basis .rough-top-seg{height:36px;min-height:0}
 @media(max-width:600px){.rough-due-row>.filters{flex-wrap:wrap}}
 /* 集計レポート's チップ › 渡し済みにする */
 .rough-rep-handbtn{height:36px;min-height:0;padding:0 14px}

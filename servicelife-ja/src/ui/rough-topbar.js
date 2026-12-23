@@ -29,3 +29,9 @@ export const periodButton=(title,open)=>{title.classList.add('rough-top-range');
 // the head of the row, ‹ › and the way back to now after it. It opens the same month to pick a day from (rough-day-picker.js).
 export const periodHeading=(title,open)=>{title.classList.add('rough-top-range');
  return button([title,icon('chevron-down')],()=>open(),{class:'rough-top-heading','aria-haspopup':'dialog','aria-label':'日付を選ぶ'});};
+// The row's small drawn marks (Jobber's timesheets: ⌄ and ← →), one stroke in the ink of the words: the period's heading and its
+// arrows, dressed so (集計レポート; 勤怠管理 draws the same marks itself).
+const MARKS={dn:'<svg width="10" height="6" viewBox="0 0 10 6"><path d="m1 1 4 4 4-4"/></svg>',
+ l:'<svg width="13" height="12" viewBox="0 0 13 12"><path d="M12 6H1.5M6.5 1 1.5 6l5 5"/></svg>',r:'<svg width="13" height="12" viewBox="0 0 13 12"><path d="M1 6h10.5M6.5 1l5 5-5 5"/></svg>'};
+const mark=k=>{const s=el('span',{class:'rough-top-mark','aria-hidden':'true'});s.innerHTML=MARKS[k];return s;};
+export function markSteps(head,back,next){head.querySelector('.fa-chevron-down')?.replaceWith(mark('dn'));back.replaceChildren(mark('l'));next.replaceChildren(mark('r'));}

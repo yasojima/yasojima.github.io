@@ -27,6 +27,10 @@
 .rough-top-seg.is-part>.rough-top-segbtn:not(.is-on):hover::before{content:'';position:absolute;z-index:-1;inset:3px;border-radius:5px;background:#e9ecf0}
 .rough-top-seg.is-part>.rough-top-segbtn.is-on{z-index:1;border-color:#43a047;background:#fff;box-shadow:none;font-weight:700;color:#2e7d32}
 .rough-top-seg.is-part.is-even{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}.rough-top-seg.is-part.is-even>.rough-top-segbtn{min-width:56px;padding:0 7px;text-align:center}
+/* 勤怠管理 and 集計レポート (the two screens in the new layout): a thin line between two choices that are both unchosen, none beside the
+   white one (its own edge is there). In the 2px of the gap or of the button's clear border, so nothing moves. */
+.is-rough :is(.rough-rep-headtabs,.rough-shift-end,.rough-rx,.is-board) :is(.rough-top-seg,.rough-shift-spanset)>:is(.rough-top-segbtn,.rough-shift-spanbtn){position:relative}
+.is-rough :is(.rough-rep-headtabs,.rough-shift-end,.rough-rx,.is-board) :is(.rough-top-seg,.rough-shift-spanset)>:is(.rough-top-segbtn,.rough-shift-spanbtn):not(.is-on)+:is(.rough-top-segbtn,.rough-shift-spanbtn):not(.is-on)::before{content:'';position:absolute;z-index:0;inset:22% auto 22% -2px;width:1px;border-radius:0;background:#a9adaf}
 .rough-part-bar{flex:none;width:1px;height:20px;margin:0 2px;background:#d5dae0}
 /* The other pieces of the same rows: the search, the lists to choose from, the dates, the buttons, and the number cards under them. */
 .rough-cal-bar>.rough-cal-sidebtn{height:var(--top-h)}
