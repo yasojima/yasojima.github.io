@@ -4,7 +4,7 @@
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
-import {pastMarks,pastLeaveDays} from './rough-staff-past.js';
+import {pastMarks,pastLeaveDays,PUNCHED_FROM} from './rough-staff-past.js';
 const STORE='sukimakun-preview-shifts-12';
 const pad=n=>String(n).padStart(2,'0');
 const ymdOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -61,8 +61,24 @@ export const TEAMS=roster?.teams||structuredClone(TEAMS_SAMPLE);
 // https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee , read 2026-12-12;
 // 仕様書/国別の接続方法.md AU 8). Jobber counts a person's hourly cost with the wages, benefits and taxes
 // (https://help.getjobber.com/hc/en-us/articles/14343244961175-Job-Costing ). 集計レポートの人件費 reads costOn.
-export const PAY_EXTRA=roster?.extra||{super:12};
-export const payExtra=()=>Math.max(0,Number(PAY_EXTRA.super)||0);
+// Kept as a person's pay is: list = [{from, rate}], each from its day on (from null: from the start), so the days before a change keep the %
+// they had, and one the law sets for a day to come can be put in ahead.
+const extraFresh=()=>({list:[{from:null,rate:12}]});
+export const PAY_EXTRA=roster?.extra?.list?roster.extra:roster?.extra?{list:[{from:null,rate:roster.extra.super}]}:extraFresh();
+export const payExtra=(day=TODAY)=>Math.max(0,Number(PAY_EXTRA.list.filter(x=>x.from==null||x.from<=day).at(-1)?.rate)||0);
+// The changes still to come, the next first.
+export const payExtraNext=()=>PAY_EXTRA.list.filter(x=>x.from>TODAY);
+export function setPayExtra(rate,from,moves=false){PAY_EXTRA.list=startFrom(PAY_EXTRA.list,{from,rate},(x,y)=>x.rate===y.rate,moves);}
+// A list of what applies from a day on ([{from, …}], from null: from the start) with next put in it. The same as what is already in effect
+// that day: with moves (the day itself was chosen) its start goes to next.from, else nothing changes. The same as one still to come: that one starts
+// earlier. A value in effect from the start has no day to move.
+function startFrom(list,next,same,moves){
+ const day=x=>x.from??'',tidy=l=>[...l].sort((x,y)=>day(x).localeCompare(day(y))).filter((x,i,all)=>!i||!same(x,all[i-1]));
+ const all=tidy(list),at=all.filter(x=>day(x)<=day(next)).at(-1);let rest=all.filter(x=>day(x)!==day(next));
+ if(at&&same(at,next)){if(!moves||at.from==null)return all;rest=rest.filter(x=>x!==at);}
+ else{const later=all.find(x=>day(x)>day(next)&&same(x,next));if(later)rest=rest.filter(x=>day(x)<day(next)||day(x)>day(later));}
+ return tidy([...rest,next]);
+}
 // Time types inside a day's work (Jobber's time tracking labels: Driving, Office, Supplies, Break, and up to 6 of the business's
 // own, Timesheets › Settings › Timers › Add label; https://help.getjobber.com/en/articles/track-time-categories-and-breaks/ ):
 // [key, name], one after another as Jobber's timers (starting one stops the one running). The rest of the day is 勤務 (General).
@@ -74,7 +90,7 @@ export const PART_KINDS=roster?.kinds||structuredClone(KINDS_SAMPLE);
 export const UNPAID_KIND='break',ADDED_KINDS_MAX=6;
 export const addedKinds=()=>PART_KINDS.filter(([k])=>!KINDS_SAMPLE.some(([v])=>v===k)).length;
 const keepStaffQuiet=()=>{try{sessionStorage.setItem(ROSTER,JSON.stringify({staff:STAFF,teams:TEAMS,extra:PAY_EXTRA,kinds:PART_KINDS}));}catch{/* kept until reload */}};
-export const keepStaff=()=>{keepStaffQuiet();dispatchEvent(new Event('rough-staff'));};
+export const keepStaff=()=>{if(keepPast())saveShifts();keepStaffQuiet();dispatchEvent(new Event('rough-staff'));};
 export const PAY_HOW={hour:'時給',day:'日当',month:'月給'};
 const S=(from,to)=>({from,to});
 // The usual week, Sunday first (getDay order). null = 休み. The samples name the person; they are kept by ID (below).
@@ -168,7 +184,7 @@ const MARKS=Object.fromEntries([...pastMarks(worksOn),...HISTORY_MARKS,...MARK_S
 const PUNCHES=(()=>{
  const out={},nudge=(t,n)=>{const m=+t.slice(0,2)*60+ +t.slice(3,5)+n;return pad(Math.floor(m/60))+':'+pad(m%60);};
  const paid={t:+new Date(2026,11,1,10,0),by:'Alex Morgan'},ok={t:+new Date(2026,11,7,9,0),by:'Alex Morgan'};
- for(const d=new Date(2026,10,23,12);d<new Date(2026,11,7);d.setDate(d.getDate()+1)){const date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ for(const d=new Date(PUNCHED_FROM+'T12:00');d<new Date(2026,11,7);d.setDate(d.getDate()+1)){const date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   Object.entries(USUAL).forEach(([n,week],i)=>{const s=d.getDay()&&planOn(PATTERN[n],week,date);if(!s)return;/* not on Sunday, the sample company's 定休日 */const j=(d.getDate()*7+i*3)%11-5;
    // A day marked 当日欠勤・無断欠勤 has no record; a day marked 遅刻 starts when the person came.
    const mk=MARKS[n+'|'+date];if(mk&&mk.kind!=='late')return;
@@ -206,20 +222,62 @@ const SUBS=(()=>{const week=n=>Object.fromEntries([...Array(7)].map((_,i)=>{cons
   [SAMPLE_ID['Jordan Rivera']]:{t:+new Date(2026,11,7,8,30),by:SAMPLE_ID['Jordan Rivera'],late:false,days:week('Jordan Rivera'),note:''}},...SUBS_PAST};})();
 const fresh=()=>({usual:structuredClone(USUAL),days:structuredClone(DAYS),marks:structuredClone(MARKS),punches:structuredClone(PUNCHES),pattern:structuredClone(PATTERN),submit:structuredClone(SUBMIT),decided:structuredClone(DECIDED),subs:structuredClone(SUBS)});
 export const shiftState=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
-export const keepShifts=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}dispatchEvent(new Event('rough-shifts'));};
+function saveShifts(){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}}
+export const keepShifts=()=>{keepPast();saveShifts();dispatchEvent(new Event('rough-shifts'));};
+// The days gone by keep the 初期設定 and the 分類 they had, whatever is changed later: past[id] = [{until, week, pattern, group, out}], oldest
+// first, each in effect on the days before its until ('YYYY-MM-DD'). Every save compares the settings with those last saved (set[id]);
+// what differs puts the ones before on the record until today, so no screen that changes a setting has to do it. Changed again the same
+// day, the record stays the one before today's changes. A person added has no shift before the day they were added.
+// out: the 分類 was not on 勤怠管理's shifts (設定), so the person had no shift.
+const groupOff=g=>shiftState.groups?.find(x=>x.id===g)?.shift===false;
+const settingOf=p=>{const w=shiftState.usual[p.id],x=shiftState.pattern?.[p.id];return {week:w||Array(7).fill(null),pattern:x&&(x.how==='cycle'||x.monthly?.length)?x:null,group:p.group||'',...(groupOff(p.group)?{out:true}:{})};};
+function keepPast(){
+ const first=!shiftState.set,set=shiftState.set||={},past=shiftState.past||={};let moved=first;
+ for(const p of STAFF){const now=settingOf(p),was=set[p.id],text=JSON.stringify(now);if(was&&JSON.stringify(was)===text)continue;
+  moved=true;set[p.id]=JSON.parse(text);if(first)continue;
+  const list=past[p.id]||=[],last=list.at(-1);
+  if(last?.until!==TODAY)list.push({until:TODAY,...(was||{week:Array(7).fill(null),pattern:null,group:''})});
+  else{const {until,...x}=last;if(JSON.stringify(x)===text)list.pop();}}
+ for(const id of Object.keys(set))if(!STAFF.some(p=>p.id===id)){delete set[id];moved=true;}
+ return moved;
+}
+const settingAt=(id,date)=>date<TODAY?(shiftState.past?.[id]||[]).find(x=>date<x.until):undefined;
 // 給与の締め日 (2026-12-15 本人「シンプルに毎月何日から何日が締め日っていう風に」): 毎月◯日締め, 0 for 末日 or a day 1〜28 (the
 // days every month has, as ジョブカン and KING OF TIME offer). The pay period runs from the day after one cutoff to the next: 10日締め
 // is 11日〜翌月10日. One place for 勤怠管理 (締めの期間, the 月 of 締め, シフトの提出's 1か月ごと); 集計レポート's sales stay 1日〜末日.
-export const payClose=()=>{const n=Number(shiftState.payClose)||0;return n>=1&&n<=28?n:0;};
-// The pay period holding a day ('YYYY-MM-DD'): [from, to].
-export function payPeriodOf(date,close=payClose()){
+// Changed, the period holding that day ends as it was and the next one is the first of the new form: pastClose = [{until, close}], oldest first,
+// each for the days before its until (a first day of a period). payClose: the one set last, which may still be to begin.
+const closeOf=v=>{const n=Number(v)||0;return n>=1&&n<=28?n:0;};
+export const payClose=()=>closeOf(shiftState.payClose);
+export const pastCloses=()=>(shiftState.pastClose||[]).map(x=>({...x}));
+const nextDay=(date,n=1)=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return ymd(d);};
+// The first period from a day on. Its end is moved on by one when it would end in the month the period before it ended in, so each month has
+// one period (月度 is named by the month it ends in).
+const firstPay=(start,close)=>{const end=plainPay(start,close)[1];return [start,end.slice(0,7)===nextDay(start,-1).slice(0,7)?plainPay(nextDay(end),close)[1]:end];};
+// The pay period holding a day ('YYYY-MM-DD'): [from, to]. close, past: by this cutoff and the ones before it (a pastClose as it was), in
+// place of the ones kept.
+export function payPeriodOf(date,close=payClose(),past=shiftState.pastClose){
+ const list=past||[],i=list.findIndex(x=>date<x.until),at=i<0?list.length:i,c=closeOf(i<0?close:list[i].close),start=list[at-1]?.until;
+ const first=start?firstPay(start,c):null;return first&&date<=first[1]?first:plainPay(date,c);
+}
+// The day a cutoff set today begins, and the first period it makes.
+const closeStart=()=>{const next=shiftState.pastClose?.at(-1);return next?.until>TODAY?next.until:nextDay(payPeriodOf(TODAY)[1]);};
+export const payNext=close=>firstPay(closeStart(),closeOf(close));
+// The day the cutoff set last begins, '' once it has.
+export const payCloseFrom=()=>{const until=shiftState.pastClose?.at(-1)?.until;return until>TODAY?until:'';};
+export function setPayClose(close){
+ const now=payClose(),next=closeOf(close),list=shiftState.pastClose||=[],last=list.at(-1);if(now===next)return;
+ if(last?.until>TODAY){if(closeOf(last.close)===next)list.pop();}else list.push({until:closeStart(),close:now});
+ shiftState.payClose=next;
+}
+function plainPay(date,close){
  const d=new Date(date+'T12:00'),y=d.getFullYear(),m=d.getMonth();
  if(!close)return [ymd(new Date(y,m,1,12)),ymd(new Date(y,m+1,0,12))];
  const end=d.getDate()>close?m+1:m;
  return [ymd(new Date(y,end-1,close+1,12)),ymd(new Date(y,end,close,12))];
 }
 // Records kept by name (the samples, and a tab opened before the IDs) move to the person's ID once. A removed person
-// keeps their name in shiftState.former[id] = {name, pays, at}.
+// keeps their name in shiftState.former[id] = {name, pays, at, group}.
 const isId=k=>/^U-\d+$/.test(k);
 // The pay on a day ('YYYY-MM-DD'): the last one applying from that day or before. null before the first.
 const payIn=(pays,day)=>{const x=(pays||[]).filter(y=>y.from==null||y.from<=day).at(-1);return x?{how:x.how,rate:x.rate}:null;};
@@ -227,12 +285,18 @@ const payIn=(pays,day)=>{const x=(pays||[]).filter(y=>y.from==null||y.from<=day)
 const withPay=p=>Object.defineProperty(p,'pay',{get(){return payIn(this.pays,TODAY);},configurable:true,enumerable:false});
 export const payOn=(who,day)=>{const id=idOf(who);return payIn((STAFF.find(p=>p.id===id)||shiftState.former?.[id])?.pays,day);};
 // What a day's pay costs the business: the pay with 年金（super）on top ({how, rate, cost: rate × (1 + super %)}). null: no pay.
-export const costOn=(who,day)=>{const p=payOn(who,day);return p?{...p,cost:Math.round((Number(p.rate)||0)*(100+payExtra()))/100}:null;};
-// A pay set from a day: a pay already starting that day is replaced; the same pay as the one then in effect adds nothing.
-export function setPay(p,how,rate,from){
- const now=payIn(p.pays,from);if(now&&now.how===how&&Number(now.rate)===Number(rate))return false;
- const sorted=[...(p.pays||[]).filter(x=>x.from!==from),{from,how,rate}].sort((x,y)=>(x.from??'').localeCompare(y.from??''));
- p.pays=sorted;return true;
+export const costOn=(who,day)=>{const p=payOn(who,day);return p?{...p,cost:Math.round((Number(p.rate)||0)*(100+payExtra(day)))/100}:null;};
+// A pay set from a day: a pay already starting that day is replaced (startFrom).
+export function setPay(p,how,rate,from,moves=false){
+ const was=JSON.stringify(p.pays||[]);p.pays=startFrom(p.pays||[],{from,how,rate},(x,y)=>x.how===y.how&&Number(x.rate)===Number(y.rate),moves);
+ return JSON.stringify(p.pays)!==was;
+}
+// The changes of a person's pay still to come, the next first.
+export const payNextOf=p=>(p?.pays||[]).filter(x=>x.from>TODAY);
+// Whether a change of the pay or of 年金 would change what a day already paid (支払い済み) costs. change is run and put back.
+export function paidCostMoves(change,back){
+ const paid=Object.entries(shiftState.punches||{}).filter(([,p])=>p.paid).map(([k])=>k.split('|')),read=()=>JSON.stringify(paid.map(([who,d])=>costOn(who,d)));
+ const was=read();change();const now=read();back();return was!==now;
 }
 // A person added in 設定 (the pay applies from the day chosen there).
 export const addStaff=p=>{STAFF.push(withPay(p));return p;};
@@ -275,10 +339,10 @@ addEventListener('rough-sample-reset',()=>{
  try{sessionStorage.removeItem(ROSTER);sessionStorage.removeItem(STORE);sessionStorage.removeItem(CLOCK);}catch{/* nothing kept */}
  clockFrom=null;
  STAFF.splice(0,STAFF.length,...structuredClone(STAFF_SAMPLE));
- PART_KINDS.splice(0,PART_KINDS.length,...structuredClone(KINDS_SAMPLE));
+ PART_KINDS.splice(0,PART_KINDS.length,...structuredClone(KINDS_SAMPLE));Object.assign(PAY_EXTRA,extraFresh());
  for(const k of Object.keys(TEAMS))delete TEAMS[k];Object.assign(TEAMS,structuredClone(TEAMS_SAMPLE));
  for(const k of Object.keys(shiftState))delete shiftState[k];Object.assign(shiftState,fresh());
- lastId=highestId();toIds();fillDecided();
+ lastId=highestId();toIds();fillDecided();keepPast();
  dispatchEvent(new Event('rough-staff'));dispatchEvent(new Event('rough-shifts'));
 });
 // A person's ID from their name or ID. A removed person is found by the name they had (the one removed last), unless
@@ -366,10 +430,33 @@ export const PHOTO_ERRORS={type:'画像のファイルを選んでください�
 export const patternOf=who=>shiftState.pattern?.[idOf(who)]||{how:'week',monthly:[]};
 // The company's day off (定休日・臨時休業 in 設定 › 会社情報): everyone is off without asking (2026-12-13 本人), as a closed day
 // on Deputy and Homebase. 設定 hands its rule in (it reads this file, so it cannot be read from here); '' when open.
-let closedRule=()=>'';
-export const setClosedRule=f=>{closedRule=f;};
-export const closedDay=date=>closedRule(new Date(date+'T12:00'));
-export const defaultShift=(who,date)=>closedDay(date)?null:planOn(patternOf(who),shiftState.usual[idOf(who)],date);
+// The days gone by keep the days off they had, as the 初期設定 (keepPast): pastShut = [{until, regular, closures}], oldest first; shut: the ones
+// last saved. shutNow: the days off as set now; shutOf: the word of a day by any of them.
+let closedRule=()=>'',shutNow=null,shutOf=null;
+export const setClosedRule=(f,now,of)=>{closedRule=f;shutNow=now;shutOf=of;};
+const shutAt=date=>date<TODAY?(shiftState.pastShut||[]).find(x=>date<x.until):undefined;
+export const closedDay=date=>{const d=new Date(date+'T12:00'),was=shutOf&&shutAt(date);return was?shutOf(d,was.regular,was.closures):closedRule(d);};
+const plainShut=({regular,closures})=>{const sorted=l=>l.map(x=>JSON.stringify(x)).sort().map(x=>JSON.parse(x));
+ return {regular:sorted(regular.map(r=>({mode:r.mode,days:[...r.days].sort(),weeks:[...(r.weeks||[])].sort(),base:r.base||''}))),closures:sorted(closures.map(c=>({from:c.from,to:c.to})))};};
+// Called at every save of 設定.
+export function keepShut(){
+ const now=plainShut(shutNow()),was=shiftState.shut,text=JSON.stringify(now);if(was&&JSON.stringify(was)===text)return;
+ shiftState.shut=now;if(!was)return;
+ const list=shiftState.pastShut||=[],last=list.at(-1);
+ if(last?.until!==TODAY)list.push({until:TODAY,...was});
+ else{const {until,...x}=last;if(JSON.stringify(x)===text)list.pop();}
+ keepShifts();
+}
+// The 初期設定's shift on a day, the company's day off not looked at.
+export const usualShift=(who,date)=>{const id=idOf(who),was=settingAt(id,date);return was?planOn(was.pattern,was.week,date):planOn(patternOf(who),shiftState.usual[id],date);};
+export const defaultShift=(who,date)=>closedDay(date)?null:usualShift(who,date);
+// The 分類 a person was in on a day (its id; rough-groups.js groupIdAt reads it).
+export const groupAt=(who,date)=>{const id=idOf(who);return settingAt(id,date)?.group||(STAFF.find(p=>p.id===id)||shiftState.former?.[id])?.group||STAFF_SAMPLE.find(p=>p.id===id)?.group||'';};
+// The shift of a day, one order for every screen: 0. a 休暇 (leaveIdOn) 1. the day's own change 2. the company's day off 3. the decided period's
+// 4. what the person handed in for a period not decided yet 5. the 初期設定. shiftOf gives it; dayShift is 2 to 5; baseShift leaves 4 out.
+// rough-shift-submit.js hands in the rule of 4 (it reads this file); undefined where nothing was handed in.
+let wishRule=()=>undefined;
+export const setWishRule=f=>{wishRule=f;};
 // A decided period keeps the shifts it was decided with, so a 初期設定 changed later changes only the days not decided yet.
 export const decidedOn=date=>(shiftState.decided||[]).find(d=>d.from<=date&&date<=d.to)||null;
 export function baseShift(who,date){
@@ -377,17 +464,36 @@ export function baseShift(who,date){
  const d=decidedOn(date),k=idOf(who),kept=d?.days?.[k];
  return kept&&date in kept?kept[date]:defaultShift(who,date);
 }
+export const dayShift=(who,date)=>{const wish=wishRule(who,date);return wish===undefined?baseShift(who,date):wish;};
 // The decided periods filled from the defaults (the sample's, read once on opening).
 export function fillDecided(){
  let filled=false;
- for(const d of shiftState.decided||[])if(!d.days){d.days={};for(const p of STAFF){const out=d.days[p.id]={};for(const x=new Date(d.from+'T12:00');ymdOf(x)<=d.to;x.setDate(x.getDate()+1))out[ymdOf(x)]=defaultShift(p.id,ymdOf(x));}filled=true;}
+ for(const d of shiftState.decided||[])if(!d.days){d.days={};for(const p of STAFF){const out=d.days[p.id]={};for(const x=new Date(d.from+'T12:00');ymdOf(x)<=d.to;x.setDate(x.getDate()+1))out[ymdOf(x)]=usualShift(p.id,ymdOf(x));}filled=true;}
  return filled;
 }
-if((addMissing()|fillDecided())&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}}
+if((addMissing()|fillDecided()|keepPast())&&roughOn()){try{sessionStorage.setItem(STORE,JSON.stringify(shiftState));}catch{/* kept until reload */}}
 // Whether a person's 分類 is on 勤怠管理's shifts. Off it they have no shift from today on; the days before stay as they were counted.
-export const inShift=who=>{const id=idOf(who),g=STAFF.find(p=>p.id===id)?.group;return shiftState.groups?.find(x=>x.id===g)?.shift!==false;};
-// The shift of one person on one day ('YYYY-MM-DD'): the day's own change, else the decided period's, else the 初期設定.
-export const shiftOf=(who,date)=>{if(date>=TODAY&&!inShift(who))return null;const own=shiftState.days[dayKey(who,date)];if(own)return own.off?null:own;return baseShift(who,date);};
+export const inShift=who=>{const id=idOf(who);return !groupOff(STAFF.find(p=>p.id===id)?.group);};
+// The same on a day: a day gone by keeps what it was then (keepPast).
+export const inShiftOn=(who,date)=>{const id=idOf(who),was=settingAt(id,date);return was?!was.out:STAFF.some(p=>p.id===id)?inShift(id):!shiftState.former?.[id]?.out;};
+// The day's own change on the table: {from, to} or {off: true}. over: the 休暇 (ids) it was put over. null: none.
+export const ownDay=(who,date)=>{const own=shiftState.days[dayKey(who,date)];return own&&!own.leave?own:null;};
+// The shift the person has on a day, or would have but for a 休暇.
+export const workday=(who,date)=>{if(!inShiftOn(who,date)||date>leftOn(who))return null;const own=ownDay(who,date);return own?own.off?null:own:dayShift(who,date);};
+// 休暇 is kept as its first and last day (the ask, approved) and the days of it are read here, by every screen: the days between with a
+// shift but for it, as the shifts and the days off of the company stand now (a day gone by, as they stood then). So a day the company closes since is
+// 定休日 and one with a shift since is 休暇. A day put back to 出勤 on the table after it (own.over) stays so.
+// rough-shift-submit.js hands in the asks (it reads this file). days[key].leave: a 休暇 kept day by day (the samples), read when its ask is not found.
+let leaveRule=()=>[];
+export const setLeaveRule=f=>{leaveRule=f;};
+export const leavesOver=(who,date)=>leaveRule(idOf(who),date).map(a=>a.id);
+export function leaveIdOn(who,date){
+ const own=shiftState.days[dayKey(who,date)],id=leavesOver(who,date).find(x=>!own?.over?.includes(x))||own?.leave;
+ return id&&workday(who,date)?id:'';
+}
+// The shift of one person on one day ('YYYY-MM-DD'), in the order above. Someone taken off
+// the staff list has theirs up to the day they were taken off.
+export const shiftOf=(who,date)=>leaveIdOn(who,date)?null:workday(who,date);
 // 遅刻・当日欠勤・無断欠勤 of a day: {kind, min} or null. MARK_NAME: the words of each (the dialog); markText: the word on the week.
 // 病欠 is apart from 当日欠勤 (2026-12-16 本人「当欠と病欠は別だよっていう事業所もある…風邪だったら…しょうがないねっていう場合も」;
 // Sling: sick callout apart from no show; 7shifts: Sick a flag of its own): not worked that day, but not counted with the absences.
@@ -400,6 +506,10 @@ export function setMark(who,date,next,why,by,t){
  const k=dayKey(who,date),was=shiftState.marks?.[k],prev=markOf(who,date);
  (shiftState.marks||={})[k]={...(next||{kind:null}),edits:[...(was?.edits||[]),{t,by,prev,next,why}]};keepShifts();
 }
+// Someone at work was not absent: a punch or a record read from a file takes 当日欠勤・病欠・無断欠勤 off the day (遅刻 stays), with a line of
+// 勤怠の履歴. Gives the mark taken off, or null.
+export function cameAfterAll(who,date,why,by,t){const m=markOf(who,date);if(!m||m.kind==='late')return null;setMark(who,date,null,why,by,t);return m;}
+const punchedIn=(who,date,time)=>cameAfterAll(who,date,'出勤の打刻があったため',nameOf(who),+new Date(date+'T'+time));
 // A shift into the next morning is kept past 24:00 on the day it starts ({from:'20:00',to:'29:00'}: 5:00 the next day), as 打刻くん
 // keeps a night's punches (rough-kiosk.js) and as Personio and 7shifts count a night shift on the day it began (2026-12-21 本人). So the
 // times compare as words and the minutes add up; only the screen writes them on a 24-hour clock (wall).
@@ -428,7 +538,7 @@ export function awayAt(who,date,time,end=''){
  // The small hours: the night shift begun the day before may hold them.
  if(time&&+time.slice(0,2)<24){const p=prevDay(date),ps=shiftOf(who,p);if(isOvernight(ps)&&plus24(time)<ps.to&&!awayAt(who,p,plus24(time),end&&plus24(end)))return null;}
  const s=shiftOf(who,date),m=markOf(who,date);
- if(!s)return {kind:shiftState.days[dayKey(who,date)]?.leave?'leave':'off'};
+ if(!s)return {kind:leaveIdOn(who,date)?'leave':'off'};
  if(m&&m.kind!=='late')return {kind:m.kind};
  if(time&&(s.from>time||(end?end>s.to:time>=s.to)))return {kind:'out',from:s.from,to:s.to};
  if(m){const at=addMin(s.from,m.min);if(time&&at>time)return {kind:'late',min:m.min,at};}
@@ -502,16 +612,21 @@ export function payPunch(who,date,by,t){const p=punchOf(who,date);if(!p||!p.to||
 export const nextStamp=(p,now)=>Math.max(now,...(p?.edits||[]).map(e=>e.t+6e4));
 // Taking someone off the staff list keeps, with 勤怠 (kept KEEP_YEARS), the pay they had (all of it, with its days) and
 // when they were taken off, so 集計レポート still counts the 人件費 of the days they worked
-// (shiftState.former[id] = {name, pays, at}).
+// (shiftState.former[id] = {name, pays, group, at, out}).
 export function removeStaff(p,t){
- shiftState.former={...(shiftState.former||{}),[p.id]:withPay({name:p.name,pays:structuredClone(p.pays||[]),at:t})};
+ shiftState.former={...(shiftState.former||{}),[p.id]:withPay({name:p.name,pays:structuredClone(p.pays||[]),group:p.group,at:t,...(groupOff(p.group)?{out:true}:{})})};
  STAFF.splice(STAFF.indexOf(p),1);keepShifts();keepStaff();
 }
 // People no longer on the staff list whose work is still on record: their IDs (nameOf gives the name they had).
 export const formerStaff=()=>[...new Set(Object.keys(shiftState.punches||{}).map(k=>k.split('|')[0]))].filter(id=>!STAFF.some(s=>s.id===id));
+// Everyone taken off the staff list ({id, name}), with work on record or not: the numbers of the days before keep them. leftOn: the last
+// day counted ('9999' for someone still on the list, or when the day is not known).
+export const formerPeople=()=>[...new Set([...formerStaff(),...Object.keys(shiftState.former||{})])].filter(id=>!STAFF.some(s=>s.id===id)).map(id=>({id,name:nameOf(id)}));
+export const leftOn=who=>{const id=idOf(who),at=STAFF.some(p=>p.id===id)?null:shiftState.former?.[id]?.at;return at==null?'9999':dayOf(at);};
+export const goneName=id=>nameOf(id)+'（削除済み）';
 export function punch(who,date,time){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date),p=shiftState.punches[k];
- if(!p)shiftState.punches[k]={from:time,to:''};else if(!p.to&&!p.ok){closeRun(p,who,date,time);p.to=time<p.from?p.from:time;}
+ if(!p){shiftState.punches[k]={from:time,to:''};punchedIn(who,date,time);}else if(!p.to&&!p.ok){closeRun(p,who,date,time);p.to=time<p.from?p.from:time;}
  keepShifts();return shiftState.punches[k];
 }
 // 人件費 per hour on a day ('YYYY-MM-DD'): the person's pay that day with 年金（super）on top (costOn). 日当 and 月給 are worked
@@ -537,7 +652,7 @@ export const timerFloor=(who,date)=>{const p=punchOf(who,date);if(!p)return '00:
 export function startTimer(who,date,kind,no,at){
  shiftState.punches=shiftState.punches||{};const k=dayKey(who,date);let p=shiftState.punches[k];
  if(p?.to)return null;
- if(!p)p=shiftState.punches[k]={from:at,to:''};
+ if(!p){p=shiftState.punches[k]={from:at,to:''};punchedIn(who,date,at);}
  closeRun(p,who,date,at);
  if(kind!=='work')p.run={kind,...(kind==='job'?{no}:{name:kindLabel(kind)}),from:at};
  keepShifts();return p;
@@ -561,13 +676,14 @@ export const clockHM=base=>{const d=new Date(base),m=Math.min(23*60+59,d.getHour
 // Days and hours worked between two dates ('YYYY-MM-DD'): the pressed times (実績) where there are
 // any (less the unpaid breaks), otherwise the planned shift (予定), up to the sample's today; planned only after it.
 // A day of 欠勤・無断欠勤 with no record is not worked; a 遅刻 day without one counts from the time they came (workShift).
+// came: only the days with a record, today's still open too, as 締め counts them.
 export function workedBetween(who,from,to,today){
- let days=0,minutes=0,actual=0;
+ let days=0,minutes=0,actual=0,came=0;
  const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
  for(const d=new Date(from+'T12:00');ymd(d)<=to;d.setDate(d.getDate()+1)){
-  const date=ymd(d),p=punchOf(who,date),s=workShift(who,date);
+  const date=ymd(d),p=punchOf(who,date),s=workShift(who,date);if(p&&date<=today)came++;
   if(p&&p.to&&date<=today){days++;minutes+=paidMinutes(p);actual++;}
   else if(s){days++;minutes+=m(s.to)-m(s.from);}
  }
- return {days,hours:Math.round(minutes/6)/10,actual};
+ return {days,hours:Math.round(minutes/6)/10,actual,came};
 }

@@ -12,7 +12,7 @@ import {routeHash} from '../core/router.js';
 // here and compared when the booking gets a new event. A notice holds that event's key: when the event goes away
 // (取り消す, 見本を最初に戻す), the notice goes too. The plans are kept per sample set, as 予約一覧 keeps its samples.
 const STORE='sukimakun-preview-staff-notices-1';
-const KIND={add:['割り当て','green'],move:['日時の変更','orange'],drop:['割り当ての解除','grey'],unset:['日時の取り消し','grey'],cancel:['キャンセル','red']};
+const KIND={add:['新しい担当','green'],move:['日時の変更','orange'],drop:['担当から外れました','grey'],unset:['日時の取り消し','grey'],cancel:['キャンセル','red']};
 const pad=n=>String(n).padStart(2,'0');
 // Short, so a moved date (前 → 後, without the weekdays) and the customer fit on the bell's one line.
 const when=(s,day=true)=>{const d=new Date(s);return (d.getMonth()+1)+'/'+d.getDate()+(day?'（'+'日月火水木金土'[d.getDay()]+'）':' ')+d.getHours()+':'+pad(d.getMinutes());};

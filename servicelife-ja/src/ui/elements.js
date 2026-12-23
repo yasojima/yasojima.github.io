@@ -1,6 +1,8 @@
 export function el(tag, options = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(options)) {
+    // Nothing given (title: words || null): no attribute, rather than the word "null".
+    if (value == null && key !== 'value') continue;
     if (key === 'class') node.className = value;
     else if (key === 'text') node.textContent = value ?? '';
     else if (key.startsWith('on')) node.addEventListener(key.slice(2).toLowerCase(), value);

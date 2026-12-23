@@ -158,15 +158,15 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  // What waits to be sent with the next message: a card, photos, the message replied to or quoted.
  const chip=el('div',{class:'rough-chat-attach',hidden:true}),photoRow=el('div',{class:'rough-chat-pending',hidden:true}),replyRow=el('div',{class:'rough-chat-attach rough-chat-replying',hidden:true}),quoteRow=el('div',{class:'rough-chat-quoting',hidden:true});
  function paintAttach(){
-  chip.hidden=!attach;chip.replaceChildren(...(attach?[icon(CARDS[attach.type].icon),el('span',{text:cardName(attach)}),button('×',()=>{attach=null;paintAttach();},{class:'rough-icon-button','aria-label':'貼るのをやめる',title:'貼るのをやめる'})]:[]));
+  chip.hidden=!attach;chip.replaceChildren(...(attach?[icon(CARDS[attach.type].icon),el('span',{text:cardName(attach)}),button('×',()=>{attach=null;paintAttach();},{class:'rough-icon-button','aria-label':'付けるのをやめる',title:'付けるのをやめる'})]:[]));
   photoRow.hidden=!pending.length;photoRow.replaceChildren(...pending.map(p=>el('span',{class:'rough-chat-pendingphoto'},el('img',{src:p.url,alt:p.name}),button('×',()=>{pending.splice(pending.indexOf(p),1);paintAttach();},{class:'rough-icon-button','aria-label':p.name+'を外す',title:'外す'}))));
   const r=replyTo&&chat.messages.find(m=>m.id===replyTo);replyRow.hidden=!r;
   replyRow.replaceChildren(...(r?[line('reply'),el('span',{text:'返信：'+writer(r)+'「'+(r.text||cardName(r.ref)).slice(0,40)+'」'}),r.text?refChip(caseOf(r)):'',button('×',()=>{replyTo=null;paintAttach();},{class:'rough-icon-button','aria-label':'返信をやめる',title:'返信をやめる'})]:[]));
   quoteRow.hidden=!quoteOf;quoteRow.replaceChildren(...(quoteOf?[quoteBlock(quoteOf,refChip(quoteOf.ref)),button(line('x'),()=>{quoteOf=null;paintAttach();box.focus();},{class:'rough-icon-button','aria-label':'引用をやめる',title:'引用をやめる'})]:[]));
  }
  // 用事を貼る: what needs the person (chores) and their own 勤怠 (休暇の申請・シフトの提出・the next 7 days' shifts).
- const paste=tool('chores','用事を貼る',()=>{const items=[...chores(me,role),...shiftPicks(me)];
-  cards.replaceChildren(...(items.length?items.map(a=>button(a.kind+'：'+(a.b?a.b.name+'　':'')+a.text,()=>{attach=a.ref;paintAttach();cards.hidden=true;box.focus();})):[el('span',{class:'rough-chat-empty',text:'今の用事はありません。'})]));
+ const paste=tool('chores','予約や申請のカードを付ける',()=>{const items=[...chores(me,role),...shiftPicks(me)];
+  cards.replaceChildren(...(items.length?items.map(a=>button(a.kind+'：'+(a.b?a.b.name+'　':'')+a.text,()=>{attach=a.ref;paintAttach();cards.hidden=true;box.focus();})):[el('span',{class:'rough-chat-empty',text:'付けられるカードはありません。'})]));
   only(cards);});
  // 画像を添付 (Chatwork's clip). A chat takes images only (本人: no video); PDFs go on a task. Read as a
  // data URL (the page's rules allow data: images) and kept only while the page is open.
@@ -210,12 +210,12 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const time=el('select',{'aria-label':'時刻'},Array.from({length:144},(_,i)=>{const v=pad(i/6|0)+':'+pad(i%6*10);return el('option',{value:v},v);}));time.value=hm(at);
   const more=s?!!(s.ref||s.extra?.photos||s.extra?.quote):!!(attach||pending.length||quoteOf);
   const fText=field('メッセージ',text,600),fWhen=field('送る日時',el('div',{class:'rough-chat-when'},day,time),600);
-  dialog(s?'予約を編集':'予約送信',el('div',{class:'rough-form'},fText,fWhen),{width:600,saveLabel:s?'保存':'予約する',
+  dialog(s?'送信の予約を編集':'送信を予約',el('div',{class:'rough-form'},fText,fWhen),{width:600,saveLabel:s?'保存':'予約する',
    tip:'指定した日時に、このチャットへ送ります。\n30分後から60日後まで、10分ごとに選べます。\n送るまでは、このチャットの「予約中」で見る・直す・削除ができます。',onSave(){
     fText.setError('');fWhen.setError('');const t=+new Date(day.value+'T'+time.value);
     if(!text.value.trim()&&!more){fText.setError('内容を入れてください。');text.focus();return '入力を確認してください。';}
     if(!day.value||!(t>=lastTime()+SCHED_MIN&&t<=lastTime()+SCHED_MAX)){fWhen.setError('30分後から60日後までの日時を選んでください。');day.focus();return '入力を確認してください。';}
-    if(s){s.text=text.value.trim();s.at=t;schedule(s);toast('予約を変更しました');return;}
+    if(s){s.text=text.value.trim();s.at=t;schedule(s);toast('送信の予約を変更しました');return;}
     schedule({room,who:one?'':me,text:text.value.trim(),ref:attach,extra:takeExtra(),at:t});clearBox();toast(stamp(t)+'に送ります');}});
  }
  function paintSched(){
@@ -224,7 +224,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   schedList.replaceChildren(...list.map(s=>el('div',{class:'rough-chat-schedrow'},
    el('time',{text:stamp(s.at)}),el('span',{class:'rough-chat-schedtext',text:s.text||cardName(s.ref)||'写真'}),
    el('span',{class:'rough-chat-schedacts'},button('編集',()=>{schedList.hidden=true;scheduleDialog(s);},{class:'rough-chat-act'}),
-    button('削除',async()=>{if(!await askDelete((s.text||cardName(s.ref)||'写真').slice(0,30),'',null,'送信の予約'))return;unschedule(s);toast('予約を削除しました');},{class:'rough-chat-act'}),
+    button('削除',async()=>{if(!await askDelete((s.text||cardName(s.ref)||'写真').slice(0,30),'',null,'送信の予約'))return;unschedule(s);toast('送信の予約を削除しました');},{class:'rough-chat-act'}),
     // The sample's clock stands still; this moves it to the time, as if the wait were over.
     button('見本：この時刻まで進める',()=>{schedList.hidden=true;toBottom=true;sendDue(s.at);},{class:'rough-chat-act is-sample',title:'見本では時刻が進まないので、この予約の時刻まで進めて送ります'})))));
  }
@@ -250,8 +250,8 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   const own=(m.who||I)===I,act=(ic,text,fn,cls='')=>button([line(ic),el('span',{text})],()=>{closeMenu();fn();},{class:'rough-chat-menuitem'+cls,role:'menuitem'});
   const menu=el('div',{class:'rough-chat-msgmenu',role:'menu','aria-label':'メッセージの操作'},
    m.text?act('copy','コピー',()=>copyText(m.text)):'',
-   own||one?'':act('unread','未読',()=>unreadFrom(m)),
-   m.text?act('task','タスク',()=>sideTask({from:m})):'',
+   own||one?'':act('unread','未読にする',()=>unreadFrom(m)),
+   m.text?act('task','タスクにする',()=>sideTask({from:m})):'',
    own&&m.text!==undefined?act('pen','編集',()=>editMessage(m)):'',
    own?act('trash','削除',()=>deleteMessage(m),' is-danger'):'');
   if(!menu.children.length)return;
@@ -301,7 +301,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
    t.ref?.type==='booking'?bookingChip(t.ref.id,role):'',fileStrip(t),
    one?'':el('div',{class:'rough-chat-taskwho'},el('span',{text:'担当：'}),staffAvatar(personName(t.who),22),el('span',{text:personName(t.who)})),
    one?'':el('div',{class:'rough-chat-taskwho'},el('span',{text:'依頼者：'}),staffAvatar(personName(t.by)||me,22),el('span',{text:personName(t.by)||me})),
-   el('div',{class:'rough-chat-taskdue'+(late?' is-late':'')},icon('calendar-alt'),el('span',{text:dueText(t)}),late?el('span',{class:'rough-chat-latebadge',text:'期限切れ'}):'',
+   el('div',{class:'rough-chat-taskdue'+(late?' is-late':'')},icon('calendar-alt'),el('span',{text:dueText(t)}),late?el('span',{class:'rough-chat-latebadge',text:'期日切れ'}):'',
     canDeleteTask(t,me,role)?el('span',{class:'rough-chat-taskdel'},button(icon('trash'),async()=>{if(!await askDelete(t.text,'',null,'タスク'))return;removeTask(t);toast('タスクを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'タスクを削除',title:'タスクを削除'})):''));
  }
  // タスク管理 and ファイル管理 (the top right), each a big window over the chat.
@@ -326,12 +326,12 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
  const canInvite=r=>!one&&(bookingOfRoom(r)?true:!!work.groups.find(g=>g.id===r)&&isAdmin(role));
  function invite(r,after){
   const g=work.groups.find(x=>x.id===r);
-  if(g&&!g.members){dialog('招待',el('div',{class:'rough-chat-roomset'},el('p',{text:'「'+g.label+'」には、全員が入っています。'}),el('a',{class:'rough-side rough-chat-setlink',href:SETTINGS},'社内チャットのグループを開く')),{width:440});return;}
+  if(g&&!g.members){dialog('メンバーを招待',el('div',{class:'rough-chat-roomset'},el('p',{text:'「'+g.label+'」には、全員が入っています。'}),el('a',{class:'rough-side rough-chat-setlink',href:SETTINGS},'社内チャットのグループを開く')),{width:440});return;}
   const inside=roomMembers(r),out=names().filter(n=>!inside.includes(n));
-  if(!out.length){dialog('招待',el('div',{class:'rough-chat-roomset'},el('p',{text:'全員が入っています。'})),{width:440});return;}
+  if(!out.length){dialog('メンバーを招待',el('div',{class:'rough-chat-roomset'},el('p',{text:'全員が入っています。'})),{width:440});return;}
   const boxes=out.map(n=>{const c=el('input',{type:'checkbox',value:n});return el('label',{class:'rough-check rough-chat-inviterow'},c,face(n,22),el('span',{text:nameOf(n)}));});
   const f=field(g?'グループに入れる人':'会話に呼ぶ人',el('div',{class:'rough-chat-invitelist'},...boxes),600);
-  dialog('招待',el('div',{class:'rough-form'},f),{width:440,saveLabel:'招待する',
+  dialog('メンバーを招待',el('div',{class:'rough-form'},f),{width:440,saveLabel:'招待',
    tip:g?'このグループに入れる人を選びます。\n設定の「社内チャットのグループ」と同じメンバーです。':'この予約の会話に呼ぶ人を選びます。\n会話に「@名前」で書き込み、その人に届きます。',onSave(){
     f.setError('');const chosen=boxes.map(b=>b.querySelector('input')).filter(c=>c.checked).map(c=>c.value);
     if(!chosen.length){f.setError('1人以上選んでください。');return '入力を確認してください。';}

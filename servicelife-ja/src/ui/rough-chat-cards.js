@@ -20,7 +20,7 @@ export const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDa
 // 社内チャット is used all day, so its windows close without asking (本人「保存してませんとか、はい、いいえ
 // みたいなのはいらない」). Deleting, which cannot be undone, still asks once (askDelete).
 export const dialog=(title,body,opts={})=>roughDialog(title,body,{...opts,ask:false});
-export const dueText=t=>{if(!t.due)return '期限なし';const d=new Date(t.due+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+(t.time?' '+t.time.replace(/^0/,''):'');};
+export const dueText=t=>{if(!t.due)return '期日なし';const d=new Date(t.due+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）'+(t.time?' '+t.time.replace(/^0/,''):'');};
 export const dot=(cls,text)=>el('span',{class:'rough-exp-state '+cls},el('i',{'aria-hidden':'true'}),text);
 export const sub=(text,cls='')=>el('div',{class:'rough-chat-refsub'+cls,text});
 export const openLink=(href,text)=>el('a',{class:'rough-side rough-chat-refopen',href,text});
@@ -57,26 +57,26 @@ export const CARDS={
     ctx&&ctx.room!==BK+b.no&&canSeeRoom(BK+b.no,me,role)?button('この予約の会話',()=>ctx.open(BK+b.no),{class:'rough-side rough-chat-refopen'}):'')]},
  vehicle:{label:'車両',icon:'truck',find:id=>assets.vehicles.find(v=>v.id===id),see:()=>true,name:v=>v.label,
   state:v=>v.items.some(it=>it.state==='todo'&&alerting(it.due))?dot('is-fix','期限の確認'):dot('is-ok','対応済み'),
-  body:v=>[el('div',{class:'rough-chat-refmain',text:v.label}),...v.items.filter(it=>alerting(it.due)).map(it=>sub(it.name+'：'+it.due+'（'+dueState(it.due).label+'）'+(it.state==='todo'?'':'　'+({renewed:'更新済み',done:'完了'})[it.state]),it.state==='todo'?' is-fix':'')),openLink(vehicleHref(v.id),'車両で開く')]},
+  body:v=>[el('div',{class:'rough-chat-refmain',text:v.label}),...v.items.filter(it=>alerting(it.due)).map(it=>sub(it.name+'：'+it.due+'（'+dueState(it.due).label+'）'+(it.state==='todo'?'':'　'+({renewed:'更新済み',done:'完了'})[it.state]),it.state==='todo'?' is-fix':'')),openLink(vehicleHref(v.id),'車両を開く')]},
  licence:{label:'資格',icon:'id-card',find:id=>assets.licences.find(l=>l.id===id),see:(l,me,role)=>isAdmin(role)||l.who===me,name:l=>l.who+'：'+l.name,
   state:l=>dot(alerting(l.due)?'is-fix':'is-ok',dueState(l.due).label),
-  body:l=>[el('div',{class:'rough-chat-refmain',text:l.who+'：'+l.name}),sub('期限：'+(l.due||'なし')),openLink(dueHref('licences',{id:l.id}),'スタッフの資格で開く')]},
+  body:l=>[el('div',{class:'rough-chat-refmain',text:l.who+'：'+l.name}),sub('期限：'+(l.due||'なし')),openLink(dueHref('licences',{id:l.id}),'スタッフの資格を開く')]},
  doc:{label:'書類',icon:'file-alt',find:id=>assets.docs.find(d=>d.id===id),see:(d,me,role)=>role==='company_admin',name:d=>d.name,
   state:d=>dot(alerting(latest(d).due)?'is-fix':'is-ok',dueState(latest(d).due).label),
-  body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink(dueHref('docs'),'会社の書類で開く')]},
+  body:d=>[el('div',{class:'rough-chat-refmain',text:d.name}),sub('期限：'+(latest(d).due||'なし')),openLink(dueHref('docs'),'会社の書類を開く')]},
  // 勤怠 (2026-12-13 本人「受け手が聞き直さなくても…この件ね」): a 休暇の申請 as it is now (調整中・承認・取り消し and the reason),
  // and a person's shift on a day or a period handed in. Seen by the person and 管理者権限以上, as 勤怠 shows them.
  leave:{label:'休暇の申請',icon:'calendar-alt',find:askById,see:(a,me,role)=>isAdmin(role)||a.who===idOf(me),name:a=>askDays(a)+' '+nameOf(a.who)+'・'+(adjustOfAsk(a)?'調整中':ASK_STATE[a.state][0]),
   state:a=>dot(a.state==='wait'?'is-wait':a.state==='ok'?'is-ok':'is-cancel',adjustOfAsk(a)?'調整中':ASK_STATE[a.state][0]),
   body:(a,me,role)=>[el('div',{class:'rough-chat-refmain',text:nameOf(a.who)+'：'+askDays(a)}),sub('種類：'+leaveKind(a)),a.note?sub('メモ：'+a.note):'',a.state==='no'?sub('取り消しの理由：'+(a.why||'書かれていません'),' is-fix'):'',
-   a.state!=='wait'&&a.by?sub((a.state==='no'?'取り消した人：':a.state==='ok'?'承認した人：':'')+a.by):'',openLink(ASKS_HREF(role,listOf(a),a.id),'勤怠管理の'+(role==='company_admin'?'対応が必要':'申請')+'で開く')]},
+   a.state!=='wait'&&a.by?sub((a.state==='no'?'取り消した人：':a.state==='ok'?'承認した人：':'')+a.by):'',openLink(ASKS_HREF(role,listOf(a),a.id),'勤怠管理の「'+(role==='company_admin'?'要対応':'申請')+'」で開く')]},
  shift:{label:'シフト',icon:'calendar-alt',find:shiftRef,see:(x,me,role)=>isAdmin(role)||x.who===idOf(me),name:x=>x.period?periodShort(x)+' '+nameOf(x.who)+'・シフトの提出':mdw(x.date)+' '+nameOf(x.who)+'・'+shiftText(x.shift),
   state:x=>x.period?dot(x.sub?'is-ok':'is-wait',x.sub?'提出済み':'未提出'):markOf(x.who,x.date)?dot(markOf(x.who,x.date).kind==='late'?'is-wait':'is-cancel',markText(markOf(x.who,x.date))):adjustOn(x.who,x.date)?dot('is-wait','調整中'):dot(x.shift?'is-ok':'is-cancel',x.shift?'出勤':'休み'),
   body:(x,me,role)=>x.period?[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+periodShort(x)+'のシフトの提出'}),x.sub?.note?sub('メモ：'+x.sub.note):'',openLink(SUBMIT_HREF(role),'勤怠管理で開く')]
-   :[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+mdw(x.date)}),sub('シフト：'+shiftText(x.shift)),markOf(x.who,x.date)?sub('勤怠の記録：'+markText(markOf(x.who,x.date)),' is-fix'):'',askOn(x.who,x.date)?sub('休暇の申請：調整中',' is-fix'):'',openLink(WEEK_HREF(role,x.who,x.date),'勤怠管理で開く')]},
+   :[el('div',{class:'rough-chat-refmain',text:nameOf(x.who)+'：'+mdw(x.date)}),sub('シフト：'+shiftText(x.shift)),markOf(x.who,x.date)?sub('遅刻・欠勤：'+markText(markOf(x.who,x.date)),' is-fix'):'',askOn(x.who,x.date)?sub('休暇の申請：調整中',' is-fix'):'',openLink(WEEK_HREF(role,x.who,x.date),'勤怠管理で開く')]},
  // タスク: as it is now; the person it is given to (or who asked) finishes it from the card.
  task:{label:'タスク',icon:'clipboard-check',find:taskById,see:canSeeTask,name:t=>t.text,
-  state:t=>t.done?dot('is-ok','完了'):isLate(t)?dot('is-fix','期限切れ'):dot('is-wait','未完了'),
+  state:t=>t.done?dot('is-ok','完了'):isLate(t)?dot('is-fix','期日切れ'):dot('is-wait','未完了'),
   body:(t,me,role,ctx)=>[el('div',{class:'rough-chat-refmain',text:t.text}),sub((t.who?'担当：'+personName(t.who)+'　':'')+'期日：'+dueText(t)),
    t.done&&t.doneBy?sub('完了：'+personName(t.doneBy)+'　'+stamp(t.doneAt)):'',t.ref?.type==='booking'?bookingChip(t.ref.id,role):'',
    fileStrip(t),!t.done&&canCompleteTask(t,me,role)&&ctx?button('完了にする',()=>ctx.done(t),{class:'primary rough-chat-refopen'}):'']},

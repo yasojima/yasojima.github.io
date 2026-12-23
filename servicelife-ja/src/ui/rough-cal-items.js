@@ -38,7 +38,7 @@ export function openItem(anchor,v,{me,role,paint}){
  const x=v.item,row=(k,...c)=>[el('dt',{text:k}),el('dd',{},...c)],day=bookings.when(v.at).replace('時間未定','');let box=null;
  const act=(text,fn)=>button(text,()=>{box.close();fn();},{class:'rough-side'}),acts=[];let body;
  if(x.type==='task'){const t=x.t,b=t.ref?.type==='booking'&&bookings.sampleBookings().find(y=>y.no===t.ref.id);
-  body=[...row('期限',el('strong',{class:x.late?'is-none':'',text:day+(x.late?'（期限切れ）':'')})),...(v.staff&&!soloStaff()?row('担当',el('span',{class:'rough-visit-who'},staffAvatar(v.staff,22),el('strong',{text:v.staff}))):[]),...(t.by&&!soloStaff()?row('頼んだ人',personName(t.by)):[]),
+  body=[...row('期日',el('strong',{class:x.late?'is-none':'',text:day+(x.late?'（期日切れ）':'')})),...(v.staff&&!soloStaff()?row('担当',el('span',{class:'rough-visit-who'},staffAvatar(v.staff,22),el('strong',{text:v.staff}))):[]),...(t.by&&!soloStaff()?row('依頼者',personName(t.by)):[]),
    ...(b?row('予約',el('a',{href:bookings.bookingHref(b.no),text:b.name+' 様（'+b.no+'）'})):[])];
   if(canCompleteTask(t,me,role))acts.push(act(t.done?'未完了に戻す':'完了',()=>{setTaskDone(t,me,!t.done);paint();toast(t.done?'タスクを完了しました':'未完了に戻しました');}));
   if(canEditTask(t,me,role))acts.push(act('編集',()=>editItem(anchor,{task:t,me,paint})));

@@ -79,10 +79,10 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
    ...TIMES.map(v=>button(v,()=>{time=v;toggle(timePop,false);paintDue();},{class:v===time?'is-on':''})));};
  const scrollTimes=()=>{const want=time||pad(new Date(ctx.now()).getHours())+':00',b=[...timePop.children].find(x=>x.textContent===want);if(b)timePop.scrollTop=b.offsetTop-timePop.firstElementChild.offsetHeight;};
  const paintDue=()=>dueBox.replaceChildren(...(due?[
-   button(el('span',{text:dayText(due)}),()=>{const d=new Date(due+'T12:00');month=[d.getFullYear(),d.getMonth()];paintCal();toggle(calPop);},{class:'rough-tform-opener rough-tform-date','aria-label':'期限の日：'+dayText(due)}),
-   button([el('span',{text:time||'時間指定なし'}),line('down')],()=>{paintTimes();toggle(timePop);scrollTimes();},{class:'rough-tform-opener rough-tform-time','aria-label':'期限の時刻：'+(time||'時間指定なし')}),
-   button(line('x'),()=>{due='';time='';paintDue();},{class:'rough-icon-button rough-tform-clear','aria-label':'期限を消す','data-tip':'期限を消す'})]
-  :[button([line('plus'),' 期限を設定'],()=>{due=today;paintDue();},{class:'rough-tform-setdue'})]),calPop,timePop);
+   button(el('span',{text:dayText(due)}),()=>{const d=new Date(due+'T12:00');month=[d.getFullYear(),d.getMonth()];paintCal();toggle(calPop);},{class:'rough-tform-opener rough-tform-date','aria-label':'期日：'+dayText(due)}),
+   button([el('span',{text:time||'時間指定なし'}),line('down')],()=>{paintTimes();toggle(timePop);scrollTimes();},{class:'rough-tform-opener rough-tform-time','aria-label':'期日の時刻：'+(time||'時間指定なし')}),
+   button(line('x'),()=>{due='';time='';paintDue();},{class:'rough-icon-button rough-tform-clear','aria-label':'期日を消す','data-tip':'期日を消す'})]
+  :[button([line('plus'),' 期日を決める'],()=>{due=today;paintDue();},{class:'rough-tform-setdue'})]),calPop,timePop);
 
  // ファイル: images and PDFs, one up to 10MB. Made from a message, its photos come along.
  const fileList=el('div',{class:'rough-chat-filelist'}),picker=el('input',{type:'file',accept:TASK_TYPES.join(','),multiple:true,hidden:true});
@@ -117,7 +117,7 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
   text,
   row('chat','追加先のチャット',destSel),
   one?'':row('person','担当者',whoList,pickBtn?el('span',{class:'rough-tform-anchor is-right'},pickBtn,facePop):''),
-  row('calendar','期限',dueBox),
+  row('calendar','期日',dueBox),
   row('clip','ファイル',el('div',{},fileList,picker),attachBtn),
   err,el('div',{class:'rough-tform-foot'},button('キャンセル',()=>close(false),{class:'rough-tform-cancel'}),save));
  paintWho();paintDue();paintFiles();sync();

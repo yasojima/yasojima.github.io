@@ -1,13 +1,13 @@
 import {el,button,icon} from './elements.js';
 import {sw,asList} from './rough-switch.js';
-import {toast,roughDialog,field,clipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
+import {toast,roughDialog,field,clipText,tipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
 import {listFace} from './rough-face.js';
-import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,inShift,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
+import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,payExtraNext,setPayExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,payNextOf,paidCostMoves,payNext,payCloseFrom,setPayClose,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,inShift,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
-import {EVERY,BEFORE_MAX,submitSetting,periodOf,REMIND_AT} from './rough-shift-submit.js';
+import {EVERY,BEFORE_MAX,submitSetting,submitOn,openPeriod,nextWith,formFrom,changeForm,setSubmit,REMIND_AT,waitingAsks} from './rough-shift-submit.js';
 import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
 import {GAP_CHOICES,gapFrom,setGapFrom} from './rough-gap.js';
 import {goalState,goalGroups,weekGoals,closedWeekday} from './rough-goals.js';
@@ -46,6 +46,12 @@ function peopleBoxes(names,chosen){
  return {node,picked:()=>boxes.filter(b=>b.checked).map(b=>b.value)};
 }
 const payText=p=>p?.rate?money(p.rate)+'／'+PAY_HOW[p.how].slice(0,1):'—';
+// The pay from a day still to come, as 年金's line: 「1月1日（金）から$40.00／時」.
+const payAhead=p=>payNextOf(p).map(x=>jp(x.from)+'から'+payText(x));
+// Asked before a change of the pay is saved, when it reaches days already paid.
+const okPaid=(change,back)=>paidCostMoves(change,back)?confirmPopup('給与を変更',['支払い済みの日の人件費も変わります。'],{go:true}):true;
+// Whether a day was chosen in the field, not left at today.
+const chosen=x=>{let v=false;x.addEventListener('change',()=>{v=true;});return ()=>v;};
 const teamsOf=name=>Object.keys(TEAMS).filter(t=>TEAMS[t].includes(name));
 // On a booking: as its staff, the staff of an added date, or the person for its 下見 still to come.
 const bookedBy=name=>sampleBookings().filter(b=>b.status!=='cancelled'&&whoOn(b).includes(name));
@@ -54,13 +60,13 @@ const bookedBy=name=>sampleBookings().filter(b=>b.status!=='cancelled'&&whoOn(b)
 function personDialog(p,draw,me){
  const name=text(p?.name,{maxlength:'40',placeholder:'例：Sam Lee'}),role=pick(Object.entries(ROLE_NAMES),p?.role||'technician');
  const dept=pick([['','なし'],...departmentNames().map(d=>[d,d])],p?.dept||''),group=asList(pick(groups().map(g=>[g.id,g.name]),groupIdOf(p)));
- const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'}),since=el('input',{type:'date'});since.value=TODAY;
- const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える範囲は「利用者と権限」で決めます。'),fDept=field('部署',asList(dept),292);
+ const how=pick(Object.entries(PAY_HOW),p?.pay?.how||'hour'),rate=text(p?.pay?.rate??'',{inputmode:'decimal',placeholder:'例：32'}),since=el('input',{type:'date'}),picked=chosen(since);since.value=TODAY;
+ const fName=field('名前',name,292),fRole=field('役割',role,292,null,'役割ごとに使える機能は「利用者と権限」で決めます。'),fDept=field('部署',asList(dept),292);
  const fField=field('分類',group,292,null,'現場・事務など、その人の仕事の種類です。\n勤怠管理の表と目標人数が、この分類ごとに分かれます。\n\n分類を追加する・名前や色を変える時は、この画面の一番上の「分類」で行います。');
- const fHow=field('給与の形',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠管理の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
+ const fHow=field('給与の種類',how,292),fRate=field('金額（ドル）',rate,292,null,'集計レポートの人件費に使います。\n時給は勤怠管理の勤務時間、日当は勤務した日数、月給は月ごとに数えます。');
  // A pay changed applies from a day: the days worked before it keep the pay they had (rough-staff.js setPay).
  // A person added has one pay from the start (no day to choose), so no day they worked is counted at $0.
- const fSince=field('給与を適用する日',since,292,null,'給与を変えた時に、新しい給与を使い始める日です。\nこの日から後に働いた日は、新しい給与で数えます。\nこの日より前に働いた日は、前の給与のままです。\n予約の作業時間の人件費も、作業した日の給与で数えます。');
+ const ahead=payAhead(p),fSince=field('新しい給与を使い始める日',since,292,ahead.length?el('p',{class:'root-setting-help',style:'white-space:pre-line',text:ahead.join('\n')}):null,'この日から後に働いた日は、新しい給与で数えます。\nこの日より前に働いた日は、前の給与のままです。\n予約の作業時間の人件費も、作業した日の給与で数えます。\n\n同じ金額のまま日付だけを変えると、使い始める日が、その日に移ります。');
  // アイコン: a photo from the phone, tablet or computer, shown wherever the person appears (社内チャット ほか).
  // Kept in a hidden input too, so a new photo counts as a change when the window is closed.
  const photo=el('input',{type:'hidden',value:p?.photo||''}),face=el('span',{}),picker=el('input',{type:'file',accept:'image/*',hidden:true});
@@ -72,10 +78,10 @@ function personDialog(p,draw,me){
  // 色 (Jobber's calendar colour of a team member): the person's band in 予約スケジュール.
  // A new person starts with a colour no one has yet (the first, when all are taken).
  const colorPick=colorPicker(p?staffColor(p.name):(STAFF_COLORS.find(([c])=>!STAFF.some(x=>staffColor(x.name)===c))||STAFF_COLORS[0])[0],c=>STAFF.filter(x=>x!==p&&staffColor(x.name)===c).map(x=>x.name));
- const fColor=field('色',colorPick.node,600,null,'予約スケジュールの帯と凡例の色です。\nチームの予約は、メンバーのうちスタッフの表で一番下の人の色になります。\n\n緑と赤は、予約の状態と注意に使うので選べません。\n他の人と同じ色も選べます（使っている人の名前が、色に重ねると出ます）。');
+ const fColor=field('色',colorPick.node,600,null,'予約スケジュールの帯と凡例の色です。\nチームの予約は、メンバーのうちスタッフの表で一番下の人の色になります。\n\n緑と赤は、予約の状態と注意に使うので選べません。\n他の人と同じ色も選べます。\n色にカーソルを当てると、使っている人の名前が出ます。');
  showFace();
  const body=el('div',{class:'rough-form'},fPhoto,fColor,el('div',{class:'root-setting-row'},fName,fRole),el('div',{class:'root-setting-row'},fDept,fField),el('div',{class:'root-setting-row'},fHow,fRate),p?el('div',{class:'root-setting-row'},fSince):null);
- roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:600,saveLabel:p?'保存':'追加',onSave(){
+ roughDialog(p?'スタッフを編集':'スタッフを追加',body,{width:600,saveLabel:p?'保存':'追加',async onSave(){
   [fName,fRate,fRole,fSince,fField].forEach(f=>f.setError(''));const v=name.value.trim(),r=Number(rate.value);
   if(!v){fName.setError('名前を入れてください。');name.focus();return '入力を確認してください。';}
   if(STAFF.some(x=>x!==p&&x.name===v)){fName.setError('同じ名前のスタッフがいます。');name.focus();return '入力を確認してください。';}
@@ -83,9 +89,11 @@ function personDialog(p,draw,me){
   if(p&&p.role==='company_admin'&&role.value!=='company_admin'&&STAFF.filter(x=>x.role==='company_admin').length<2){fRole.setError('会社管理者は最低1人必要です。');role.focus();return '入力を確認してください。';}
   if(p&&groupById(group.value)?.shift===false&&visitsAhead(p.name)){fField.setError('これからの予約が割り当てられています。この分類はシフトに追加しないので、予約一覧で割り当てを変えてから選んでください。');group.focus();return '入力を確認してください。';}
   if(rate.value.trim()&&!(r>0)){fRate.setError('金額を数字で入れてください。');rate.focus();return '入力を確認してください。';}
-  if(p&&!since.value){fSince.setError('給与を適用する日を入れてください。');since.focus();return '入力を確認してください。';}
+  if(p&&!since.value){fSince.setError('新しい給与を使い始める日を入れてください。');since.focus();return '入力を確認してください。';}
   const next={name:v,role:role.value,dept:dept.value,group:group.value,photo:photo.value,color:colorPick.read()};
-  const q=p?Object.assign(p,next):addStaff({...next,id:newStaffId(),notify:null,pays:[]});setPay(q,how.value,rate.value.trim()?r:0,p?since.value:null);
+  const pay=x=>setPay(x,how.value,rate.value.trim()?r:0,p?since.value:null,picked()),was=p?.pays;
+  if(p&&!await okPaid(()=>pay(p),()=>{p.pays=was;}))return false;
+  pay(p?Object.assign(p,next):addStaff({...next,id:newStaffId(),notify:null,pays:[]}));
   keepStaff();draw();toast(p?'スタッフを保存しました':'スタッフを追加しました');}});
 }
 async function removePerson(p,draw,me){
@@ -93,7 +101,8 @@ async function removePerson(p,draw,me){
   :bookedBy(p.name).length?'予約に割り当てられています（'+bookedBy(p.name).length+'件）。予約一覧で割り当てを変えてから削除してください。'
   :teamsOf(p.name).length?'チーム（'+teamsOf(p.name).join('・')+'）に入っています。チームから外してから削除してください。':'';
  if(why){await confirmPopup('削除できません',['「'+p.name+'」は削除できません。',why],{ok:'閉じる'});return;}
- if(!await askDelete(p.name,'勤怠の記録（勤務の時間と給与）は、'+KEEP_YEARS+'年間残ります。経費の記録も残ります。',null,'スタッフ'))return;
+ const wait=waitingAsks().filter(x=>x.who===p.id).length;
+ if(!await askDelete(p.name,['勤怠の記録（勤務の時間と給与）は、'+KEEP_YEARS+'年間残ります。経費の記録も残ります。',wait?'返事をしていない申請が'+wait+'件あります。':''],null,'スタッフ'))return;
  removeStaff(p,NOW);draw();toast('スタッフを削除しました');
 }
 function teamDialog(name,draw){
@@ -110,12 +119,17 @@ function teamDialog(name,draw){
   TEAMS[v]=list;keepStaff();draw();toast(name?'チームを保存しました':'チームを追加しました');}});
 }
 // 年金（super）: one % for the business, put on top of every person's pay in 集計レポートの人件費 (rough-staff.js costOn).
+// Changed from a day on, as a person's pay is (setPay): the days worked before keep the % they had, and a day to come may be chosen.
 function extraDialog(draw){
- const box=text(String(payExtra()),{inputmode:'decimal',placeholder:'例：12'}),f=field('年金（super）の上乗せ（%）',box,600,null,'給与の上に、業者が払う年金（super）の割合です。\n集計レポートの人件費に、給与と一緒に数えます。\n\nオーストラリアの雇い主は、給与の12%（2025年7月1日から。ATO）を年金として払います。\n業務委託の人だけの事業所などで払わない時は、0にします。');
- roughDialog('年金（super）',el('div',{class:'rough-form'},f),{width:440,saveLabel:'保存',onSave(){
-  f.setError('');const v=box.value.trim(),n=Number(v);
+ const box=text(String(payExtra()),{inputmode:'decimal',placeholder:'例：12'}),since=el('input',{type:'date'}),picked=chosen(since);since.value=TODAY;
+ const fSince=field('新しい割合を使い始める日',since,292,null,'この日から後に働いた日は、新しい割合で数えます。\nこの日より前に働いた日は、前の割合のままです。\n\n割合が変わる日が先に決まっている時は、その日を選びます。\n同じ割合のまま日付だけを変えると、使い始める日が、その日に移ります。');
+ const f=field('年金（super）の上乗せ（%）',box,292,null,'給与の上に、事業所が払う年金（super）の割合です。\n集計レポートの人件費に、給与と一緒に数えます。\n\nオーストラリアの雇い主は、給与の12%（2025年7月1日から。ATO）を年金として払います。\n業務委託の人だけの事業所などで払わない時は、0にします。');
+ roughDialog('年金（super）',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},f,fSince)),{width:600,saveLabel:'保存',async onSave(){
+  [f,fSince].forEach(x=>x.setError(''));const v=box.value.trim(),n=Number(v);
   if(v===''||!Number.isFinite(n)||n<0||n>100){f.setError('0〜100の数を入れてください。');box.focus();return '入力を確認してください。';}
-  PAY_EXTRA.super=Math.round(n*100)/100;keepStaff();draw();toast('年金（super）の割合を保存しました');}});
+  if(!since.value){fSince.setError('新しい割合を使い始める日を入れてください。');since.focus();return '入力を確認してください。';}
+  const change=()=>setPayExtra(Math.round(n*100)/100,since.value,picked()),was=PAY_EXTRA.list;if(!await okPaid(change,()=>{PAY_EXTRA.list=was;}))return false;
+  change();keepStaff();draw();toast('年金（super）の割合を保存しました');}});
 }
 async function removeTeam(name,draw){
  const n=bookedBy(name).length;
@@ -123,31 +137,31 @@ async function removeTeam(name,draw){
  if(!await askDelete(name,'メンバーのスタッフは残ります。',null,'チーム'))return;
  delete TEAMS[name];keepStaff();draw();toast('チームを削除しました');
 }
-// 時間の種類 (Jobber's custom time tracking labels, Timesheets › Settings › Timers › Add label, up to 6 of the business's own;
+// 勤務の内訳 (Jobber's custom time tracking labels, Timesheets › Settings › Timers › Add label, up to 6 of the business's own;
 // https://help.getjobber.com/en/articles/track-time-categories-and-breaks/ ): the types a day's work is split into on 勤怠 and
 // chosen on the timers. 休憩 stays, unpaid. A name changed applies to the time recorded after it, as in Jobber ("Renaming
 // applies to new entries only"). A type used in a record is not deleted (the records are kept 7 years, Fair Work).
-const TIME_KIND_TIP='勤務の中の時間を分ける種類です。\nダッシュボードのタイマーと、勤怠管理の「勤務の記録を直す」で選びます。\n\n・休憩のほかは、稼働時間に入ります（給与の時間・人件費に数えます）。\n・名前を変えると、この後に記録する時間から新しい名前になります。前の記録は、記録した時の名前のままです。\n・CSVの「種類」の列に、この名前が出ます。';
+const TIME_KIND_TIP='勤務の時間を、作業・移動・休憩などに分ける種類です。\nダッシュボードのタイマーと、「勤務の記録を直す」で選びます。\n\n・休憩：稼働時間と給与に入りません。\n・ほかの種類：稼働時間と給与に入ります。\n\n名前を変えても、前の記録の名前はそのままです。';
 function timeKindDialog(item,draw){
  const box=text(item?.[1]||'',{maxlength:'20',placeholder:'例：機材の積み込み'}),f=field('名前',box,600,null,TIME_KIND_TIP);
- roughDialog(item?'時間の種類を編集':'時間の種類を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:item?'保存':'追加',onSave(){
+ roughDialog(item?'勤務の内訳を編集':'勤務の内訳を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:item?'保存':'追加',onSave(){
   f.setError('');const v=box.value.trim();
   if(!v){f.setError('名前を入れてください。');box.focus();return '入力を確認してください。';}
-  if([WORK_KIND,JOB_KIND].includes(v)||PART_KINDS.some(x=>x!==item&&x[1]===v)){f.setError('同じ名前の時間の種類があります。');box.focus();return '入力を確認してください。';}
+  if([WORK_KIND,JOB_KIND].includes(v)||PART_KINDS.some(x=>x!==item&&x[1]===v)){f.setError('同じ名前の内訳があります。');box.focus();return '入力を確認してください。';}
   // The time recorded before keeps the name it had (a piece with no name of its own takes it now).
   if(item&&item[1]!==v){for(const p of Object.values(shiftState.punches||{}))for(const x of [...(p.parts||[]),...(p.run?[p.run]:[])])if(x.kind===item[0]&&!x.name)x.name=item[1];keepShifts();}
   if(item)item[1]=v;else PART_KINDS.push(['k'+(Math.max(0,...PART_KINDS.map(([k])=>Number(String(k).slice(1))||0))+1),v]);
-  keepStaff();draw();toast(item?'時間の種類を保存しました':'時間の種類を追加しました');}});
+  keepStaff();draw();toast(item?'勤務の内訳を保存しました':'勤務の内訳を追加しました');}});
 }
 async function addTimeKind(draw){
- if(addedKinds()>=ADDED_KINDS_MAX){await confirmPopup('これ以上は足せません',['足せる時間の種類は、'+ADDED_KINDS_MAX+'つまでです。','使っていない種類を削除してから足してください。'],{ok:'閉じる'});return;}
+ if(addedKinds()>=ADDED_KINDS_MAX){await confirmPopup('これ以上は足せません',['足せる種類は、'+ADDED_KINDS_MAX+'つまでです。','使っていない種類を削除してから足してください。'],{ok:'閉じる'});return;}
  timeKindDialog(null,draw);
 }
 async function removeTimeKind(item,draw){
  const n=kindUses(item[0]);
  if(n){await confirmPopup('削除できません',['「'+item[1]+'」は削除できません。','勤務の記録で使っています（'+n+'日分）。勤務の記録は'+KEEP_YEARS+'年残すので、使っている種類も残ります。'],{ok:'閉じる'});return;}
- if(!await askDelete(item[1],'',null,'時間の種類'))return;
- PART_KINDS.splice(PART_KINDS.indexOf(item),1);keepStaff();draw();toast('時間の種類を削除しました');
+ if(!await askDelete(item[1],'',null,'勤務の内訳'))return;
+ PART_KINDS.splice(PART_KINDS.indexOf(item),1);keepStaff();draw();toast('勤務の内訳を削除しました');
 }
 // シフトの提出 (rough-shift-submit.js): whether the staff hand in their shifts, for which periods and by when. One setting for the
 // business, not by the kind of employment (2026-12-13 本人). Not for a one-person business.
@@ -155,53 +169,61 @@ const WEEKDAYS='日月火水木金土';
 const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymdOf(d);};
 const jp=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEKDAYS[d.getDay()]+'）';};
-const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+(x.every==='month'?'（給与の締めの期間・'+(payClose()+1)+'日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは始まりの'+x.before+'日前';
-// The next period from tomorrow, its deadline and the reminder, as the setting x would make them.
+const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+'ずつ'+(x.every==='month'?'（給与の締めの期間・'+(payClose()+1)+'日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは、期間が始まる'+x.before+'日前';
+// The day a form changed begins, while the period before it is still handed in.
+const fromText=()=>{const s=submitSetting(),from=s.on&&s.past?.at(-1)?.until;return from>TODAY?'（'+jp(from)+'の分から）':'';};
+// The period handed in next, its deadline and the reminder, as the setting x would make them.
 function submitNext(x){
- const today=ymdOf(new Date(NOW));let [f,t]=periodOf(plus(today,1),x);if(f<=today)[f,t]=periodOf(plus(t,1),x);
- const due=plus(f,-x.before);return '次の期間：'+jp(f)+'〜'+jp(t)+'\n締め切り：'+jp(due)+'\n未提出の通知：'+jp(plus(due,-1))+' '+REMIND_AT.replace(/^0/,'');
+ const {from:f,to:t,due=plus(f,-x.before)}=nextWith(x);return '次の期間：'+jp(f)+'〜'+jp(t)+'\n締め切り：'+jp(due)+'\n未提出の通知：'+jp(plus(due,-1))+' '+REMIND_AT.replace(/^0/,'');
+}
+// From which day a change begins (rough-shift-submit.js changeForm): the period being handed in and the days decided stay as they are.
+function formTip(what){
+ const from=formFrom(),o=submitOn()?openPeriod():null;if(!from)return '';
+ return what+'を変えると、'+jp(from)+'の分から変わります。\n'+(o?'受付中の'+jp(o.from)+'〜'+jp(o.to)+'は、今の形のままです。\n':'')+'提出した希望と、確定したシフトは変わりません。\n変えた後の最初の1回だけ、期間が短くなることがあります。';
 }
 function submitDialog(draw){
  const now=submitSetting(),on=pick([['off','なし'],['on','あり']],now.on?'on':'off'),every=pick(EVERY.map(([k,l])=>[k,l]),now.every);
  const weekday=pick([1,2,3,4,5,6,0].map(i=>[String(i),WEEKDAYS[i]+'曜日']),String(now.weekday)),first=el('input',{type:'date'});first.value=now.first||'';
- const before=pick([...Array(BEFORE_MAX)].map((_,i)=>[String(i+1),'始まりの'+(i+1)+'日前']),String(now.before));
- const fOn=field('シフトの提出',on,600,null,'「あり」にすると、スタッフが期間ごとに、働ける日と時間を出します。\n最初は、その人のシフトの初期設定の形で埋まっています。\n\n締め切りの前の日の朝9時に、まだ出していない人と管理者の通知（ベル）に出ます。\nメールでは送りません。\n\n「なし」の時は、初期設定の形がそのまま予定になります。');
- const fEvery=field('区切り',every,600),fDay=field('起点の曜日',weekday,600),fFirst=field('最初の期間の始まり',first,600,null,'2週間ごと・3週間ごとの時に、どの週から数えるかを決めます。\n起点の曜日の日を選びます。'),fBefore=field('締め切り',before,600,null,'期間の始まりの何日前までに出すかです。\nその日の終わりまでに出します。\n締め切りを過ぎても出せますが、「遅れて提出」の印が付きます。');
+ const before=pick([...Array(BEFORE_MAX)].map((_,i)=>[String(i+1),'期間が始まる'+(i+1)+'日前']),String(now.before));
+ const fOn=field('シフトの提出',on,600,null,'「あり」にすると、スタッフが期間ごとに、働ける日と時間を出します。\n最初は、その人のシフトの初期設定の形で埋まっています。\n\n締め切りの前の日の朝9時に、まだ出していない人と管理者の通知（ベル）に出ます。\nメールでは送りません。\n\n「なし」の時は、シフトの初期設定の形が、そのままシフトになります。\nもう提出した希望は、「なし」にしても残ります。');
+ const fEvery=field('何週間分ずつ出すか',every,600),fDay=field('期間が始まる曜日',weekday,600),fFirst=field('最初の期間が始まる日',first,600,null,'2週間分・3週間分の時に、どの週から数えるかを決めます。\n「期間が始まる曜日」と同じ曜日の日を選びます。'),fBefore=field('締め切り',before,600,null,'期間が始まる何日前までに出すかです。\nその日の終わりまでに出します。\n締め切りを過ぎても出せますが、「遅れて提出」の印が付きます。');
  const next=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
  const read=()=>({on:on.value==='on',every:every.value,weekday:Number(weekday.value),first:['2week','3week'].includes(every.value)?first.value||null:null,before:Number(before.value)});
  const sync=()=>{const x=read();[fEvery,fDay,fFirst,fBefore].forEach(f=>f.hidden=!x.on);fDay.hidden||=x.every==='month';fFirst.hidden||=!['2week','3week'].includes(x.every);
-  before.querySelectorAll('option').forEach(o=>{o.textContent='始まりの'+o.value+'日前'+(x.every==='month'?'':'（'+WEEKDAYS[(x.weekday-Number(o.value)%7+7)%7]+'曜日）');});
+  before.querySelectorAll('option').forEach(o=>{o.textContent='期間が始まる'+o.value+'日前'+(x.every==='month'?'':'（'+WEEKDAYS[(x.weekday-Number(o.value)%7+7)%7]+'曜日）');});
   next.textContent=x.on?submitNext(x):'';};
  const body=el('div',{class:'rough-form'},fOn,fEvery,fDay,fFirst,fBefore,next);body.addEventListener('change',sync);sync();
- roughDialog('シフトの提出',body,{width:440,saveLabel:'保存',onSave(){
+ roughDialog('シフトの提出',body,{width:440,saveLabel:'保存',tip:formTip('期間・曜日・締め切り')||undefined,onSave(){
   fFirst.setError('');const x=read();
-  if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('起点の曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}
-  Object.assign(submitSetting(),x);keepShifts();draw();toast('シフトの提出を保存しました');}});
+  if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('期間が始まる曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}
+  setSubmit(x);draw();toast('シフトの提出を保存しました');}});
 }
 // Whether a change the staff make to their own シフトの初期設定 needs 管理者's OK (rough-shift-rules.js).
 const patternOkText=(on=patternNeedsOk())=>on?'承認が要る':'承認が要らない';
 function patternOkDialog(draw){
  const on=pick([['off','承認が要らない'],['on','承認が要る']],patternNeedsOk()?'on':'off');
- roughDialog('初期設定の変更の承認',el('div',{class:'rough-form'},field('スタッフが自分で変える時',on,600)),{width:440,saveLabel:'保存',tip:'スタッフが、自分のシフトの初期設定（毎週の曜日・時間・毎月休む日）を変える時の決まりです。\n\n・承認が要らない：スタッフが保存すると、すぐに変わります。\n・承認が要る：スタッフは「申請」を押します。\n管理者の通知（ベル）に出て、承認すると変わります。承認するまでは、前の形のままです。\n\n管理者が変える時は、どちらでもすぐに変わります。',onSave(){
-  setPatternNeedsOk(on.value==='on');draw();toast('初期設定の変更の承認を保存しました');}});
+ roughDialog('シフトの初期設定の承認を設定',el('div',{class:'rough-form'},field('スタッフが自分で変える時',on,600)),{width:440,saveLabel:'保存',tip:'スタッフが、自分のシフトの初期設定を変える時の決まりです。\n\n・承認が要らない：保存すると、すぐに変わります。\n・承認が要る：申請が管理者に届き、承認すると変わります。\n\n管理者が変える時は、どちらでもすぐに変わります。',onSave(){
+  setPatternNeedsOk(on.value==='on');draw();toast('シフトの初期設定の承認を保存しました');}});
 }
 // From how many minutes off the shift 早出・残業・早退 count (rough-gap.js), one answer for the three.
 function gapDialog(draw){
  const from=pick(GAP_CHOICES.map(n=>[String(n),n+'分']),String(gapFrom()));
- roughDialog('早出・残業・早退の数え方',el('div',{class:'rough-form'},field('何分から数えるか',from,600)),{width:440,saveLabel:'保存',tip:'シフトの時刻と打刻が、この分数以上ずれた日に、早出・残業・早退として数えます。\n\n・早出：シフトの始まりより早く出勤した時間\n・残業：シフトの終わりより遅く退勤した時間\n・早退：シフトの終わりより早く退勤した時間\n\n例：「15分」で、17:00までのシフトの時\n・17:08に退勤：数えない\n・17:38に退勤：残業38分\n\n稼働時間は、打刻のとおりに数えます。ここを変えても変わりません。\n割増の金額は計算しません。給与ソフトか税理士の方で決めてください。',onSave(){
+ roughDialog('早出・残業・早退の数え方',el('div',{class:'rough-form'},field('何分から数えるか',from,600)),{width:440,saveLabel:'保存',tip:'シフトと打刻が、この分数以上ずれた時に数えます。\n\n・早出：シフトより早く出勤した時間\n・残業：シフトより遅く退勤した時間\n・早退：シフトより早く退勤した時間\n\n例：「15分」で、シフトが17:00までの時\n・17:08に退勤：数えません。\n・17:38に退勤：残業38分\n\n稼働時間は打刻のとおりで、ここを変えても変わりません。\n変えた分数は今日から使い、過ぎた日は前の分数のままです。\n割増の金額は計算しません。',onSave(){
   setGapFrom(Number(from.value));draw();toast('早出・残業・早退の数え方を保存しました');}});
 }
 // 給与の締め日 (rough-staff.js payClose): 毎月◯日締め, one for the business. 勤怠管理's 月度, the 月 of 集計レポート's 締め and シフトの提出's
 // 1か月ごと follow it; 集計レポート's sales stay 1日〜末日 (2026-12-15 本人「売上のエクセルとかそういうのは1日から月末」).
 export const payCloseText=(c=payClose())=>c?'毎月'+c+'日締め（'+(c+1)+'日〜翌月'+c+'日）':'毎月末日締め（1日〜末日）';
+// The day a cutoff changed begins, while the period holding today goes on as it was.
+const closeFromText=()=>payCloseFrom()?'（'+jp(payCloseFrom())+'の分から）':'';
 function payCloseDialog(draw){
  const day=pick([['0','末日'],...[...Array(28)].map((_,i)=>[String(i+1),(i+1)+'日'])],String(payClose()));
- const f=field('締め日',day,600,null,'毎月この日までの勤務で、給料を締めます。\n期間は、締め日の次の日から、次の月の締め日までです。\n・10日締めの時：11日〜翌月10日\n・末日締めの時：1日〜末日\n\n勤怠管理の「月度」、集計レポートの「締め」の「月」、シフトの提出の「1か月ごと」が、この期間で区切られます。\n期間は、締め日のある月で「12月度」のように呼びます。\n集計レポートの売上は、1日〜末日のままです。');
+ const f=field('締め日',day,600,null,'毎月この日までの勤務で、給料を締めます。\n期間は、締め日の次の日から、次の月の締め日までです。\n・10日締めの時：11日〜翌月10日\n・末日締めの時：1日〜末日\n\n締め日を変えると、'+jp(payNext(payClose())[0])+'の分から変わります。\n今日が入る期間は、今の締め日のままです。\n変えた後の最初の1回だけ、期間の長さが変わることがあります。\n過ぎた期間は変わりません。\n\n勤怠管理の「月度」、集計レポートの「締め」の「月」、シフトの提出の「1か月分」が、この期間で区切られます。\n期間は、締め日のある月で「12月度」のように呼びます。\n集計レポートの売上は、1日〜末日のままです。'+(submitOn()&&submitSetting().every==='month'?'\n\nシフトの提出：\n'+formTip('締め日'):''));
  const now=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
- const sync=()=>{const [a,b]=payPeriodOf(ymdOf(new Date(NOW)),Number(day.value));now.textContent='今日が入る期間：'+jp(a)+'〜'+jp(b);};
+ const sync=()=>{now.textContent=[['今日が入る期間',payPeriodOf(TODAY)],['次の期間',payNext(Number(day.value))]].map(([t,[a,b]])=>t+'：'+jp(a)+'〜'+jp(b)).join('\n');};
  day.addEventListener('change',sync);sync();
  roughDialog('給与の締め日',el('div',{class:'rough-form'},f,now),{width:440,saveLabel:'保存',onSave(){
-  shiftState.payClose=Number(day.value);keepShifts();draw();toast('給与の締め日を保存しました');}});
+  changeForm(()=>setPayClose(Number(day.value)));draw();toast('給与の締め日を保存しました');}});
 }
 // 目標人数 by weekday (rough-goals.js), as set in its window (rough-goal-dialog.js).
 function goalTable(){
@@ -211,7 +233,7 @@ function goalTable(){
 export function staffPanel(me,permsHref){
  const panel=panelOf('staff');
  const draw=()=>{
-  const people=STAFF.map(p=>el('tr',{},el('td',{text:ROLE_NAMES[p.role]||'—'}),el('td',{},clipText(groupById(groupIdOf(p)).name)),el('td',{class:'rough-num',text:payText(p.pay)}),
+  const people=STAFF.map(p=>el('tr',{},el('td',{text:ROLE_NAMES[p.role]||'—'}),el('td',{},clipText(groupById(groupIdOf(p)).name)),el('td',{class:'rough-num'},payNextOf(p).length?tipText(payText(p.pay),payAhead(p).join('\n')):payText(p.pay)),
    el('td',{},clipText(p.dept||'—')),el('td',{},el('span',{class:'rough-avatar-name'},listFace(p.name),el('strong',{class:'rough-strong'},clipText(p.name)))),
    el('td',{},actions(iconBtn('edit',p.name+'を編集',()=>personDialog(p,draw,me)),iconBtn('trash',p.name+'を削除',()=>removePerson(p,draw,me),'rough-icon-delete')))));
   const teams=Object.keys(TEAMS).map(t=>el('tr',{},el('td',{text:TEAMS[t].length+'人'}),el('td',{},el('strong',{class:'rough-strong'},clipText(t))),el('td',{},clipText(TEAMS[t].join('・'))),
@@ -223,8 +245,8 @@ export function staffPanel(me,permsHref){
     note('スタッフを、仕事の種類で分けます。勤怠管理の表と目標人数が、この分類ごとに分かれます。だれがどの分類かは、下の「スタッフ」の鉛筆で選びます。')]),
    subHead('スタッフ',addBtn('スタッフを追加',()=>personDialog(null,draw,me)),true),
    table(['役割','分類','給与','部署','名前',''],people,'スタッフは未登録です。',[104,80,104,88,0,72]),
-   el('p',{class:'root-setting-help'},'役割ごとに使える範囲は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
-   el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
+   el('p',{class:'root-setting-help'},'役割ごとに使える機能は ',el('a',{href:permsHref,text:'利用者と権限'}),' で決めます。ログインの招待とパスワードは、本番のサーバーで作ります。'),
+   el('div',{class:'rough-sub-inline'},el('span',{class:'root-setting-help',text:'年金（super）の上乗せ：'+payExtra()+'%'+payExtraNext().map(x=>'・'+jp(x.from)+'から'+x.rate+'%').join('')+'（集計レポートの人件費に、給与と一緒に数えます）'}),iconBtn('edit','年金（super）の割合を編集',()=>extraDialog(draw))),
    soloStaff()?note('1人の事業所なので、チームはありません。'):subHead('チーム',addBtn('チームを追加',()=>teamDialog(null,draw)),true),
    soloStaff()?'':table(['人数','チーム','メンバー',''],teams,'チームは未登録です。',[56,112,0,72]));
  };
@@ -238,22 +260,22 @@ export function attendancePanel(staffHref){
  // The people who hand in no shifts, by name.
  const quiet=()=>STAFF.filter(p=>inShift(p.id)&&!submits(p.id)).map(p=>p.name);
  const draw=()=>{
-  panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、業者全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
-   subHead('給与の締め日'),line('締め日',payCloseText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
+  panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、事業所全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
+   subHead('給与の締め日'),line('締め日',payCloseText()+closeFromText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
    note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と稼働時間を見ます。'),
    subHead('早出・残業・早退'),line('何分から数えるか',gapFrom()+'分',iconBtn('edit','早出・残業・早退の数え方を編集',()=>gapDialog(draw))),
    note('シフトの時刻と打刻が、この分数以上ずれた日に数えます。勤怠管理の「出退勤」に、時間だけが出ます。'),
-   ...(soloStaff()?[note('1人の事業所なので、シフトの提出・初期設定の承認・目標人数はありません。')]:[
-    subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting()),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
-    note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、会社の定休日で決まります。'+(submitSetting().on?'提出しない人は、勤怠管理の表の「操作」の「…」の「シフトの初期設定」で、一人ずつ外せます'+(quiet().length?'（今は'+quiet().join('・')+'）':'')+'。':'')),
-    subHead('シフトの初期設定'),line('スタッフが自分で変える時',patternOkText(),iconBtn('edit','初期設定の変更の承認を編集',()=>patternOkDialog(draw))),
+   ...(soloStaff()?[note('1人の事業所なので、シフトの提出・シフトの初期設定の承認・目標人数はありません。')]:[
+    subHead('シフトの提出'),line('シフトの提出',submitText(submitSetting())+fromText(),iconBtn('edit','シフトの提出を編集',()=>submitDialog(draw))),
+    note('スタッフが期間ごとに、働ける日と時間を出す仕組みです。ふだんの休みは、ここで出した休み希望と、事業所の定休日で決まります。'+(submitSetting().on?'提出しない人は、勤怠管理の表の「操作」の「…」の「シフトの初期設定」で、一人ずつ外せます'+(quiet().length?'（今は'+quiet().join('・')+'）':'')+'。':'')),
+    subHead('シフトの初期設定'),line('スタッフが自分で変える時',patternOkText(),iconBtn('edit','シフトの初期設定の承認を設定',()=>patternOkDialog(draw))),
     note('毎週の曜日や時間（シフトの初期設定）を、スタッフが自分で変える時に、管理者の承認が要るかどうかです。'),
     subHead('目標人数'),line('お知らせ通知',beforeText(goalState().before),iconBtn('edit','目標人数を設定',()=>goalWeekDialog(draw))),goalTable(),
     note('1日に何人の出勤が必要かを、曜日ごとに決めます。勤怠管理の表の一番下に、日ごとの「目標」「出勤」と、多い人数・足りない人数が出ます。1日だけ変える時は、表の一番下の「…」を押します。'),
     el('p',{class:'root-setting-help'},'「現場」「事務」などの分類の追加と、名前・色の変更は ',el('a',{href:staffHref,text:'スタッフとチーム'}),' で行います。')]),
-   subHead('時間の種類',addBtn('時間の種類を追加',()=>addTimeKind(draw)),true),
+   subHead('勤務の内訳',addBtn('勤務の内訳を追加',()=>addTimeKind(draw)),true),
    table(['給与','名前',''],PART_KINDS.map(k=>el('tr',{},el('td',{text:k[0]===UNPAID_KIND?'払わない':'払う'}),el('td',{},el('strong',{class:'rough-strong'},clipText(k[1]))),
-    el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'時間の種類は未登録です。',[96,0,72]),
+    el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'勤務の内訳は未登録です。',[96,0,72]),
    note('勤務の中の時間（移動・休憩など）を分ける種類です。ダッシュボードのタイマーと、勤怠管理の勤務の記録で選びます。どれにも入らない時間は「勤務」、予約のタイマーの時間は「作業」です。休憩は払わない時間で、変えられません。足せるのは'+ADDED_KINDS_MAX+'つまでです。'));
  };
  draw();return panel;
@@ -278,7 +300,7 @@ function wordRows(list,label,draw,placeholder,canDelete=()=>true){
 // the kind and code they were saved with.
 function kindDialog(item,draw){
  const box=text(item||'',{maxlength:'30',placeholder:'例：駐車場代'}),code=pick([['','なし'],...work.codes.map(c=>[c.code,codeLabel(c.code)])],item?codeFor(item):'');
- const f=field('種類',box,600),fCode=field('初めの勘定科目',code,600,null,'この種類の経費を入れる時に、初めから選ばれる勘定科目です。\n経費を入れる人が、その経費だけ変えられます。');
+ const f=field('種類',box,600),fCode=field('自動で入る勘定科目',code,600,null,'この種類の経費を入れる時に、この勘定科目が自動で入ります。\n経費を入れる人が、その経費だけ変えられます。');
  roughDialog(item?'種類を編集':'種類を追加',el('div',{class:'rough-form'},f,fCode),{width:440,saveLabel:item?'保存':'追加',onSave(){
   f.setError('');const v=box.value.trim();
   if(!v){f.setError('種類を入れてください。');box.focus();return '入力を確認してください。';}
@@ -307,11 +329,11 @@ export function expenseKindsPanel(){
    iconBtn('trash',x+'を削除',async()=>{if(!await askDelete(x,'登録済みの経費の種類は、そのまま残ります。',null,'経費の種類'))return;work.kinds.splice(work.kinds.indexOf(x),1);delete work.kindCodes[x];keepWork();draw();toast('種類を削除しました');},'rough-icon-delete')))));
  const codeRows=()=>work.codes.map(c=>el('tr',{},el('td',{text:c.code}),el('td',{},clipText(c.name)),
   el('td',{},actions(iconBtn('edit',c.code+'を編集',()=>codeDialog(c,draw)),
-   iconBtn('trash',c.code+'を削除',async()=>{if(!await askDelete(c.code+' '+c.name,'登録済みの経費の勘定科目は、そのまま残ります。初めの勘定科目にしている種類は「なし」になります。',null,'勘定科目'))return;
+   iconBtn('trash',c.code+'を削除',async()=>{if(!await askDelete(c.code+' '+c.name,'登録済みの経費の勘定科目は、そのまま残ります。この勘定科目が自動で入る種類は「なし」になります。',null,'勘定科目'))return;
     work.codes.splice(work.codes.indexOf(c),1);for(const k of Object.keys(work.kindCodes))if(work.kindCodes[k]===c.code)delete work.kindCodes[k];keepWork();draw();toast('勘定科目を削除しました');},'rough-icon-delete')))));
  const draw=()=>panel.replaceChildren(...head('経費の種類と承認先','経費を入れる時に選ぶ種類と勘定科目、申請を確かめる承認先を決めます。',null),
   subHead('種類',addBtn('種類を追加',()=>kindDialog(null,draw))),
-  table(['並び','種類','初めの勘定科目',''],kindRows(),'種類は未登録です。',[80,0,240,72]),
+  table(['並び','種類','自動で入る勘定科目',''],kindRows(),'種類は未登録です。',[80,0,240,72]),
   note('並びの順に、経費の申請の「種類」に出ます。ここにない種類は、申請する人が「自分で入力」で書けます。「広告」は、集計レポートの広告費に数えます。'),
   subHead('勘定科目',addBtn('勘定科目を追加',()=>codeDialog(null,draw))),
   table(['番号','名前',''],codeRows(),'勘定科目は未登録です。',[96,0,72]),
@@ -357,7 +379,7 @@ async function copyLink(m){
  catch{await confirmPopup('リンク',[m.name+'のリンクです。コピーして使ってください。',tagLink(m.key)],{ok:'閉じる'});}
 }
 function mediumDialog(draw){
- const name=text('',{maxlength:'40',placeholder:'例：Instagram広告'}),f=field('媒体の名前',name,600,null,'媒体の名前を入れると、その媒体だけの印の付いたリンクができます。\nそのリンクを、媒体のバナーや広告の飛び先にします。');
+ const name=text('',{maxlength:'40',placeholder:'例：Instagram広告'}),f=field('媒体の名前',name,600,null,'媒体の名前を入れると、その媒体だけのリンクができます。\nそのリンクを、媒体のバナーや広告の飛び先にします。\n\nどの媒体から来た予約かが分かります。');
  roughDialog('媒体を追加',el('div',{class:'rough-form'},f),{width:440,saveLabel:'追加',onSave(){
   f.setError('');const v=name.value.trim();
   if(!v){f.setError('媒体の名前を入れてください。');name.focus();return '入力を確認してください。';}
@@ -366,8 +388,8 @@ function mediumDialog(draw){
 }
 export function adsPanel(reportsHref){
  const panel=panelOf('ads');
- const draw=()=>panel.replaceChildren(...head('広告の媒体','予約フォームへのリンクを置く媒体（広告・チラシ・Googleマップなど）を登録します。媒体ごとに印の付いたリンクができ、集計レポートで媒体ごとの予約と売上を数えます。',addBtn('媒体を追加',()=>mediumDialog(draw))),
-  table(['印','媒体',''],media().map(m=>el('tr',{},el('td',{},el('code',{text:'?via='+m.key})),el('td',{},el('strong',{class:'rough-strong'},clipText(m.name))),
+ const draw=()=>panel.replaceChildren(...head('広告の媒体','予約フォームへのリンクを置く媒体（広告・チラシ・Googleマップなど）を登録します。媒体ごとに別のリンクができ、どの媒体から来た予約かが分かります。集計レポートで、媒体ごとの予約と売上を数えます。',addBtn('媒体を追加',()=>mediumDialog(draw))),
+  table(['リンクの目印','媒体',''],media().map(m=>el('tr',{},el('td',{},el('code',{text:'?via='+m.key})),el('td',{},el('strong',{class:'rough-strong'},clipText(m.name))),
    el('td',{},actions(iconBtn('copy',m.name+'のリンクをコピー',()=>copyLink(m)),iconBtn('trash',m.name+'を削除',async()=>{if(!await askDelete(m.name,'これまでの予約に残った媒体の名前は、そのまま残ります。',null,'媒体'))return;removeMedium(m);draw();toast('媒体を削除しました');},'rough-icon-delete'))))),'媒体は未登録です。',[160,0,72]),
   el('p',{class:'root-setting-help'},'予約フォームの元のリンクは ',el('code',{text:FORM_URL}),'（見本）。リンクから来なかった予約は「不明（直接）」になります。数字は ',el('a',{href:reportsHref,text:'集計レポート'}),' で見ます。'));
  draw();return panel;

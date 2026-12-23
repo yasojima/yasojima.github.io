@@ -1,4 +1,4 @@
-import {WORK_KIND,partName,ymd,shiftState,dayKey,baseShift,wall} from './rough-staff.js';
+import {WORK_KIND,partName,ymd,leaveIdOn,workday,wall,formerPeople} from './rough-staff.js';
 import {askById,leaveKind} from './rough-shift-submit.js';
 
 // The words for days and times, and the 休暇 of a day, shared by 勤怠管理 (rough-shift-view.js) and 集計レポート's 締め
@@ -18,7 +18,10 @@ export const pieceName=x=>x.kind==='work'?WORK_KIND:partName(x);
 export const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
 export const mondayOf=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;};
 export const datesOf=([a,b])=>{const out=[];for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1))out.push(ymd(d));return out;};
-// The 休暇 (approved leave) on a day: {kind, hours}, hours being the shift the person would have worked (the 初期設定), for the
+// The 休暇 (approved leave) on a day: {kind, hours}, hours being the shift the person would have worked, for the
 // payroll software to pay the leave by (Deputy sends approved leave to the payroll the same way). null when none.
-export const leaveOn=(who,d)=>{const own=shiftState.days[dayKey(who,d)];if(!own?.leave)return null;const a=askById(own.leave),s=baseShift(who,d);
+export const leaveOn=(who,d)=>{const id=leaveIdOn(who,d);if(!id)return null;const a=askById(id),s=workday(who,d);
  return {kind:a?leaveKind(a):'休暇',hours:s?(toMin(s.to)-toMin(s.from))/60:null};};
+// Those taken off the staff list who stand on the days shown, by their IDs: with a 休暇 on one of them, or what the screen itself shows
+// (has(id, day): a punch, a shift). One list for 締め and its CSV, 勤怠管理's tables and theirs, and 人件費, so a last paid leave is on all.
+export const formerWith=(dates,has)=>formerPeople().map(p=>p.id).filter(id=>dates.some(d=>leaveIdOn(id,d)||has(id,d)));

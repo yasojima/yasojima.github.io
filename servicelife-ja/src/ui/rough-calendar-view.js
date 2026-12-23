@@ -6,7 +6,7 @@ import {sampleBookings,needsAction,statusOf,whoOn,teamOf,NOW,lengthOf,scheduleDr
 import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor,wall,plus24,isOvernight,ymd as dayOf} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {fieldOn} from './rough-shift-submit.js';
-import {onSite} from './rough-groups.js';
+import {onSite,groupPeople,siteGroup} from './rough-groups.js';
 import {pickDay} from './rough-day-picker.js';
 import {stepButtons,periodButton} from './rough-topbar.js';
 import {partSwitch} from './rough-part-switch.js';
@@ -148,7 +148,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   quick.append(...halves.map(([label,hours])=>button(label,()=>{const on=hours.every(h=>pick.has(h));for(const h of hours)on?pick.delete(h):pick.add(h);draw();})));
   each.append(...bookHours.map(h=>button(h+':00',()=>{pick.has(h)?pick.delete(h):pick.add(h);draw();})));
   draw();
-  openBeside(anchor,()=>roughDialog((d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）の受付',el('div',{class:'rough-form'},kept,quick,each,null),
+  openBeside(anchor,()=>roughDialog((d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）の受付を変更',el('div',{class:'rough-form'},kept,quick,each,null),
    {tip:'黒い時間が満了です。\n予約フォームで選べなくなります。\n\n満了は、新しい予約を止めるだけです。\n決まっている予約は変わりません。\n\n休みの日（定休日・臨時休業）は、設定の会社情報で決めます。',onSave(){
     const added=[...pick].some(h=>!was.includes(h)),opened=was.some(h=>!pick.has(h));
     for(const h of bookHours)pick.has(h)?full.add(date+'|'+h):full.delete(date+'|'+h);
@@ -227,7 +227,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // The hour cells of a track or a column: outside 営業時間 muted (as Jobber does), a day off and the hours a person does not work grey.
  function cells(date,closed,off){
   return rows().map(h=>{const on=full.has(date+'|'+h),biz=bookHours.includes(h),out=off?.(h);
-   return el('div',{class:'rough-cal-cell'+(on&&biz?' is-full':'')+(closed||out?' is-closed':biz?'':' is-off'),title:closed||(out?'勤務の時間の外':biz?on?'満了':'':'営業時間の外')});});
+   return el('div',{class:'rough-cal-cell'+(on&&biz?' is-full':'')+(closed||out?' is-closed':biz?'':' is-off'),title:closed||(out?'勤務時間外':biz?on?'満了':'':'営業時間外')});});
  }
  // Groups of visits that overlap, each visit in a lane of its group (a group on its own takes the whole width).
  function laneOut(list){
@@ -289,7 +289,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  }
  // The lower edge, pulled up or down by half hours; let go, 予約一覧 checks and saves the new length.
  function edge(node,v,from){
-  const at=el('span',{class:'rough-wk-edge',title:'引っぱると、作業の長さが変わります'});
+  const at=el('span',{class:'rough-wk-edge',title:'引っぱると、所要時間が変わります'});
   at.addEventListener('pointerdown',e=>{
    if(e.button)return;e.preventDefault();e.stopPropagation();node.draggable=false;pulled=true;at.setPointerCapture(e.pointerId);
    const y=e.clientY,scale=node.getBoundingClientRect().height/node.offsetHeight||1,time=node.querySelector('.is-time>span'),was=time.textContent;let len=v.len;
@@ -310,7 +310,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  function paintDay(all,need){
   const date=ymd(day),closed=closedOn(day);title.textContent=dayLabel(day);
   const here=all.filter(v=>v.at.slice(0,10)===date),mine=here.filter(v=>v.item?.type!=='event'),both=here.filter(v=>v.item?.type==='event'),busy=n=>mine.some(v=>v.staff===n),asked=n=>!onlyWho.size||onlyWho.has(n)||[...onlyWho].some(w=>(teamOf(n)||[]).includes(w));
-  const out=new Set(STAFF.filter(onSite).map(s=>s.name)),people=STAFF.map(s=>s.name).filter(n=>office||n===me).filter(n=>busy(n)||out.has(n)&&workShift(n,date));
+  const site=groupPeople(siteGroup().id,date).map(s=>s.name),out=new Set(site),people=[...new Set([...STAFF.map(s=>s.name),...site])].filter(n=>office||n===me).filter(n=>busy(n)||out.has(n)&&workShift(n,date));
   const solo=soloStaff(),whos=solo?[STAFF[0].name]:[...(office&&(!onlyWho.size||onlyWho.has(''))?['']:[]),...Object.keys(TEAMS).filter(busy),...people.filter(busy),...people.filter(n=>!busy(n)&&asked(n))];
   if(!whos.length)return grid.replaceChildren(el('p',{class:'rough-cal-none rough-cal-dayempty',text:'この日の予定はありません'}));
   // A 社内の予定 is everyone's, so it stands in every column.
@@ -411,7 +411,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
      ...(wishes.length?[]:[el('div',{class:'rough-cal-line is-wish'},el('span',{class:'rough-cal-wishhead'}),el('span',{text:'希望の日時なし'}))]),
      ...wishes.map((w,i)=>el('div',{class:'rough-cal-line is-wish'},el('span',{class:'rough-cal-wishhead',text:i?'':'希望'}),el('span',{class:'rough-clip',text:w}))));
     li.addEventListener('click',e=>{e.preventDefault();openVisit(li,{b,x:{kind:'is-waiting',state:'日時を決める'},need:need.filter(n=>n.b===b),office,paint});});
-    li.addEventListener('dragstart',e=>startDrag(e,b,lengthOf(b)));return li;})):el('p',{class:'rough-cal-none',text:'ありません'}));
+    li.addEventListener('dragstart',e=>startDrag(e,b,lengthOf(b)));return li;})):el('p',{class:'rough-cal-none',text:'日時を決める予約はありません。'}));
  }
  function startDrag(e,b,len,dated=false){dragging={no:b.no,len,dated};side.classList.toggle('is-target',dated);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.no);setTimeout(showWishes,0);}
  // The place under the pointer, to the nearest half hour; the booking's length is shown as the shadow.
@@ -451,7 +451,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // 担当 and 状態, as Jobber's Team and Status above its schedule. 担当スタッフ sees only their own visits, so only 状態.
  const whoChip=office&&!soloStaff()?filterChip('担当',()=>[{v:'',label:'割り当てなし'},...Object.keys(TEAMS).map(t=>({v:t,label:t,face:faces(t,20,3)})),...STAFF.filter(s=>onSite(s)||sampleBookings().some(b=>whoOn(b).includes(s.name))).map(s=>({v:s.name,label:s.name,face:faces(s.name,20)}))],w=>{onlyWho=w;paint();},{find:true}):null;
  const stateChip=filterChip('状態',()=>[...(office?[{v:'need',label:'対応が必要'}]:[]),{v:'offered',label:'返事待ち'},{v:'unpaid',label:'支払い待ち'},{v:'fixed',label:'予約確定'},{v:'done',label:'作業終了'},{v:'survey',label:'下見'}],w=>{onlyState=w;paint();});
- const moreBtn=button(icon('ellipsis-h'),()=>bookings.openMenu('予約スケジュールの操作',[{text:'まとめて変更',check:!!picked,fn:()=>choose(!picked)},{text:'土日を隠す',check:hideEnds,fn:()=>weekend(!hideEnds)},{text:'日：時間を横に並べる',check:!!look.day,fn:()=>setLook({day:look.day?'':'across'})},{text:'同じ時間を重ねて表示',check:!!look.lap,fn:()=>setLook({lap:look.lap?'':'lap'})},...KINDS.filter(([k])=>k!=='reminder'||role==='company_admin').map(([k,t])=>({text:t+'を表示',check:!hide.has(k),fn:()=>{hide.has(k)?hide.delete(k):hide.add(k);keepHidden(hide);paint();}}))],moreBtn),{class:'rough-chip-filter rough-cal-more2','aria-label':'ほかの操作','aria-haspopup':'menu','aria-expanded':'false',title:'ほかの操作'});
+ const moreBtn=button(icon('ellipsis-h'),()=>bookings.openMenu('予約スケジュールの操作',[{text:'まとめて変更',check:!!picked,fn:()=>choose(!picked)},{text:'土日を隠す',check:hideEnds,fn:()=>weekend(!hideEnds)},{text:'「日」の表で、時間を横に並べる',check:!!look.day,fn:()=>setLook({day:look.day?'':'across'})},{text:'同じ時間の予約を重ねて表示',check:!!look.lap,fn:()=>setLook({lap:look.lap?'':'lap'})},...KINDS.filter(([k])=>k!=='reminder'||role==='company_admin').map(([k,t])=>({text:t+'を表示',check:!hide.has(k),fn:()=>{hide.has(k)?hide.delete(k):hide.add(k);keepHidden(hide);paint();}}))],moreBtn),{class:'rough-chip-filter rough-cal-more2','aria-label':'ほかの操作','aria-haspopup':'menu','aria-expanded':'false',title:'ほかの操作'});
  side.addEventListener('dragover',e=>{if(!dragging?.dated)return;e.preventDefault();side.classList.add('is-over');});
  side.addEventListener('dragleave',e=>{if(!side.contains(e.relatedTarget))side.classList.remove('is-over');});
  side.addEventListener('drop',e=>{const d=dragging;if(!d?.dated)return;e.preventDefault();endDrag();bookings.scheduleUnset?.(d.no,paint);});

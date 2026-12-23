@@ -1,4 +1,4 @@
-import {shiftState,STAFF,idOf,nameOf,shiftOf,markOf,ymd} from './rough-staff.js';
+import {shiftState,STAFF,idOf,nameOf,shiftOf,markOf,ymd,formerPeople,goneName} from './rough-staff.js';
 import {datesIn,fixAsks,submitOn} from './rough-shift-submit.js';
 
 // 勤怠の傾向 (2026-12-14 本人「遅刻をどれだけ何分…無断欠勤が何人…提出したシフトを変更しがちなのは誰…その人の習性とかが分かると
@@ -18,7 +18,7 @@ export function spanOf(months,today){
 }
 // One person's numbers from 'from' to 'to' ('YYYY-MM-DD').
 export function trendOf(who,from,to){
- const id=idOf(who),out={who:nameOf(id),days:0,late:0,lateMin:0,absent:0,sick:0,noshow:0,subLate:0,subFix:0,punchFix:0};
+ const id=idOf(who),out={id,who:nameOf(id),days:0,late:0,lateMin:0,absent:0,sick:0,noshow:0,subLate:0,subFix:0,punchFix:0};
  for(const d of datesIn(from,to)){
   if(!shiftOf(id,d))continue;out.days++;
   const m=markOf(id,d);if(!m)continue;
@@ -33,22 +33,22 @@ export function trendOf(who,from,to){
  out.offRate=out.days?out.off/out.days:0;
  return out;
 }
-// Everyone now on the staff list, with the same numbers.
-export const trendAll=(from,to)=>STAFF.map(p=>trendOf(p.id,from,to));
+// Everyone on the staff list, and those taken off it who had shifts in the days counted (as （削除済み）), with the same numbers.
+export const trendAll=(from,to)=>[...STAFF.map(p=>trendOf(p.id,from,to)),...formerPeople().map(p=>({...trendOf(p.id,from,to),who:goneName(p.id),former:true})).filter(t=>t.days)];
 // The rows shown (the screen's dialog, and the words スキマくんAI answers with). The shift submission rows only for a
 // business that has it on.
 export const pct=r=>Math.round(r*100)+'%';
 export function trendRows(t){
- return [['シフトの日',t.days+'日'],['遅刻',t.late+'回'+(t.late?'（合計'+t.lateMin+'分）':'')],['当日欠勤',t.absent+'回'],['無断欠勤',t.noshow+'回'],
-  ['休んだ割合',t.days?pct(t.offRate):'—'],
-  ...(submitOn()?[['シフトの提出の遅れ',t.subLate+'回'],['提出の後の直し',t.subFix+'回']]:[]),['打刻の修正の申請',t.punchFix+'回']];
+ return [['シフトの日数',t.days+'日'],['遅刻',t.late+'回'+(t.late?'（合計'+t.lateMin+'分）':'')],['当日欠勤',t.absent+'回'],['無断欠勤',t.noshow+'回'],
+  ['欠勤の割合',t.days?pct(t.offRate):'—'],
+  ...(submitOn()?[['シフト提出の遅れ',t.subLate+'回'],['シフト提出後の変更',t.subFix+'回']]:[]),['打刻の修正の申請',t.punchFix+'回']];
 }
 export const TREND_TIP=['この人の勤怠の記録を、選んだ期間で数えます。','',
- '・シフトの日：シフトが入っていた日の数です。',
+ '・シフトの日数：シフトが入っていた日の数です。',
  '・遅刻：管理者が「遅刻」を付けた日の数と、遅れた分の合計です。',
  '・当日欠勤・無断欠勤：管理者が付けた日の数です。',
- '・休んだ割合：シフトの日のうち、当日欠勤か無断欠勤だった日の割合です。',
- '・シフトの提出の遅れ：締め切りの後に出した回数です。',
- '・提出の後の直し：出したシフトを、締め切りまでに直した回数です。',
- '・打刻の修正の申請：勤務開始・勤務終了の押し忘れなどで、申請した回数です。','',
+ '・欠勤の割合：シフトが入っていた日のうち、当日欠勤か無断欠勤だった日の割合です。',
+ '・シフト提出の遅れ：締め切りの後に出した回数です。',
+ '・シフト提出後の変更：出したシフトを、締め切りまでに変えた回数です。',
+ '・打刻の修正の申請：出勤・退勤の押し忘れなどで、申請した回数です。','',
  '承認した休暇と「病欠」は数えません。','オーストラリアでは、法律で認められた休み（病気の休みなど）を理由に不利に扱うと、違法になるおそれがあるためです。'].join('\n');

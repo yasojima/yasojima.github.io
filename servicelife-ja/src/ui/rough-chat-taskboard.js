@@ -13,7 +13,7 @@ import {line,monthDays,weekNames,ymd} from './rough-chat-parts.js';
 import {staffAvatar} from './rough-staff.js';
 
 const dayText=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日';};
-const DUES=[['','期限を選択'],['late','期限切れ'],['today','今日まで'],['week','今週中'],['none','期限なし']];
+const DUES=[['','期日を選択'],['late','期日切れ'],['today','今日まで'],['week','今週中'],['none','期日なし']];
 
 // ctx: me, role, one, now(), label(room), taskCard(task) (the same card as on the right side),
 // form({task,onClose}) (the same task form).
@@ -53,7 +53,7 @@ export function openTaskBoard(ctx){
     button(line('left'),()=>{month=m?[y,m-1]:[y-1,11];paint();},{class:'rough-icon-button','aria-label':'前の月'}),
     button('今日',()=>{month=[now.getFullYear(),now.getMonth()];paint();},{class:'rough-tb-today'}),
     button(line('right'),()=>{month=m===11?[y+1,0]:[y,m+1];paint();},{class:'rough-icon-button','aria-label':'次の月'}),
-    el('strong',{text:y+'年'+(m+1)+'月'}),el('span',{class:'rough-tb-note',text:'期限が設定されている未完了タスクのみ表示されています'})),
+    el('strong',{text:y+'年'+(m+1)+'月'}),el('span',{class:'rough-tb-note',text:'期日のある、未完了のタスクだけを出しています'})),
    el('div',{class:'rough-tb-cal'},...weekNames(1).map(w=>el('span',{class:'rough-tb-wk',text:w})),...days.map(cell))];
  }
  function paint(){
@@ -66,9 +66,9 @@ export function openTaskBoard(ctx){
    el('div',{class:'rough-tb-filters'},
     select('チャットを選択',[['','チャットを選択'],...rooms.map(r=>[r,ctx.label(r)])],room,v=>{room=v;}),
     ctx.one?'':select(who==='mine'?'依頼者を選択':'担当者を選択',[['',who==='mine'?'依頼者を選択':'担当者を選択'],...people.map(n=>[n,n])],person,v=>{person=v;}),
-    select('期限を選択',DUES,dueF,v=>{dueF=v;}),
+    select('期日を選択',DUES,dueF,v=>{dueF=v;}),
     dayF?el('span',{class:'rough-tb-daychip'},el('span',{text:dayText(dayF)}),button(line('x'),()=>{dayF='';paint();},{class:'rough-icon-button','aria-label':'日の絞り込みを外す',title:'外す'})):'',
-    button('フィルタをリセット',()=>{room='';person='';dueF='';dayF='';paint();},{class:'rough-tb-reset'})),
+    button('絞り込みを外す',()=>{room='';person='';dueF='';dayF='';paint();},{class:'rough-tb-reset'})),
    ...(view==='list'?paintList(list):paintCalendar(list)));
  }
  // Opening a task's chat from a card closes the window.

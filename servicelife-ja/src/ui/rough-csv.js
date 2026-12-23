@@ -31,7 +31,7 @@ export function downloadCsv(name,lines){
 // The one button on a screen's top (Jobber の More actions › Import・Export, Housecall Pro の Actions › Export): items [{text,fn}].
 export const csvButton=(items,attrs={})=>button([icon('file-csv'),' CSV',icon('caret-down')],e=>openMenu('CSV',items(),e.currentTarget),
  {class:'rough-side rough-cs-csvbtn','aria-haspopup':'menu','aria-expanded':'false',...attrs});
-const stampOf=t=>{const d=new Date(t);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
 
 // The import window. s: {title, tip, fields [[key,label,words]], judge(rows,map) → [{kind add|same|bad, why, label}], kinds {add,same,bad},
 // sum(n) and goText(n) (n: the count of a kind), heads and cells(x) (the columns of the check), add(list,file) → {text, undo()},
@@ -41,6 +41,8 @@ export function importDialog(s){
  let rowsIn=[],heads=[],map={},close=()=>{},fileName='';
  const file=el('input',{type:'file',accept:'.csv,text/csv','aria-label':'CSVのファイル'});
  const step=el('div',{class:'rough-cs-import'}),go=button('取り込む',()=>run(),{class:'primary',disabled:true});
+ // A wrong file: another is chosen from the check, without closing the window.
+ const again=button('ほかのCSVを選ぶ',()=>{file.value='';file.click();},{hidden:true});
  const h=s.history;
  async function undo(x){
   if(!await confirmPopup('取り込みを取り消す',h.ask(x),{tip:h.tip}))return;
@@ -53,6 +55,7 @@ export function importDialog(s){
     el('td',{},x.undone?el('span',{class:'rough-cs-default',text:'取り消し済み（'+x.undone.n+h.unit+'）'}):button('取り消す',()=>undo(x),{class:'rough-side rough-cs-undoimport','aria-label':(x.file||'')+'の取り込みを取り消す'})))),'','rough-cs-history'));
  };
  function draw(name){
+  again.hidden=false;
   const judged=s.judge(rowsIn,map),n=k=>judged.filter(x=>x.kind===k).length;
   go.disabled=!n('add');go.textContent=n('add')?s.goText(n('add')):'取り込む';
   const maps=el('div',{class:'rough-cs-maps'},s.fields.map(([k,label])=>field(label,el('select',{'aria-label':label+'の列',onchange:e=>{map[k]=Number(e.target.value);draw(name);}},
@@ -74,9 +77,9 @@ export function importDialog(s){
  }
  // 見本のCSVをダウンロード (Deputy・When I Work): the columns' names only, to fill in and read back.
  const template=s.template?button([icon('download'),' 見本のCSVをダウンロード'],()=>downloadCsv(s.template.name,[s.template.heads]),{class:'rough-side rough-cs-template'}):null;
- function start(){file.value='';rowsIn=[];go.disabled=true;go.textContent='取り込む';
+ function start(){file.value='';again.hidden=true;rowsIn=[];go.disabled=true;go.textContent='取り込む';
   step.replaceChildren(...[el('p',{class:'rough-cs-empty',text:s.empty||'1行目に列の名前があるCSVを選んでください。'}),template?el('div',{class:'rough-cs-pick'},file,template):file,historyBlock()].filter(Boolean));}
  start();
  plainDialog(s.title||'CSVを取り込む',s.tip,step,c=>{close=c;return [
-  s.sample?el('span',{class:'rough-foot-left'},button('見本のCSVを使う',()=>load(s.sample.text,s.sample.name))):null,button('キャンセル',c),go].filter(Boolean);},s.width||860).classList.add('rough-cs-importdialog',...(s.cls||'').split(' ').filter(Boolean));
+  el('span',{class:'rough-foot-left'},s.sample?button('見本のCSVを使う',()=>load(s.sample.text,s.sample.name)):null,again),button('キャンセル',c),go].filter(Boolean);},s.width||860).classList.add('rough-cs-importdialog',...(s.cls||'').split(' ').filter(Boolean));
 }

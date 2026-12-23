@@ -1,5 +1,7 @@
 // The sample's records before 2026-09-07 (rough-staff.js has the ones after), so 勤怠管理's 年 and 集計レポート's 勤怠 have every
 // month to show and the period before to compare with. Sample rows only. In production all of these come from the server.
+// The first day of the sample's punches (rough-staff.js PUNCHES): the days before have marks and leaves only.
+export const PUNCHED_FROM='2026-11-23';
 // Each string is one year, a digit per month (January first): how many days of that month have the mark.
 const COUNTS={
  late:{2025:{'Jordan Rivera':'010010000100','Lucas Reid':'001001000010','Noah Patel':'010100100000','Kevin Doyle':'000010000001','Alex Morgan':'000000100000','Ethan Brooks':'010000000010','Chloe Martin':'000100000100','Olivia Chen':'000000001000','Marcus Bell':'100000010000','Oscar Hughes':'000010000010','Jack Wilson':'001000100100'},

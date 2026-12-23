@@ -35,7 +35,7 @@ export function logRows(){
   add('leave',a.who,a.from,a.t,a.added?a.by:a.who,leaveKind(a),a.note,more,a.to);if(a.state==='no')add('leave',a.who,a.from,a.at,a.by,'休暇の取り消し',a.why,more,a.to,true);
   if(a.state==='ok'&&!a.added&&a.by)add('leave',a.who,a.from,a.at,a.by,'休暇の承認','',more,a.to,true);}
  for(const a of patternAsks())if(['ok','no'].includes(a.state)&&a.by){const d=new Date(a.at);const day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  add('pattern',a.who,day,a.at,a.by,a.state==='ok'?'初期設定の変更の承認':'初期設定の変更の取り消し',a.why||'','',day,true);}
+  add('pattern',a.who,day,a.at,a.by,a.state==='ok'?'シフトの初期設定の変更の承認':'シフトの初期設定の変更の取り消し',a.why||'','',day,true);}
  for(const a of adjust.adjustLog?.()||[]){const ask=a.key.startsWith('leave:')?askById(a.key.slice(6)):null,[who,date]=ask?[ask.who,ask.from]:cut(a.key);
   if(date)add('adjust',who,date,a.at,a.by,'調整の依頼',a.text,'',ask?.to||date);}
  // CSVの取り込みとその取り消し (rough-shift-csv.js): by whom, when, how many days, each person a line.
@@ -43,7 +43,7 @@ export function logRows(){
  return out.sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
 }
 export const logOn=(who,date)=>logRows().filter(r=>r.who===idOf(who)&&r.date<=date&&date<=r.to);
-const LOG_TIP='理由を書いて保存した勤怠の記録と、返事をした申請を、1件ずつ新しい日から並べます。\n・遅刻・当日欠勤・病欠・無断欠勤\n・打刻の修正と、その申請\n・休暇の申請と取り消し\n・申請の承認と取り消し（休暇・打刻の修正・初期設定の変更。承認には理由がありません）\n・調整の依頼\n・CSVの取り込みと、その取り消し（誰が・いつ・何日分）\n\n左のスタッフの名前を押すと、その人の記録だけになります。\n左上の上の「＋」で札を足すと、その記録だけになります。\n理由にカーソルを当てると、全文と、入力した人・日時が出ます。\n\n付けた後に直した時は、直した記録も1件になります。\n回数は、集計レポートの「スタッフ」で見ます。';
+const LOG_TIP='遅刻・欠勤・打刻の修正・休暇などの記録と理由です。\n新しい日から順に並びます。\n\n・その人の記録だけ見る：スタッフの名前を押します。\n・種類を絞る：上の「＋」を押します。\n・理由の全文を見る：理由にカーソルを当てます。書いた人と日時も出ます。\n\n後から直した時は、直した記録も1件増えます。\n回数は、集計レポートの「スタッフ」で見ます。';
 const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
 const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),' '+WEEK[x.getDay()]);};
 // More than one day (休暇): the first and the last, each with its day of the week as on 承認.

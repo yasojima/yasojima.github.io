@@ -68,8 +68,8 @@ const newId=()=>'C-'+(1+Math.max(0,...contests.map(c=>Number(c.id.slice(2))||0))
 function contestDialog(c,draw){
  const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value||'';return x;};
  const name=input(c?.name,{placeholder:'例：1月の売上コンテスト'}),from=input(c?.from||TODAY,{type:'date'}),to=input(c?.to||'',{type:'date'}),prize=input(c?.prize,{placeholder:'例：ギフトカード A$100'});
- const k=select('競う数字',METRICS.map(m=>({value:m.k,label:m.label})),c?.k||'sales',()=>{});
- const fn=field('コンテスト名',name,600),ff=field('開始日',from,292),ft=field('終了日',to,292),fk=field('競う数字',k,292,null,METRICS.map(m=>m.label+'：'+m.tip.split('\n')[0]).join('\n')),fp=field('賞品',prize,292,null,'空のままでも登録できます。\n担当スタッフの「自分の成績」に、そのまま出ます。');
+ const k=select('順位の決め方',METRICS.map(m=>({value:m.k,label:m.label})),c?.k||'sales',()=>{});
+ const fn=field('コンテスト名',name,600),ff=field('開始日',from,292),ft=field('終了日',to,292),fk=field('順位の決め方',k,292,null,METRICS.map(m=>m.label+'：'+m.tip.split('\n')[0]).join('\n')),fp=field('賞品',prize,292,null,'空のままでも登録できます。\n担当スタッフの「自分の成績」に、そのまま出ます。');
  roughDialog(c?'コンテストを編集':'コンテストを追加',el('div',{class:'rough-form'},fn,el('div',{class:'root-setting-row'},ff,ft),el('div',{class:'root-setting-row'},fk,fp)),
   {width:600,saveLabel:c?'保存':'追加',tip:'期間の中で、選んだ数字の多い順に順位が付きます。\n数字は順位のタブと同じ数え方で、毎日自動で変わります。\n\n担当スタッフには、自分の数字と自分の順位だけが出ます（ほかの人の数字は出ません）。',onSave(){
   for(const f of [fn,ff,ft])f.setError('');
@@ -86,7 +86,7 @@ function standingsDialog(c){
   el('thead',{},el('tr',{},el('th',{scope:'col',class:'rough-sc-c-rank',text:'順位'}),el('th',{scope:'col',text:'スタッフ'}),el('th',{scope:'col',class:'rough-sc-c-num is-num',text:m.label}))),
   el('tbody',{},list.map(r=>el('tr',{},el('td',{},rankNode(r.rank)),el('td',{},person(r.name)),el('td',{class:'is-num',text:m.text(m.of(r))}))))))
   :el('p',{class:'rough-sc-empty',text:'まだ始まっていません。開始日（'+ymdSlash(c.from)+'）から順位が付きます。'});
- roughDialog(c.name,el('div',{class:'rough-form'},el('dl',{class:'rough-sc-facts'},el('dt',{text:'期間'}),el('dd',{text:ymdSlash(c.from)+'〜'+ymdSlash(c.to)}),el('dt',{text:'競う数字'}),el('dd',{text:m.label}),el('dt',{text:'賞品'}),el('dd',{text:c.prize||'—'})),body),
+ roughDialog(c.name,el('div',{class:'rough-form'},el('dl',{class:'rough-sc-facts'},el('dt',{text:'期間'}),el('dd',{text:ymdSlash(c.from)+'〜'+ymdSlash(c.to)}),el('dt',{text:'順位の決め方'}),el('dd',{text:m.label}),el('dt',{text:'賞品'}),el('dd',{text:c.prize||'—'})),body),
   {width:560,tip:stateOf(c)==='on'?'開催中のため、今日までの数字です。\n終了日まで毎日変わります。\n\n'+m.label+'：'+m.tip:m.label+'：'+m.tip});
 }
 
@@ -97,10 +97,10 @@ function personDialog(r,from,to,all){
  const list=[...r.list].sort((a,b)=>a.at<b.at?1:-1);
  roughDialog(r.name+'の成績',el('div',{class:'rough-form'},el('p',{class:'rough-sc-span',text:ymdSlash(from)+'〜'+ymdSlash(to)}),el('div',{class:'rough-sc-tiles'},tiles),
   el('h3',{class:'rough-sc-sub',text:'作業終了した予約（'+list.length+'件）'}),
-  list.length?el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table rough-sc-jobs'},el('thead',{},el('tr',{},['受付番号','作業日','お客様','この人の分'].map((t,i)=>el('th',{scope:'col',class:['rough-sc-c-no','rough-sc-c-day','','rough-sc-c-num is-num'][i],text:t})))),
+  list.length?el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table rough-sc-jobs'},el('thead',{},el('tr',{},['受付番号','作業日','お客様','この人の売上'].map((t,i)=>el('th',{scope:'col',class:['rough-sc-c-no','rough-sc-c-day','','rough-sc-c-num is-num'][i],text:t})))),
    el('tbody',{},list.map(b=>el('tr',{},el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{class:'rough-sc-day',text:ymdSlash(b.at.slice(0,10))}),el('td',{},clipText(b.name)),el('td',{class:'is-num',text:money(shareOf(b))}))))))
    :el('p',{class:'rough-sc-empty',text:'この期間に作業終了した予約はありません。'})),
-  {width:640,tip:'順位は、この期間のほかのスタッフと比べた順番です。\nこの人の分＝予約の売上÷割り当てた人数（チームの予約は同じ割合に分けます）。'});
+  {width:640,tip:'順位は、この期間のほかのスタッフと比べた順番です。\nこの人の売上＝予約の売上÷割り当てた人数（チームの予約は同じ割合に分けます）。'});
 }
 
 const periodState={k:'30'};
@@ -144,7 +144,7 @@ function contestList(){
   if(!list.length)tbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'コンテストはありません。右上の「コンテストを追加」で作ります。'})));
   count.textContent='全'+list.length+'件';
  }
- const COLS=[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['競う数字','rough-sc-c-k'],['1位','rough-sc-c-top'],['賞品','rough-sc-c-prize'],['','rough-sc-c-act']];
+ const COLS=[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['順位の決め方','rough-sc-c-k'],['1位','rough-sc-c-top'],['賞品','rough-sc-c-prize'],['','rough-sc-c-act']];
  node.append(el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},el('thead',{},el('tr',{},COLS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),tbody)),el('div',{class:'rough-bk-foot'},count));
  paint();node.redraw=paint;
  return {node,add:()=>contestDialog(null,paint)};
@@ -160,7 +160,7 @@ function mineView(me){
    return {label:m.label+(place?'（'+all.length+'人中 '+place+'位）':''),value:m.text(m.of(mine))};}));
   const list=[...mine.list].sort((a,b)=>a.at<b.at?1:-1);
   jobs.replaceChildren(el('h3',{class:'rough-sc-sub',text:'作業終了した予約（'+list.length+'件）'}),list.length?el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table rough-sc-jobs'},
-   el('thead',{},el('tr',{},['受付番号','作業日','お客様','自分の分'].map((t,i)=>el('th',{scope:'col',class:['rough-sc-c-no','rough-sc-c-day','','rough-sc-c-num is-num'][i],text:t})))),
+   el('thead',{},el('tr',{},['受付番号','作業日','お客様','自分の売上'].map((t,i)=>el('th',{scope:'col',class:['rough-sc-c-no','rough-sc-c-day','','rough-sc-c-num is-num'][i],text:t})))),
    el('tbody',{},list.map(b=>el('tr',{},el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{class:'rough-sc-day',text:ymdSlash(b.at.slice(0,10))}),el('td',{},clipText(b.name)),el('td',{class:'is-num',text:money(shareOf(b))}))))))
    :el('p',{class:'rough-sc-empty',text:'この期間に作業終了した予約はありません。'}));
  }
@@ -171,7 +171,7 @@ function mineView(me){
  if(!shown.length)cbody.append(el('tr',{},el('td',{colspan:8,class:'empty',text:'開催中・予定のコンテストはありません。'})));
  node.append(el('div',{class:'filters rough-sc-filters'},period.node,infoTip('自分の数字と、スタッフ全員の中での自分の順位です。\nほかの人の数字は出ません。\n\n'+METRICS.map(m=>m.label+'：'+m.tip.replaceAll('\n','')).join('\n'),'自分の成績の説明')),tiles,
   el('h3',{class:'rough-sc-sub',text:'参加中のコンテスト'}),el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-sc-table'},
-   el('thead',{},el('tr',{},[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['競う数字','rough-sc-c-k'],['自分の数字','rough-sc-c-num is-num'],['自分の順位','rough-sc-c-rank2'],['賞品','rough-sc-c-prize']].map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),cbody)),jobs);
+   el('thead',{},el('tr',{},[['開始日','rough-sc-c-day'],['終了日','rough-sc-c-day'],['状態','rough-sc-c-state'],['コンテスト名',''],['順位の決め方','rough-sc-c-k'],['自分の数字','rough-sc-c-num is-num'],['自分の順位','rough-sc-c-rank2'],['賞品','rough-sc-c-prize']].map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),cbody)),jobs);
  paint();node.redraw=paint;
  return node;
 }

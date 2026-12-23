@@ -30,7 +30,7 @@ export const PATTERN_HREF=(role,who)=>routeHash(role,'/tech-team/',new URLSearch
 // The bell: the person, the answer until they open it (the changes waiting are 管理者's, rough-shift-submit.js askBellItems).
 export function patternBellItems(me,role){
  if(soloStaff())return [];
- const told=patternAsks().filter(a=>['ok','no'].includes(a.state)&&a.who===idOf(me)&&!a.seen).map(a=>({kind:a.state==='ok'?'初期設定の変更が承認されました':'初期設定の変更が取り消されました',text:a.why||(a.by||'管理者')+'さんが返事をしました',color:a.state==='ok'?'green':'grey',
+ const told=patternAsks().filter(a=>['ok','no'].includes(a.state)&&a.who===idOf(me)&&!a.seen).map(a=>({kind:a.state==='ok'?'シフトの初期設定の変更が承認されました':'シフトの初期設定の変更が取り消されました',text:a.why||(a.by||'管理者')+'さんが返事をしました',color:a.state==='ok'?'green':'grey',
   open:()=>{a.seen=true;keepShifts();location.hash=PATTERN_HREF(role,a.who);}}));
  return told;
 }

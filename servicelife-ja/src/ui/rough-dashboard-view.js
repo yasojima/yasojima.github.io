@@ -36,11 +36,11 @@ function visitState(b,at,kind){
  if(kind==='survey')return b.survey.done?['下見の終了','green']:+new Date(at)+(b.survey.len||1)*36e5<NOW?['下見の終了がまだ','red']:['下見の予定','grey'];
  const s=statusOf(b);
  if(s==='done')return ['作業終了','green'];
- if(b.fieldDone)return ['現場で終了','green'];
+ if(b.fieldDone)return ['作業終了の確認','green'];
  if(s==='offered')return ['お客様の返事待ち','grey'];
  if(s==='unpaid')return ['支払い待ち','grey'];
  if((b.mails||[]).some(m=>m.type==='day-of'&&ymd(new Date(m.t))===at.slice(0,10)))return ['向かっています','orange'];
- if(+new Date(at)+lengthOf(b)*36e5<NOW)return ['終了がまだ','red'];
+ if(+new Date(at)+lengthOf(b)*36e5<NOW)return ['作業終了がまだ','red'];
  return ['これから','grey'];
 }
 // Today's visits (作業・追加の日時・下見): this person's, or everyone's for 管理者権限以上 (Jobber: unassigned work last).
@@ -76,7 +76,7 @@ function reminderDialog(r){
  const text=el('input',{type:'text'}),due=el('input',{type:'date'}),repeat=sw(el('select',{},REPEATS.map(([v,l])=>el('option',{value:v},l))));
  text.value=r?.text||'';due.value=r?nextReminder(r)||r.due:ymd(new Date(NOW));repeat.value=r?.repeat||'none';
  const fText=field('内容',text,600),fDue=field('期日',due,600);
- roughDialog(r?'リマインダーを編集':'リマインダーを追加',el('div',{class:'rough-form'},fText,el('div',{class:'root-setting-row'},fDue,field('繰り返し',repeat,600))),{width:520,saveLabel:r?'保存':'追加',tip:'期日の日から、ダッシュボードの「今日やること」に出ます（その前は「この先のやること」）。\n繰り返しにすると、済んだ後に次の期日で出てきます。',onSave(){
+ roughDialog(r?'リマインダーを編集':'リマインダーを追加',el('div',{class:'rough-form'},fText,el('div',{class:'root-setting-row'},fDue,field('くり返し',repeat,600))),{width:520,saveLabel:r?'保存':'追加',tip:'期日の日から、ダッシュボードの「今日やること」に出ます（その前は「この先のやること」）。\nくり返しを選ぶと、済みにした後、次の期日にまた出ます。',onSave(){
   [fText,fDue].forEach(f=>f.setError(''));
   if(!text.value.trim()){fText.setError('内容を入れてください。');text.focus();return '入力を確認してください。';}
   if(!due.value){fDue.setError('期日を入れてください。');due.focus();return '入力を確認してください。';}
@@ -182,7 +182,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
    ['期日を過ぎたタスク',late+'件','#/chat/?rough=1&board=tasks'],
    soloStaff()?null:['自分宛ての未読',unreadToMe(me,role)+'件','#/chat/?rough=1&tab=to'],
   ].filter(Boolean).map(([k,v,href])=>href?el('a',{class:'dashboard-kpi rough-dash-kpi',href},el('small',{text:k}),el('strong',{text:v})):el('article',{class:'dashboard-kpi'},el('small',{text:k}),el('strong',{text:v}))));
-  if(!list.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要な予約はありません。'})));
+  if(!list.length)tbody.append(el('tr',{},el('td',{colspan:6,class:'empty',text:'対応が必要なことはありません。'})));
   tabs.replaceChildren(...PERIODS.map(([v,l])=>button(l,()=>{period=v;paint();},{class:'rough-top-segbtn'+(v===period?' is-on':''),role:'tab','aria-selected':String(v===period)})));
   // やること: from tomorrow to the end of the period (today and what is past its day are in 今日やること above).
   const to=range(period)[1],tomorrow=ymd(new Date(new Date(day0+'T12:00').getTime()+864e5));
@@ -191,15 +191,15 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   if(!rows.length)dueBody.append(el('tr',{},el('td',{colspan:4,class:'empty',text:'明日からこの期間の終わりまで、やることはありません。'})));
   remList.replaceChildren(...reminders().map(r=>{const next=nextReminder(r);return el('li',{},
    el('div',{class:'rough-dash-rembody'},button(r.text,()=>reminderDialog(r),{class:'rough-chat-tasktext','aria-label':'リマインダーを編集：'+r.text}),
-    el('div',{class:'rough-chat-taskmeta'},el('span',{text:next?'次：'+dayText(next):'済み'}),el('span',{text:'繰り返し：'+repeatLabel(r.repeat)}))),
+    el('div',{class:'rough-chat-taskmeta'},el('span',{text:next?'次：'+dayText(next):'済み'}),el('span',{text:'くり返し：'+repeatLabel(r.repeat)}))),
    button(icon('trash'),async()=>{if(!await askDelete(r.text,'',null,'リマインダー'))return;removeReminder(r);toast('リマインダーを削除しました');},{class:'rough-icon-button rough-icon-delete','aria-label':'リマインダーを削除',title:'リマインダーを削除'}));}));
   if(!reminders().length)remList.append(el('li',{class:'rough-chat-empty',text:'リマインダーはありません。'}));
  }
  node.append(...[today,kpis,
   el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('bell'),' 対応が必要'),
-   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳しく',''].map(text=>el('th',{scope:'col',text})))),tbody))),
+   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳細',''].map(text=>el('th',{scope:'col',text})))),tbody))),
   !admin?null:el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('credit-card'),' お金の期日'),
-   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table rough-dash-money'},el('thead',{},el('tr',{},['状態','内容','受付番号','お客様','金額','期日','残り・超過'].map((text,i)=>el('th',{scope:'col',class:i===4?'is-num':'',text})))),moneyBody))),
+   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table rough-dash-money'},el('thead',{},el('tr',{},['状態','内容','受付番号','お客様','金額','期日','期日まで'].map((text,i)=>el('th',{scope:'col',class:i===4?'is-num':'',text})))),moneyBody))),
   el('div',{class:'dashboard-two rough-dash-two'+(admin?'':' is-one')},
    el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('calendar-alt'),' この先のやること'),tabs),
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),

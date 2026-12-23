@@ -6,7 +6,7 @@ import {groups,groupPeople,shiftGroups} from './rough-groups.js';
 // (rough-goal-dialog.js) opened from 設定 › 勤怠管理; a day with more or less work has its own number, set on that day in 勤怠管理's table (Airシフト: 必要人数 by
 // 曜日, then 特定の日だけ). Kept with the shifts, the one place read by the table's foot, 設定 and the bell:
 // {base:[{from, [group's id]:[7]}] by weekday (日曜 first, 0 = not set), each from the day it was saved so the days before keep
-// the goal they had; days:{date:{[group's id]:n}} only what differs from the 初期設定; before: how many days ahead the bell warns}.
+// the goal they had; days:{date:{[group's id]:n}} the days with a number of their own, whatever the 初期設定 is; before: how many days ahead the bell warns}.
 // Read only by a copy of the screens still in a browser's cache (a missing export stops the page).
 export const GOAL_GROUPS=[['site','現場'],['office','事務']],GOAL_MAX=50;
 // The sample (a business starts with none, as in production): a week with days over, short and just right.
@@ -20,12 +20,11 @@ export const baseGoal=(date,g)=>baseAt(date)?.[g]?.[weekdayOf(date)]||0;
 export const goalOn=(date,g)=>goalState().days[date]?.[g]??baseGoal(date,g);
 // Whether the day has its own number (この日だけ変更).
 export const goalChanged=(date,g)=>goalState().days[date]?.[g]!==undefined;
-export const setGoal=(date,values)=>{const own=Object.fromEntries(Object.entries({...goalState().days[date],...values}).filter(([g,n])=>n!==baseGoal(date,g)));
+// values: {[group's id]: n, or null to go back to the 初期設定}. A number the same as the 初期設定 is kept, so the day stays as chosen when that changes.
+export const setGoal=(date,values)=>{const own=Object.fromEntries(Object.entries({...goalState().days[date],...values}).filter(([,n])=>n!=null));
  if(Object.keys(own).length)goalState().days[date]=own;else delete goalState().days[date];keepShifts();};
 export const weekGoals=today=>{const b=baseAt(today);return Object.fromEntries(groups().map(({id})=>[id,[...(b[id]||none())]]));};
-export const setWeekGoals=(week,before,today)=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today,...week}];s.before=before;
- // A day's own number equal to the new 初期設定 is no longer a change.
- for(const d of Object.keys(s.days).filter(d=>d>=today))setGoal(d,s.days[d]);keepShifts();};
+export const setWeekGoals=(week,before,today)=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today,...week}];s.before=before;keepShifts();};
 // リセット (目標人数を設定): from today on nothing is set, by weekday or for one day; the days before keep the goal they had.
 export const clearGoals=today=>{const s=goalState();s.base=[...s.base.filter(b=>b.from<today),{from:today}];
  s.days=Object.fromEntries(Object.entries(s.days).filter(([d])=>d<today));keepShifts();};

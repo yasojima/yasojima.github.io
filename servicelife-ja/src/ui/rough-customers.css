@@ -88,7 +88,7 @@
 .rough-cs-card .booking-table td .rough-clip{display:block;max-width:100%}
 .rough-cs-card .booking-table tbody tr:not([tabindex]){cursor:default}
 .rough-cs-card .booking-table tbody tr:not([tabindex]):hover{background:none}
-.rough-cs-places{min-width:480px}.rough-cs-places th:nth-child(2){width:72px}.rough-cs-places th:nth-child(3){width:130px}
+.rough-cs-places{min-width:480px}.rough-cs-places th:nth-child(2){width:104px}.rough-cs-places th:nth-child(3){width:130px}
 .rough-cs-next{min-width:560px}.rough-cs-next th:nth-child(1){width:180px}.rough-cs-next th:nth-child(2){width:130px}.rough-cs-next th:nth-child(4){width:150px}
 .rough-cs-pay{min-width:560px}.rough-cs-pay th:nth-child(1){width:180px}.rough-cs-pay th:nth-child(2){width:130px}.rough-cs-pay th:nth-child(4){width:104px}
 .rough-cs-minus{color:#c62828}
@@ -120,7 +120,7 @@
 .rough-cs-maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}
 .rough-cs-maps select{width:100%}
 .rough-cs-importtable{width:100%;table-layout:fixed}
-.rough-cs-importtable th:nth-child(1){width:40px}.rough-cs-importtable th:nth-child(6){width:96px}
+.rough-cs-importtable th:nth-child(1){width:48px;white-space:nowrap}.rough-cs-importtable th:nth-child(6){width:96px}
 .rough-cs-importtable td,.rough-cs-importtable th{padding:6px 10px;font-size:13px}
 .rough-cs-importtable thead{background:none;color:var(--subtle)}
 .rough-cs-importtable td .rough-clip{display:block;max-width:100%}
@@ -203,7 +203,7 @@
 .rough-cs-stmtfile{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:0;font-size:12px}
 /* 統合（Jobber の Merge client）：残す顧客IDと名前・連絡先を選ぶ行、違う項目の印、お客様に尋ねる3つと【ご注意】 */
 .rough-cs-compare tr.is-choice th[scope=row]{color:var(--text);font-weight:600}
-.rough-cs-compare tr.is-choice td{padding-top:4px;padding-bottom:4px}
+.rough-cs-compare tr.is-choice td{padding-top:4px;padding-bottom:4px}.rough-cs-compare tr.is-choice td.is-after{white-space:normal}
 .rough-cs-pick{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin:0;font-size:13px}
 .rough-cs-compare tr.is-diff th[scope=row]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:#ef6c00;vertical-align:middle}
 .rough-cs-compare tr.is-diff td:not(.is-after){font-weight:600}

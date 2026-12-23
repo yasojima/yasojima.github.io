@@ -45,9 +45,9 @@ const keyName=(who,date,key)=>{const [kind,no]=parse(key);return kind==='work'?W
 // The choice of what to time next: 勤務, the person's bookings that day, then the time types (設定 › 勤怠管理).
 export function timerChoice(who,date,current){
  const jobs=jobsOn(who,date);
- const s=el('select',{'aria-label':'時間の種類'},el('option',{value:'work',text:WORK_KIND}),
+ const s=el('select',{'aria-label':'タイマーの種類'},el('option',{value:'work',text:WORK_KIND}),
   jobs.length?el('optgroup',{label:JOB_KIND},jobs.map(x=>el('option',{value:'job:'+x.b.no,text:hm(x.from)+' '+x.b.no+' '+x.b.name+x.kind}))):null,
-  el('optgroup',{label:'時間の種類'},PART_KINDS.map(([v,l])=>el('option',{value:v,text:l}))));
+  el('optgroup',{label:'作業以外'},PART_KINDS.map(([v,l])=>el('option',{value:v,text:l}))));
  s.value=[...s.options].some(o=>o.value===current)?current:'work';
  return s;
 }

@@ -42,8 +42,9 @@
 .is-board .rough-shift-pill>.rough-who-pick-badge{margin-left:8px}
 .is-rough .is-board .rough-shift-bar .rough-shift-tools{flex:none;display:flex;align-items:center;gap:4px;margin:0}
 .is-rough .is-board .rough-shift-bar .rough-shift-picked{margin:0 4px;font-size:12px;white-space:nowrap}
-.is-board .rough-shift-bar .rough-shift-row2>.rough-search{flex:none;margin-left:auto}.is-board .rough-shift-bar .rough-shift-row2>.rough-search[hidden]{display:none}
-.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-kpis>.rough-shift-addleave{flex:none;margin:0;height:32px;min-height:0;padding:0 12px;border-radius:var(--box-r);font-size:13px}
+/* One width, typed in or not (its × takes more room once typed, which would widen it). */
+.is-board .rough-shift-bar .rough-shift-row2>.rough-search{flex:none;width:210px;margin-left:auto}.is-board .rough-shift-bar .rough-shift-row2>.rough-search[hidden]{display:none}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-kpis>.rough-shift-addleave{flex:none;margin:0;height:32px;min-height:0;padding:0 12px;border-radius:var(--act-r);font-size:13px}
 /* The section's switch, in the page's head 24px from the name's ⓘ (ServiceLife's head). The ⓘ keeps its place on the tabs that have none, so the
    switch stands still; the count of asks waiting is a small blue round after its word. */
 .is-rough .page-header:has(>.rough-shift-end)>h1{flex:none}
@@ -78,8 +79,8 @@
 .is-board .rough-board-day b{font-size:14px;font-weight:700;line-height:26px;color:#263238}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table tbody :is(th,td){border-bottom-color:#f3f5f5}
 .is-rough .rough-shift.rough-tool.is-board .rough-shift-table td.rough-shift-day-cell.rough-shift-day-cell{padding:0 3px}
-/* The cells square (2026-12-21 本人: 丸い箱が1つずつ並ぶと「ポップで可愛らしい」→ 四角くカクカクに). */
-.is-board .rough-board-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:38px;min-height:0;margin:0;padding:0 2px;border:1px solid transparent;border-radius:2px;background:var(--cell,#fff);color:#263238;font-size:12px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+/* The cells round as the other screens' boxes (2026-12-23 本人); the row above keeps its own square corners (--box-r). */
+.is-board .rough-board-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:38px;min-height:0;margin:0;padding:0 2px;border:1px solid transparent;border-radius:var(--cell-r);background:var(--cell,#fff);color:#263238;font-size:12px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 .is-board .rough-board-top{font-weight:600}
 .is-board .rough-board-under{font-size:11px;line-height:13px;letter-spacing:-.25px;color:var(--word,#6b7a80)}
 .is-board .rough-board-cell.is-plan{border-color:#dfe3e8}.is-board .rough-board-cell.is-plan .rough-board-top{font-weight:500}
@@ -147,7 +148,7 @@
 .is-rough .rough-shift.is-board .rough-board .rough-shift-addpick:is(:hover,:focus-visible){background:none;color:#000}
 .is-rough .rough-shift.is-board .rough-board .rough-shift-clearpicks{flex:none;height:28px;min-height:0;padding:0 6px;border:0;background:none;color:#455a64;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 /* 「札を選ぶ」: opened beneath ＋, title in the middle and × on the right; ticked labels are added at once. */
-.rough-pickpanel{position:fixed;z-index:60;width:352px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:var(--box-r);background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
+.rough-pickpanel{position:fixed;z-index:60;width:424px;box-sizing:border-box;padding:0 0 10px;border:1px solid #dfe3e8;border-radius:var(--box-r);background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12);font:13px/1.4 Inter,system-ui,sans-serif;color:#263238}
 .rough-pickpanel>header{position:relative;display:flex;align-items:center;justify-content:center;height:40px;border-bottom:1px solid #eceff1}
 .rough-pickpanel>header strong{font-size:13px;font-weight:700}
 .rough-pickpanel .rough-pickpanel-x{position:absolute;right:6px;top:6px;width:28px;height:28px;min-height:0;padding:0;border:0;background:none;color:#607d8b;font-size:16px;line-height:1;cursor:pointer}
@@ -175,11 +176,15 @@
 /* 勤怠管理のCSV (rough-shift-csv.js): the import window's check, its date and time columns kept to their length. */
 .rough-cs-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .rough-cs-template{height:32px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.rough-att-csv .rough-cs-importtable th:nth-child(n+3){width:110px}.rough-att-csv .rough-cs-importtable th:nth-child(3){width:136px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(4){width:72px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(5),.rough-att-csv.is-done .rough-cs-importtable th:nth-child(6){width:148px}.rough-att-csv.is-done .rough-cs-importtable th:last-child{width:118px}.rough-att-csv .rough-cs-importtable th:last-child{width:150px}.rough-att-csv .rough-cs-importtable th:nth-child(2){width:auto}
+.rough-att-csv .rough-cs-importtable th:nth-child(n+3){width:110px}.rough-att-csv .rough-cs-importtable th:nth-child(3){width:136px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(3){width:124px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(4){width:84px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(5),.rough-att-csv.is-done .rough-cs-importtable th:nth-child(6){width:148px}.rough-att-csv.is-done .rough-cs-importtable th:last-child{width:142px}.rough-att-csv .rough-cs-importtable th:last-child{width:150px}.rough-att-csv .rough-cs-importtable th:nth-child(2){width:auto}
 
-/* The buttons inside 勤怠管理 (休暇を追加, 打刻, 取り消し・承認, …): the corners of the row above (2026-12-21 本人). The round ones (dots,
-   faces, counts) are not buttons. */
+/* The pieces inside 勤怠管理: the corners of the row above. The round ones (dots, faces, counts) are not buttons. */
 .is-rough :is(.rough-shift,.rough-pickpanel) :is(button,select,input:not([type=checkbox],[type=radio])):not(.rough-shift-waiting,.rough-info){border-radius:var(--box-r)}
+/* What does something once pressed (承認・取り消し・休暇を追加・シフトを確定・打刻) has the corners of the other screens' buttons, and the cells theirs
+   (2026-12-23 本人). */
+.is-board .rough-board{--cell-r:8px;--act-r:7px}
+.is-rough .rough-shift.is-board .rough-board button.rough-board-cell{border-radius:var(--cell-r)}
+.is-rough .rough-shift.is-board .rough-board :is(.rough-shift-acts>button,.rough-shift-press){border-radius:var(--act-r)}
 
 /* 2026-12-22 本人 v3 (「日本語はダサい」: 記号と太字を減らす): in the sheet, bold only for the period's heading, the staff's names and 差 at the
    foot (small, so it needs the weight); every other word, number and label in the normal weight. Icon fonts keep their own weight (their glyphs need it), and the buttons theirs (緑のボタン 600,
@@ -192,13 +197,15 @@
 .is-rough .rough-shift.is-board .rough-board .rough-log-who:not(#_):not(#__){font-weight:700!important}
 /* 承認's heading (返事待ちの申請 3件) has no ← → after it, so it takes its own width. */
 .is-rough .is-board .rough-shift-bar .rough-top-heading.rough-top-heading:disabled{width:auto}
-/* 承認's 休暇を追加: at the second row's right end, 8px left of the search and as tall (38px). */
-.is-board .rough-shift-bar .rough-shift-row2>.rough-shift-askadd{flex:none;display:flex;margin-left:auto}.is-board .rough-shift-bar .rough-shift-row2>.rough-shift-askadd[hidden]{display:none}
-.is-board .rough-shift-bar .rough-shift-row2>.rough-shift-askadd:not([hidden])+.rough-search{margin-left:0}
-.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-askadd>.rough-shift-addleave{height:38px;min-height:0;margin:0;padding:0 14px;border-radius:var(--box-r);font-size:13px}
+/* 承認's 休暇を追加: at the first row's right end, over the search. */
+.is-board .rough-shift-bar .rough-shift-row1>.rough-shift-askadd{flex:none;display:flex}.is-board .rough-shift-bar .rough-shift-row1>.rough-shift-askadd[hidden]{display:none}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-askadd>.rough-shift-addleave{height:36px;min-height:0;margin:0;padding:0 14px;border-radius:var(--act-r);font-size:13px}
+/* 承認's table: its buttons and ⓘ end where the search does (16px in), and 予約 stands 32px from 内容. */
+.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) .rough-shift-actcol{width:174px;padding-right:16px}
+.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) th.is-days{width:148px}
+.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) th.is-books{width:82px}.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) th.is-kind{width:146px}.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) th.is-days{width:152px}.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) th.is-reply{width:100px}.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) th.rough-shift-actcol{width:174px}
+.is-rough .rough-shift.is-board .rough-shift-asklist.is-needs:not(.is-mine) :is(th.is-books,td.is-num){padding-right:24px}
 /* The sideways bar's ground white, so only its thumb shows when there is something to scroll. */
 .is-rough .rough-shift.rough-tool.is-board .table-scroll{scrollbar-color:#c1c1c1 #fff}
 /* 担当スタッフ's period under the table: not bold (v3: bold is dates and names only), 12px below the table, ⓘ just after the words. */
 .is-rough .rough-shift.is-board .rough-shift-foot .rough-shift-paysum.is-own{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;font-weight:400}
-/* シフトを提出's day (12/14（月）, 78px wide) inside its own box; the switch beside it keeps its place (the box 6px wider, the gap 6px less). */
-.rough-shift-subrow>.rough-shift-subday{width:78px;margin-right:-6px}

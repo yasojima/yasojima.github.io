@@ -1,6 +1,7 @@
 import {el,button} from './elements.js';
 import {shiftState,keepShifts,dayKey,idOf,nameOf,staffInfo,soloStaff} from './rough-staff.js';
-import {askById,askOn,askDays,mdw,shiftText,plannedShift,WEEK_HREF} from './rough-shift-submit.js';
+import {askById,askOn,askDates,shiftText,plannedShift,WEEK_HREF} from './rough-shift-submit.js';
+import {dayText} from './rough-shift-days.js';
 import {postMessage,dmId} from './rough-chat-store.js';
 import {roughDialog} from './rough-settings-view.js';
 import {routeHash} from '../core/router.js';
@@ -47,10 +48,10 @@ export function adjustDialog(key,me,role){
  const ask=key.startsWith('leave:')?askById(key.slice(6)):null,[who,date]=ask?[ask.who,ask.from]:key.split('|');
  const line=(k,v)=>el('p',{class:'rough-bell-mailline'},el('span',{text:k+'：'}),el('strong',{text:v}));
  const go=href=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=href;};
- const body=el('div',{class:'rough-bell-mail'},...(ask?[line('休暇の申請',askDays(ask))]:[line('日',mdw(date)),line('今のシフト',shiftText(plannedShift(who,date)))]),line('依頼の内容',a.text),line('送った人',adjustBy(a)));
+ const body=el('div',{class:'rough-bell-mail'},...(ask?[line('休暇の申請',askDates(ask))]:[line('日',dayText(date)),line('今のシフト',shiftText(plannedShift(who,date)))]),line('内容',a.text),line('送った人',adjustBy(a)));
  roughDialog('シフトの調整の依頼',body,{width:520,left:[button('チャットで相談',()=>go(adjustHref(ask?{type:'leave',id:ask.id}:{type:'shift',id:key},a.byId,me,role).replace('&adjust=1','')),{class:'rough-side'}),button('シフトを見る',()=>go(WEEK_HREF(role,idOf(who),date)),{class:'rough-side'})],
   tip:'管理者から、この日の調整の依頼が届いています。\nシフトは今のままです。\n\n「チャットで相談」を押すと、依頼した人との個別のチャットが開くので、返事を送ります。\n\n管理者がシフトを直すか、調整を終えると、「調整中」の表示は消えます。'});
 }
 export const adjustBellItems=(me,role)=>soloStaff()?[]:Object.entries(adjusts()).filter(([k,a])=>{if(a.seen)return false;const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return ask?ask.state==='wait'&&ask.who===idOf(me):k.split('|')[0]===idOf(me);})
- .map(([k,a])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return {kind:'シフトの調整の依頼',text:(ask?askDays(ask):mdw(k.split('|')[1]))+'　'+a.text,color:'orange',open:()=>adjustDialog(k,me,role)};});
+ .map(([k,a])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return {kind:'シフトの調整の依頼',text:(ask?askDates(ask):dayText(k.split('|')[1]))+'　'+a.text,color:'orange',open:()=>adjustDialog(k,me,role)};});
 export const adjustKey=(who,date)=>adjusts()[dayKey(who,date)]?dayKey(who,date):'leave:'+askOn(who,date)?.id;

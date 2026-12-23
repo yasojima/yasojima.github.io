@@ -2,13 +2,13 @@ import {el,button,icon} from './elements.js';
 import {documentLink} from '../core/local-files.js';
 import {toast,clipText,confirmPopup,infoTip} from './rough-settings-view.js';
 import {NOW} from './rough-bookings-view.js';
-import {keepShifts,people,formerStaff,shiftOf,punchOf,ymd,nameOf,idOf,JOB_KIND,UNPAID_KIND,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,staffNo,payPeriodOf,markOf,markText,markEdits} from './rough-staff.js';
+import {keepShifts,people,shiftOf,punchOf,ymd,nameOf,idOf,JOB_KIND,UNPAID_KIND,paidMinutes,breakMinutes,piecesOf,approvePunch,payPunch,nextStamp,staffNo,payPeriodOf,markOf,markText,markEdits} from './rough-staff.js';
 import {periodShort,fixAsks} from './rough-shift-submit.js';
 import {listFace} from './rough-face.js';
 import {pickDay} from './rough-day-picker.js';
 import {stepButtons,periodButton} from './rough-topbar.js';
 import {partSwitch} from './rough-part-switch.js';
-import {dayText,toMin,hoursText,pieceName,mondayOf,datesOf,leaveOn} from './rough-shift-days.js';
+import {dayText,toMin,hoursText,pieceName,mondayOf,datesOf,leaveOn,formerWith} from './rough-shift-days.js';
 
 // 締め, in 集計レポート's 勤務時間 (2026-12-16 本人「締め作業…その勤怠のポイントで、こことここをピックアップし、集計レポートの方で…
 // アウトプットする」): the hours of a pay period for each person, approved, marked paid, and written out as CSV for the payroll or
@@ -33,7 +33,7 @@ function sheetOf(who,dates,today){
   if(p.paid)r.paid++;else if(p.ok)r.ok++;else r.wait++;}
  return r;
 }
-const STATE_OF=r=>r.wait?['未承認','orange']:r.ok?['承認済み','green']:r.paid?['支払い済み','grey']:r.open?['勤務中','grey']:['勤務なし','grey'];
+const STATE_OF=r=>r.wait?['未承認','orange']:r.ok?['承認済み','green']:r.paid?['支払い済み','green']:r.open?['勤務中','grey']:['勤務なし','grey'];
 const csvCell=v=>{const s=String(v??''),t=/^[=+@\-\t\r]/.test(s)?"'"+s:s;return /[",\n\r]/.test(t)?'"'+t.replaceAll('"','""')+'"':t;};
 // CSV for the payroll or accounting software (Jobber's Timesheets report): one line per piece of a day, each with its time type.
 // Hours only, no pay: the wages, tax, super and overtime are worked out in the payroll software (Jobber doesn't process payroll).
@@ -45,9 +45,9 @@ const stampAt=(d,t)=>{const m=toMin(t),day=new Date(d+'T12:00');day.setDate(day.
  return ymd(day)+' '+String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');};
 const markWhy=(who,d)=>markEdits(who,d).at(-1)?.why||'';
 function exportCsv(list,dates,today,range){
- const heads=['スタッフ番号','スタッフ','日付','種類','開始','終了','時間','状態','受付番号','勤怠の記録','記録の理由'],lines=[heads];
+ const heads=['スタッフID','スタッフ','日付','種類','開始','終了','時間','状態','受付番号','遅刻・欠勤','遅刻・欠勤の理由'],lines=[heads];
  for(const who of list)for(const d of dates){if(d>today&&!leaveOn(who,d))continue;const p=punchOf(who,d),mk=shiftOf(who,d)?markOf(who,d):null,mkCells=mk?[markText(mk).replace(/^欠勤$/,'当日欠勤'),markWhy(who,d)]:['',''];
-  const lv=leaveOn(who,d);if(lv){lines.push([idOf(who),nameOf(who),d,'休暇（'+lv.kind+'）','','',lv.hours==null?'':lv.hours.toFixed(2),'承認済み','','','']);continue;}
+  const lv=leaveOn(who,d);if(lv){lines.push([idOf(who),nameOf(who),d,'休暇（'+lv.kind+'）','','',lv.hours==null?'':lv.hours.toFixed(2),'承認済み','','','']);if(!p?.to)continue;}
   if(!p&&mk&&mk.kind!=='late'){lines.push([idOf(who),nameOf(who),d,'勤務なし','','','0.00','','',...mkCells]);continue;}
   if(!p?.to)continue;
   const st=p.paid?'支払い済み':p.ok?'承認済み':'未承認';
@@ -71,28 +71,29 @@ export function payrollPanel({me='',paint}){
  function draw(){
   const today=ymd(new Date(NOW));dates=datesOf(periodOf(period,base));const ends=[dates[0],dates.at(-1)];
   label.textContent=periodShort({from:ends[0],to:ends[1]});
-  const list=[...people(name),...formerStaff().filter(id=>dates.some(d=>punchOf(id,d)))];
+  const list=[...people(name),...formerWith(dates,punchOf)];
   const sheets=list.map(w=>sheetOf(w,dates,today)),can=r=>r.wait+r.ok+r.paid>0;
   for(const w of [...picked])if(!sheets.some(r=>r.who===w&&can(r)))picked.delete(w);
   const chosen=()=>sheets.filter(r=>picked.has(r.who));
   const all=el('input',{type:'checkbox','aria-label':'すべて選ぶ'});all.checked=sheets.some(can)&&sheets.filter(can).every(r=>picked.has(r.who));all.disabled=!sheets.some(can);
   all.addEventListener('change',()=>{sheets.filter(can).forEach(r=>all.checked?picked.add(r.who):picked.delete(r.who));paint();});
   const rangeText=dayText(ends[0])+'〜'+dayText(ends[1]);
+  // A 打刻の修正 not answered yet is said before the days are approved or paid.
+  const fixLeft=act=>{const n=fixAsks().filter(f=>f.state==='wait'&&chosen().some(r=>idOf(r.who)===f.who)&&ends[0]<=f.date&&f.date<=ends[1]).length;return n?['打刻の修正の申請が'+n+'件残っています。このまま'+act+'しますか？']:[];};
   const approve=button('承認',async()=>{const rs=chosen().filter(r=>r.wait),n=rs.reduce((a,r)=>a+r.wait,0),open=chosen().some(r=>r.open);
-   const fx=fixAsks().filter(f=>f.state==='wait'&&chosen().some(r=>idOf(r.who)===f.who)&&ends[0]<=f.date&&f.date<=ends[1]).length;
-   if(!await confirmPopup('勤務の記録を承認',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務の記録（'+n+'日分）を承認します。','承認した記録は、管理者だけが直せます。',...(open?['勤務中の記録は、勤務が終わってから承認します。']:[]),...(fx?['打刻の修正の申請が'+fx+'件残っています。勤怠管理で、先に返事をしてください。']:[])],
-    {go:true,tip:'記録が正しいことを確かめてから承認します。\n承認した記録は、スタッフは直せません。\n管理者は、勤怠管理のその日を押して直せます（承認済みのまま、直したことが履歴に残ります）。'}))return;
+   if(!await confirmPopup('勤務の記録を承認',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務の記録（'+n+'日分）を承認します。','承認した記録は、管理者だけが直せます。',...(open?['勤務中の記録は、勤務が終わってから承認します。']:[]),...fixLeft('承認')],
+    {go:true,tip:'記録が正しいことを確かめてから承認します。\n承認した記録は、スタッフは直せません。\n管理者は、勤怠管理の「出退勤」で、その日の行を押して直せます（承認済みのまま、直したことが履歴に残ります）。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)approvePunch(r.who,d,name,nextStamp(p,NOW));}
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分の勤務の記録を承認しました');},{class:'primary'});
   const pay=button('支払い済みにする',async()=>{const rs=chosen().filter(r=>r.wait||r.ok),n=rs.reduce((a,r)=>a+r.wait+r.ok,0),wait=rs.reduce((a,r)=>a+r.wait,0);
-   if(!await confirmPopup('支払い済みにする',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務（'+n+'日分）を支払い済みにします。',...(wait?['未承認の'+wait+'日分も、承認してから支払い済みにします。']:[]),'まとめて元に戻すことはできません。'],
-    {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n1. 勤怠管理のその日を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n2. もう一度承認して、支払い済みにします。'}))return;
+   if(!await confirmPopup('勤務の記録を支払い済みにする',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務（'+n+'日分）を支払い済みにします。',...(wait?['未承認の'+wait+'日分も、承認してから支払い済みにします。']:[]),'まとめて元に戻すことはできません。',...fixLeft('支払い済みに')],
+    {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n1. 勤怠管理の「出退勤」で、その日の行を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n2. もう一度承認して、支払い済みにします。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)payPunch(r.who,d,name,nextStamp(p,NOW));}
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分を支払い済みにしました');},{class:'primary'});
   approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok);
   const csv=button([icon('file-csv'),' CSV'],()=>exportCsv(list,dates,today,ends),{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力'});
   const tools=[partSwitch(PERIODS,period,v=>{period=v;picked.clear();paint();},'締めの期間'),el('span',{class:'rough-pay-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,
-   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n稼働時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、勤怠の記録と0時間の行で出ます）。\n給与と残業は、会社の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を時間の種類ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「出退勤」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
+   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n稼働時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、「遅刻・欠勤」の列に入り、時間は0で出ます）。\n給与と残業は、事業所の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を勤務の内訳ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「出退勤」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
   const pick=r=>{const box=el('input',{type:'checkbox','aria-label':nameOf(r.who)+'を選ぶ'});box.checked=picked.has(r.who);box.disabled=!can(r);box.addEventListener('change',()=>{box.checked?picked.add(r.who):picked.delete(r.who);paint();});return box;};
   const gone=w=>!people(name).includes(w);
   const node=el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-pay-table'},

@@ -1,5 +1,6 @@
 import {el} from './elements.js';
-import {shiftState,keepShifts,STAFF,inShift} from './rough-staff.js';
+import {shiftState,keepShifts,STAFF,inShift,inShiftOn,shiftOf,groupAt,formerPeople,leftOn} from './rough-staff.js';
+import {TODAY} from './rough-assets.js';
 import {toast,roughDialog,field,askDelete,confirmPopup} from './rough-settings-view.js';
 import {sw} from './rough-switch.js';
 import {colorPalette,freeColor} from './rough-palette.js';
@@ -13,13 +14,24 @@ import {sampleBookings,statusOf,heldTimes,teamOf,NOW} from './rough-bookings-vie
 // 現場 (id site) is the one 予約スケジュール is about, so it is always there and always on the shifts; its name can change.
 const SITE='site',FIRST=[{id:SITE,name:'現場',color:'#2e7d32',shift:true},{id:'office',name:'事務',color:'#3f51b5',shift:true}];
 const GROUPS_MAX=6;
-// The groups on 勤怠管理's shifts, and the names on them.
+// The groups on 勤怠管理's shifts, and the names on them. days: the days shown; someone off the shifts now is still on those gone by they had a shift on.
 export const shiftGroups=()=>groups().filter(g=>g.shift!==false);
-export const onShifts=names=>names.filter(inShift);
+export const onShifts=(names,days=[])=>names.filter(w=>inShift(w)||days.some(d=>d<TODAY&&shiftOf(w,d)));
 export const groups=()=>shiftState.groups||(shiftState.groups=structuredClone(FIRST));
 export const groupById=id=>groups().find(g=>g.id===id);
+// The ones taken away that people were in on days gone by, kept for those days: {...group, at: its place in the list}. The latest last.
+const goneGroups=()=>shiftState.goneGroups||[];
+export const isGone=id=>!groupById(id)&&goneGroups().some(g=>g.id===id);
+export const groupEver=id=>groupById(id)||goneGroups().find(g=>g.id===id);
+// Every 分類 in the order they stood, for the tables that show days gone by.
+export const groupsEver=()=>{const out=[...groups()];for(const g of [...goneGroups()].reverse())out.splice(g.at,0,g);return out;};
 export const groupIdOf=p=>groupById(p?.group)?.id||groups()[0].id;
-export const groupPeople=id=>STAFF.filter(p=>groupIdOf(p)===id);
+// The 分類 a person was in on a day gone by (one taken away since too); without a day, or from today on, the one they are in.
+export const groupIdAt=(who,date='')=>{const id=groupAt(who,date||TODAY);return (date&&date<TODAY?groupEver(id):groupById(id))?id:date&&date<TODAY?'':groups()[0].id;};
+// The people of a 分類; on a day up to today, those who were in it then, with the ones taken off the staff list on that day or since.
+export const groupPeople=(id,date='')=>date&&date<=TODAY?[...STAFF,...formerPeople().filter(p=>date<=leftOn(p.id))].filter(p=>groupIdAt(p.id,date)===id):STAFF.filter(p=>groupIdOf(p)===id);
+// Whether a 分類 has no shifts on a day: taken away, or not on 勤怠管理's shifts (設定) that day.
+export const groupOffOn=(id,date)=>{if(date>=TODAY)return groupById(id)?.shift===false||!groupById(id);const list=groupPeople(id,date);return list.length>0&&list.every(p=>!inShiftOn(p.id,date));};
 export const siteGroup=()=>groupById(SITE)||groups()[0];
 export const onSite=p=>groupIdOf(p)===siteGroup().id;
 export const groupDot=g=>el('span',{class:'rough-group-dot',style:'--grp:'+g.color,'aria-hidden':'true'});
@@ -29,6 +41,8 @@ export const bookedGroups=()=>[siteGroup()];
 // The visits still to come of a person, who could not be offered for them once off the shifts.
 export const visitsAhead=name=>sampleBookings().filter(b=>statusOf(b)!=='done'&&heldTimes(b).some(h=>h.to>NOW&&(teamOf(h.who)||[h.who]).includes(name))).length;
 
+// Every id in use, those only days gone by still name too: a new 分類 never takes one of them.
+const usedIds=()=>[...groupsEver().map(g=>g.id),...Object.values(shiftState.past||{}).flat().map(x=>x.group||''),...Object.values(shiftState.former||{}).map(f=>f.group||'')];
 const choice=(options,value,label)=>{const s=el('select',{'aria-label':label},options.map(([v,t])=>el('option',{value:v},t)));s.value=value;return sw(s);};
 // anchor: the button pressed; the window opens beside it.
 export async function shiftGroupDialog(g,draw,anchor){
@@ -48,15 +62,18 @@ export async function shiftGroupDialog(g,draw,anchor){
   const going=on||!g?[]:groupPeople(g.id).filter(p=>visitsAhead(p.name));
   if(going.length)return wrong(fShift,going.map(p=>p.name).join('・')+' に、これからの予約が割り当てられています。予約一覧で割り当てを変えてから「追加しない」にしてください。');
   if(g)Object.assign(g,{name:v,color:c,shift:on});
-  else groups().push({id:'g'+(Math.max(0,...groups().map(x=>Number(x.id.slice(1))||0))+1),name:v,color:c,shift:on});
+  else groups().push({id:'g'+(Math.max(0,...usedIds().map(x=>Number(x.slice(1))||0))+1),name:v,color:c,shift:on});
   keepShifts();draw();toast(g?'分類を保存しました':'分類を追加しました');}}));
  if(!g)name.focus();
 }
 export async function removeShiftGroup(g,draw){
  const n=groupPeople(g.id).length;
  if(n){await confirmPopup('削除できません',['「'+g.name+'」は削除できません。','スタッフが'+n+'人入っています。','下の「スタッフ」で、ほかの分類に変えてから削除してください。'],{ok:'閉じる'});return;}
- if(!await askDelete(g.name,'この分類の目標人数も消えます。',null,'分類'))return;
- groups().splice(groups().indexOf(g),1);
- const goals=shiftState.goals;for(const x of [...(goals?.base||[]),...Object.values(goals?.days||{})])delete x[g.id];
+ if(!await askDelete(g.name,'今日からの目標人数も消えます。',null,'分類'))return;
+ const at=groups().indexOf(g),goals=shiftState.goals;groups().splice(at,1);
+ if([...Object.values(shiftState.past||{}).flat(),...Object.values(shiftState.former||{})].some(x=>x.group===g.id))(shiftState.goneGroups||=[]).push({...g,at});
+ // Its 目標人数 go from today on; the days before keep theirs.
+ if(goals){const last=goals.base.at(-1);if(last&&last.from<TODAY&&g.id in last)goals.base.push({...structuredClone(last),from:TODAY});
+  for(const x of [...goals.base.filter(b=>b.from>=TODAY),...Object.entries(goals.days).filter(([d])=>d>=TODAY).map(([,x])=>x)])delete x[g.id];}
  keepShifts();draw();toast('分類を削除しました');
 }

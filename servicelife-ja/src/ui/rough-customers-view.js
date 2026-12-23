@@ -210,12 +210,12 @@ function columnDialog(redraw){
 // ---- CSV（Jobber の「Import clients」「Export clients」と同じく、一覧の上から。管理者権限以上だけ） ----
 // The columns are Jobber's import columns (rough-customers-data.js の CSV_FIELDS) and the 顧客's 自由な欄; a file written by
 // 「CSVに書き出す」 can be read back as it is.
-const IMPORT_TIP='業者が持っている名簿を取り込みます。\n名前と、電話番号かメールのどちらかが同じ人は、今のお客様と同じ人として追加しません。\n取り込んだ人は、今までのお客様として「利用あり」になります（新規の印は付きません）。\n\n列の名前が合えば、自動で合わせます。違う時は、項目ごとに列を選びます。\n・名前：「名前」か、「名（First）」と「姓（Last）」\n・住所：「住所」の1列か、「通り」「地域」「州」「郵便番号」の4列\n・メール：カンマで区切ると、2つ目からは「ほかのメール」\n・マーカー・きっかけ：設定にあるものだけ入ります\n・お知らせ・お返事のお願い・支払いの催促：「いいえ」の人は送らない設定になります\n\n過去の売上・残高は取り込みません。\n取り込んだ分は、後で「取り込みの履歴」から、まとめて取り消せます。';
+const IMPORT_TIP='事業所が持っている名簿を取り込みます。\n名前と、電話番号かメールのどちらかが同じ人は、今のお客様と同じ人として追加しません。\n取り込んだ人は、今までのお客様として「利用あり」になります（新規の印は付きません）。\n\n列の名前が合えば、自動で合わせます。違う時は、項目ごとに列を選びます。\n・名前：「名前」か、「名（First）」と「姓（Last）」\n・住所：「住所」の1列か、「通り」「地域」「州」「郵便番号」の4列\n・メール：カンマで区切ると、2つ目からは「ほかのメール」\n・マーカー・きっかけ：設定にあるものだけ入ります\n・お知らせ・お返事のお願い・支払いの催促：「いいえ」の人は送らない設定になります\n\n過去の売上・残高は取り込みません。\n取り込んだ分は、後で「取り込みの履歴」から、まとめて取り消せます。';
 const UNDO_TIP='その回に取り込んだお客様を、まとめて顧客名簿から消します。\n取り込んだ後に付けたメモ・マーカー・ファイルも消えます。\nほかのお客様と統合した人と、予約のある人は残します。\n\n消したお客様は、元に戻せません。';
 function importDialog(redraw){
  const fields=csvFields();
- openImport({tip:IMPORT_TIP,fields,judge:judgeRows,kinds:{add:'追加する',same:'追加しない',bad:'読めない'},
-  sum:n=>'追加 '+n('add')+'人・同じお客様 '+n('same')+'人・読めない '+n('bad')+'行',goText:n=>n+'人を取り込む',
+ openImport({tip:IMPORT_TIP,fields,judge:judgeRows,kinds:{add:'追加する',same:'追加しない',bad:'直しが必要'},
+  sum:n=>'追加 '+n('add')+'人・同じお客様 '+n('same')+'人・直しが必要 '+n('bad')+'行',goText:n=>n+'人を取り込む',
   heads:[['名前'],['会社名'],['電話番号'],['メール'],['住所']],cells:x=>[x.v.name,x.v.company,x.v.phone,x.v.mail,x.v.address],
   add(list,file){addImports(list.map(x=>x.v),file);const x=batches().at(-1);return {text:list.length+'人を取り込みました',undo:()=>undoImport(x.id)};},
   history:{list:()=>batches().map(x=>({...x,n:x.ids.length})),count:'人数',unit:'人',tip:UNDO_TIP,
@@ -226,7 +226,7 @@ function importDialog(redraw){
 // The columns of the import first (so the file can be read back), then the numbers worked out from the bookings.
 function exportCsv(list){
  const cf=customFields('customer').filter(f=>f.type!=='area'),yn=v=>v===false?'いいえ':'はい';
- const heads=['顧客ID','名前','会社か','会社名','ABN（法人番号）','電話番号','ほかの電話番号','メール','住所','請求先の住所',WORD.tag,'メモ','きっかけ','予約日時の前のお知らせ','お返事のお願い','支払いの催促','アーカイブ',...cf.map(f=>f.name),
+ const heads=['顧客ID','名前','会社のお客様','会社名','ABN（法人番号）','電話番号','ほかの電話番号','メール','住所','請求先の住所',WORD.tag,'メモ','きっかけ','予約日時の前のお知らせ','お返事のお願い','支払いの催促','アーカイブ',...cf.map(f=>f.name),
   WORD.flag,'利用回数','累計売上','未払い','初回利用','最終利用','登録日','主な決済方法'];
  const day=t=>t?new Date(t).toISOString().slice(0,10):'';
  const lines=[heads,...list.map(p=>{const o=own(p.id),c=o.comms||{};

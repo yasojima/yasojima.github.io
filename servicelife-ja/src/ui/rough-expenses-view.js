@@ -213,9 +213,9 @@ function applyDialog(x,me,redraw,{again=false,preset={},onSaved=null}={}){
 }
 
 function fixDialog(x,me,redraw){
- const reason=el('textarea',{rows:'4',placeholder:'例：領収書の金額と合いません。'}),f=field('修正の理由',reason,600);
+ const reason=el('textarea',{rows:'4',placeholder:'例：領収書の金額と合いません。'}),f=field('理由',reason,600);
  roughDialog('修正を依頼',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:byName(x)+'：'+x.kind+'（'+money(x.sum)+'）'}),f),{width:600,quietOnTop:true,saveLabel:'依頼',tip:'申請した人との社内チャットに、理由とこの経費のカードが届きます。\n直して再提出されると、また「確認待ち」になります。',onSave(){
-  f.setError('');if(!reason.value.trim()){f.setError('修正の理由を入れてください。');reason.focus();return '入力を確認してください。';}
+  f.setError('');if(!reason.value.trim()){f.setError('理由を入れてください。');reason.focus();return '入力を確認してください。';}
   x.state='fix';x.reason=reason.value.trim();x.changed=NOW;keep();
   // @ goes to the person by number (to), as 社内チャット does: not by the name in the words.
   postMessage(!mine(x,me)?dmId(me,x.by):'office',me,(!mine(x,me)?'@'+byName(x)+' ':'')+'経費の修正をお願いします。\n'+x.reason,{type:'expense',id:x.id},!mine(x,me)?{to:[x.by]}:{});document.querySelectorAll('dialog.rough-exp-detail').forEach(d=>d.close());redraw();toast(byName(x)+'さんに修正を依頼しました');}});
@@ -281,7 +281,7 @@ export function roughExpensesView(me='',role='company_admin',query=new URLSearch
   const missing=all.filter(noInvoice).length;
   countCards(kpis,[{label:'期間の経費',value:total(shown)},{label:'予約の経費',value:total(shown.filter(r=>r.no))},{label:'事業の経費',value:total(shown.filter(r=>r.own))},
    ...(soloStaff()?[]:[stateCard('wait','確認待ち'),...(admin?[]:[stateCard('fix','修正依頼')])]),
-   ...(withGst?[{label:'領収書なし',value:missing+'件',hot:missing>0,on:view.state==='noinvoice',press:press('noinvoice'),title:'Tax invoice（領収書）のない、$82.50を超える経費'}]:[])]);
+   ...(withGst?[{label:'領収書の付け忘れ',value:missing+'件',hot:missing>0,on:view.state==='noinvoice',press:press('noinvoice'),title:'Tax invoice（領収書）のない、$82.50を超える経費'}]:[])]);
   const sum=(key,label)=>{const m=new Map();for(const r of shown){const k=r[key]||'なし';m.set(k,round2((m.get(k)||0)+r.sum));}
    return el('article',{class:'dashboard-card rough-exp-sum'},el('h3',{text:label}),el('table',{class:'booking-table'},el('tbody',{},[...m].sort((a,b)=>b[1]-a[1]).map(([k,v])=>el('tr',{},el('td',{},clipText(k)),el('td',{class:'is-num',text:money(v)}))))));};
   split.replaceChildren(...(soloStaff()?[sum('car','車両別')]:[sum('team','チーム別'),sum('car','車両別')]));

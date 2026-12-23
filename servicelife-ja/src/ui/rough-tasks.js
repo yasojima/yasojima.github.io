@@ -63,8 +63,8 @@ export const canDeleteTask=(t,me,role)=>office(role);
 export const taskProblems=({text,people=[],due='',time=''},one=solo())=>[
  !String(text||'').trim()&&['text','タスクの内容を入力してください。'],
  !one&&!people.filter(Boolean).length&&['people','担当者を選んでください。'],
- due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)&&['due','期限の日付が正しくありません。'],
- time&&!due&&['time','時刻は、期限の日付と一緒に選んでください。'],
+ due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)&&['due','期日が正しくありません。'],
+ time&&!due&&['time','時刻は、期日と一緒に選んでください。'],
 ].filter(Boolean);
 // A new task goes into the chat's timeline as a message carrying its card (Chatwork), calling the
 // person it is given to, so it reaches them in 自分宛て (Housecall Pro: the person given a task is

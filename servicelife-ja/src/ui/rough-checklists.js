@@ -45,15 +45,15 @@ function listDialog(k,draw){
  let rows=(k?.items||[{id:'',label:'',type:'yesno',required:true}]).map(x=>({...x}));
  const list=el('div',{class:'rough-cl-items'}),itemsError=el('p',{class:'rough-field-error',role:'alert',hidden:true});
  const read=()=>[...list.querySelectorAll('.rough-cl-item')].forEach((r,i)=>{rows[i].label=r.querySelector('input[type=text]').value;rows[i].type=r.querySelector('select').value;rows[i].required=r.querySelector('input[type=checkbox]').checked;});
- const paint=()=>list.replaceChildren(el('div',{class:'rough-cl-itemhead','aria-hidden':'true'},el('span',{text:'項目'}),el('span',{text:'答えの形'}),el('span',{text:'必須'}),el('span')),...rows.map((x,i)=>{
+ const paint=()=>list.replaceChildren(el('div',{class:'rough-cl-itemhead','aria-hidden':'true'},el('span',{text:'項目'}),el('span',{text:'答え方'}),el('span',{text:'必須'}),el('span')),...rows.map((x,i)=>{
   const label=el('input',{type:'text',maxlength:'60','aria-label':'項目'+(i+1),placeholder:'例：作業の後に、現場を片付けた'});label.value=x.label;
   const req=el('input',{type:'checkbox','aria-label':'項目'+(i+1)+'を必須にする'});req.checked=!!x.required;
   const move=d=>{read();const j=i+d;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];paint();};
-  return el('div',{class:'rough-cl-item'},label,asList(pick(Object.entries(CHECK_TYPES),x.type,'項目'+(i+1)+'の答えの形')),el('label',{class:'rough-check rough-cl-req'},req),
+  return el('div',{class:'rough-cl-item'},label,asList(pick(Object.entries(CHECK_TYPES),x.type,'項目'+(i+1)+'の答え方')),el('label',{class:'rough-check rough-cl-req'},req),
    actions(iconBtn('arrow-up','上へ',()=>move(-1)),iconBtn('arrow-down','下へ',()=>move(1)),rows.length>1?iconBtn('times','この項目を外す',()=>{read();rows.splice(i,1);paint();},'rough-icon-delete'):null));}));
  paint();
  const fName=field('名前',name,680),fAttach=field('付ける予約',attach,600,null,'・すべての予約：作業を始める前の予約に、いつも付きます。\n・選んだサービスの予約：サービス、または明細の品目が、選んだサービスの予約に付きます。\n\n作業が終わった予約には付きません（終わった時のチェックリストのまま残ります）。'),fSvc=field('サービス',svc,680);
- const fCustomer=field('お客様に送る',customer,600,null,'・送る：作業を終了した後の領収書（または請求書）のメールに、「作業の報告」のPDFとして添付します。お客様に見せるにした写真も載ります。\n・送らない：社内の記録として、予約の中だけに残ります。');
+ const fCustomer=field('お客様に送る',customer,600,null,'・送る：作業を終了した後の領収書（または請求書）のメールに、「作業の報告」のPDFとして添付します。お客様に「見せる」にした写真も載ります。\n・送らない：社内の記録として、予約の中だけに残ります。');
  const sync=()=>{fSvc.hidden=attach.value!=='services';};attach.addEventListener('change',sync);sync();
  roughDialog(k?'チェックリストを編集':'チェックリストを追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fAttach,fCustomer),fSvc,
   el('div',{class:'root-setting-field rough-cl-field'},list,button([icon('plus'),' 項目を追加'],()=>{read();rows.push({id:'',label:'',type:'yesno',required:false});paint();list.querySelector('.rough-cl-item:last-child input')?.focus();},{class:'rough-link-button'}),itemsError)),
@@ -86,6 +86,6 @@ export function checklistsPanel(){
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'チェックリスト'}),button([icon('plus'),' チェックリストを追加'],()=>listDialog(null,draw),{class:'primary'})),
   table(),
   note('予約を開いたページの「作業終了」の段階に出ます。担当スタッフはダッシュボードの「今日やること」から予約を開いて埋めます。必須の項目が空いている間は、作業を終了にできません。'),
-  note('「お客様に送る」にしたチェックリストは、お客様に見せるにした作業の写真と一緒に、「作業の報告」のPDFとして、作業の後のメールに添付します。'));
+  note('お客様に「送る」にしたチェックリストと、「見せる」にした作業の写真は、「作業の報告」のPDFにまとめて、作業の後のメールに添付します。'));
  draw();return panel;
 }

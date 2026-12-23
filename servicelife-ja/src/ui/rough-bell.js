@@ -3,7 +3,9 @@ import {chores,isAdmin,leaveChatHref} from './rough-chores.js';
 import {moneyDues,dueSpan,money,bookingHref} from './rough-bookings-view.js';
 import {routeHash} from '../core/router.js';
 import {staffNotices,markRead,noticeHref,noticeTime} from './rough-staff-notices.js';
-import {shiftBellItems,shortBellItems,askBellItems,declinedFor,markSeen,askDays,ASKS_HREF} from './rough-shift-submit.js';
+import {shiftBellItems,shortBellItems,askBellItems,declinedFor,markSeen,askDates,ASKS_HREF,fixAsks} from './rough-shift-submit.js';
+import {idOf,soloStaff} from './rough-staff.js';
+import {time,dayText} from './rough-shift-days.js';
 import {roughDialog} from './rough-settings-view.js';
 import {adjustBellItems} from './rough-adjust.js';
 import {patternBellItems} from './rough-shift-rules.js';
@@ -52,13 +54,23 @@ function reportDialog(x,role){
 // The window says who declined it and when; 「チャットで相談」 opens the 1:1 chat with them, the ask's card ready to send, to talk
 // about another day. In production the phone app's notification too (Deputy: the team member is told, with the comment).
 const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
-const declinedItems=(me,role)=>declinedFor(me).map(a=>({kind:'休暇の申請が取り消されました',text:askDays(a)+(a.why?'　'+a.why:''),color:'grey',open:()=>{markSeen(a);declinedDialog(a,me,role);}}));
+// A leave 管理者 put in themselves (added) was never asked for, so its words have no 申請.
+const declinedTitle=a=>a.added?'休暇が取り消されました':'休暇の申請が取り消されました';
+const declinedItems=(me,role)=>declinedFor(me).map(a=>({kind:declinedTitle(a),text:askDates(a)+(a.why?'　'+a.why:''),color:'grey',open:()=>{markSeen(a);declinedDialog(a,me,role);}}));
 function declinedDialog(a,me,role){
  const line=(k,v)=>el('p',{class:'rough-bell-mailline'},el('span',{text:k+'：'}),el('strong',{text:v}));
- const body=el('div',{class:'rough-bell-mail'},line('休む日',askDays(a)),...(a.note?[line('あなたのメモ',a.note)]:[]),line('取り消した人',(a.by||'—')+'（'+stampOf(a.at)+'）'),line('取り消しの理由',a.why||'書かれていません'));
+ const body=el('div',{class:'rough-bell-mail'},line('休む日',askDates(a)),...(a.note?[line(a.added?'メモ':'あなたのメモ',a.note)]:[]),line('取り消した人',(a.by||'—')+'（'+stampOf(a.at)+'）'),line('取り消しの理由',a.why||'書かれていません'));
  const go=href=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=href;};
- const left=[...(a.byId||a.by?[button('チャットで相談',()=>go(leaveChatHref(a,me,role)),{class:'rough-side'})]:[]),button('申請を見る',()=>go(ASKS_HREF(role,'no',a.id)),{class:'rough-side'})];
- roughDialog('休暇の申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの休暇の申請を取り消しました。\nシフトは今のままです。\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（この申請のカードが付きます）。\nもう一度休む時は、勤怠管理の「休暇を申請」から申請し直します。'});
+ const left=[...(a.byId||a.by?[button('チャットで相談',()=>go(leaveChatHref(a,me,role)),{class:'rough-side'})]:[]),...(a.added?[]:[button('申請を見る',()=>go(ASKS_HREF(role,'no',a.id)),{class:'rough-side'})])];
+ roughDialog(declinedTitle(a),body,{width:520,left,tip:(a.added?'管理者が、あなたの休暇を取り消しました。':a.back?'管理者が、承認した休暇を取り消しました。':'管理者が、あなたの休暇の申請を取り消しました。')+'\n'+(!a.back?'シフトは今のままです。':a.from===a.to?'この日は出勤になりました。':'休暇だった日は、出勤になりました。')+'\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（'+(a.added?'この休暇':'この申請')+'のカードが付きます）。\n'+(a.added?'休みたい時は、勤怠管理の「休暇を申請」から申請します。':'もう一度休む時は、勤怠管理の「休暇を申請」から申請し直します。')});
+}
+// 打刻の修正の申請 declined: told to the person as the leave is, with 管理者's reason (why2; why is the person's own).
+const declinedFixItems=(me,role)=>soloStaff()?[]:fixAsks().filter(f=>f.state==='no'&&f.who===idOf(me)&&!f.seen).map(f=>({kind:'打刻の修正の申請が取り消されました',text:dayText(f.date)+(f.why2?'　'+f.why2:''),color:'grey',open:()=>{markSeen(f);declinedFixDialog(f,role);}}));
+function declinedFixDialog(f,role){
+ const line=(k,v)=>el('p',{class:'rough-bell-mailline'},el('span',{text:k+'：'}),el('strong',{text:v}));
+ const body=el('div',{class:'rough-bell-mail'},line('対象の日',dayText(f.date)),line('申請の時間',time(f.from)+'–'+time(f.to)),line('取り消した人',(f.by||'—')+'（'+stampOf(f.at)+'）'),line('取り消しの理由',f.why2||'書かれていません'));
+ const left=button('申請を見る',()=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=ASKS_HREF(role,'no',f.id);},{class:'rough-side'});
+ roughDialog('打刻の修正の申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの打刻の修正の申請を取り消しました。\n勤務の記録は今のままです。\n\nもう一度申請する時は、勤怠管理の「出退勤」で、その日の行を押します。'});
 }
 
 // The bell at the top right of the new screens: what the person must deal with (the dashboard's 対応が必要)
@@ -67,8 +79,8 @@ function bellItems(me,role){
  // Red as in the list: late or gone wrong (期日切れ・終了がまだ・過ぎた・失敗・キャンセル・期限切れ); orange: the next thing to do.
  // 担当の替えが必要 (a person off or late on an assigned booking) is red too, and says the whole of it: the words, then the
  // booking (受付番号・日時・お客様).
- const RED=/期日切れ|終了がまだ|過ぎた|失敗|キャンセル|替えが必要/;
- const list=chores(me,role).map(x=>({kind:x.kind,text:x.away?x.text:x.b?x.b.name+'　'+x.b.no:x.text,href:x.href,late:RED.test(x.kind)||/切れ/.test(x.text),
+ const RED=/期日切れ|終了がまだ|過ぎた|失敗|キャンセル/;
+ const list=chores(me,role).map(x=>({kind:x.kind,text:x.away?x.text:x.b?x.b.name+'　'+x.b.no:x.text,href:x.href,late:!!x.away||RED.test(x.kind)||/切れ/.test(x.text),
   ...(x.away?{sub:x.b.no+'　'+whenOf(x.away.t)+'　'+x.b.name+' 様',awayId:x.away.id,read:isAwayRead(x.away.id)}:{})}));
  const seen=new Set(chores(me,role).filter(x=>x.b).map(x=>x.b.no+'|'+x.kind));
  if(isAdmin(role))for(const d of moneyDues())if(d.soon&&!seen.has(d.b.no+'|'+d.kind))list.push({kind:d.kind+'の期日が近い',text:d.b.name+'　'+money(d.sum)+'　'+dueSpan(d),href:bookingHref(d.b.no),late:false});
@@ -78,7 +90,7 @@ function bellItems(me,role){
 // The count: what needs the person, and the changes to their own times they have not read (あなたの予定の変更).
 // お知らせ: シフトの提出 and 定時レポート, a short list of their own above あなたの予定の変更, so the many lines of 対応が必要 never
 // push them out of the bell (it shows 8 of those).
-const newsItems=(me,role)=>{const list=[...shortBellItems(role),...askBellItems(role),...shiftBellItems(me,role),...adjustBellItems(me,role),...patternBellItems(me,role),...declinedItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
+const newsItems=(me,role)=>{const list=[...shortBellItems(role),...askBellItems(role),...shiftBellItems(me,role),...adjustBellItems(me,role),...patternBellItems(me,role),...declinedItems(me,role),...declinedFixItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
 export const roughBellCount=(me,role)=>bellItems(me,role).filter(x=>!x.read).length+newsItems(me,role).length+staffNotices(me).filter(n=>!n.read).length;
 const bellLine=(x,close)=>el('li',{class:[x.sub?'is-long':'',x.read?'is-read':''].filter(Boolean).join(' ')||null},el(x.open?'button':'a',{...(x.open?{type:'button',onclick:()=>{close();x.open();}}:{href:x.href,onclick:()=>{markAwayRead(x.awayId);close();}}),title:x.kind+'：'+x.text+(x.sub?'\n'+x.sub:'')},
  el('span',{class:'rough-bk-dot is-'+(x.color||(x.late?'red':'orange'))},x.kind),x.sub?el('span',{class:'rough-bell-text'},el('span',{text:x.text}),el('small',{text:x.sub})):el('span',{class:'rough-bell-text',text:x.text})));

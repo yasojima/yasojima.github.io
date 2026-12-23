@@ -54,7 +54,7 @@ function docDialog(d,draw,{newVersion=false}={}){
  const pick=filePicker();
  if(d)name.disabled=true;
  const fn=field('書類名',name,600),ff=field('控え（PDF・写真）',pick.node,600,null,'写真（JPEG・PNG）を選ぶと、向きと縦横比を保ったA4のPDFを、この端末の中で作ります。\nスマホでは、ここからカメラで撮れます。');
- const title=newVersion?'新版を追加：'+d.name:d?'書類を編集':'書類を登録';
+ const title=newVersion?'更新した書類を追加：'+d.name:d?'書類を編集':'書類を登録';
  roughDialog(title,el('div',{class:'rough-form'},list,newVersion?null:field('部署',dept,292,null,'候補にない部署名も入れられます。\n登録すると、候補に加わります。'),newVersion?null:fn,
   el('div',{class:'root-setting-row'},field('登録・許可番号など',number,292),field('提出・登録した日',filed,292)),
   el('div',{class:'root-setting-row'},field('更新期限',due,292,null,'期限のない書類は空のままにします。\n期限の6か月前・3か月前・1か月前に、ダッシュボードに出ます。')),field('メモ',memo,600),d&&!newVersion?null:ff),
@@ -68,12 +68,12 @@ function docDialog(d,draw,{newVersion=false}={}){
   if(newVersion){d.versions.push(ver);store(d,d.versions.length-1,pick.done);}
   else if(d){d.dept=dp;Object.assign(latest(d),{...ver,file:latest(d).file,photo:latest(d).photo});}
   else{d={id:nextId('D-'),dept:dp||'全社共通',name:name.value.trim(),versions:[ver]};assets.docs.push(d);store(d,0,pick.done);}
-  keepAssets();draw();toast(newVersion?'新版を追加しました':isNew?'書類を登録しました':'書類を保存しました');}});
+  keepAssets();draw();toast(newVersion?'更新した書類を追加しました':isNew?'書類を登録しました':'書類を保存しました');}});
 }
 
 function deptDialog(d,draw){
  const dept=el('select',{},assets.depts.map(x=>el('option',{value:x},x)));dept.value=d.dept||'全社共通';
- roughDialog('部署を設定：'+d.name,el('div',{class:'rough-form'},field('部署',dept,600)),{width:440,quietOnTop:true,saveLabel:'保存',tip:'最新版の部署を変えます。\n版の数と添付のファイルはそのままです。',onSave(){d.dept=dept.value;keepAssets();draw();toast('部署を設定しました');}});
+ roughDialog('部署を変更：'+d.name,el('div',{class:'rough-form'},field('部署',dept,600)),{width:440,quietOnTop:true,saveLabel:'保存',tip:'この書類の部署を変えます。\n履歴と、付けたファイルはそのままです。',onSave(){d.dept=dept.value;keepAssets();draw();toast('部署を変更しました');}});
 }
 
 function historyDialog(d,draw){
@@ -81,7 +81,7 @@ function historyDialog(d,draw){
  const paint=()=>body.replaceChildren(el('table',{class:'booking-table'},el('thead',{},el('tr',{},['版','番号','提出・登録した日','更新期限','メモ','ファイル'].map(t=>el('th',{scope:'col',text:t})))),
   el('tbody',{},[...d.versions.keys()].reverse().map(i=>{const v=d.versions[i];return el('tr',{},el('td',{text:'第'+(i+1)+'版'+(i===d.versions.length-1?'（最新）':'')}),el('td',{text:v.number||'—'}),el('td',{text:dayText(v.filed)}),el('td',{text:dayText(v.due)}),el('td',{},clipText(v.memo||'—')),el('td',{},fileLinks(d,i)));}))));
  paint();
- roughDialog('書類の履歴：'+d.name,body,{width:860,left:[button([icon('plus'),' 新版を追加'],()=>docDialog(d,()=>{paint();draw();},{newVersion:true}),{class:'rough-side'}),button('部署を設定',()=>deptDialog(d,()=>{paint();draw();}),{class:'rough-side'})]});
+ roughDialog('書類の履歴：'+d.name,body,{width:860,left:[button([icon('plus'),' 更新した書類を追加'],()=>docDialog(d,()=>{paint();draw();},{newVersion:true}),{class:'rough-side'}),button('部署を変更',()=>deptDialog(d,()=>{paint();draw();}),{class:'rough-side'})]});
 }
 
 export function roughCompanyDocsView(){

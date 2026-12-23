@@ -5,7 +5,7 @@ import {assets,keepAssets,nextId,licenceNames} from './rough-assets.js';
 
 // Two panels of 設定 made as rough drafts (叩き台):
 // - 資格による割り当て: which licence a service needs. 予約一覧 marks people without a valid one,
-//   and 資格・許可証 shows the readiness (準備状況).
+//   and 資格・許可証 shows who can be assigned to each service.
 // - ステータス管理: the customer flags (フラグ: who the customer is to this vendor) and markers
 //   (マーカー: what kind of customer). 新規・利用あり are set automatically from paid use; the vendor
 //   can rename them and add its own (会員, 割引対象...). 見積のみ is a marker put on automatically
@@ -36,22 +36,22 @@ function ruleDialog(r,draw){
  const lic=el('select',{},el('option',{value:''},'選んでください'),names.map(n=>el('option',{value:n},n)),el('option',{value:'other'},'自分で入力'));lic.value=r?r.licence:'';
  const other=el('input',{type:'text',placeholder:'例：電気工事士の免許'}),fs=field('サービス',service,600,null,'サービス名にこの言葉を含む予約に使います（例：「不用品回収」なら軽トラも2トン車も）。'),fl=field('必要な資格',lic,292),fo=field('資格の名前',other,292);
  const sync=()=>{fo.hidden=lic.value!=='other';};lic.addEventListener('change',sync);sync();
- roughDialog(r?'条件を編集':'条件を追加',el('div',{class:'rough-form'},fs,el('div',{class:'root-setting-row'},fl,fo)),{width:600,saveLabel:r?'保存':'追加',
-  tip:'予約一覧で割り当てる時、この資格がない人・期限が切れている人に「！」の印が付きます。\n割り当てを止めるかどうかは、まだ決めていません（今は印だけ）。',onSave(){
+ roughDialog(r?'必要な資格を編集':'必要な資格を追加',el('div',{class:'rough-form'},fs,el('div',{class:'root-setting-row'},fl,fo)),{width:600,saveLabel:r?'保存':'追加',
+  tip:'予約一覧で割り当てる時、この資格がない人・期限が切れている人には「！」の印が付きます。\n印が付いても、割り当てはできます。',onSave(){
   [fs,fl,fo].forEach(f=>f.setError(''));const name=lic.value==='other'?other.value.trim():lic.value;
   if(!service.value.trim()){fs.setError('サービスを入れてください。');service.focus();return '入力を確認してください。';}
   if(!lic.value){fl.setError('必要な資格を選んでください。');lic.focus();return '入力を確認してください。';}
   if(!name){fo.setError('資格の名前を入れてください。');other.focus();return '入力を確認してください。';}
   const next={service:service.value.trim(),licence:name};
-  if(r)Object.assign(r,next);else assets.rules.push({id:nextId('q'),...next});keepAssets();draw();toast(r?'条件を保存しました':'条件を追加しました');}});
+  if(r)Object.assign(r,next);else assets.rules.push({id:nextId('q'),...next});keepAssets();draw();toast(r?'必要な資格を保存しました':'必要な資格を追加しました');}});
 }
 export function qualificationsPanel(licencesHref){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'qualifications'});
- const draw=()=>panel.replaceChildren(...head('資格による割り当て','サービスごとに必要な資格を決めます。予約一覧の割り当てと、資格・車両・書類の準備状況に使います。',
-  button([icon('plus'),' 条件を追加'],()=>ruleDialog(null,draw),{class:'primary'})),
+ const draw=()=>panel.replaceChildren(...head('資格による割り当て','サービスごとに必要な資格を決めます。予約一覧の割り当てと、資格・車両・書類の「サービスごとの、割り当てられるスタッフ」に使います。',
+  button([icon('plus'),' 必要な資格を追加'],()=>ruleDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['サービス','必要な資格',''].map(t=>el('th',{text:t})))),
-   el('tbody',{},assets.rules.map(r=>el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','条件を編集',()=>ruleDialog(r,draw)),
-    iconBtn('trash','条件を削除',async()=>{if(!await askDelete(r.service+'：'+r.licence,'',null,'条件'))return;assets.rules=assets.rules.filter(x=>x!==r);keepAssets();draw();toast('条件を削除しました');},'rough-icon-delete')))))))),
+   el('tbody',{},assets.rules.map(r=>el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','必要な資格を編集',()=>ruleDialog(r,draw)),
+    iconBtn('trash','必要な資格を削除',async()=>{if(!await askDelete(r.service+'：'+r.licence,'',null,'必要な資格'))return;assets.rules=assets.rules.filter(x=>x!==r);keepAssets();draw();toast('必要な資格を削除しました');},'rough-icon-delete')))))))),
   el('p',{class:'root-setting-help'},'スタッフの資格と期限は ',el('a',{href:licencesHref,text:'資格・車両・書類'}),' で登録します。'));
  draw();return panel;
 }

@@ -230,7 +230,7 @@ async function fill(askModel,messages,schema,check,trace){
  let last=null,problem='';
  for(let n=0;n<2;n++){
   const r=await askModel(messages,schema);trace.calls++;
-  if(!r.ok||!fits(r.data,schema)){trace.broken++;if(n===0){messages=[...messages,{role:'user',content:'決まった枠のJSONだけを、もう一度返してください。'}];continue;}return last?{ok:true,data:last,problem}:{ok:false,reason:r.ok?'AIの答えが決まった枠に合いませんでした。':r.reason};}
+  if(!r.ok||!fits(r.data,schema)){trace.broken++;if(n===0){messages=[...messages,{role:'user',content:'決まった枠のJSONだけを、もう一度返してください。'}];continue;}return last?{ok:true,data:last,problem}:{ok:false,reason:r.ok?'すみません、うまく読み取れませんでした。言い方を変えて、もう一度書いてください。':r.reason};}
   last=r.data;problem=check?check(r.data):'';
   if(!problem)return {ok:true,data:last};
   if(n===0){trace.retries++;messages=[...messages,{role:'assistant',content:JSON.stringify(r.data)},{role:'user',content:'次の点を直して、同じ枠のJSONだけを返してください：'+problem}];}
@@ -674,7 +674,7 @@ function reasonIn(c,text){
 // 勤怠の傾向 (2026-12-14 本人、PM経由): who is often off, late or late handing in shifts, or one person's record, over
 // the last months (直近3か月 unless said; today is not counted). The numbers are c.attendance's (rough-attendance.js, the
 // 勤怠管理 screen's own); nothing is counted here. Only for 管理者権限以上: others are told so, with no names or numbers.
-const ATT={off:/休みがち|よく休む|休みが(多|ち)|欠勤(が|の)?(多|がち)|欠勤しがち|休んでばかり|\b(absent|absences?|off sick a lot)\b/i,
+const ATT={off:/休みがち|よく休む|休みが(多|ち)|欠勤(が|の)?(多|がち)|欠勤しがち|(休んだ|欠勤の)割合|休んでばかり|\b(absent|absences?|off sick a lot)\b/i,
  late:/遅刻|遅れて(来|く)る|来るのが遅い|\b(late (a lot|often)|lateness|tardy)\b/i,
  sub:/(シフト)?(の|を)?提出(が|の|を)?(遅|おく)れ|提出(が|するのが)?遅い|出すのが遅い|late (with|handing in) (their )?(shifts?|availability)/i};
 const ATT_ANY=/勤怠|出勤の(傾向|様子|状況)|勤務態度|\battendance\b/i;
@@ -725,9 +725,17 @@ const NOT_FOUND='ヘルプに見つかりませんでした。担当にメール
 // 「定時レポートの送る時間を変えたい」: wanting to change or set something is asked how (only when the help has its words).
 const WANT_HOW=/(変え|変更し|設定し|止め|決め)たい\s*[?？。]?\s*$|(変え|変更し|設定し|止め)たいん(です|だ)/;
 const ENDS_HOW=/(どうする|どうすれば|どうしたら|どうやって|どうやる)[^。.!！]{0,8}[?？]?\s*$/;
+// The words the screens used before: a question in them is read as today's, when the help has today's word and not the old one.
+const RENAMED=[['時間の種類','勤務の内訳'],['自由な欄','追加の項目'],['予約の欄','予約の項目'],['初めの値','最初から入れておく内容'],['しまった依頼','しまってある依頼'],['しまった欄','しまってある項目'],
+ ['予定を決め','シフトを確定'],['用事を貼','予約や申請のカードを付け'],['繰り返','くり返'],['対象期間の開始','使い始めた日'],['実施の状態','済んだかどうか'],['新版','更新した書類'],['部署を設定','部署を変更'],
+ ['準備状況','割り当てられるスタッフ'],['足りない人','資格がない人'],['頼んだ人','依頼者'],['営業時間の外','営業時間外'],['勤務の時間の外','勤務時間外'],['休んだ割合','欠勤の割合'],
+ ['提出の後の直し','シフト提出後の変更'],['提出後の直し','シフト提出後の変更'],['本人の受け取り','スタッフが直接もらった額'],['リンクの印','リンクの目印'],['未収金','未払い'],['受付の成約率','見積もり・予約に進んだ割合'],
+ ['ROAS','広告費に対する予約額'],['ROI','広告費に対する利益'],['予約日時のお知らせ','予約日時の前のお知らせ'],['予約日時の決め直し','予約日時の取り消しのお知らせ'],['連絡の設定','自動メールの設定'],['仕入れのGST','経費のGST'],['給与の形','給与の種類']];
+const helpCorpus=c=>(c.help||[]).map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
+const inTodaysWords=(c,text)=>{const has=helpCorpus(c);return RENAMED.reduce((s,[was,now])=>!has.includes(was.toLowerCase())&&has.includes(now.toLowerCase())?s.replace(new RegExp(/^\w/.test(was)?'\\b'+was+'\\b':was,'gi'),now):s,String(text));};
 function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)&&!WANT_HOW.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t)&&!ENDS_HOW.test(t))return false;
  const corpus=c.help.map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
- return termsOf(t).some(w=>/[^\x00-\x7f]/.test(w)&&corpus.includes(w));}
+ return termsOf(inTodaysWords(c,t)).some(w=>/[^\x00-\x7f]/.test(w)&&corpus.includes(w));}
 // Code first: the question's words found in a step, and its screen's name; one clear best, or none.
 // A word counts once (a long kanji word that is not in a step counts its two halves at half);
 // a screen's name only points to that screen (予約一覧 is also mentioned in other screens' steps);
@@ -757,8 +765,8 @@ function helpByWords(c,text){
  return {picks:best.slice(0,2),q};
 }
 const helpAnswer=(picks)=>({ok:true,job:'howto',found:true,path:picks[0].tp.path,name:picks[0].tp.name,what:picks[0].tp.what,steps:picks.map(x=>x.step),open:picks[0].tp.path});
-async function howtoAnswer(askModel,c,text,trace){
- const notFound=()=>{c.missed?.(text);return {ok:true,job:'howto',found:false,text:NOT_FOUND,open:'/help/'};};
+async function howtoAnswer(askModel,c,asked,trace){
+ const text=inTodaysWords(c,asked),notFound=()=>{c.missed?.(asked);return {ok:true,job:'howto',found:false,text:NOT_FOUND,open:'/help/'};};
  const byWords=helpByWords(c,text);
  if(byWords.picks.length)return helpAnswer(byWords.picks);
  const all=helpSteps(c),ids=all.map(x=>x.id);
@@ -813,8 +821,8 @@ export const TOPICS=[
  {key:'billing',words:/請求|入金|未払い|invoices?|payments?|unpaid/i,ask:'請求と入金のことでしょうか。',choices:[{open:'/billing/'},{open:'/reports/'}]},
  {key:'work',words:/勤怠|シフト|出勤|勤務|給料|給与|人件費|shifts?|rosters?|timesheets?|payroll|wages?/i,ask:'勤務の予定でしょうか、勤怠の記録でしょうか。',choices:['今日の予定',{open:'/tech-team/'},{open:'/reports/'}]},
  {key:'customer',words:/顧客|お客様|お客さん|customers?|clients?/i,ask:'お客様の予約を探しますか。それとも、顧客名簿を開きますか。',choices:['予約を探す',{open:'/customers/'}]},
- {key:'vehicle',words:/車両|整備|vehicles?|fleet/i,ask:'車両の整備の記録でしょうか。',choices:[{open:'/licenses/?tab=vehicles'}]},
- {key:'license',words:/資格|免許|許可証|licen[cs]es?|permits?/i,ask:'資格・許可証の期限でしょうか。',choices:[{open:'/licenses/'}]},
+ {key:'vehicle',words:/車両|整備|vehicles?|fleet/i,ask:'車両の期限のことでしょうか。',choices:[{open:'/licenses/?tab=vehicles'}]},
+ {key:'license',words:/資格|免許|許可証|licen[cs]es?|permits?/i,ask:'資格・免許の期限のことでしょうか。',choices:[{open:'/licenses/'}]},
  {key:'chat',words:/チャット|chat/i,ask:'社内チャットでしょうか。',choices:[{open:'/chat/'}]},
  {key:'help',words:/使い方|ヘルプ|help|how to use/i,ask:'どの画面の使い方ですか。画面の名前と、やりたいことを書いてください（例：予約一覧で日時を確定するには？）。',choices:['予約一覧の使い方','経費の使い方','社内チャットの使い方',{open:'/help/'}]},
 ];

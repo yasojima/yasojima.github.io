@@ -21,7 +21,7 @@ export function goalWeekDialog(draw){
  const before=pick(NEED_DAYS.map(n=>[String(n),beforeText(n)]),String(goalState().before),'お知らせ通知');
  function sync(){fill.disabled=all.every(x=>x.value==='');notice.hidden=!Object.values(days).flat().some(x=>Number(x.value));}
  const line=(head,cells,cls='')=>el('div',{class:'rough-goal-line'+cls},el('span',{class:'rough-goal-day'},head),cells);
- const notice=line(['お知らせ通知',infoTip('何日前から、足りない日を知らせるかです。\n・前日から：今日と明日の分\n・3日前から：今日から3日後までの分\n\n足りない日は、管理者の通知（ベル）に赤で出ます。\n定休日・臨時休業の日は知らせません。','お知らせ通知の説明')],before,' is-notice');
+ const notice=line(['お知らせ通知',infoTip('・前日から：今日と明日の分を知らせます。\n・3日前から：今日から3日後までの分を知らせます。\n\n管理者の通知（ベル）に、赤で出ます。\n定休日と臨時休業の日は、知らせません。','お知らせ通知の説明')],before,' is-notice');
  const body=el('div',{class:'rough-form rough-goal-form',style:'--goal-cols:'+groups.length},
   line('',groups.map(([,t])=>clipText(t,'rough-goal-head')),' is-head'),
   el('div',{class:'rough-goal-all'},line('一括設定',all.map(x=>x.node)),line('',fill,' is-fill')),
@@ -32,7 +32,7 @@ export function goalWeekDialog(draw){
   if(!await confirmPopup('目標人数をリセット',['毎週の目標と、その日だけ変えた目標を、全部消しますか？','消すと復元できません。過ぎた日の目標は残ります。']))return;
   clearGoals(TODAY);node.close();draw();toast('目標人数をリセットしました');},{class:'rough-side'});
  wipe.disabled=!anyGoal();
- const node=roughDialog('目標人数を設定',body,{width:Math.max(480,172+104*groups.length),left:wipe,saveLabel:'保存',tip:'1日に何人の出勤が必要かを、曜日ごとに決めます。\n一度決めると、次の週からも同じ人数が入ります。\n遅刻の人は数え、当日欠勤・病欠・無断欠勤の人は数えません。\n\n・一括設定：人数を入れて「全部の曜日に入れる」を押すと、どの曜日も同じ人数になります。\n・個別設定：土曜日だけ多くする時など、曜日ごとに変えます。\n空けておくと、その曜日の目標はありません。\n\n忙しい日など、その日だけ変える時は、勤怠管理のシフトの表の一番下の「…」を押します。\nその日だけ変えた人数は、ここを変えても残ります。\n過ぎた日の目標は変わりません。',onSave(){
+ const node=roughDialog('目標人数を設定',body,{width:Math.max(480,172+104*groups.length),left:wipe,saveLabel:'保存',tip:'1日に必要な人数を、曜日ごとに決めます。\n\n1. 「一括設定」に人数を入れ、「全部の曜日に入れる」を押します。\n2. 違う曜日だけ、「個別設定」で直します。\n3. 「保存」を押します。\n\n空けた曜日は、目標なしになります。\n遅刻の人は数え、欠勤の人は数えません。\n\n1日だけ変える時は、シフトの表の一番下の「…」を押します。\nその日だけ変えた人数は、ここを変えても残ります。',onSave(){
   groups.forEach(([g],i)=>open.forEach(w=>{now[g][w]=Number(days[w][i].value)||0;}));
   setWeekGoals(now,Number(before.value),TODAY);draw();toast('目標人数を保存しました');}});
 }

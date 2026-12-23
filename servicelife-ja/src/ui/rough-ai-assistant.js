@@ -372,7 +372,7 @@ export function roughAssistant(){
   unpaid:['未払い','期日',x=>x.due?short(x.due):'','請求したお金のうち、まだ受け取っていない金額です（今の時点。まだ請求していないお金と、回収不能にしたものは入りません）。'],
   collected:['入金','入金日',x=>x.day,'入金は受け取った日で数え、返金は引きます。'],refund:['返金','返金日',x=>x.day,'返金は、返した日で数えます。'],
   booked:['新しい予約','予約日',x=>x.day,'新しい予約は、日時が確定した日で数えます（定期の2回目からは入りません）。'],
-  tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'広告の媒体は、印の付いたリンクから来た受付だけを数えます。']};
+  tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'広告の媒体は、媒体ごとに作ったリンクから来た受付だけを数えます。']};
  const noCell=no=>el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},
   opensBookings(who.role)?el('a',{href:bookingHref(no),text:no,onclick:()=>setOpen(false)}):no);
  const figText=(what,v)=>what==='fees'?money(v.sum):what==='payDays'?'平均 '+v.days+'日（'+v.n+'件）':what==='booked'?v.n+'件':what==='ad'?v.n+'件（'+money(v.sum)+'）':v.n+'件（'+signed(v.sum)+'）';
@@ -388,7 +388,7 @@ export function roughAssistant(){
    el('div',{class:'rough-ai-card'},table,a.list.length>10&&a.what!=='ad'?el('p',{class:'rough-ai-sub',text:'ほか '+(a.list.length-10)+'件は、集計レポートで見られます。'}):'',
     a.pay?.list.length?[head(a.what==='late'?'支払いの期日切れ（作業の前の決済リンク）':'期日が近い支払い（作業の前の決済リンク）'),
      grid(['受付番号','お客様','期日','金額'],a.pay.list.slice(0,10).map(x=>[noCell(x.no),cell(x.name),cell(day(x.due),true),cell(signed(x.sum),true)]))]:'',
-    a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','本人の受け取り','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
+    a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','直接\nもらった額\n（申告）','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
     el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求と入金」と同じ分け方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
@@ -396,17 +396,17 @@ export function roughAssistant(){
  // 集計レポート's 「勤怠」 tab, where everyone is side by side (2026-12-14 本人「集計を取るものなんだから」).
  const san=x=>x.who+'さん';
  const offParts=(x,ga)=>[x.absent?'当日欠勤'+(ga?'が':'')+x.absent+'回':'',x.noshow?'無断欠勤'+(ga&&!x.absent?'が':'')+x.noshow+'回':''].filter(Boolean).join('・');
- const ATT_SAID={off:r=>san(r[0])+'です。シフトの日'+r[0].days+'日のうち、'+offParts(r[0],true)+'（休んだ割合'+pct(r[0].offRate)+'）。'+(r[1]?'次は'+san(r[1])+'で、'+r[1].days+'日のうち'+offParts(r[1])+'（'+pct(r[1].offRate)+'）です。':''),
+ const ATT_SAID={off:r=>san(r[0])+'です。シフト'+r[0].days+'日のうち、'+offParts(r[0],true)+'（欠勤の割合'+pct(r[0].offRate)+'）。'+(r[1]?'次は'+san(r[1])+'で、'+r[1].days+'日のうち'+offParts(r[1])+'（'+pct(r[1].offRate)+'）です。':''),
   late:r=>san(r[0])+'が'+r[0].late+'回（合計'+r[0].lateMin+'分）'+(r[1]?'、次が'+san(r[1])+'の'+r[1].late+'回（合計'+r[1].lateMin+'分）':'')+'です。',
   sub:r=>r.slice(0,2).map(x=>san(x)+'が'+x.subLate+'回').join('、')+'です。'};
- const ATT_NONE={off:'当日欠勤・無断欠勤はありません。',late:'遅刻はありません。',sub:'シフトの提出の遅れはありません。'};
+ const ATT_NONE={off:'当日欠勤・無断欠勤はありません。',late:'遅刻はありません。',sub:'シフト提出の遅れはありません。'};
  // The number columns' heads on two lines, so the names and every number fit in the card's width (2026-12-14 本人「はみ出してる」).
- const ATT_COLS={off:[['当日\n欠勤',x=>x.absent+'回'],['無断\n欠勤',x=>x.noshow+'回'],['休んだ\n割合',x=>pct(x.offRate)]],
-  late:[['遅刻',x=>x.late+'回'],['合計',x=>x.lateMin+'分']],sub:[['提出の\n遅れ',x=>x.subLate+'回'],['提出の後の\n直し',x=>x.subFix+'回']]};
+ const ATT_COLS={off:[['当日\n欠勤',x=>x.absent+'回'],['無断\n欠勤',x=>x.noshow+'回'],['欠勤の\n割合',x=>pct(x.offRate)]],
+  late:[['遅刻',x=>x.late+'回'],['合計',x=>x.lateMin+'分']],sub:[['シフト提出\nの遅れ',x=>x.subLate+'回'],['シフト提出\n後の変更',x=>x.subFix+'回']]};
  const attButton=()=>{const s=screen('/reports/');return s?button(s.name+'を開く',()=>{setOpen(false);location.hash=s.href+(s.href.includes('?')?'&':'?rough=1&')+'tab=attendance';}):'';};
  function attendanceCard(a){
   const r=a.rows,when=a.period.label+'（'+span(a.period)+'）';
-  const said=a.what==='person'?san(r[0])+'の'+when+'の勤怠です。':a.what==='sub'&&!a.submit?'シフトの提出を使っていないので、提出の遅れは数えていません。':r.length?ATT_SAID[a.what](r):when+'に、'+ATT_NONE[a.what];
+  const said=a.what==='person'?san(r[0])+'の'+when+'の勤怠です。':a.what==='sub'&&!a.submit?'シフトの提出を使っていないので、遅れは数えていません。':r.length?ATT_SAID[a.what](r):when+'に、'+ATT_NONE[a.what];
   const table=a.what==='person'?grid(['項目',a.period.label],trendRows(r[0]).map(([k,v])=>[cell(k),cell(v,true)]))
    :r.length?grid(['スタッフ',...ATT_COLS[a.what].map(([h])=>h)],r.map(x=>[el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},x.who),...ATT_COLS[a.what].map(([,f])=>cell(f(x),true))])):'';
   return bubble('ai',el('p',{text:said}),
@@ -428,7 +428,7 @@ export function roughAssistant(){
  // Acting for the person (2026-12-12 本人、議事録50項「基本の動き方」; the shape is rough-ai-acts.js):
  // the steps by hand from the help, 「今、私が…しますね」, the evidence (the thing, each value now and
  // after, the papers) and the person's press. Only the press writes, through the screen's own save.
- const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・車両・書類で開く'}};
+ const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・車両・書類を開く'}};
  function guideLine(g){
   if(!g?.steps?.length)return '';
   return el('div',{style:'margin:0 0 6px;padding:6px 8px;border-radius:6px;background:#f3f6f4;font-size:12px;line-height:18px'},

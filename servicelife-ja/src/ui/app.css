@@ -357,7 +357,7 @@ h1 i{margin-right:4px}
 .rough-confirm{width:420px}
 .rough-confirm .dialog-body p{margin:0 0 8px;font-size:14px;line-height:22px}.rough-clause{display:inline-block}
 .rough-confirm>header h2,.rough-confirm .dialog-body>p{text-align:center}.rough-confirm>header{justify-content:center}.rough-confirm>footer{justify-content:center}
-.rough-confirm .rough-yes{background:#e53935;border-color:#e53935;color:#fff;font-weight:600}.rough-yes.is-go{background:#1565c0;border-color:#1565c0}
+.rough-confirm .rough-yes,.rough-dialog .rough-yes.is-drop{background:#e53935;border-color:#e53935;color:#fff;font-weight:600}.rough-yes.is-go{background:#1565c0;border-color:#1565c0}
 .rough-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
 .rough-icon-slot{width:23px;height:23px;display:inline-block}
 .rough-live .rough-icon-delete,.rough-tool .rough-icon-delete{color:#e53935}

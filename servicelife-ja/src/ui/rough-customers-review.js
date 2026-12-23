@@ -40,7 +40,7 @@ function compareSheet(a,b,{why=[],apart=false,done,foot=true}){
    el('thead',{},el('tr',{},el('th',{scope:'col'}),el('th',{scope:'col',text:'先に登録'}),el('th',{scope:'col',text:'後から登録'}),el('th',{scope:'col',class:'is-after',text:'統合した後'}))),
    el('tbody',{},
     el('tr',{class:'is-choice'},el('th',{scope:'row'},'残す顧客ID'),el('td',{},pick(nameId,a.id,keepId,v=>{keepId=v;})),el('td',{},pick(nameId,b.id,keepId,v=>{keepId=v;})),el('td',{class:'is-after'},t(m.id))),
-    el('tr',{class:'is-choice'},el('th',{scope:'row'},'名前と連絡先'),el('td',{},pick(nameC,a.id,contactId,v=>{contactId=v;})),el('td',{},pick(nameC,b.id,contactId,v=>{contactId=v;})),el('td',{class:'is-after',text:'もう一方は履歴へ'})),
+    el('tr',{class:'is-choice'},el('th',{scope:'row'},'名前と連絡先'),el('td',{},pick(nameC,a.id,contactId,v=>{contactId=v;})),el('td',{},pick(nameC,b.id,contactId,v=>{contactId=v;})),el('td',{class:'is-after',text:'もう一方は「これまでの連絡先」に残ります'})),
     nodeRow('顧客ID',el('a',{href:customerHref(a.id),text:a.id}),el('a',{href:customerHref(b.id),text:b.id}),t(m.id),true),
     row('名前',a.name,b.name,m.name),row('電話番号',a.phone,b.phone,m.phone),row('メール',a.mail,b.mail,m.mail),
     row('住所',a.home.split(',').slice(0,2).join(','),b.home.split(',').slice(0,2).join(','),m.home.split(',').slice(0,2).join(',')),
@@ -55,7 +55,7 @@ function compareSheet(a,b,{why=[],apart=false,done,foot=true}){
  const go=async()=>{
   const k=keepId===a.id?a:b,d=k===a?b:a,lost=cards[d.id];
   if(!await confirmPopup('お客様を統合',[d.id+' の予約・メモ・'+WORD.tag+'・連絡先を、'+k.id+' にまとめます。'],{go:!lost,extra:lost?el('p',{class:'rough-cs-warn',text:'！ '+d.id+' の保存したカード（'+cardName(lost)+'）は削除します。'}):null,
-   tip:'名前・電話番号・メールは、選んだ方のものを使います。もう一方は「これまでの連絡先」に残ります。\n請求・連絡の設定・自由な欄・会社名・きっかけは、残す方を使い、空の所だけもう一方から写します。\n予約ごとの名前・連絡先・住所・書類は変わりません。\n\n保存したカードは移りません。残さない方のカードは削除します（Jobberと同じ）。統合を戻しても、カードは戻りません。\nカードを残したい時は、カードのある方の顧客IDを残します。\n\n後で、お客様の詳細の「統合を戻す」から戻せます。'}))return;
+   tip:'名前・電話番号・メールは、選んだ方のものを使います。もう一方は「これまでの連絡先」に残ります。\n請求・自動メールの設定・追加の項目・会社名・きっかけは、残す方を使い、空の所だけもう一方から写します。\n予約ごとの名前・連絡先・住所・書類は変わりません。\n\n保存したカードは移りません。残さない方のカードは削除します。統合を戻しても、カードは戻りません。\nカードを残したい時は、カードのある方の顧客IDを残します。\n\n後で、お客様の詳細の「統合を戻す」から戻せます。'}))return;
   const mm=merge(k.id,d.id,{contactOf:contactId});done(k.id);
   undoToast(d.id+' を '+k.id+' に統合しました',{onUndo:()=>{unmerge(mm);done(null);toast('統合を戻しました');},onDone:()=>{}});
  };

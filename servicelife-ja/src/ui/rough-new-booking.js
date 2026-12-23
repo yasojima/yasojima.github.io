@@ -109,7 +109,7 @@ export function newWindow({at='',who='',person=null,from=null,kinds=false,me='',
    }};
  }
  const body=el('div',{class:'rough-form rough-new'},kinds?kind:null,slot),start=()=>roughDialog(kinds?'新しく作る':from?'同じ内容で作る':'予約を作る',body,{width:348,saveLabel:'作る',
-  tip:'電話などで受けた予約を、事業所が作ります。\n\n・日時：その日時で確定する画面に進みます。\n・日だけ：時刻は後で決めます。\n・後で決める：「日時を決める」の一覧に入ります。\n\n名前と、電話番号かメールが同じお客様は、自動で同じお客様になります。'+(kinds?'\n\nタスクは、頼んだ人のチャットにも出ます。\n社内の予定は、全員のカレンダーに出ます。':''),
+  tip:'電話などで受けた予約を、事業所が作ります。\n\n・日時：その日時で確定する画面に進みます。\n・日だけ：時刻は後で決めます。\n・後で決める：「日時を決める」の一覧に入ります。\n\n名前と、電話番号かメールが同じお客様は、自動で同じお客様になります。'+(kinds?'\n\nタスクは、担当の人のチャットにも届きます。\n社内の予定は、全員のカレンダーに出ます。':''),
   async onSave(){const bad=part().save();if(bad)return bad;if(kind.value!=='booking')paint();}});
  show();
  const out=openBeside(anchor||document.querySelector('.page-header .add-booking')||document.body,start,x=>x.classList.add('is-new'));
@@ -136,10 +136,10 @@ function taskPart({date='',time='',who='',me='',task=null}){
 }
 // A 社内の予定: for everyone, at a time or for the day, once or repeated.
 function eventPart({date='',time='',event=null}){
- const text=el('input',{autocomplete:'off',value:event?.text||''}),day=el('input',{type:'date',value:event?.date||date}),clock=el('input',{type:'time',step:'300',value:event?event.time:time}),len=bookings.makeParts.lenSelect(event?.len||1,'長さ');
+ const text=el('input',{autocomplete:'off',value:event?.text||''}),day=el('input',{type:'date',value:event?.date||date}),clock=el('input',{type:'time',step:'300',value:event?event.time:time}),len=bookings.makeParts.lenSelect(event?.len||1,'所要時間');
  const repeat=sw(el('select',{'aria-label':'くり返し'},...REPEATS.map(([k,t])=>opt(k,t)))),note=el('textarea',{rows:'2'});repeat.value=event?.repeat||'none';note.value=event?.note||'';
  const ft=wide('内容',text),fd=wide('日付',day);
- return {node:el('div',{},ft,two(fd,wide('時刻',clock)),two(wide('長さ',len)),wide('くり返し',repeat),wide('メモ',note)),focus:()=>text.focus(),
+ return {node:el('div',{},ft,two(fd,wide('時刻',clock)),two(wide('所要時間',len)),wide('くり返し',repeat),wide('メモ',note)),focus:()=>text.focus(),
   save(){ft.setError(text.value.trim()?'':'内容を入力してください。');fd.setError(day.value?'':'日付を入力してください。');if(!text.value.trim()||!day.value)return CHECK;
    const v={text:text.value.trim(),date:day.value,time:clock.value,len:Number(len.value),repeat:repeat.value,note:note.value.trim()};
    saveEvent(event?Object.assign(event,v):v);toast(event?'社内の予定を保存しました':'社内の予定を作りました');}};

@@ -121,7 +121,7 @@ export function vehicleAlerts(){
  const out=[];
  for(const v of assets.vehicles)for(const it of v.items){
   const s=dueState(it.due);
-  if(s.key==='over')out.push({v,it,text:v.label+'：'+it.name+(it.state==='todo'?' の期限が切れています':' は完了済みですが、期限が古いままです（更新を確認）'),late:true});
+  if(s.key==='over')out.push({v,it,text:v.label+'：'+it.name+(it.state==='todo'?' の期限が切れています':' は「完了」ですが、期限が過ぎています。次の期限を入れてください。'),late:true});
   else if(alerting(it.due)&&it.state==='todo')out.push({v,it,text:v.label+'：'+it.name+' の期限まで'+s.label.replace('以内','を切りました'),late:false});
  }
  return out;

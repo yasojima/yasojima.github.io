@@ -69,12 +69,12 @@ export function openFileBoard(ctx,{room=''}={}){
     el('strong',{class:'rough-fb-title',text:pick.name}),
     el('dl',{class:'rough-fb-facts'},el('dt',{text:'サイズ'}),el('dd',{text:fileSize(pick.size)}),el('dt',{text:'送った人'}),el('dd',{},staffAvatar(pick.who,22),' '+pick.who),
      el('dt',{text:'日時'}),el('dd',{text:stamp(pick.t)}),el('dt',{text:'チャット'}),el('dd',{text:ctx.label(pick.room)}),
-     el('dt',{text:'場所'}),el('dd',{text:pick.task?'タスク「'+pick.task.text+'」':'メッセージ'})),
+     el('dt',{text:'付けた所'}),el('dd',{text:pick.task?'タスク「'+pick.task.text+'」':'メッセージ'})),
     pick.task||!pick.url&&!pick.media?'':el('p',{class:'rough-fb-note',text:'チャットの画像は、送ってから60日で消えます。'}),
     button(pick.task?'タスクのチャットを開く':'メッセージを開く',()=>{const x=pick;dialog.close();ctx.openItem(x);},{class:'rough-side rough-fb-open'})]
-   :[el('p',{class:'rough-fb-hint',text:'ファイルをクリックして詳細表示'})]));
+   :[el('p',{class:'rough-fb-hint',text:'ファイルを押すと、詳細が出ます。'})]));
   const used=all.reduce((s,x)=>s+x.size,0);
-  foot.replaceChildren(el('span',{text:'ストレージ使用率'}),el('strong',{text:(used/1024**3).toFixed(2)+' GB / '+LIMIT/1024**3+' GB（'+Math.round(used/LIMIT*100)+'%使用中）'}));
+  foot.replaceChildren(el('span',{text:'ファイルの保存容量'}),el('strong',{text:(used/1024**3).toFixed(2)+' GB / '+LIMIT/1024**3+' GB（'+Math.round(used/LIMIT*100)+'%使用中）'}));
   if(typing){find.focus();find.selectionStart=find.selectionEnd=find.value.length;}
  }
  const EVENTS=['rough-chat','rough-tasks','rough-staff'],onChange=()=>{if(dialog.isConnected)paint();};EVENTS.forEach(e=>addEventListener(e,onChange));

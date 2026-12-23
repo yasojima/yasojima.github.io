@@ -39,6 +39,8 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 /* チェックリスト is the exception: its answers are half as wide as the window, so they and the list's name stand in the middle (2026-12-20 本人). */
 .rough-dialog .rough-cl-form>.root-setting-field{margin-left:auto;margin-right:auto}
 .rough-dialog .rough-cl-form>h3{justify-content:center}
+/* A line or a band right above a field's name, in both kinds of window. */
+.rough-dialog.rough-dialog .rough-form>:is(.rough-shift-note,.rough-shift-paysum,.rough-shift-alert,.rough-shift-askbox):has(+:is(.root-setting-field,.root-setting-row)){margin-bottom:10px}
 /* The date field (rough-date.js): the year, month and day are three small inputs in one box, and the whole box opens the calendar. */
 .rough-date{position:relative;display:flex;align-items:center;box-sizing:border-box;width:100%;height:40px;padding-left:10px;border:1px solid var(--border);border-radius:6px;background:#fff;font-size:14px;cursor:pointer}
 .rough-dialog.is-beside .rough-date{height:36px}
@@ -58,7 +60,7 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-dialog.is-new .rough-new .rough-date,.rx-dates>.rough-date{height:36px}
 .rx-dates>.rough-date{flex:1;min-width:0;border-radius:8px}
 .rough-exp-period>.rough-date{width:126px;height:38px;border-radius:var(--box-r)}
-.rough-shift-usual>.rough-date,.rough-shift-part>.rough-date,.rough-shift-subrow>.rough-date{width:120px;flex:1 1 120px;min-width:0}.rough-shift-usual>.rough-date{flex:none}
+.rough-shift-usual>.rough-date,.rough-shift-part>.rough-date{width:120px;flex:1 1 120px;min-width:0}.rough-shift-subrow>.rough-date{width:100%;min-width:0}
 .rough-chat-when>.rough-date{width:180px}.rough-rep-timerow>.rough-date,.rough-rep-mailpick>.rough-date{width:160px}
 .rough-cs-range>.rough-date{flex:1 1 0;min-width:0;padding-left:4px}.rough-cs-range>.rough-date>.rough-date-part.rough-date-part{flex:none;font-size:13px}
 .rough-pick.rough-pick .rough-pick-act{height:30px;padding:0 8px;border-radius:8px;color:#37474f;font-size:12px;font-weight:600;white-space:nowrap}

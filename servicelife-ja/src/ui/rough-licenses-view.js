@@ -70,8 +70,8 @@ export function roughLicensesView(me='',role='company_admin',query=new URLSearch
   count.textContent='全'+shown.length+'件';
   // 準備状況: for each rule of 資格による割り当て, who can be assigned today.
   const today='2026-12-07',staff_=STAFF.map(s=>s.name).filter(n=>people(me).includes(n));
-  ready.replaceChildren(!admin?'':el('article',{class:'dashboard-card rough-lic-ready rough-subsection'},el('div',{class:'rough-sub-inline'},el('h3',{text:'資格による割り当ての準備状況'}),el('a',{class:'rough-side',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'qualifications'}))},icon('cog'),' 条件を設定で変える')),
-   el('table',{class:'booking-table rough-subtable'},el('thead',{},el('tr',{},['サービス','必要な資格','割り当てられる人','足りない人'].map(t=>el('th',{scope:'col',text:t})))),
+  ready.replaceChildren(!admin?'':el('article',{class:'dashboard-card rough-lic-ready rough-subsection'},el('div',{class:'rough-sub-inline'},el('h3',{text:'サービスごとの、割り当てられるスタッフ'}),el('a',{class:'rough-side',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'qualifications'}))},icon('cog'),' 必要な資格を変える')),
+   el('table',{class:'booking-table rough-subtable'},el('thead',{},el('tr',{},['サービス','必要な資格','割り当てられる人','資格がない人'].map(t=>el('th',{scope:'col',text:t})))),
     el('tbody',{},assets.rules.map(r=>{const ok=staff_.filter(n=>assets.licences.some(l=>l.who===n&&l.name===r.licence&&(!l.due||l.due>=today)));
      return el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},clipText(ok.join('・')||'—')),el('td',{},clipText(staff_.filter(n=>!ok.includes(n)).join('・')||'—')));})))));
  }

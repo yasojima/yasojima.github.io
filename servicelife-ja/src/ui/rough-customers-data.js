@@ -237,7 +237,7 @@ export function unmerge(m){
 // the account balance. As in Jobber, a lead source the vendor has not made is not taken. A tag not made in 設定 › ステータス管理
 // is not taken either: tags are made there (Jobber makes them from the file; here 設定 is the one place for them).
 export const CSV_FIELDS=[['name','名前',['名前','氏名','お名前','name','full name','client name','customer name']],['first','名（First）',['名','first name','given name']],['last','姓（Last）',['姓','last name','family name','surname']],
- ['kind','会社か',['会社か','種類','is company?','is company']],['company','会社名',['会社名','company name','company','organization name','org.','org']],['abn','ABN（法人番号）',['abn','abn（法人番号）','法人番号']],
+ ['kind','会社のお客様',['会社のお客様','会社か','種類','is company?','is company']],['company','会社名',['会社名','company name','company','organization name','org.','org']],['abn','ABN（法人番号）',['abn','abn（法人番号）','法人番号']],
  ['phone','電話番号',['電話番号','電話','phone','phone number','main phone','mobile','mobile phone']],['phone2','ほかの電話番号',['ほかの電話番号','work phone','home phone','other phone']],
  ['mail','メール',['メール','メールアドレス','email','e-mail','email address']],['address','住所',['住所','address','street address','service address']],
  ['street','通り',['通り','street','street 1','address 1','address line 1']],['city','地域（Suburb）',['地域','suburb','city']],['state','州',['州','state','province']],['postcode','郵便番号',['郵便番号','postcode','postal code','zip code','zip']],
@@ -331,7 +331,7 @@ export const SAMPLE_CSV='名前,会社名,電話番号,メール,住所,マー�
 // 予約一覧's owedOf, the customer's 未払い; money held over it (a deposit of a booking cancelled, paid twice) shows as a minus.
 // What the rows do not explain (a refund that lowered the price after the work: the 調整書) is one row of its own.
 // A write-off (回収不能) and an invoice taken away (請求書なし) close what was left, as Jobber's bad debt leaves the balance.
-export const STATEMENT_PERIODS=[['all','これまでのすべて'],['zero','残りが0になってから'],['from','始める日を選ぶ']];
+export const STATEMENT_PERIODS=[['all','これまでのすべて'],['zero','前に残りが0になった後から'],['from','始める日を選ぶ']];
 const BILLED=['invoice','receipt','month'];
 const onStatement=b=>b.status==='done'||(b.status==='cancelled'&&(b.fee||0)>0.004)||(b.pays||[]).length>0||(b.refunds||[]).length>0||BILLED.some(k=>b.docs?.[k]);
 const dayOf=t=>companyDay(t).replaceAll('-','/');
@@ -357,9 +357,9 @@ export function statementOf(p,{mode='all',from=''}={}){
   const start=at([b.docs?.invoice?.t,b.docs?.month?.t,...(b.prev||[]).filter(x=>x.k==='invoice').map(x=>x.t)])??at([b.docs?.receipt?.t,...(b.prev||[]).map(x=>x.t),...pays.map(x=>x.t)])
    ??at([b.status==='done'&&b.at?+new Date(b.at):null,b.status==='cancelled'?b.cancelAt:null])??b.got;
   if(charge>0.004)rows.push({t:start,b,kind:'bill',text:billText(b,bills,charge<full-0.004),bill:charge});
-  for(const x of pays)rows.push({t:x.t,b,kind:'pay',text:'受け取り：'+(x.how||x.label||'—'),pay:x.sum});
+  for(const x of pays)rows.push({t:x.t,b,kind:'pay',text:'お支払い：'+(x.how||x.label||'—'),pay:x.sum});
   for(const r of refunds)rows.push({t:r.t,b,kind:'refund',text:r.label&&r.label!=='返金'?'返金：'+r.label:'返金',pay:-r.sum});
-  const closed=[...(b.bad?[{t:b.bad.t,text:'回収不能として閉じた分',sum:b.bad.sum}]:[]),...(b.voided?[{t:b.voided.t,text:'請求書を取り消した分',sum:b.voided.sum}]:[])];
+  const closed=[...(b.bad?[{t:b.bad.t,text:'お支払いを確認できなかった分',sum:b.bad.sum}]:[]),...(b.voided?[{t:b.voided.t,text:'請求書を取り消した分',sum:b.voided.sum}]:[])];
   for(const c of closed)rows.push({t:c.t,b,kind:'bad',text:c.text,bill:-c.sum});
   const own=round2(charge-pays.reduce((n,x)=>n+x.sum,0)+refunds.reduce((n,x)=>n+x.sum,0)-closed.reduce((n,x)=>n+x.sum,0));
   const diff=round2(left(b)-full+charge-closed.reduce((n,x)=>n+x.sum,0)-own);

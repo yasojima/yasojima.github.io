@@ -117,7 +117,7 @@ export function awayBookings(){
 export const assignedOn=(who,date)=>[...new Set(visible().filter(b=>b.status!=='cancelled'&&statusOf(b)!=='done').filter(b=>heldTimes(b).some(h=>h.who&&dayOfT(h.from)===date&&(soloStaff()||(teamOf(h.who)||[h.who]).includes(nameOf(who))))))];
 // The warning sign beside a person on the booking (the same sign as an out-of-date licence): the words of 担当の替えが必要.
 const awayMark=(b,part,t)=>{const x=awayBookings().find(y=>y.b===b&&y.part===part&&(t==null||y.t===t));if(!x)return null;
- const mark=el('button',{type:'button',class:'rough-warn rough-warn-inline','aria-label':'注意：担当の替えが必要'});mark.innerHTML=WARN_SVG;return withTip(mark,x.text.replace(/。(?=.)/g,'。\n'));};
+ const mark=el('button',{type:'button',class:'rough-warn rough-warn-inline','aria-label':'注意：'+awayKind()});mark.innerHTML=WARN_SVG;return withTip(mark,x.text.replace(/。(?=.)/g,'。\n'));};
 // A name with the sign after it, on the same line (the row keeps its height).
 const withAway=(name,mark)=>mark?el('span',{class:'rough-bk-awayname'},name,mark):name;
 // Why an assignment cannot stay at a new time: someone off or late as 勤怠 has it (the words of 担当の替えが必要), a team not all
@@ -557,7 +557,7 @@ const statusOf=b=>b.status==='unpaid'&&!pre(b)?'fixed':b.status;
 // Past the deadline told in the mail, the waiting state turns into its own red state, as Jobber's "Past due" (2026-12-12 本人).
 // It goes back to the next state on its own once the customer answers or pays.
 // The same for a visit or a survey whose time has passed without being finished (Jobber's Late, ServiceM8's Job expired).
-const stateOf=b=>isArchived(b)?['しまった依頼','archived']:statusOf(b)==='pick'&&surveyOpen(b)?(surveyLate(b)?['下見の終了がまだ','late']:['下見の予定','waiting']):wishGone(b)?['希望の日時が過ぎた','late']:statusOf(b)==='offered'&&asking(b)?['変更の依頼','needs']:replyLate(b)?['返事の期日切れ','late']:payLate(b)?['決済の期日切れ','late']:statusOf(b)==='fixed'&&b.fieldDone?['作業終了の確認','needs']:statusOf(b)==='fixed'&&workLate(b)?['作業終了がまだ','late']:STATUS[statusOf(b)];
+const stateOf=b=>isArchived(b)?['しまってある依頼','archived']:statusOf(b)==='pick'&&surveyOpen(b)?(surveyLate(b)?['下見の終了がまだ','late']:['下見の予定','waiting']):wishGone(b)?['希望の日時が過ぎた','late']:statusOf(b)==='offered'&&asking(b)?['変更の依頼','needs']:replyLate(b)?['返事の期日切れ','late']:payLate(b)?['決済の期日切れ','late']:statusOf(b)==='fixed'&&b.fieldDone?['作業終了の確認','needs']:statusOf(b)==='fixed'&&workLate(b)?['作業終了がまだ','late']:STATUS[statusOf(b)];
 const pill=b=>{const [text,kind]=stateOf(b);return el('span',{class:'rough-bk-status is-'+kind,text});};
 // Payment and work are two separate marks.
 function payOf(b){
@@ -621,8 +621,10 @@ const feeOwed=b=>b.status==='cancelled'&&!!b.docs?.invoice&&!b.paid&&!b.bad&&lef
 const invoiceOwed=b=>feeOwed(b)||statusOf(b)==='done'&&!b.paid&&!b.bad&&!b.charging&&!!b.docs?.invoice&&!monthly(b);
 const takeStage=b=>b.status==='cancelled'?'cancel':'take';
 function dayEnd(t){const d=new Date(t);d.setHours(23,59,59,999);return +d;}
+// The names here are the values' own; 設定 gives each mail its names for them (ITEM_NAMES of rough-settings-view.js).
 // The values a mail's wording turns on (a refund, the rest still owed) start empty, so the settings' sample values never show.
-const values=(b,at=b.at)=>({'返金の金額':'','残りの金額':'','請求書の金額':money(Math.max(0,left(b))),'請求書の期日':b.docs?.invoice?mday(invDue(b)):mday(termsDue(later(b),termsOf(b))),'お客様の名前':b.name,'お客様のメールアドレス':b.mail,'訪問先':b.address,'受付番号':b.no,'受付日時':when(b.got),'予約日時':at?withArrival(when(at),at):'','提案した日時':at?when(at):'','金額':money(amount(b)),'決済の金額':money(dueNow(b,at)),'お支払い済みの金額':b.status!=='done'&&owedFirst(b,at)>0.004&&heldNow(b)>0.004?money(heldNow(b)):'','請求金額':money(Math.max(0,left(b))),
+// 請求の内容: a cancelled booking's invoice bills only its fee (as billAgain does), and its mail says so.
+const values=(b,at=b.at)=>({'請求の内容':b.status==='cancelled'?'キャンセル料':'','返金の金額':'','残りの金額':'','請求書の金額':money(Math.max(0,left(b))),'請求書の期日':b.docs?.invoice?mday(invDue(b)):mday(termsDue(later(b),termsOf(b))),'お客様の名前':b.name,'お客様のメールアドレス':b.mail,'訪問先':b.address,'受付番号':b.no,'受付日時':when(b.got),'予約日時':at?withArrival(when(at),at):'','提案した日時':at?when(at):'','金額':money(amount(b)),'決済の金額':money(dueNow(b,at)),'お支払い済みの金額':b.status!=='done'&&owedFirst(b,at)>0.004&&heldNow(b)>0.004?money(heldNow(b)):'','請求金額':money(Math.max(0,left(b))),
  ...(b.slots?{'希望日時':b.slots.map((s,i)=>'第'+(i+1)+'希望：'+when(s.at)).join('\n')}:{}),...(isRec(b)?recValues(b):{})});
 // What a 定期 visit's mails say about paying, and the month bill it went on.
 function recValues(b){
@@ -720,12 +722,12 @@ export const isArchived=b=>{if(!isRequest(b))return false;if(b.archived)return t
 const canArchive=b=>isRequest(b)&&!isArchived(b)&&!surveyOpen(b);
 const autoArchiveText=b=>quoteIdle(b)?'見積書を送ってから'+requestArchive().quoteDays+'日たってもお返事がなかったため':'受付から'+requestArchive().days+'日たっても日時が決まらなかったため';
 async function archiveRequest(b,r){
- if(!await confirmPopup('依頼をしまう',['この依頼をしまいますか？','受付番号 '+b.no+'　'+b.name+' 様','予約一覧の対応状況「しまった依頼」に移ります。お客様には知らせません。'],{go:true,tip:'日時を決めない依頼（お客様と連絡が取れない・頼まれなくなった時など）を、一覧からしまいます。\nお客様にはメールを送りません。\n\nしまった依頼は、対応状況「しまった依頼」で見られ、「戻す」で依頼の一覧に戻せます。\nキャンセル料のある予約や、お客様に知らせて終える時は、「予約の取り消し」を使います。'}))return;
+ if(!await confirmPopup('依頼をしまう',['この依頼をしまいますか？','受付番号 '+b.no+'　'+b.name+' 様','予約一覧の対応状況「しまってある依頼」に移ります。お客様には知らせません。'],{go:true,tip:'日時を決めない依頼（お客様と連絡が取れない・頼まれなくなった時など）を、一覧からしまいます。\nお客様にはメールを送りません。\n\nしまった後は、対応状況「しまってある依頼」で見られ、「戻す」で依頼の一覧に戻せます。\nキャンセル料のある予約や、お客様に知らせて終える時は、「予約の取り消し」を使います。'}))return;
  const mark=hold(b);b.archived={t:later(b),by:ME};note(b,ME+'が、依頼をしまいました','','got');
  r();offerUndo(mark,r,'受付番号 '+b.no+'：依頼をしまいました');
 }
 async function unarchive(b,r){
- const mark=hold(b);b.archived=null;b.unarchived=later(b);note(b,'しまった依頼を、依頼の一覧に戻しました','','got');
+ const mark=hold(b);b.archived=null;b.unarchived=later(b);note(b,'しまってある依頼を、依頼の一覧に戻しました','','got');
  r();offerUndo(mark,r,'受付番号 '+b.no+'：依頼を戻しました');
 }
 const archivedText=b=>b.archived?(b.archived.by?b.archived.by+'が':'')+md(b.archived.t)+'にしまいました。':autoArchiveText(b)+'、'+md(archiveAt(b))+'に自動でしまいました。';
@@ -733,6 +735,8 @@ const archivedLine=b=>el('p',{class:'rough-bk-later',text:archivedText(b)});
 const surveyLate=b=>{const d=new Date(b.survey.at);d.setDate(d.getDate()+1);d.setHours(MAIL_FROM,0,0,0);return +d<=NOW;};
 // What the vendor must act on. Each item disappears once it is dealt with.
 export const AWAY_KIND='担当の替えが必要';
+// A one-person business has no one to change to: the booking's date is what changes.
+const awayKind=()=>soloStaff()?'予約日時の変更が必要':AWAY_KIND;
 export function needsAction(){
  const out=[],add=(b,kind,text)=>out.push({b,kind,text}),away=awayBookings();
  for(const b of visible()){
@@ -757,12 +761,12 @@ export function needsAction(){
   // A one-person business does every job itself, so there is nothing to assign.
   if(!soloStaff()&&['unpaid','fixed'].includes(s)&&!b.staff)add(b,'割り当てがまだ','割り当て（個人またはチーム）が決まっていません。');
   if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。');
-  for(const x of away.filter(y=>y.b===b))out.push({b,kind:AWAY_KIND,text:x.text,step:x.step,away:x});
+  for(const x of away.filter(y=>y.b===b))out.push({b,kind:awayKind(),text:x.text,step:x.step,away:x});
   if(s==='fixed'&&b.fieldDone)add(b,'作業終了の確認',b.fieldDone.by+' が、現場で作業を終了しました（'+fmt(b.fieldDone.t)+'）。金額を確かめて、作業終了のカードの「終了」を押してください。');
   else if(s==='fixed'&&workLate(b))add(b,'作業終了がまだ','予約日時（'+md(lastWork(b))+'）を過ぎましたが、作業終了になっていません。作業が済んでいたら、作業終了のカードの「終了」を押してください。');
   if(s==='done'&&!b.paid&&!b.bad&&b.failed&&!b.overdue&&!monthly(b))add(b,'引き落としの失敗','ご登録のカードから引き落とせませんでした。お客様に請求書と決済リンクを送りました。');
   if(invoiceOwed(b)&&b.overdue)add(b,'請求書の期日切れ','請求書の支払いの期日（'+md(invDue(b))+'）を過ぎました。支払われない時は、「回収不能として閉じる」で閉じられます。');
-  if(s==='done'&&!b.paid&&!b.bad&&!b.voided&&!b.docs?.invoice&&!monthAfter(b))add(b,'受け取りの記録','作業は完了していますが、支払いの受け取りが記録されていません。');
+  if(s==='done'&&!b.paid&&!b.bad&&!b.voided&&!b.docs?.invoice&&!monthAfter(b))add(b,'受け取りの記録がまだ','作業は完了していますが、支払いの受け取りが記録されていません。');
   if(s==='done'&&ownBack(b)>0.004)add(b,'差額の返金','受け取った金額が確定金額より多いため、差額を返金してください。');
   // A booking taken off with money still held, until it is given back (a visit taken off when the customer ended the 定期 too:
   // the notice of the end goes once it is opened, the money stays). A visit skipped (お休み) is not an item, as its money is
@@ -817,7 +821,7 @@ export function scheduleDrop(no,at,staff,paint){
 // The person must still be free for that long, as in 割り当て; the customer is not told (the length is the vendor's own plan).
 export async function scheduleLength(no,len,paint){
  const b=BOOKINGS.find(x=>x.no===no);if(!b||b.status==='cancelled'||statusOf(b)==='done'||len===lengthOf(b))return paint();
- if(b.staff&&!canWork(b.staff,freeFor(b,b.at,len))){toast(b.staff+' は、この長さでは働けません（勤務の時間か、ほかの予約と重なります）');return paint();}
+ if(b.staff&&!canWork(b.staff,freeFor(b,b.at,len))){toast(b.staff+' は、この所要時間では働けません（勤務時間外か、ほかの予約と重なります）');return paint();}
  if(!await confirmPopup('所要時間を変更',[b.name+' 様の予約（'+when(b.at)+'）',hoursText(lengthOf(b))+' → '+hoursText(len)],{go:true}))return paint();
  const redraw=()=>{keep();paint();},mark=hold(b);b.len=len;note(b,'所要時間の目安を '+hoursText(len)+' にしました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：所要時間を変えました');
 }
@@ -868,7 +872,7 @@ export function scheduleMany(nos,what,closed,paint){
   const taken=new Map(),check=b=>{if(!['unpaid','fixed'].includes(statusOf(b)))return {ok:false,text:'日時が決まっていません'};if(!who.value)return {ok:true,text:'今：'+(b.staff||'割り当てなし')};
    // Two of the chosen bookings at the same time cannot both go to the same person.
    const from=+new Date(b.at),to=from+lengthOf(b)*36e5,clash=[...taken].some(([y,[p,q]])=>y!==b&&p<to&&from<q);
-   if(clash||!canWork(who.value,freeFor(b)))return {ok:false,text:'勤務の時間の外か、ほかの予約があります'};taken.set(b,[from,to]);return {ok:true,text:lackNote(who.value,b,b.at)?'割り当てます（資格に注意）':'割り当てます'};};
+   if(clash||!canWork(who.value,freeFor(b)))return {ok:false,text:'勤務時間外か、ほかの予約があります'};taken.set(b,[from,to]);return {ok:true,text:lackNote(who.value,b,b.at)?'割り当てます（資格に注意）':'割り当てます'};};
   const sync=()=>{taken.clear();draw(check);};who.addEventListener('change',()=>{fw.setError('');sync();});sync();
   return roughDialog('担当をまとめて変更',el('div',{class:'rough-form'},fw,rows),{saveLabel:'変更',tip:'選んだ予約の担当を、まとめて変えます。\n働けない予約は変えずに、そのまま残します。\n車両は変わりません。',onSave(){
    if(!who.value){fw.setError('スタッフを選んでください。');who.focus();return '入力を確認してください。';}
@@ -882,7 +886,7 @@ export function scheduleMany(nos,what,closed,paint){
  const sync=()=>{fd.setError('');draw(check);const b=list.find(x=>date.value&&check(x).ok);
   preview.replaceChildren(b?wished(b)?mailWith(b,why.value()==='customer'?'date-moved':'date-change',[],{...baseOf(b),visit:new Date(atOf(b))},{...values(b,atOf(b)),'変更前の日時':when(b.at)},false):mailWith(b,why.value()==='customer'?'date-ask':'date-confirm',[],{...baseOf(b),offered:new Date(later(b)+MAIL_WAIT)},{...values(b),'提案した日時':when(atOf(b))},false):mailEmpty());};
  date.addEventListener('input',sync);sync();
- roughDialog('日付をまとめて変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,field('変更の理由',why.node,292)),rows,el('h3',{text:'お客様に届く自動メール（1件目の見本）'}),preview),{width:640,saveLabel:'変更',tip:'選んだ予約を、まとめて同じ日に移します。\n雨の日や、急に人が足りなくなった日に使います。\n\n・時刻は、どの予約もそのままです。\n・お客様には、予約ごとに自動メールが届きます。\n・お客様の希望にない日時は、お客様が「はい」を押すと決まります。\n・メールは10分待ってから送ります。その間は、予約を開いて取り消せます。',onSave(){
+ roughDialog('日付をまとめて変更',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,field('理由',why.node,292)),rows,el('h3',{text:'お客様に届く自動メール（1件目の見本）'}),preview),{width:640,saveLabel:'変更',tip:'選んだ予約を、まとめて同じ日に移します。\n雨の日や、急に人が足りなくなった日に使います。\n\n・時刻は、どの予約もそのままです。\n・お客様には、予約ごとに自動メールが届きます。\n・お客様の希望にない日時は、お客様が「はい」を押すと決まります。\n・メールは10分待ってから送ります。その間は、予約を開いて取り消せます。',onSave(){
   const bad=!date.value?'日付を入力してください。':date.value<=dayOfT(NOW)?'明日から後の日にしてください。':closed(date.value)?closed(date.value)+'の日には変えられません。':'';if(bad){fd.setError(bad);date.focus();return '入力を確認してください。';}
   const ok=list.filter(b=>check(b).ok);if(!ok.length)return 'この日に変えられる予約がありません。';
   for(const b of ok){const old=b.at,at=atOf(b),now=wished(b),mark=hold(b),t=later(b);
@@ -937,7 +941,7 @@ export const docNo=(b,k,made)=>{const [kind,key]=docKey(b,k);if(kind==='adjust')
  const cur=made===undefined?(kind==='monthrc'?seriesOf(b)?.bills[key]?.rc:b.docs?.[kind]):made,rev=cur?cur.rev:['invoice','receipt'].includes(kind)?(b.prev||[]).filter(p=>p.k===kind).length+(b.docs?.[kind]?2:1):b.docs?.[kind]?.rev;
  return DOC_PREFIX[kind]+(key?b.series.slice(2)+'-'+key.replace('-',''):b.no.slice(2))+(rev>1?'-'+rev:'');};
 // A fee paid and then moved to the booking (予約を戻す) is named so on the papers made after.
-const payName=p=>p.moved?'キャンセル料から回したお金':p.label;
+const payName=p=>p.moved?'キャンセル料から充てたお金':p.label;
 const fileName=(b,k,made)=>DOC_NAMES[docKey(b,k)[0]]+'_'+docNo(b,k,made)+'.pdf';
 // A paper's dates are days in its issuer's time zone (設定.md 発行者情報).
 const ymd=(t,tz)=>companyDay(t,tz).replaceAll('-','/');
@@ -975,6 +979,7 @@ function docData(b,k,value,o={}){
  // An invoice says when it is due (Jobber's payment terms on the invoice): kept with it, or worked out for a draft.
  const terms=k==='invoice'?termsAt(b,made):null,due=k==='invoice'?made?.due??termsDue(made?.t||later(b),terms):null;
  return {issuer:made?.issuer,no:docNo(b,k,made),date:ymd(made?.t||later(b),made?.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:k==='quote'?b.address:addressOn(b,made),phone:b.phone,
+  ...(gone&&b.fee&&!made?.undone&&(k==='invoice'||k==='receipt')?{intro:'ご予約のキャンセル料を、次のとおり'+(k==='invoice'?'ご請求申し上げます。':'領収いたしました。')}:{}),
   rows,subtotal:money(value),gst,total:money(k==='invoice'?Math.max(0,value-paid):value-owed),
   notes:k==='receipt'?[...pays.map(p=>'お支払い：'+ymd(p.t)+'　'+(p.moved&&!(made?.t<p.moved)?payName(p):p.label)+'（'+p.how+'）　'+money(p.sum)),...refunds.map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum)),...tipsOf(b).filter(x=>x.online&&(!made?.t||x.t<=made.t)).map(x=>'チップ：'+ymd(x.t)+'　（'+x.how+'）　'+money(x.sum)+'（GSTの対象外）')]:k==='invoice'?[dueLine(due,terms,made?.issuer?.timezone),(o.auto??made?.auto)?PAY_BY_CARD:PAY_BY_LINK]:[],
   sign:k==='quote'||gone?null:{name:o.sign??(b.absent?'立ち会いなし（お客様の確認なし）':b.signed),img:o.sign!==undefined?o.signImg||'':b.absent?'':b.signImg||''}};
@@ -1030,10 +1035,10 @@ function openDoc(b,k){
  freeze(b);const [kind,key]=docKey(b,k);
  if(kind==='report')return openReport(b);
  if(kind==='payrc'){const p=payRcOf(b,key);if(p)docLightbox(bookingDocument('payrc',p.rc.page),fileName(b,k),{print:true,tip:PAYRC_TIP});return;}
- if(kind==='adjust'){const a=adjustOf(b,key);docLightbox(bookingDocument('adjust',a.page),fileName(b,k),{print:true,tip:(a.kind==='undo'?'キャンセル料を取りやめた分の調整書（Adjustment note）です。\n元の書類（'+a.ref.no+'）の金額を、取りやめた分だけ減らします。\nお支払いいただいたお金は、この予約の代金に回しました。':'返金した分の調整書（Adjustment note）です。\n元の書類（'+a.ref.no+'）の金額を、返金した分だけ減らします。')+'\n\n発行者の欄は、この書類を作った時の会社情報です。'});return;}
+ if(kind==='adjust'){const a=adjustOf(b,key);docLightbox(bookingDocument('adjust',a.page),fileName(b,k),{print:true,tip:(a.kind==='undo'?'キャンセル料を取りやめた分の調整書（Adjustment note）です。\n元の書類（'+a.ref.no+'）の金額を、取りやめた分だけ減らします。\nお支払いいただいたお金は、この予約の代金に充てました。':'返金した分の調整書（Adjustment note）です。\n元の書類（'+a.ref.no+'）の金額を、返金した分だけ減らします。')+'\n\n発行者の欄は、この書類を作った時の会社情報です。'});return;}
  if(kind==='month'||kind==='monthrc'){const kept=kind==='month'?b.docs?.month?.key===key&&b.docs.month.page:seriesOf(b)?.bills[key]?.rc?.page;
   docLightbox(bookingDocument(kind==='month'?'invoice':'receipt',kept||monthData(b,kind==='month'?'invoice':'receipt',key)),fileName(b,k),{print:true,tip:(kind==='month'?'1か月分の請求書です。\n請求日の朝までに作業が完了し、まだ請求していない予約を、1枚にまとめています。':'1か月分の領収書です。\nその月のお支払いを、1枚にまとめています。')+'\n\n発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。'});return;}
- const kept=b.docs?.[kind]?.page;docLightbox(kept?bookingDocument(kind,kept):docPage(b,k,docValue(b,k)),fileName(b,k),{print:true,tip:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n\n本番では、サーバーがこの形のPDFを作り、メールに自動で添付します。'});
+ const kept=b.docs?.[kind]?.page;docLightbox(kept?bookingDocument(kind,kept):docPage(b,k,docValue(b,k)),fileName(b,k),{print:true,tip:'発行者の欄は、この書類を作った時の会社情報です。\n後で会社情報を変えても、この書類は変わりません。\n\n本番では、この形のPDFが自動で作られ、メールに添付されます。'});
 }
 // The amount a paper is for: the quote's, the confirmed amount, or a cancelled booking's fee.
 const docValue=(b,k)=>k==='quote'?b.quote:k.startsWith('adjust@')?adjustOf(b,k.split('@')[1]).sum:charge(b);
@@ -1056,7 +1061,7 @@ function adjustData(b,a){
  return {issuer:a.issuer,no:docNo(b,'adjust@'+a.n),date:ymd(a.t,a.issuer?.timezone),booking:b.no,name:b.name,company:to?.company,abn:to?.abn,address:addressOn(b,a),phone:b.phone,
   rows:[[a.ref.no+(a.kind==='undo'?' のキャンセル料の取りやめ':' の返金'),'','−'+money(a.sum)]],total:money(a.sum),...(a.kind!=='undo'&&gstShare(b)<1?{gst:money(gstFromSum(round2(a.sum*gstShare(b))))}:{}),notes:['元の書類：'+a.ref.no+'（発行日 '+a.ref.date+'）','理由：'+a.why,...(a.kind==='undo'&&a.moved!=null?[feeUndoLine(a.sum,a.moved)]:[])],
   // A fee taken back reduces what was asked, which may have been paid only in part.
-  ...(a.kind==='undo'?{intro:'次のとおり、キャンセル料を取りやめ、金額を調整（減額）いたします。'}:{})};
+  ...(a.kind==='undo'?{intro:'キャンセル料はいただかないことになりましたので、次のとおり金額をお引きします。'}:{})};
 }
 // The paper a refund reduces: this booking's receipt or invoice, or the month's receipt or invoice it was paid with (1か月ごと).
 function paperOf(b){
@@ -1086,7 +1091,7 @@ function remakeMonthRc(b,k,why,t){
 // before kept. The paper taken down no longer counts as this booking's paper for a refund later.
 const FEE_UNDO='予約を戻したため（キャンセル料の取りやめ）';
 // moved: the money paid on the fee that goes to the booking (a part when only part of the fee was paid).
-const feeUndoLine=(fee,moved)=>'キャンセル料 '+money(fee)+' を取りやめ、お支払いいただいた '+money(moved)+' をご予約の代金に回しました。';
+const feeUndoLine=(fee,moved)=>'キャンセル料 '+money(fee)+' はいただかず、お支払いいただいた '+money(moved)+' をご予約の代金に充てました。';
 function undoFeePaper(b,t,moved){
  freeze(b);const x=paperOf(b);if(!x)return '';const {k:ref,made}=x,issuer=made.issuer||companySnapshot(),no=docNo(b,ref,made);
  const stand=round2(b.fee-(b.adjusts||[]).filter(a=>a.ref?.no===no).reduce((n,a)=>n+a.sum,0));
@@ -1099,7 +1104,7 @@ function undoFeePaper(b,t,moved){
  // A receipt proves the money received, so it receives the money held for the fee (received and not given back, up to the
  // fee: what goes to the booking). The fee taken off leaves nothing to pay (小計). A refund before the cancel is not this paper's.
  Object.assign(d,{value:moved,page:{...page,rows:[...page.rows.filter(r=>r[1]),['キャンセル料の取りやめ（予約を戻したため）','','−'+money(stand)]],subtotal:money(round2(b.fee-stand)),total:money(moved),
-  more:[['ご予約の代金に回した金額',money(moved)]],notes:[...page.notes,feeUndoLine(stand,moved)]}});
+  more:[['ご予約の代金に充てた金額',money(moved)]],notes:[...page.notes,feeUndoLine(stand,moved)]}});
  return 'receipt';
 }
 const docButton=(b,k)=>button([icon('file-pdf'),' '+DOC_NAMES[k]],()=>openDoc(b,k),{class:'rough-bk-pdf'});
@@ -1204,8 +1209,8 @@ function itemsEditor(b,start,{extras=[],onChange=()=>{},optional=false}={}){
   if(gstIncluded()){r.free=el('input',{type:'checkbox','aria-label':'この行はGSTなし'});r.free.checked=gstFree(x);r.free.addEventListener('change',()=>changed());}
   // オプション (the quote only): the customer chooses it; 最初から選ぶ sends it chosen.
   let opts=null;
-  if(optional){r.opt=el('input',{type:'checkbox','aria-label':'この行はオプション'});r.pick=el('input',{type:'checkbox','aria-label':'最初から選ぶ'});r.opt.checked=!!x.opt;r.pick.checked=!x.opt||!!x.pick;
-   const pickBox=el('label',{class:'rough-li-gst',hidden:!x.opt},r.pick,el('span',{text:'最初から選ぶ'}));
+  if(optional){r.opt=el('input',{type:'checkbox','aria-label':'この行はオプション'});r.pick=el('input',{type:'checkbox','aria-label':'選んだ状態で送る'});r.opt.checked=!!x.opt;r.pick.checked=!x.opt||!!x.pick;
+   const pickBox=el('label',{class:'rough-li-gst',hidden:!x.opt},r.pick,el('span',{text:'選んだ状態で送る'}));
    r.opt.addEventListener('change',()=>{pickBox.hidden=!r.opt.checked;changed();});r.pick.addEventListener('change',()=>changed());
    opts=el('div',{class:'rough-li-opt'},el('label',{class:'rough-li-gst'},r.opt,el('span',{text:'オプション'})),pickBox);}
   r.node=el('div',{class:'rough-li-row'},name,r.qty,r.unit,r.sum,r.del,r.desc,el('span',{class:'rough-li-costname',text:'原価'}),r.cost,r.free?el('label',{class:'rough-li-gst'},r.free,el('span',{text:'GSTなし'})):null,opts,r.err);
@@ -1214,7 +1219,7 @@ function itemsEditor(b,start,{extras=[],onChange=()=>{},optional=false}={}){
  }
  start.filter(x=>!isDiscount(x)).forEach(x=>add(x));
  const fixed=extras.map(x=>el('div',{class:'rough-li-row is-fixed'},el('span',{class:'rough-li-name',text:x.name}),el('span',{class:'rough-li-num',text:String(x.qty)}),el('span',{class:'rough-li-num',text:money(x.unit)}),el('span',{class:'rough-li-sum',text:money(lineSum(x))}),el('span'),
-  el('span',{class:'rough-li-note',text:'日時を追加で決めた料金（追加の日時から変えます）'})));
+  el('span',{class:'rough-li-note',text:'追加の日時の料金（直す時は「追加の日時」から）'})));
  const node=el('div',{class:'rough-li'},el('datalist',{id:listId},prices.map(s=>el('option',{value:s.name}))),
   el('div',{class:'rough-li-head'},['品目','数量','単価','合計',''].map(t=>el('span',{text:t}))),body,...fixed,
   el('div',{class:'rough-li-row rough-li-disc'},el('span',{class:'rough-li-name',text:'値引き'}),discKind,discValue,discSum,el('span'),discErr),
@@ -1248,13 +1253,13 @@ function quoteDialog(b,redraw,then,{resend=false}={}){
 const first=b.quote==null;
  const asked=resend&&asking(b)?el('div',{class:'rough-bk-askbox'},el('strong',{text:'お客様の依頼（'+fmt(b.changeAsk.t)+'）'}),el('p',{text:b.changeAsk.words})):null;
  const tip=resend?'お客様が、見積書の「変更を頼む」で依頼を送りました。\n依頼に合わせて明細を直し、「送る」を押します。\n\n1. 直した見積書を添付した、下のメールがお客様に届きます。\n2. お客様が「はい」を押すと、予約が確定します。'+(quoteSignOn()?'\n（設定で、承認の時のサインを求めています。お客様は「はい」の後にサインします）':'')+'\n\n・金額を予約フォームの金額に戻した時は、「はい」を待たずに確定し、予約確定のお知らせが届きます。\n\nメールは10分待って送ります。それまでは、途中経過から取り消せます。'
-  :'写真・動画を見て、作業の内容に合わせて明細を直します。\n（例：通路から運べず、窓から運び出す場合は「窓からの搬出」の行を足す）\n・品目：料金表のサービスを選ぶと、単価が入ります。料金表にないものは、そのまま書きます。\n・合計：数量 × 単価の合計が、見積書の金額になります。\n・原価：お客様には見えません。利益の計算に使います。\n・オプション：お客様が選べる行になります（例：エアコンの追加の1台）。「最初から選ぶ」を付けると、選んだ状態で届きます。合計・一部入金・請求書には、お客様が選んだ行だけが入ります。\n\nオプションの行がある見積書は、お客様の返事（「はい」か支払い）を待ってから確定します。\n\n日時を確定すると、お客様に「'+mailLabel(quoteMail(b,true))+'」のメールが自動で届きます。\nこの見積書は、そのメールに添付されます。'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')+(isRec(b)?'\n\n定期のご依頼です。\nこの金額が、2回目からの1回の金額になります。':'');
+  :'写真・動画を見て、作業の内容に合わせて明細を直します。\n（例：通路から運べず、窓から運び出す場合は「窓からの搬出」の行を足す）\n・品目：料金表のサービスを選ぶと、単価が入ります。料金表にないものは、そのまま書きます。\n・合計：数量 × 単価の合計が、見積書の金額になります。\n・原価：お客様には見えません。利益の計算に使います。\n・オプション：お客様が選べる行になります（例：エアコンの追加の1台）。「選んだ状態で送る」を付けると、お客様には、はじめから選ばれた形で届きます。合計・一部入金・請求書には、お客様が選んだ行だけが入ります。\n\nオプションの行がある見積書は、お客様の返事（「はい」か支払い）を待ってから確定します。\n\n日時を確定すると、お客様に「'+mailLabel(quoteMail(b,true))+'」のメールが自動で届きます。\nこの見積書は、そのメールに添付されます。'+(before()?'':'\n\n金額を直した時は、お客様が「はい」を押してから、予約が確定します。')+(isRec(b)?'\n\n定期のご依頼です。\nこの金額が、2回目からの1回の金額になります。':'');
  const dlg=roughDialog(first?'見積書を添付':'見積書を編集',el('div',{class:'rough-docsplit is-wide'},el('div',{class:'rough-form rough-docsplit-main'},asked,
   el('h3',{text:'お客様が提出された参考資料（IMAGE・VIDEO）'}),mediaPanel(b.media,b.name+' 様の写真・動画'),f,resend?el('h3',{text:'お客様に届く自動メール'}):null,resend?mailSlot:null),
   el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'添付する見積書（PDF）'}),zoomable(preview,()=>fileName(b,'quote')))),{width:DOCSPLIT_WIDTH,quietOnTop:true,saveLabel:first?'添付':resend?'送る':'保存',tip,onSave(){
   const bad=ed.check();if(bad)return bad;
   const list=ed.list(),v=itemsTotal(list.filter(picked));
-  if(!(v>0)){f.setError(list.some(x=>x.opt)?'合計が$0です。必ず行う行を入れるか、オプションの「最初から選ぶ」を付けてください。':'合計が$0です。単価を入れてください。');return '入力を確認してください。';}
+  if(!(v>0)){f.setError(list.some(x=>x.opt)?'合計が$0です。必ず行う作業の行を入れるか、オプションの「選んだ状態で送る」を付けてください。':'合計が$0です。単価を入れてください。');return '入力を確認してください。';}
   const mark=resend?hold(b):null;
   // A quote changed loses the signature given to the one before (Jobber: editing an approved quote removes the signature).
   b.items=list;b.quote=v;b.docs={...b.docs,quote:issue(later(b))};delete b.quoteSign;if(first)justAttached=b.no;
@@ -1434,11 +1439,11 @@ async function choose(b,s,redraw,tell=true){
 function propose(b,redraw,typed={}){
  const quoted=b.quote!=null;
  const date=el('input',{type:'date',min:'2026-12-08',value:typed.date||''}),time=el('input',{type:'time',step:'300',value:typed.time||''}),preview=el('div',{class:'rough-preview-slot'});
- const f=[field('日付',date,292),field('時刻',time,292)],why=reasonSwitch(typed.why||'vendor',()=>sync()),fw=field('変更の理由',why.node,292),type=()=>why.value()==='customer'?'date-ask':'date-confirm';
+ const f=[field('日付',date,292),field('時刻',time,292)],why=reasonSwitch(typed.why||'vendor',()=>sync()),fw=field('理由',why.node,292),type=()=>why.value()==='customer'?'date-ask':'date-confirm';
  const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailWith(b,type(),QUOTE_FILES(quoted),{...baseOf(b),offered:new Date(later(b)+MAIL_WAIT)},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'}));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  const again={redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value,why:why.value()})};
- roughDialog('他の日時を提案',el('div',{class:'rough-form'},fw,el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'提案',tip:'お客様の希望とは違う日時を提案します。\n・事業所の都合で、お客様の希望の日時に行けない時\n・お客様から、電話や問い合わせフォームで、希望とは違う日時を頼まれた時\n「変更の理由」で、どちらかを選びます。\nメールの文は、選んだ理由に合わせて変わります。\n\n1. お客様に、下のメールが自動で届きます。'+(quoteOn()?'見積書を添付すると、同じメールに付いて届きます。':'')+'\n2. お客様が「はい」を押すと、その日時に決まります。'+(pre(b)&&!taken(b)?'\n3. 続けて、お客様に支払いのご案内が届きます。支払いが済むと、予約が確定します。':''),async onSave(){
+ roughDialog('他の日時を提案',el('div',{class:'rough-form'},fw,el('div',{class:'root-setting-row'},...f),attachment(b,again),el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'提案',tip:'お客様の希望とは違う日時を提案します。\n・事業所の都合で、お客様の希望の日時に行けない時\n・お客様から、電話や問い合わせフォームで、希望とは違う日時を頼まれた時\n「理由」で、どちらかを選びます。\nメールの文は、選んだ理由に合わせて変わります。\n\n1. お客様に、下のメールが自動で届きます。'+(quoteOn()?'見積書を添付すると、同じメールに付いて届きます。':'')+'\n2. お客様が「はい」を押すと、その日時に決まります。'+(pre(b)&&!taken(b)?'\n3. 続けて、お客様に支払いのご案内が届きます。支払いが済むと、予約が確定します。':''),async onSave(){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
   if(missingQuote(b)){await askQuote();nudge([...document.querySelectorAll('dialog[open] .rough-attach')].at(-1));return false;}
@@ -1448,7 +1453,7 @@ function propose(b,redraw,typed={}){
 // 変更の理由: whose wish the new date is picks the mail's words (2026-12-12 本人), as a switch.
 const REASONS=[['customer','お客様の都合'],['vendor','事業所の都合']];
 function reasonSwitch(first,changed){
- const list=sw(el('select',{'aria-label':'変更の理由'},REASONS.map(([k,t])=>el('option',{value:k},t))));list.value=first;list.addEventListener('change',()=>changed());
+ const list=sw(el('select',{'aria-label':'理由'},REASONS.map(([k,t])=>el('option',{value:k},t))));list.value=first;list.addEventListener('change',()=>changed());
  return {node:list,value:()=>list.value,text:()=>REASONS.find(x=>x[0]===list.value)[1]};
 }
 const mailEmpty=()=>el('div',{class:'rough-bk-mailempty','aria-label':'まだメールはありません',text:'—'});
@@ -1469,7 +1474,7 @@ function changeDate(b,redraw,preset=null){
  const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'});
  const fd=field('日付',date,292),ft=field('時刻',time,292),otherBox=el('div',{class:'root-setting-row rough-bk-otherdate'},fd,ft);
  const choiceError=el('p',{class:'rough-cust-error',hidden:true}),preview=el('div',{class:'rough-preview-slot'});
- const why=reasonSwitch('customer',()=>sync()),fw=field('変更の理由',why.node,292),asked=()=>why.value()==='customer';
+ const why=reasonSwitch('customer',()=>sync()),fw=field('理由',why.node,292),asked=()=>why.value()==='customer';
  // Notify client? (Jobber asks it when a visit is rescheduled, https://help.getjobber.com/hc/en-us/articles/7924045219479-Visits ):
  // for a change to one of the customer's wished times, which is fixed at once. 知らせる at first. A time outside the wishes is
  // a proposal the customer says 「はい」 to, so its mail always goes; so does a change of the 定期's plan.
@@ -1497,7 +1502,7 @@ function changeDate(b,redraw,preset=null){
    option(otherPick,'お客様の希望にない日時',''),otherBox),
   choiceError,
   ...(canPlan?[el('h3',{text:'この後の予約'}),el('div',{class:'rough-bk-changeopts',role:'radiogroup','aria-label':'この後の予約'},option(onlyThis,'この予約だけ変える',''),option(alsoAfter,'この後の予約も、同じ曜日・時刻に変える',after.length?'日時が変わる予約：この予約と、この後の'+after.length+'件':''))]:[]),
-  ftell,el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'変更',tip:'予約日時を変える時に使います。\n・事業所が間違えて確定した時や、事業所の都合で変える時\n・お客様から、電話や問い合わせフォームで「日時を変えてほしい」と連絡が来た時\n\n1. 「変更の理由」で、お客様の都合か、事業所の都合かを選びます。\n2. 変更先を選びます。\n3. 下のメールを確かめて、「変更」を押します。\n\nお客様の希望の日時に変更すると、すぐにその日時で確定し、お客様にお知らせのメールが届きます。\n（「お客様へのお知らせ」で「知らせない」を選ぶと、メールは送りません）\n希望にない日時に変更すると、お客様に確認のメールが届き、「はい」が押されると、その日時で確定します。\nメールの文は、選んだ理由に合わせて変わります。'+(canPlan?'\n・定期の「この後の予約も」を選んだ時：定期の予定の変更になります。お客様の「はい」は待たず、変更のお知らせのメールが届きます。':''),onSave(){
+  ftell,el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'変更',tip:'予約日時を変える時に使います。\n・事業所が間違えて確定した時や、事業所の都合で変える時\n・お客様から、電話や問い合わせフォームで「日時を変えてほしい」と連絡が来た時\n\n1. 「理由」で、お客様の都合か、事業所の都合かを選びます。\n2. 変更先を選びます。\n3. 下のメールを確かめて、「変更」を押します。\n\nお客様の希望の日時に変更すると、すぐにその日時で確定し、お客様にお知らせのメールが届きます。\n（「お客様へのお知らせ」で「知らせない」を選ぶと、メールは送りません）\n希望にない日時に変更すると、お客様に確認のメールが届き、「はい」が押されると、その日時で確定します。\nメールの文は、選んだ理由に合わせて変わります。'+(canPlan?'\n・定期の「この後の予約も」を選んだ時：定期の予定の変更になります。お客様の「はい」は待たず、変更のお知らせのメールが届きます。':''),onSave(){
   const c=chosen();
   if(!c){choiceError.textContent='変更先を選んでください。';choiceError.hidden=false;(pickers[0]||otherPick).focus();return '入力を確認してください。';}
   if(future()){
@@ -1532,7 +1537,7 @@ const extraVals=(x)=>({'追加の予約日時':x.at?when(x.at):'（選んだ日�
 function addDate(b,redraw){
  const date=el('input',{type:'date',min:'2026-12-08'}),time=el('input',{type:'time',step:'300'}),add=el('input',{type:'number',min:'0',step:'0.01',placeholder:'0'});
  const fd=field('日付',date,292),ft=field('時刻',time,292),fa=field('追加の料金（$'+inGst('・GST込み')+'）',add,292,null,'追加の日で料金が増える時だけ、増える分の金額を入れます。\n増えない時は、空のままにします。');
- const upfront=takesUpfront(),pays=sw(el('select',{'aria-label':'追加の料金の支払い'},[['before','日時の前に決済'],['after','作業の後に支払い']].map(([v,t])=>el('option',{value:v},t))));
+ const upfront=takesUpfront(),pays=sw(el('select',{'aria-label':'追加の料金の支払い'},[['before','追加の作業の前に支払う'],['after','作業の後に支払う']].map(([v,t])=>el('option',{value:v},t))));
  const payPart=upfront?field('追加の料金の支払い',pays,292):el('div',{});
  const preview=el('div',{class:'rough-preview-slot'});
  const now=()=>({at:date.value&&time.value?date.value+'T'+time.value:null,add:Number(add.value)||0,pay:upfront?pays.value:'after'});
@@ -1545,7 +1550,7 @@ function addDate(b,redraw){
   const x=now(),v=Number(add.value);if(add.value&&!(v>=0))fa.setError('0以上の金額を入力してください。');
   const bad=!date.value?date:!time.value?time:add.value&&!(v>=0)?add:null;if(bad){bad.focus();return '入力を確認してください。';}
   if([b.at,...(b.extra||[]).map(y=>y.at)].includes(x.at)){fd.setError('この日時は、もう入っています。');date.focus();return '入力を確認してください。';}
-  if(x.at<b.at){fd.setError('最初の訪問（'+when(b.at)+'）より後の日時にしてください。');date.focus();return '入力を確認してください。';}
+  if(x.at<b.at){fd.setError('最初の予約日時（'+when(b.at)+'）より後の日時にしてください。');date.focus();return '入力を確認してください。';}
   const mark=hold(b);b.extra=[...(b.extra||[]),{...x,ok:false,staff:b.staff||''}].sort((y,z)=>y.at<z.at?-1:1);
   note(b,'予約日時 '+when(x.at)+' を追加し、お客様に確認のメールを送りました'+(x.add>0?'（追加の料金 '+money(x.add)+'）':''),'','date');
   logWith(b,later(b),'date-add',[],extraVals(x));redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時 '+when(x.at)+' を追加しました');}});
@@ -1597,7 +1602,7 @@ function assign(b,redraw,preset){
  who.value=canWork(b.staff,freeFor(b))?b.staff:'';
  if(preset!==undefined){if([...who.options].some(o=>o.value===preset))who.value=preset;else if(preset)toast(preset+' は、この予約には選べません（勤務の時間・資格・ほかの予約を確かめてください）');}
  // A longer job leaves fewer people free: the choices follow the length.
- const refill=()=>{const was=who.value;who.replaceChildren(...staffSelect(b,b.at,hours()).childNodes);who.value=[...who.options].some(o=>o.value===was)?was:'';none.textContent=who.options.length>1?'':'この予約日時に、この長さで働ける人がいません。';none.hidden=who.options.length>1;show();};
+ const refill=()=>{const was=who.value;who.replaceChildren(...staffSelect(b,b.at,hours()).childNodes);who.value=[...who.options].some(o=>o.value===was)?was:'';none.textContent=who.options.length>1?'':'この予約日時に、所要時間の間ずっと働ける人がいません。';none.hidden=who.options.length>1;show();};
  const car=carSelect(b.at);
  car.value=b.car||(first?'':'none');
  const members=el('p',{class:'root-setting-help rough-bk-members'});
@@ -1607,7 +1612,7 @@ function assign(b,redraw,preset){
  const fWho=field('スタッフ',el('div',{class:'rough-warn-row'},who,whoWarn.slot),292),fCar=field('車両',el('div',{class:'rough-warn-row'},car,carWarn.slot),292);len.addEventListener('change',refill);refill();
  roughDialog('割り当て',el('div',{class:'rough-form rough-bk-pickform'},el('p',{class:'root-setting-help',text:'予約日時：'+when(b.at)}),
   field('所要時間の目安',len,292),fWho,members,none,fCar),
-  {saveLabel:first?'確定':'保存',tip:'スタッフは、所要時間の目安の間ずっと働けて、ほかの予約に入っていない人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠管理」で決めます。\n所要時間の目安は、最初はサービスの長さです。\n車両を使わない時は「なし」を選んでください。',onSave(){
+  {saveLabel:first?'確定':'保存',tip:'スタッフは、所要時間の目安の間ずっと働けて、ほかの予約に入っていない人と、全員がそろうチームだけを選べます。\n出勤日と勤務時間は「勤怠管理」で決めます。\n所要時間の目安には、最初、サービスごとの所要時間が入っています。\n車両を使わない時は「なし」を選んでください。',onSave(){
   fWho.setError(who.value?'':'スタッフを選んでください。');fCar.setError(car.value?'':'車両を選んでください。');
   if(!who.value){who.focus();return '入力を確認してください。';}
   if(!car.value){car.focus();return '入力を確認してください。';}
@@ -1927,7 +1932,7 @@ const prevPapers=b=>[...(b.prev||[]),...Object.entries(seriesOf(b)?.bills||{}).f
 const keepPrev=(b,k,how,why,t)=>{freeze(b);const d=b.docs[k];if(d.undone)[how,why,t]=['undone',FEE_UNDO,d.undone];b.prev=[...(b.prev||[]),{k,...d,value:d.value??docValue(b,k),pays:d.pays||upTo(b.pays,d),refunds:d.refunds||upTo(b.refunds,d),billTo:d.billTo??b.billTo??null,sentAt:(m=>m&&sentAt(m))(docMail(b,k)),end:{t,how,why}}];};
 function openPrev(b,p){
  const kind=docKey(b,p.k)[0]==='monthrc'?'receipt':p.k;
- docLightbox(p.page?bookingDocument(kind,p.page):docPage(b,p.k,p.value,{made:p}),fileName(b,p.k,p),{print:true,tip:p.end.how==='void'?'この請求書は、'+fmt(p.end.t)+' に無効にしました。\n理由：'+p.end.why+'\n\nこの請求書の決済リンクは、使えません。':p.end.how==='undone'?'この'+DOC_NAMES[kind]+'は、'+fmt(p.end.t)+' に取りやめました。\n理由：'+p.end.why+'\n\nお支払いいただいたお金は、この予約の代金に回しました。':'この書類は、'+fmt(p.end.t)+' に新しい書類に差し替えました。\n理由：'+p.end.why});
+ docLightbox(p.page?bookingDocument(kind,p.page):docPage(b,p.k,p.value,{made:p}),fileName(b,p.k,p),{print:true,tip:p.end.how==='void'?'この請求書は、'+fmt(p.end.t)+' に無効にしました。\n理由：'+p.end.why+'\n\nこの請求書の決済リンクは、使えません。':p.end.how==='undone'?'この'+DOC_NAMES[kind]+'は、'+fmt(p.end.t)+' に取りやめました。\n理由：'+p.end.why+'\n\nお支払いいただいたお金は、この予約の代金に充てました。':'この書類は、'+fmt(p.end.t)+' に新しい書類に差し替えました。\n理由：'+p.end.why});
 }
 const abnOk=v=>!v||/^\d{11}$/.test(v.replace(/\s/g,''));
 // The customer's billing (顧客名簿 › 請求) changed since the invoice was sent: sending it again is a change of its own.
@@ -1938,7 +1943,7 @@ function billAgain(b,r){
  const old=b.docs?.invoice,bt=b.billTo||{},t=later(b),fee=b.status==='cancelled';
  const input=el('input',{type:'number',min:'0.01',step:'0.01',value:String(fee?b.fee||0:amount(b))}),co=el('input',{type:'text',value:bt.company||''}),abn=el('input',{type:'text',inputmode:'numeric',value:bt.abn||'',placeholder:'12 345 678 901'}),why=el('input',{type:'text',placeholder:'例：作業の内容を書き間違えた'});
  const more=fee?[]:extraLines(b),ed=fee?null:itemsEditor(b,itemsOf(b),{extras:more,onChange:()=>sync()}),focusAmount=()=>(fee?input:ed.node.querySelector('.rough-li-row input'))?.focus();
- const fv=fee?field('キャンセル料（$'+inGst('・GST込み')+'）',input,292):field('明細（$'+inGst('・GST込み')+'）',ed.node,600,null,'請求書に載る明細です。\n直すと、新しい請求書に直した明細が載ります。'),fc=field('請求先の会社名',co,292,null,'会社に請求する時だけ入れます。\n入れると、請求書・領収書の宛名が会社名になり、お客様の名前は「ご担当」として載ります。'),fa=field('請求先のABN',abn,292,null,'会社のABN（法人番号）です。\n税務署（ATO）の決まりで、1,000ドル以上のTax invoice（GSTの書かれた請求書）には、買い手の名前かABNを載せます。'),fw=old?field('直す理由',why,600):null;
+ const fv=fee?field('キャンセル料（$'+inGst('・GST込み')+'）',input,292):field('明細（$'+inGst('・GST込み')+'）',ed.node,600,null,'請求書に載る明細です。\n直すと、新しい請求書に直した明細が載ります。'),fc=field('請求先の会社名',co,292,null,'会社に請求する時だけ入れます。\n入れると、請求書・領収書の宛名が会社名になり、お客様の名前は「ご担当」として載ります。'),fa=field('請求先のABN',abn,292,null,'会社のABN（法人番号）です。\n税務署（ATO）の決まりで、1,000ドル以上のTax invoice（GSTの書かれた請求書）には、買い手の名前かABNを載せます。'),fw=old?field('理由',why,600):null;
  const stats=el('div',{class:'rough-bk-stats'}),preview=el('div',{class:'rough-preview-slot'}),mail=el('div',{class:'rough-preview-slot'});
  const v=()=>fee?Math.round(Number(input.value)*100)/100:itemsTotal([...ed.list(),...more]),rest=()=>Math.round((v()-taken(b)+(b.refunded||0))*100)/100,to=()=>co.value.trim()||abn.value.trim()?{company:co.value.trim(),abn:abn.value.trim()}:null;
  const draft=()=>{const n=(b.prev||[]).filter(p=>p.k==='invoice').length+(old?2:1);return {...issue(t),billTo:to(),...(n>1?{rev:n}:{}),pays:upTo(b.pays,{t}),refunds:upTo(b.refunds,{t})};};
@@ -1950,14 +1955,14 @@ function billAgain(b,r){
  roughDialog(old?'請求書を直す':'請求書を送る',el('div',{class:'rough-docsplit'},el('div',{class:'rough-form rough-docsplit-main'},
   old?el('p',{class:'rough-bk-nowdate',text:'今の請求書：'+docNo(b,'invoice')+'（'+money(charge(b))+'）'}):null,fv,stats,el('div',{class:'root-setting-row'},fc,fa),fw,el('h3',{text:'お客様に届く自動メール'}),mail),
   el('aside',{class:'rough-docsplit-doc'},el('h3',{text:'送る請求書（PDF）'}),zoomable(preview,()=>fileName(b,'invoice',draft())))),
-  {width:DOCSPLIT_WIDTH,saveLabel:old?'直して送る':'送る',tip:old?'送った請求書の明細や宛名を直します。\n送った請求書は書き換えず、新しい番号の請求書を作って送ります。\n\n・前の請求書：「無効」として書類の欄に残ります。決済リンクは使えなくなります。\n・新しい請求書：新しい決済リンクを付けて、お客様に届きます。\n・支払いの期日：新しい請求書を送った日から、お客様の支払いの期日で数えます（顧客名簿の「請求」。ない時は設定の初めの値）。\n・宛名の住所と送り先：お客様の「請求」の、今の請求先の住所と請求書を送るメールを使います。':(fee?'キャンセル料の請求書を作って、決済リンクと一緒にお客様に送ります。\n前に無効にした請求書は、書類の欄に残ります。':'請求書を作って、決済リンクと一緒にお客様に送ります。')+'\n受け取り済みの分は、差し引いて請求します。',async onSave(){
+  {width:DOCSPLIT_WIDTH,saveLabel:old?'直して送る':'送る',tip:old?'送った請求書の明細や宛名を直します。\n送った請求書は書き換えず、新しい番号の請求書を作って送ります。\n\n・前の請求書：「無効」として書類の欄に残ります。決済リンクは使えなくなります。\n・新しい請求書：新しい決済リンクを付けて、お客様に届きます。\n・支払いの期日：新しい請求書を送った日から数え直します。日数は、顧客名簿の「請求」で決めた日数です（決めていない時は、設定の日数）。\n・宛名の住所と送り先：顧客名簿の「請求」にある、今の住所とメールアドレスを使います。':(fee?'キャンセル料の請求書を作って、決済リンクと一緒にお客様に送ります。\n前に無効にした請求書は、書類の欄に残ります。':'請求書を作って、決済リンクと一緒にお客様に送ります。')+'\n受け取り済みの分は、差し引いて請求します。',async onSave(){
   const x=v(),bad=ed?.check();if(bad)return bad;
   if(fee?!input.value||!(x>0):!(x>0)){fv.setError(fee?'金額を入力してください。':'合計が$0です。単価を入れてください。');focusAmount();return '入力を確認してください。';}
   if(fee&&x>amount(b)+0.004){fv.setError('予約の金額（'+money(amount(b))+'）までにしてください。');input.focus();return '入力を確認してください。';}
   if(rest()<=0.004){fv.setError('受け取り済みの金額（'+money(taken(b)-(b.refunded||0))+'）より多い金額にしてください。\n請求しない時は、「無効にする」を使います。');focusAmount();return '入力を確認してください。';}
   if(!abnOk(abn.value)){fa.setError('ABNは11けたの数字です。');abn.focus();return '入力を確認してください。';}
   if(old&&Math.abs(x-(fee?b.fee||0:amount(b)))<0.005&&(fee||linesKey(ed.list())===linesKey(itemsOf(b)))&&same(to(),b.billTo||null)&&!billMoved(b,old)){fv.setError('変更がありません。');focusAmount();return '入力を確認してください。';}
-  if(old&&!why.value.trim()){fw.setError('直す理由を入れてください。');why.focus();return '入力を確認してください。';}
+  if(old&&!why.value.trim()){fw.setError('理由を入れてください。');why.focus();return '入力を確認してください。';}
   if(!await confirmPopup(old?'請求書を直す':'請求書を送る',old?['今の請求書（'+docNo(b,'invoice')+'）を無効にして、新しい請求書（'+money(rest())+'）を送りますか？','前の請求書の決済リンクは、使えなくなります。','お客様に「'+mailLabel('invoice-mail')+'」のメールが届きます。']:['請求書（'+money(rest())+'）を送りますか？','お客様に「'+mailLabel('invoice-mail')+'」のメールが届きます。'],old?{}:{go:true}))return false;
   const mark=hold(b),was=old?docNo(b,'invoice'):'';if(old)keepPrev(b,'invoice','fixed',why.value.trim(),t);
   if(fee)b.fee=x;else{b.items=ed.list();b.final=x;}b.billTo=to();b.docs={...b.docs,invoice:newInvoice(b,t)};Object.assign(b,{voided:null,overdue:false,chased:0,paid:false});
@@ -1966,10 +1971,10 @@ function billAgain(b,r){
   r();offerUndo(mark,r,'受付番号 '+b.no+'：'+(old?'請求書を直しました':'請求書を送りました'));}});
 }
 function voidInvoice(b,r){
- const why=el('input',{type:'text',placeholder:'例：別のお客様の請求書を送った'}),fw=field('無効にする理由',why,600);
+ const why=el('input',{type:'text',placeholder:'例：別のお客様の請求書を送った'}),fw=field('理由',why,600);
  roughDialog('請求書を無効にする',el('div',{class:'rough-form'},el('div',{class:'rough-bk-stats'},label('請求書',docNo(b,'invoice')),label('合計',money(charge(b))),label('残り',money(Math.max(0,left(b))))),fw),
   {width:600,saveLabel:'無効にする',tip:'請求書が間違っていた時に、その請求書を無効にします。\n・作業があり、請求も正しいのに支払われない時：「回収不能として閉じる」\n・請求が間違っていた時：無効にする（金額や宛名を直して送り直す時は「直す」）\n\n無効にした請求書は、書類の欄に「無効」として残ります。\n決済リンクは使えなくなり、催促のメールも止まります。\nお客様には知らせません。\n\n後で請求する時は、「請求書を送る」で新しい請求書を送ります。',async onSave(){
-  fw.setError('');if(!why.value.trim()){fw.setError('無効にする理由を入れてください。');why.focus();return '入力を確認してください。';}
+  fw.setError('');if(!why.value.trim()){fw.setError('理由を入れてください。');why.focus();return '入力を確認してください。';}
   if(!await confirmPopup('請求書を無効にする',['請求書（'+docNo(b,'invoice')+'）を無効にしますか？','決済リンクは使えなくなり、催促のメールも止まります。','お客様には知らせません。']))return false;
   const mark=hold(b),t=later(b),no=docNo(b,'invoice');keepPrev(b,'invoice','void',why.value.trim(),t);
   const {invoice,...rest}=b.docs;b.docs=rest;b.voided={t,why:why.value.trim(),sum:Math.max(0,left(b))};b.overdue=false;
@@ -2014,7 +2019,7 @@ async function resendMail(b,m,r,after){
 function mailDialog(b,m){
  const again=m.type!=='booking-notice'&&resendable(b,m)?button('送り直す',()=>resendMail(b,m,currentRedraw,busy=>{again.disabled=true;again.textContent=busy?'送信中…':'送りました';})):null;
  const sheet=mailWith(b,m.type,m.files,undefined,undefined,true,m.html,m.names,m.addr||'');
- roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',m.off?el('div',{},el('p',{class:'rough-bk-later',text:'お客様の連絡の設定で、このメールは送りませんでした。'}),sheet):sheet,{width:640,left:again});
+ roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',m.off?el('div',{},el('p',{class:'rough-bk-later',text:'お客様の自動メールの設定で、このメールは送りませんでした。'}),sheet):sheet,{width:640,left:again});
 }
 // The 「…」 of a paper: send it again, and for an invoice not paid, 直す or 無効にする.
 function docActs(b,k,r){
@@ -2047,7 +2052,7 @@ const chaseWhat=b=>chaseUp(b)&&unpaidRule()==='cancel'?'自動の催促メール
 const chaseButton=(b,r)=>chaseCan(b)?button(b.noChase?'自動の催促を再開':'自動の催促を止める',()=>toggleChase(b,r),{class:'rough-bk-setlink'}):null;
 async function toggleChase(b,r){
  const off=!b.noChase,what=chaseWhat(b);
- if(!await confirmPopup(off?'自動の催促を止める':'自動の催促を再開',off?['この予約だけ、'+what+'を止めますか？','お客様へのメールは送りません。',(payLate(b)||b.overdue?'期日を過ぎているので':'期日を過ぎると')+'、ダッシュボードの「対応が必要」に出ます。']:['この予約の'+what+'を再開しますか？','次の催促は、設定の日時に送ります。'],{go:true,tip:off?'お客様から「○日に払います」と連絡があった時などに使います。\n止めている間も、決済リンク・請求書はそのまま使えます。\n止めたことは、この予約の経過に残ります。':''}))return;
+ if(!await confirmPopup(off?'自動の催促を止める':'自動の催促を再開',off?['この予約だけ、'+what+'を止めますか？','お客様へのメールは送りません。',(payLate(b)||b.overdue?'期日を過ぎているので':'期日を過ぎると')+'、ダッシュボードの「対応が必要」に出ます。']:['この予約の'+what+'を再開しますか？','次の催促は、設定の日時に送ります。'],{go:true,tip:off?'お客様から「○日に払います」と連絡があった時などに使います。\n止めている間も、決済リンク・請求書はそのまま使えます。\n止めたことは、この予約の「途中経過」に残ります。':''}))return;
  const mark=hold(b);b.noChase=off;note(b,off?what+'を止めました':what+'を再開しました','',chaseUp(b)?'pay':takeStage(b));r();offerUndo(mark,r,'受付番号 '+b.no+'：'+(off?'自動の催促を止めました':'自動の催促を再開しました'));
 }
 async function unWriteOff(b,r){
@@ -2062,7 +2067,7 @@ const feeHeld=b=>{if(b.status!=='cancelled'||!b.fee)return 0;const byBill=(b.pay
 function payRows(b,r){
  const back=payBack(b),tag=p=>{const x=back.find(y=>y.p===p),t=x?backTag(x):'';return t?el('span',{class:'rough-bk-status is-finished',text:t}):'—';};
  const held=feeHeld(b),rows=[...(b.pays||[]).map(p=>({t:p.t,p})),...(b.refunds||[]).map(x=>({t:x.t,x})),...(held?[{t:b.cancelAt,fee:held}]:[]),...(b.moves||[]).map(m=>({t:m.t,m}))].sort((a,c)=>a.t-c.t);
- return rows.map(({p,x,fee,m})=>m?el('tr',{},el('td',{text:fmt(m.t)}),el('td',{},clipText('キャンセル料から回したお金')),el('td',{text:'—'}),el('td',{text:'—'}),numCell(money(m.sum)),el('td',{})):fee?el('tr',{},el('td',{text:fmt(b.cancelAt)}),el('td',{},clipText('キャンセル料（受け取ったお金から）')),el('td',{text:'—'}),el('td',{text:'—'}),numCell(money(fee)),el('td',{})):x?el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText('返金（'+x.label+'）')),el('td',{},x.how?clipText(x.how):'—'),el('td',{},refundTag(x)),numCell('−'+money(x.sum)),el('td',{}))
+ return rows.map(({p,x,fee,m})=>m?el('tr',{},el('td',{text:fmt(m.t)}),el('td',{},clipText('キャンセル料から充てたお金')),el('td',{text:'—'}),el('td',{text:'—'}),numCell(money(m.sum)),el('td',{})):fee?el('tr',{},el('td',{text:fmt(b.cancelAt)}),el('td',{},clipText('キャンセル料（受け取ったお金から）')),el('td',{text:'—'}),el('td',{text:'—'}),numCell(money(fee)),el('td',{})):x?el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText('返金（'+x.label+'）')),el('td',{},x.how?clipText(x.how):'—'),el('td',{},refundTag(x)),numCell('−'+money(x.sum)),el('td',{}))
   :el('tr',{},el('td',{text:fmt(p.t)}),el('td',{},clipText(p.label)),el('td',{},clipText(p.how)),el('td',{},tag(p)),numCell(money(p.sum)),
    el('td',{class:'is-num'},handPay(b,p)?el('span',{class:'rough-actions'},button(icon('edit'),()=>editPay(b,p,r),{class:'rough-icon-button','aria-label':'受け取りの記録を編集',title:'編集'}),
     b.refunded?el('span',{class:'rough-icon-slot','aria-hidden':'true'}):button(icon('trash'),()=>deletePay(b,p,r),{class:'rough-icon-button rough-icon-delete','aria-label':'受け取りの記録を削除',title:'削除'})):null)));
@@ -2113,8 +2118,10 @@ export function payTips(names,from,to,by,t){
 // A tip can be recorded once the work has started, by the people sent to it.
 export const tipOpen=b=>!!b&&b.status!=='cancelled'&&!!b.staff&&!!b.at&&+new Date(b.at)<=NOW;
 const TIP_HOW=['現金','カード（店頭の端末）','その他'];
-const TIP_TAKEN=[['company','業者が受け取った'],['own','本人が受け取った']];
-const TIP_TIP='お客様から受け取ったチップを記録します。\n\n受け取った先で、扱いが変わります。\n・業者が受け取った時：カード（決済リンク・店頭の端末）や、業者が預かった現金です。担当のスタッフに分け、集計レポートの「スタッフ」の「チップ」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、集計レポートの「スタッフ」の「チップ」に本人の申告として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
+const TIP_TAKEN=[['company','事業所が受け取った'],['own','スタッフ本人が受け取った']];
+// The switch's own words: the field's name already says 受け取った, and the full words do not fit side by side.
+const TIP_TAKEN_SHORT={'事業所が受け取った':'事業所','スタッフ本人が受け取った':'スタッフ本人'};
+const TIP_TIP='お客様から受け取ったチップを記録します。\n\nだれが受け取ったかで、扱いが変わります。\n・事業所が受け取った時：カード（決済リンク・店頭の端末）や、事業所が預かった現金です。担当のスタッフに分け、集計レポートの「スタッフ」の「チップ」に「渡す額」として出します（分け方は、設定の「チップの分け方」）。\n・スタッフ本人が受け取った時：スタッフが直接受け取った現金などです。本人のものなので分けず、集計レポートの「スタッフ」の「チップ」に「スタッフが直接もらった額（申告）」として別に出します（記録は任意です）。\n\nチップは、売上とは分けて数えます。\n予約の金額・残り・書類には入りません。\n\n税務署（ATO）の決まりで、お客様が自分から渡し、スタッフに渡すチップには、GST（消費税）はかかりません。';
 // When a tip is kept: today's at the moment it is recorded; an earlier day's at noon. The sample's clock is the page's own (NOW
 // and every time shown are read in it, as the company's), so the day typed is placed on that clock, not converted from Sydney.
 const tipAt=v=>v===companyDay(NOW)?NOW:+new Date(v+'T12:00');
@@ -2122,20 +2129,20 @@ const tipWhoText=x=>tipOwn(x)?x.who[0]+'（本人）':x.who.join('・');
 export function tipDialog(b,me,admin,done){
  const day=el('input',{type:'date'}),today=companyDay(NOW);day.value=bookingDay(b)>today?today:bookingDay(b);day.max=today;
  const sum=el('input',{type:'text',inputmode:'decimal',maxlength:'8',autocomplete:'off',placeholder:'例：20'}),how=sw(el('select',{'aria-label':'受け取り方法'},TIP_HOW.map(x=>el('option',{value:x},x))));
- const taken=sw(el('select',{'aria-label':'受け取った先'},TIP_TAKEN.map(([v,l])=>el('option',{value:v},l))));taken.value=admin?'company':'own';
- const all=tipEarners(b),names=admin?all:[me],who=el('select',{'aria-label':'受け取った人'});
+ const taken=sw(el('select',{'aria-label':'だれが受け取ったか'},TIP_TAKEN.map(([v,l])=>el('option',{value:v},l))),TIP_TAKEN_SHORT);taken.value=admin?'company':'own';
+ const all=tipEarners(b),names=admin?all:[me],who=el('select',{'aria-label':'チップをもらう人'});
  // A card tip always reaches the company. The company's is split among the booking's people; the person's own is one name.
  const sync=()=>{const card=how.value.startsWith('カード');if(card)taken.value='company';taken.disabled=card;const own=taken.value==="own",was=who.value;
   who.replaceChildren(...(own?names.map(n=>el('option',{value:n},n)):[el('option',{value:'*'},all.length>1?'担当で分ける（'+SPLIT_NAME[tipRule().split]+'）':all[0])]));
   if(own&&names.includes(was))who.value=was;who.disabled=!own||names.length<2;};
  how.addEventListener('change',sync);taken.addEventListener('change',sync);sync();
- const fDay=field('受け取った日',day,292),fSum=field('金額（$）',sum,292),fHow=field('受け取り方法',how,292),fTaken=field('受け取った先',taken,292),fWho=field('受け取った人',who,292);
+ const fDay=field('受け取った日',day,292),fSum=field('金額（$）',sum,292),fHow=field('受け取り方法',how,292),fTaken=field('だれが受け取ったか',taken,292),fWho=field('チップをもらう人',who,292);
  roughDialog('チップを記録',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fHow,fTaken),el('div',{class:'root-setting-row'},fWho)),{width:640,saveLabel:'記録',tip:TIP_TIP,onSave(){
   fDay.setError('');fSum.setError('');
   if(!day.value||day.value>today){fDay.setError('今日までの日付を入れてください。');day.focus();return '入力を確認してください。';}
   const v=sum.value.trim();if(!/^[0-9]+(\.[0-9]{1,2})?$/.test(v)||!(Number(v)>0)){fSum.setError('金額を入れてください（例：20 または 7.50）。');sum.focus();return '入力を確認してください。';}
   const own=taken.value==='own',x={t:tipAt(day.value),sum:Number(v),how:how.value,kind:taken.value,who:own?[who.value]:all,by:me,self:true,...(own?{}:{split:{mode:tipRule().split}})};
-  b.tips=[...tipsOf(b),x];note(b,me+'が、チップ（'+x.how+'・'+money(x.sum)+'・'+(own?x.who[0]+'が受け取り（申告）':'業者が受け取り、'+x.who.join('・')+'で分ける：'+SPLIT_NAME[x.split.mode])+'）を記録しました','','take');
+  b.tips=[...tipsOf(b),x];note(b,me+'が、チップ（'+x.how+'・'+money(x.sum)+'・'+(own?x.who[0]+'が受け取り':'事業所が受け取り、'+x.who.join('・')+'で分ける：'+SPLIT_NAME[x.split.mode])+'）を記録しました','','take');
   done();toast('受付番号 '+b.no+'：チップを記録しました');}});
 }
 // 管理者 changes one tip's split (Housecall Pro's Job Splits card: Even Split, All to First Assignee or Custom %, the % adding
@@ -2153,7 +2160,7 @@ function tipSplitDialog(b,x,me,done){
  const fMode=field('分け方',mode,292),table=el('div',{},lines([['スタッフ'],['割合（%）'],['渡す額',1]],rows.map(r=>r.tr))),fPct=field('スタッフごとの額',table,600);
  const before=tipShares(x);
  roughDialog('チップの分け方',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+fmt(x.t)+'　'+x.how+'　'+money(x.sum)}),el('div',{class:'root-setting-row'},fMode),fPct),{width:640,saveLabel:'保存',quietOnTop:true,
-  tip:'業者が受け取ったチップを、担当のスタッフに分ける決まりを、このチップだけ変えます。\n・同じ額ずつ：担当の人数で同じ額に分けます（1セント単位。端数は先の人）。\n・最初の担当に全部：最初の人に全部を渡します。\n・割合で分ける：人ごとに%を入れます。合計を100%にします（実際は1人だけが作業した時は、その人を100%にします）。\n\n直したこと（前と後・直した人・日時）は、予約の履歴に残ります。\n勤怠管理で「支払い済み」にした後は、分け方は変えられません。',onSave(){
+  tip:'事業所が受け取ったチップの分け方を、このチップだけ変えます。\n・同じ額ずつ：担当の人数で、同じ額に分けます。割り切れない分は、チームの最初の人から1セントずつ足します。\n・最初の担当に全部：最初の人に全部を渡します。\n・割合で分ける：人ごとに%を入れます。合計を100%にします（実際は1人だけが作業した時は、その人を100%にします）。\n\n直したこと（前と後・直した人・日時）は、予約の「途中経過」に残ります。\n勤怠管理で「支払い済み」にした後は、分け方は変えられません。',onSave(){
   fPct.setError('');const w=weights();
   if(mode.value==='custom'){const bad=rows.find((r,i)=>Number.isNaN(w[i])||w[i]>100);if(bad){fPct.setError('0〜100の数を入れてください。');bad.pct.focus();return '入力を確認してください。';}
    if(Math.abs(w.reduce((a,v)=>a+v,0)-100)>0.001){fPct.setError('合計を100%にしてください（今は'+pctText(w.reduce((a,v)=>a+v,0))+'%）。');rows[0].pct.focus();return '入力を確認してください。';}}
@@ -2169,7 +2176,7 @@ async function deleteTip(b,x,r){
  b.tips=tipsOf(b).filter(y=>y!==x);note(b,'チップの記録（'+x.how+'・'+money(x.sum)+'）を削除しました','warn','take');r();toast('受付番号 '+b.no+'：チップの記録を削除しました');
 }
 // 状態: the person's own is 申告; the company's is 分配 until every part is handed over (渡し済み).
-const tipState=x=>tipOwn(x)?'申告':tipShares(x).every(s=>s.sum<=0.004||x.paidTo?.[s.who])?'渡し済み':'分配';
+const tipState=x=>tipOwn(x)?'本人が受け取り':tipShares(x).every(s=>s.sum<=0.004||x.paidTo?.[s.who])?'渡し済み':'まだ渡していない';
 const tipTools=(b,x,r,me,admin)=>el('td',{class:'is-num'},
  admin&&!tipOwn(x)&&!x.fixed&&x.who.length>1?button(icon('edit'),()=>tipSplitDialog(b,x,me,r),{class:'rough-icon-button','aria-label':'チップの分け方を直す',title:'分け方を直す'}):null,
  x.self&&!x.fixed&&(admin||x.by===me)?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null);
@@ -2272,7 +2279,7 @@ function refund(b,redraw){
  const chosen=()=>from[Number(pick.value)]||from.at(-1),howNote=el('p',{class:'root-setting-help'}),mostNote=el('p',{class:'root-setting-help'});
  const fp=field('返金する支払い',from.length>1?pick:el('p',{class:'rough-bk-nowdate',text:payText(from[0])}),600,howNote);
  const input=el('input',{type:'number',min:'0.01',step:'0.01'}),f=field('返金する金額（$）',input,292,mostNote);
- const why=el('input',{type:'text',maxlength:'120',placeholder:'例：作業の一部を行わなかったため'}),fw=field('返金の理由',why,600);
+ const why=el('input',{type:'text',maxlength:'120',placeholder:'例：作業の一部を行わなかったため'}),fw=field('理由',why,600);
  const preview=el('div',{class:'rough-preview-slot'}),amt=()=>Number(input.value)>0?round2(Number(input.value)):0;
  // Until an amount is typed, the example is for what is usually given back: after the work the difference, else all of it.
  const usual=x=>over>0.004?round2(Math.min(over,cap(x))):cap(x);
@@ -2288,11 +2295,11 @@ function refund(b,redraw){
   :b.status==='cancelled'?'キャンセル料を差し引いた残りの返金なので、書類は付きません。':over>0.004?'受け取りすぎた分の返金なので、書類は付きません。\n売った金額は変わらないためです。':'書類を作る前の返金なので、書類は付きません。';
  const overLine=on&&over>0.004?'\n確定金額との差額（'+money(over)+'）までは、書類は付きません。差額を超えて返す分だけ、書類に載ります。':'';
  roughDialog('返金',el('div',{class:'rough-form'},fp,f,fw,el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'確定',
-  tip:'受け取った支払いから、全額でも、一部でも返金できます。\n返すかどうか、いくら返すかは、会社の取り消しと返金の決まりで決めてください。\n\n'+(hows.has('card')?'・決済リンク・自動の引き落としで受け取った支払い：すぐに決済会社に頼み、元のカードに返金します（取り消せません）。\n':'')+(hows.has('hand')?'・現金・振込などで受け取った支払い：お客様にお返しした後に、記録します。\n':'')+'\nお客様に、下のメールが10分後に届きます。\n'+paperLine+overLine+(hows.has('card')?'\n\nカードの返金は、決済会社から完了の知らせが届いた時に、「'+mailLabel('refund-done')+'」も届きます。\nカードの明細に戻るまで、5〜10営業日ほどかかります。':''),async onSave(){
+  tip:'受け取った支払いから、全額でも、一部でも返金できます。\n返すかどうかと金額は、事業所の決まり（キャンセルと返金）に合わせて決めてください。\n\n'+(hows.has('card')?'・決済リンク・自動の引き落としで受け取った支払い：すぐに決済会社に頼み、元のカードに返金します（取り消せません）。\n':'')+(hows.has('hand')?'・現金・振込などで受け取った支払い：お客様にお返しした後に、記録します。\n':'')+'\nお客様に、下のメールが10分後に届きます。\n'+paperLine+overLine+(hows.has('card')?'\n\nカードの返金は、決済会社から完了の知らせが届いた時に、「'+mailLabel('refund-done')+'」も届きます。\nカードの明細に戻るまで、5〜10営業日ほどかかります。':''),async onSave(){
   const x=chosen(),v=amt(),text=why.value.trim();f.setError('');fw.setError('');
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(v>cap(x)+1e-9){f.setError(money(cap(x))+' までの金額を入力してください。');input.focus();return '入力を確認してください。';}
-  if(!text){fw.setError('返金の理由を入れてください。お客様へのメールに載ります。');why.focus();return '入力を確認してください。';}
+  if(!text){fw.setError('理由を入れてください。お客様へのメールに載ります。');why.focus();return '入力を確認してください。';}
   const card=byCompany(x.p.how),file=refundFile(b,refundOn(b,v));
   if(!await confirmPopup('返金を確定',[money(v)+(card?' を返金しますか？':' の返金を記録しますか？'),'お支払い：'+payName(x.p)+'（'+x.p.how+'）',card?REFUND_HOW.card:'お客様にお返ししたことを記録します。',...(card?['決済会社への返金は、取り消せません。']:[]),'お客様に「'+mailLabel('refund-mail')+'」のメールが届きます'+(file?'（'+(file.k.startsWith('adjust@')?'調整書':'領収書')+'を添付）':'')+'。'],{go:!card}))return false;
   const mark=hold(b),label=refundLabel(b,over,v),on=refundOn(b,v);giveBack(b,v,label,{pay:x.i,how:x.p.how});
@@ -2387,11 +2394,11 @@ const ANSWER_HOW=['電話','問い合わせフォーム','対面','SMS','その�
 // Jobber's 「Mark as approved」: the customer said yes by phone or the contact form, not with the mail's 「はい」 (2026-12-12 本人「承認とか、そういう分かりやすいCTA」).
 const APPROVE_TIP='メールの「はい」ではなく、問い合わせフォームや電話などで、事業所がお客様の返事を受けた時に押してください。\nお客様がメールで「はい」を押した時と同じように進みます。\n\n・都合が悪いと言われた時は、「日時を変更」で他の日時を提案してください。';
 function recordAnswer(b,r){
- const how=el('select',{'aria-label':'受けた方法'},ANSWER_HOW.map(x=>el('option',{value:x},x)));
- roughDialog('承認',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:'提案した予約：'+when(b.at)+(asksYes(b)?'（見積もり金額 '+money(amount(b))+'）':'')}),field('受けた方法',how,292),
+ const how=el('select',{'aria-label':'お客様の返事を受けた方法'},ANSWER_HOW.map(x=>el('option',{value:x},x)));
+ roughDialog('承認',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:'提案した予約：'+when(b.at)+(asksYes(b)?'（見積もり金額 '+money(amount(b))+'）':'')}),field('お客様の返事を受けた方法',how,292),
   el('h3',{text:'お客様に届く自動メール'}),mailWith(b,nextMail(b),[],{...baseOf(b),linked:new Date(later(b)+MAIL_WAIT)},values(b),false)),
-  {width:640,saveLabel:'確定',tip:APPROVE_TIP+'\n\n受けた方法は、途中経過に残ります。\n'+(pre(b)&&!taken(b)?'承認すると、下のメール（決済のご案内）が届き、支払われると予約が確定します。':'承認すると、予約が確定し、下のメールが届きます。'),onSave(){
-  const mark=hold(b);saidYes(b,'お客様が'+how.value+'で「はい」と返事をしました（業者が承認）');
+  {width:640,saveLabel:'確定',tip:APPROVE_TIP+'\n\nお客様の返事を受けた方法は、「途中経過」に残ります。\n'+(pre(b)&&!taken(b)?'承認すると、下のメール（決済のご案内）が届き、支払われると予約が確定します。':'承認すると、予約が確定し、下のメールが届きます。'),onSave(){
+  const mark=hold(b);saidYes(b,'お客様が'+how.value+'で「はい」と返事をしました（事業所が承認）');
   r();offerUndo(mark,r,'受付番号 '+b.no+'：承認しました');}});
 }
 // ---- 日時を取り消す (Housecall Pro: Unschedule) ----
@@ -2430,16 +2437,16 @@ const canSurvey=b=>quoteOn()&&b.status!=='cancelled'&&statusOf(b)==='pick'&&!b.s
 function surveyDialog(b,r){
  const was=b.survey,at0=was?.at||'';
  const date=el('input',{type:'date',min:keyDay(NOW),value:at0.slice(0,10)}),time=el('input',{type:'time',step:'300',value:at0.slice(11,16)});
- const len=lenSelect(was?.len??1,'下見の長さ'),who=el('select',{'aria-label':'担当'}),none=el('p',{class:'root-setting-help',hidden:true}),preview=el('div',{class:'rough-preview-slot'});
+ const len=lenSelect(was?.len??1,'所要時間'),who=el('select',{'aria-label':'担当'}),none=el('p',{class:'root-setting-help',hidden:true}),preview=el('div',{class:'rough-preview-slot'});
  const fd=field('日付',date,292),ft=field('時刻',time,292),fw=field('担当',who,292);
  const atOf=()=>date.value&&time.value?date.value+'T'+time.value:null;
  // The people free follow the date, the time and the length.
  const refill=()=>{const v=who.value||was?.staff||'',at=atOf();who.replaceChildren(...staffSelect(b,at,Number(len.value)).childNodes);who.value=[...who.options].some(o=>o.value===v)?v:'';
-  none.textContent=at&&who.options.length<2?'この日時に、この長さで働ける人がいません。':'';none.hidden=!none.textContent;};
+  none.textContent=at&&who.options.length<2?'この日時に、所要時間の間ずっと働ける人がいません。':'';none.hidden=!none.textContent;};
  const sync=()=>{for(const f of [fd,ft,fw])f.setError('');refill();const at=atOf();preview.replaceChildren(mailWith(b,'survey-fixed',[],baseOf(b),{...values(b),'下見の日時':at?when(at):'（選んだ日時）'},false));};
  for(const x of [date,time])x.addEventListener('input',sync);len.addEventListener('change',sync);sync();
- roughDialog(was?'下見を変更':'下見を決める',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,ft),el('div',{class:'root-setting-row'},field('下見の長さ',len,292),fw),none,el('h3',{text:'お客様に届く自動メール'}),preview),
-  {width:640,saveLabel:was?'変更':'確定',tip:'写真・動画だけでは見積もれない時に、見積書を作る前に現地を見に行く日時を決めます。\n\n1. お客様に、下のメールが自動で届きます。\n2. 下見が終わったら、下見の「終了」を押します。\n3. 見積書を付けて、予約日時を決めます。\n\n担当は、下見の長さの間ずっと働けて、ほかの予約や下見に入っていない人だけを選べます。'+(was?'\n日時を変えた時は、新しい日時でもう一度メールが届きます。\n担当や長さだけを変えた時は、メールを送りません。':''),onSave(){
+ roughDialog(was?'下見を変更':'下見を決める',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fd,ft),el('div',{class:'root-setting-row'},field('所要時間',len,292),fw),none,el('h3',{text:'お客様に届く自動メール'}),preview),
+  {width:640,saveLabel:was?'変更':'確定',tip:'写真・動画だけでは見積もれない時に、見積書を作る前に現地を見に行く日時を決めます。\n\n1. お客様に、下のメールが自動で届きます。\n2. 下見が終わったら、下見の「終了」を押します。\n3. 見積書を付けて、予約日時を決めます。\n\n担当は、所要時間の間ずっと働けて、ほかの予約や下見に入っていない人だけを選べます。'+(was?'\n日時を変えた時は、新しい日時でもう一度メールが届きます。\n担当や所要時間だけを変えた時は、メールを送りません。':''),onSave(){
   const at=atOf();fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');fw.setError(who.value?'':'担当を選んでください。');
   const bad=!date.value?date:!time.value?time:!who.value?who:null;if(bad){bad.focus();return '入力を確認してください。';}
   if(was&&was.at===at&&was.staff===who.value&&was.len===Number(len.value)){fd.setError('変更がありません。');date.focus();return '入力を確認してください。';}
@@ -2472,7 +2479,7 @@ function siteDialog(b,r){
  const remind=sw(el('select',{'aria-label':'予約日時の前のお知らせ'},el('option',{value:'no'},'送らない'),el('option',{value:'yes'},'送る')));remind.value=v.remind?'yes':'no';
  const fn=field('名前',name,292),fp=field('電話番号',phone,292),fm=field('メールアドレス（任意）',mail,600),fr=field('予約日時の前のお知らせ',remind,292);
  roughDialog('現場の連絡先',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fn,fp),fm,fr),{saveLabel:'保存',
-  tip:'現場で対応する人が、お客様（依頼した人）と違う時に入れます。\n例：入居者・管理会社の担当・ご家族。\n\n担当のスタッフは、当日この連絡先に電話します。\n「予約日時の前のお知らせ」を「送る」にすると、お客様と同じ「予約日時のお知らせ」と「下見の前のお知らせ」が、この連絡先にも届きます（メールアドレスが要ります。送る時は、設定のメールテンプレートで決めます）。\nほかのメール（見積書・決済・請求書など）は、お客様にだけ届きます。\n\n外す時は、全部の欄を空にして保存します。',async onSave(){
+  tip:'現場で対応する人が、お客様（依頼した人）と違う時に入れます。\n例：入居者・管理会社の担当・ご家族。\n\n担当のスタッフは、当日この連絡先に電話します。\n「予約日時の前のお知らせ」を「送る」にすると、お客様と同じ「予約日時の前のお知らせ」と「下見の前のお知らせ」が、この連絡先にも届きます（メールアドレスが要ります。送る時は、設定のメールテンプレートで決めます）。\nほかのメール（見積書・決済・請求書など）は、お客様にだけ届きます。\n\n外す時は、全部の欄を空にして保存します。',async onSave(){
   const x={name:name.value.trim(),phone:phone.value.trim(),mail:mail.value.trim(),remind:remind.value==='yes'};
   for(const f of [fn,fp,fm])f.setError('');
   if(!x.name&&!x.phone&&!x.mail&&b.site){
@@ -2490,7 +2497,7 @@ function siteDialog(b,r){
 // billed with an invoice and a payment link. The payment link sent before stops working and the assignment is taken off.
 // Money received is not given back on its own: the rest is refunded with 返金. A 定期 goes on after one visit is
 // cancelled (as この回を休む); its first visit, before the 定期 has started, ends it.
-const CANCEL_WHY=['お客様の都合','当日の不在','業者の都合','その他'];
+const CANCEL_WHY=['お客様の都合','当日の不在','事業所の都合','その他'];
 const canCancel=b=>b.status!=='cancelled'&&statusOf(b)!=='done';
 // Restored to 日時を決める (Housecall Pro: Restore, not scheduled again). お休み and the visits taken off when a 定期
 // ended come back with 定期を再開 instead.
@@ -2506,7 +2513,7 @@ const canRefund=b=>refundable(b)>0.004&&!asked(b);
 function feeReceipt(b,t,f){
  if(b.docs?.receipt)keepPrev(b,'receipt','replaced','予約を取り消したため',t);
  const n=(b.prev||[]).filter(p=>p.k==='receipt').length+1,how=[...new Set((b.pays||[]).map(p=>p.how))].join('・');
- b.docs={...b.docs,receipt:{...issue(t),billTo:b.billTo||null,fee:true,pays:[{t,how,sum:f,label:'お支払い済みの金額から充当'}],refunds:[],...(n>1?{rev:n}:{})}};
+ b.docs={...b.docs,receipt:{...issue(t),billTo:b.billTo||null,fee:true,pays:[{t,how,sum:f,label:'お支払い済みの金額から差し引き'}],refunds:[],...(n>1?{rev:n}:{})}};
 }
 function cancelBooking(b,r){
  const held=refundable(b),most=amount(b),check=asked(b);
@@ -2514,7 +2521,7 @@ function cancelBooking(b,r){
  if(check)why.value='お客様の都合';
  const tell=sw(el('select',{'aria-label':'お客様へのお知らせ'},el('option',{value:'yes'},'知らせる'),el('option',{value:'no'},'知らせない')));
  const fee=el('input',{type:'number',min:'0',step:'0.01',placeholder:'0'});
- const fw=field('理由',why,292),fm=field('理由の内容',memo,600),ft=field('お客様へのお知らせ',tell,292);
+ const fw=field('理由',why,292),fm=field('内容',memo,600),ft=field('お客様へのお知らせ',tell,292);
  const ff=field('キャンセル料（$'+inGst('・GST込み')+'）',fee,292,null,'キャンセル料を受け取る時だけ、金額を入れます。\n受け取らない時は、空のままにします。'+(check?'\n受け取ったお金を返さない決まりの時は、受け取ったお金と同じ額を入れます。':''));
  const sum=el('div',{class:'rough-bk-settle'}),preview=el('div',{class:'rough-preview-slot'}),also=el('p',{class:'root-setting-help'});
  // A fee over the booking's amount is an error (shown on 予約を取り消す): nothing is worked out from it meanwhile.
@@ -2533,13 +2540,13 @@ function cancelBooking(b,r){
   preview.replaceChildren(tell.value==='yes'?mailWith(b,'booking-cancel',rcFile(x)?['receipt']:[],baseOf(b),{...values(b),...vals(x)},false,'',rcFile(x)?[fileName(b,'receipt',null)]:null):el('p',{class:'rough-bk-later',text:'お客様にはメールを送りません。'}));};
  for(const x of [why,tell])x.addEventListener('change',sync);for(const x of [memo,fee])x.addEventListener('input',sync);sync();
  roughDialog(check?'キャンセルを確かめる':'予約の取り消し',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:b.at?'予約日時：'+when(b.at):'予約日時：まだ決まっていません'}),fw,fm,ff,sum,ft,el('h3',{text:'お客様に届く自動メール'}),preview,also),
-  {width:640,saveLabel:check?'確定':'取り消す',tip:(check?'お客様がキャンセルした予約を、確かめます。\n\n・キャンセル料を受け取る時は、金額を入れます。\n・受け取ったお金は':'業者の側から、この予約を取り消します。\n\n・送った決済リンクは、使えなくなります。\n・割り当ては外れます。\n・受け取ったお金は')+'、自動では返金されません。キャンセル料を差し引いた残りを、「返金」から返します。\n・キャンセル料を受け取ったお金から差し引く時は、キャンセル料の領収書を作ります。\n・キャンセル料が受け取ったお金より多い時は、足りない分の請求書と決済リンクを送ります。'+(isRec(b)&&!check?'\n\n定期のこの回だけを取り消します。次の回からは、いつもどおり続きます。\nお客様と決めたお休みは「この回を休む」、定期をやめる時は「定期を終える」を使います。':''),async onSave(){
+  {width:640,saveLabel:check?'確定':'取り消す',tip:(check?'お客様がキャンセルした予約を、確かめます。\n\n・キャンセル料を受け取る時は、金額を入れます。\n・受け取ったお金は':'事業所の都合や、お客様からの連絡で、この予約を取り消します。\n\n・送った決済リンクは、使えなくなります。\n・割り当ては外れます。\n・受け取ったお金は')+'、自動では返金されません。キャンセル料を差し引いた残りを、「返金」から返します。\n・キャンセル料を受け取ったお金から差し引く時は、キャンセル料の領収書を作ります。\n・キャンセル料が受け取ったお金より多い時は、足りない分の請求書と決済リンクを送ります。'+(isRec(b)&&!check?'\n\n定期のこの回だけを取り消します。次の回からは、いつもどおり続きます。\nお客様と決めたお休みは「この回を休む」、定期をやめる時は「定期を終える」を使います。':''),async onSave(){
   const x=now(),reason=why.value==='その他'?memo.value.trim():why.value;
-  if(why.value==='その他'&&!reason){fm.setError('理由を入力してください。');memo.focus();return '入力を確認してください。';}
+  if(why.value==='その他'&&!reason){fm.setError('内容を入力してください。');memo.focus();return '入力を確認してください。';}
   if(fee.value&&!(Number(fee.value)>=0)){ff.setError('0以上の金額を入力してください。');fee.focus();return '入力を確認してください。';}
   if(x.over){ff.setError('予約の金額（'+money(most)+'）までの金額を入力してください。');fee.focus();return '入力を確認してください。';}
   if(x.owed>0&&tell.value!=='yes'){ft.setError('キャンセル料を請求する時は、請求書をメールで送るため「知らせる」を選んでください。');tell.focus();return '入力を確認してください。';}
-  if(!await confirmPopup(check?'キャンセルを確かめる':'予約の取り消し',[check?'お客様のキャンセルを、この内容で確かめますか？':'この予約を取り消しますか？',b.at?when(b.at)+'（受付番号 '+b.no+'）':'受付番号 '+b.no,x.f?'キャンセル料：'+money(x.f):'キャンセル料：なし',tell.value==='yes'?'お客様に「'+mailLabel('booking-cancel')+'」のメールが届きます。':'お客様には知らせません。']))return false;
+  if(!await confirmPopup(check?'キャンセルを確かめる':'予約の取り消し',[check?'お客様のキャンセルを、この内容で確定しますか？':'この予約を取り消しますか？',b.at?when(b.at)+'（受付番号 '+b.no+'）':'受付番号 '+b.no,x.f?'キャンセル料：'+money(x.f):'キャンセル料：なし',tell.value==='yes'?'お客様に「'+mailLabel('booking-cancel')+'」のメールが届きます。':'お客様には知らせません。']))return false;
   const mark=hold(b),dropped=dropWaiting(b),t=later(b),linked=statusOf(b)==='unpaid',s=seriesOf(b);
   // The customer's cancel stays theirs (when they cancelled); the vendor's check adds the reason and the fee.
   if(check)Object.assign(b,{cancelWhy:reason,fee:x.f,checked:t,seen:true});
@@ -2560,7 +2567,7 @@ async function restoreBooking(b,r){
  const feePays=(b.pays||[]).filter(p=>p.label==='キャンセル料'&&!p.moved),feeBill=!!(b.fee&&b.docs?.invoice),unpaidFee=feeBill&&!feePays.length;
  const covered=b.fee?round2(Math.max(0,Math.min(b.fee,taken(b)-(b.refunded||0)))):0,feeRc=!!(b.docs?.receipt?.fee&&!b.docs.receipt.undone),paper=covered>0.004&&(feePays.length||feeRc)?paperOf(b):null,taxed=!!paper&&gstIncluded(paper.made.issuer||companySnapshot());
  if(!await confirmPopup('予約を戻す',['この予約を戻しますか？','「日時を決める」に戻ります。予約日時は、もう一度決めてください。',...(unpaidFee?['キャンセル料の請求書は無効になり、使えなくなります。']:[]),
-  ...(covered>0.004?['キャンセル料 '+money(b.fee)+' を取りやめ、受け取った '+money(covered)+' を予約の代金に回します。']:[]),...(paper?[taxed?'キャンセル料の調整書（Adjustment note）を作ります。':'キャンセル料の取りやめを載せた領収書を作り直します。','お客様に「'+mailLabel('fee-undo')+'」のメールがすぐ届きます（'+(taxed?'調整書':'領収書')+'を添付）。','書類とメールを送るので、この操作は元に戻せません。']:['お客様へのメールは送りません。'])],{go:!paper}))return;
+  ...(covered>0.004?['キャンセル料 '+money(b.fee)+' を取りやめ、受け取った '+money(covered)+' を予約の代金に充てます。']:[]),...(paper?[taxed?'キャンセル料の調整書（Adjustment note）を作ります。':'キャンセル料の取りやめを載せた領収書を作り直します。','お客様に「'+mailLabel('fee-undo')+'」のメールがすぐ届きます（'+(taxed?'調整書':'領収書')+'を添付）。','書類とメールを送るので、この操作は元に戻せません。']:['お客様へのメールは送りません。'])],{go:!paper}))return;
  const mark=hold(b),s=seriesOf(b),t=later(b);
  // The fee's invoice stays as it was sent: made void when not paid (its link no longer works), else kept as 取りやめ.
  // An invoice later takes the next number.
@@ -2568,7 +2575,7 @@ async function restoreBooking(b,r){
  let made='';
  if(covered>0.004){made=paper?undoFeePaper(b,t,covered):'';for(const p of feePays)p.moved=t;
   b.moves=[...(b.moves||[]),{t,sum:covered,fee:b.fee,cancelAt:b.cancelAt,paper:made?paperRef(b,made):'',why:'予約を戻したため'}];
-  note(b,'キャンセル料（'+money(b.fee)+'）を取りやめ、受け取った '+money(covered)+' をこの予約の代金に回しました'+(made?'（'+fileName(b,made)+'）':''),'','pay');
+  note(b,'キャンセル料（'+money(b.fee)+'）を取りやめ、受け取った '+money(covered)+' をこの予約の代金に充てました'+(made?'（'+fileName(b,made)+'）':''),'','pay');
   // The paper goes at once, as after a refund (GST Act s.29-75(2)); so, like a refund, this step cannot be taken back.
   if(made){logWith(b,t,'fee-undo',[made],{'キャンセル料':money(b.fee),'回した金額':money(covered),'添付の書類':made==='receipt'?'領収書':'調整書'});note(b,'「'+mailLabel('fee-undo')+'」をお客様に送りました','','pay');}}
  if(b.bad)b.bads=undoBad(b.bads,later(b));
@@ -2597,7 +2604,7 @@ function sampleSteps(b,redraw){
  // お返事のお願い: the next of the two (Jobber's Quote follow-up) not sent yet since the mail waiting for 「はい」.
  const asked=Math.max(lastSent(b,'date-confirm')||0,lastSent(b,'date-ask')||0,lastSent(b,'quote-yes')||0),chased=(b.mails||[]).filter(m=>m.type==='yes-remind'&&m.t>=asked).length;
  const yes=s==='offered'&&!asking(b)&&!replyLate(b)?bookingDates(baseOf(b)).yesChases[chased]||null:null;
- if(yes)step(fmt(yes)+'になる（お返事のお願い'+(chased?'の2回目':'')+sendWord(b,'yes-remind')+'）',()=>{const waited=[...(b.mails||[])].reverse().find(m=>['date-confirm','date-ask','quote-yes'].includes(m.type));logWith(b,+yes,'yes-remind',[],{'確認の内容':waitedSubject(waited?.subject||subjectOf(waited?.html)||mailSubject(asksYes(b)?'quote-yes':'date-confirm'))});note(b,mailOff(b,'yes-remind')?'お客様の返事がまだですが、お客様の連絡の設定で、お返事のお願いは送りませんでした':'お客様の返事がまだのため、お返事のお願い（'+(chased+1)+'回目）を送りました','','date');});
+ if(yes)step(fmt(yes)+'になる（お返事のお願い'+(chased?'の2回目':'')+sendWord(b,'yes-remind')+'）',()=>{const waited=[...(b.mails||[])].reverse().find(m=>['date-confirm','date-ask','quote-yes'].includes(m.type));logWith(b,+yes,'yes-remind',[],{'確認の内容':waitedSubject(waited?.subject||subjectOf(waited?.html)||mailSubject(asksYes(b)?'quote-yes':'date-confirm'))});note(b,mailOff(b,'yes-remind')?'お客様の返事がまだですが、お客様の自動メールの設定で、お返事のお願いは送りませんでした':'お客様の返事がまだのため、お返事のお願い（'+(chased+1)+'回目）を送りました','','date');});
  // 予約日時の前のお知らせ (Jobber's Assessment and Visit Reminders): at the times set in 設定 › メールテンプレート, for the date the
  // booking or its 下見 has now (a date changed is reminded again at its new time). Each time once, in order.
  const remindStep=(type,at,stage,what,vals)=>{
@@ -2608,10 +2615,10 @@ function sampleSteps(b,redraw){
   const off=mailOff(b,type);
   step(fmt(next.t)+'になる（'+mailLabel(type)+sendWord(b,type)+'）',()=>{logWith(b,next.t,type,[],vals);Object.assign(b.mails.at(-1),{forAt:at,n:next.n});
    const site=b.site?.remind&&b.site.mail;if(site){logWith(b,next.t,type,[],{...vals,'お客様の名前':b.site.name,'お客様のメールアドレス':b.site.mail},{},true);Object.assign(b.mails.at(-1),{forAt:at,n:next.n});}
-   note(b,off?'「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）は、お客様の連絡の設定で、お客様には送りませんでした'+(site?'（現場の連絡先には送りました）':''):'お客様'+(site?'と現場の連絡先':'')+'に、「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）を送りました','',stage);});};
+   note(b,off?'「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）は、お客様の自動メールの設定で、お客様には送りませんでした'+(site?'（現場の連絡先には送りました）':''):'お客様'+(site?'と現場の連絡先':'')+'に、「'+mailLabel(type)+'」（'+what+'：'+when(at)+'）を送りました','',stage);});};
  if(s==='pick'&&b.survey&&!b.survey.done&&b.status!=='cancelled'&&+new Date(b.survey.at)>NOW)remindStep('survey-remind',b.survey.at,'survey','下見の日時',{'下見の日時':when(b.survey.at)});
  // 確かめました on the reminder's page, once a reminder for this date went.
- if(s==='fixed'&&b.at&&b.status!=='cancelled'&&!visitOk(b)&&(b.mails||[]).some(m=>m.type==='visit-remind'&&m.forAt===b.at&&!m.off&&m.to!=='site'))step('お客様がお知らせから「確かめました」を押す',()=>{b.visitOk={t:later(b),at:b.at};note(b,'お客様が、お知らせから予約日時（'+when(b.at)+'）を確かめました','','fixed');});
+ if(s==='fixed'&&b.at&&b.status!=='cancelled'&&!visitOk(b)&&(b.mails||[]).some(m=>m.type==='visit-remind'&&m.forAt===b.at&&!m.off&&m.to!=='site'))step('お客様がお知らせから「確認しました」を押す',()=>{b.visitOk={t:later(b),at:b.at};note(b,'お客様が、お知らせから予約日時（'+when(b.at)+'）を確認しました','','fixed');});
  if(s==='fixed'&&b.at&&b.status!=='cancelled'&&+new Date(b.at)>NOW)remindStep('visit-remind',b.at,'fixed','予約日時',{'予約日時':withArrival(when(b.at),b.at)});
  if(s==='offered'&&!asking(b)&&!replyLate(b))step('返事の期日を過ぎる',()=>{note(b,'お客様の返事の期日を過ぎました','warn','date');b.late=true;});
  const paid=auto=>{const sum=payUpfront(b,'決済リンク');note(b,'お客様の'+(depOf(b)?'一部入金の':'')+'決済'+(isRec(b)?'（'+money(sum)+'）':'')+'が完了しました'+(auto?'。今後は自動で支払います':''),'paid','pay');if(auto)agree(seriesOf(b),b,later(b));else if(auto===false)seriesOf(b).auto=false;b.status='fixed';log(b,later(b),'booking-fixed');payReceipt(b);};
@@ -2630,7 +2637,7 @@ function sampleSteps(b,redraw){
   step('自動の引き落としに失敗する',()=>{delete b.charging;b.failed=true;const {page,value,...inv}=b.docs.invoice;b.docs={...b.docs,invoice:{...inv,auto:false}};note(b,'自動の引き落としに失敗しました。お客様に請求書と決済リンクを送りました','warn','take');logWith(b,later(b),'auto-fail',['invoice']);});}
  if(invoiceOwed(b)){const due=invDue(b),days=invoiceRule().chase,n=b.chased||0,remind=i=>{b.chased=i+1;logWith(b,due+days[i]*864e5,'invoice-remind',[],{'請求書の金額':money(Math.max(0,left(b))),'請求書の期日':mday(due)});};
   if(!b.overdue)step(md(due)+'の期日を過ぎる（請求書の支払いがない）',()=>{b.overdue=true;note(b,'請求書の支払いの期日（'+md(due)+'）を過ぎました','warn',takeStage(b));if(days.length&&!b.noChase)remind(0);});
-  else if(n<days.length&&!b.noChase)step(md(due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'invoice-remind')+'）',()=>{note(b,(n+1)+'回目の催促のメール'+(mailOff(b,'invoice-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'),'',takeStage(b));remind(n);});}
+  else if(n<days.length&&!b.noChase)step(md(due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'invoice-remind')+'）',()=>{note(b,(n+1)+'回目の催促のメール'+(mailOff(b,'invoice-remind')?'は、お客様の自動メールの設定で送りませんでした':'を送りました'),'',takeStage(b));remind(n);});}
  if(s==='done'&&!b.paid&&!b.bad&&!b.charging&&b.docs?.invoice){const pay=(auto,tip=0)=>{const sum=left(b);note(b,'お客様の決済（'+money(sum)+'）が完了しました'+(auto?'。今後は自動で支払います':''),'paid','take');if(auto)agree(seriesOf(b),b,later(b));settle(b,'決済リンク',sum,'作業終了後');
    if(tip>0.004){const who=tipEarners(b);b.tips=[...tipsOf(b),{t:later(b),sum:tip,how:'決済リンク',kind:'company',who,by:'お客様',online:true,split:{mode:tipRule().split}}];note(b,'お客様が、チップ '+money(tip)+' を添えました（'+who.join('・')+'）','paid','take');}sendReceipt(b);};
   // A 定期 customer not paying automatically yet can keep the card for the next times when paying (Jobber: keep on file).
@@ -2844,7 +2851,7 @@ function stageBody(b,k,redraw){
 // Everything that happened to one booking, oldest first, each tagged with its stage.
 function timeline(b){
  const keys=flow(b).map(x=>x.k),fit=k=>keys.includes(k)?k:k==='pay'?'take':k==='take'?'pay':'got';
- return [{t:b.got,text:visitN(b)>1?'定期の予約として、サーバーが作りました（'+b.n+'回目）':b.byHand?'事業所が予約を作りました':'予約フォームから受付',kind:'',stage:'got'},...(b.events||[]).map(e=>({...e,stage:fit(e.stage||'got')})),
+ return [{t:b.got,text:visitN(b)>1?'定期の予約を、自動で作りました（'+b.n+'回目）':b.byHand?'事業所が予約を作りました':'予約フォームから受付',kind:'',stage:'got'},...(b.events||[]).map(e=>({...e,stage:fit(e.stage||'got')})),
   ...(isArchived(b)&&!b.archived?[{t:archiveAt(b),text:autoArchiveText(b)+'、自動でしまいました',kind:'',stage:'got'}]:[]),
   ...(b.mails||[]).map(m=>({t:m.sentAt??m.t,mail:m,stage:fit((m.type==='refund-mail'&&m.from)||MAIL_STAGE[m.type]||'got')}))].sort((x,y)=>x.t-y.t);
 }
@@ -2939,7 +2946,7 @@ const billOf=b=>isRec(b)?UNIT_NAMES[unitOf(b)]:'—';
 const howPay=b=>depOf(b)?'一部入金':pre(b)?'全額前払い':'後払い';
 // Only 全額前払い takes money automatically; the customer says yes or no at the first payment.
 // あり shows, on hover, the consent as the customer agreed to it (when, and the words).
-const autoPay=b=>!isRec(b)||!autoOffer()?'なし':seriesOf(b).auto?(c=>c?tipText('あり（'+(c.t?md(c.t)+'に同意':'同意あり')+'）','同意した日時：'+(c.t?fmt(c.t):'—')+'\n\n同意の文：\n'+c.text):'あり')(consentOf(seriesOf(b))):pre(b)&&visitN(b)===1&&!taken(b)?'1回目の決済で選ぶ':'なし';
+const autoPay=b=>!isRec(b)||!autoOffer()?'なし':seriesOf(b).auto?(c=>c?tipText('あり（'+(c.t?md(c.t)+'に同意':'同意あり')+'）','同意した日時：'+(c.t?fmt(c.t):'—')+'\n\n同意の文：\n'+c.text):'あり')(consentOf(seriesOf(b))):pre(b)&&visitN(b)===1&&!taken(b)?'1回目の決済でお客様が選ぶ':'なし';
 // 種類 and 自動の引き落とし only mean something to a vendor that takes 定期 bookings.
 const recurringOn=()=>vendorSetting('recurring')==='on';
 const partHead=(title,...tools)=>el('div',{class:'rough-bk-parthead'},el('h3',{},...[title].flat()),el('div',{class:'rough-bk-parttools'},...tools.filter(Boolean)));
@@ -3021,7 +3028,7 @@ function onMyWay(b,r,me=ME){
  roughDialog('向かっています',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:b.name+' 様（'+b.mail+'）'}),el('div',{class:'root-setting-row'},field('到着まで',mins,292),temps.length?field('返信テンプレート',pick,292):null),ft),
   {width:640,saveLabel:'送る',tip:'現場へ向かう時に、お客様へ到着の時刻を知らせます。\n1. 何分後に着くかを選びます。\n2. 返信テンプレート（到着のお知らせ・到着の遅れ）を選ぶと、メッセージに入ります。\n3. 「送る」を押すと、すぐにメールで届きます。\n\nほかのメールのように10分は待ちません（到着の前に届くように）。\n送ったメールは、予約の途中経過と、顧客名簿のMSGに残ります。\n返信テンプレートの文は、設定の「メールテンプレート」で直せます。',async onSave(){
   ft.setError('');const body=text.value.trim();if(!body){ft.setError('メッセージを入力してください。');text.focus();return '入力を確認してください。';}
-  if(!await confirmPopup('向かっています',['このメッセージを、今すぐお客様に送りますか？',b.name+' 様（'+b.mail+'）','到着の予定：'+hm(arrive())+'（'+mins.value+'分後）'],{go:true,tip:'業者の共通のアドレスから、メールですぐに送ります。\n送った後は取り消せません。\nこの見本では、実際には送りません。'}))return false;
+  if(!await confirmPopup('向かっています',['このメッセージを、今すぐお客様に送りますか？',b.name+' 様（'+b.mail+'）','到着の予定：'+hm(arrive())+'（'+mins.value+'分後）'],{go:true,tip:'事業所のメールアドレスから、すぐに送ります。\n送った後は取り消せません。\nこの見本では、実際には送りません。'}))return false;
   const t=later(b),eta=hm(arrive()),subject='まもなくお伺いします（受付番号 '+b.no+'）',html=messageSheet('day-of',{name:b.name,mail:b.mail,subject,body}).outerHTML;
   b.mails=[...(b.mails||[]),{type:'day-of',t,sentAt:t,html,subject,text:body,who:me,mins:Number(mins.value),files:[]}];
   note(b,me+'が、お客様に「向かっています」を送りました（'+eta+'ごろ到着・'+mins.value+'分後）','','fixed');
@@ -3031,7 +3038,7 @@ function onMyWay(b,r,me=ME){
 // https://help.getjobber.com/hc/en-us/articles/13004689565463-Arrival-Windows ): the customer pressed 確かめました on the page the
 // reminder's button opens. It stands for the date it was pressed for; a date changed later is to be checked again.
 const visitOk=b=>b.visitOk&&b.visitOk.at===b.at?b.visitOk:null;
-const visitOkText=b=>{const x=visitOk(b);return x?'確かめました（'+fmt(x.t)+'）':'まだ';};
+const visitOkText=b=>{const x=visitOk(b);return x?'確認しました（'+fmt(x.t)+'）':'まだ';};
 // 顧客名簿のメモ on the booking (Jobber's linked notes: a client's notes show on its requests, quotes, jobs and invoices,
 // https://help.getjobber.com/en/articles/notes-and-attachments/ ): the customer's notes, pinned first and newest next, and the
 // note kept on the booking's address. Shown at the bottom of 受付, of the staff's 予約の内容 and as
@@ -3079,17 +3086,17 @@ const fieldOf=(b,f)=>b.fields&&f.id in b.fields?b.fields[f.id]:f.value;
 function fieldRows(b,r){
  const list=fieldsFor('booking',b.got);
  return list.map((f,i)=>[f.name,clipText(fieldText(f,fieldOf(b,f))||'—'),r&&b.status!=='cancelled'&&i===list.length-1?
-  button(icon('edit'),()=>fieldsDialog(b,r,list[0]),{class:'rough-icon-button rough-bk-fieldsedit','aria-label':'自由な欄を直す',title:'自由な欄を直す'}):null]);
+  button(icon('edit'),()=>fieldsDialog(b,r,list[0]),{class:'rough-icon-button rough-bk-fieldsedit','aria-label':'追加の項目を直す',title:'追加の項目を直す'}):null]);
 }
 function fieldsDialog(b,r,first){
  const list=fieldsFor('booking',b.got),ctls=list.map(f=>({f,c:fieldControl(f,fieldOf(b,f))})),fs=ctls.map(({f,c})=>field(f.name,c.node,600));
- roughDialog('自由な欄',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),...fs),{tip:'設定の「自由な欄」で決めた、この業者だけの欄です。\n社内の人だけが見ます（お客様には届きません）。\n欄を足す・名前を変える時は、設定の「自由な欄」から行います。',onSave(){
+ roughDialog('追加の項目',el('div',{class:'rough-form'},el('p',{class:'root-setting-help',text:'受付番号 '+b.no+'　'+b.name+' 様'}),...fs),{tip:'設定の「追加の項目」で決めた、この事業所だけの項目です。\n社内の人だけが見ます（お客様には届きません）。\n項目を足す・名前を変える時は、設定の「追加の項目」から行います。',onSave(){
   let bad=null;ctls.forEach(({c},i)=>{const e=c.check();fs[i].setError(e);if(e&&!bad)bad=fs[i];});
   if(bad){bad.querySelector('input,select')?.focus();return '入力を確認してください。';}
   const was=Object.fromEntries(list.map(f=>[f.id,fieldOf(b,f)])),now=Object.fromEntries(ctls.map(({f,c})=>[f.id,c.read()]));
   const moved=list.filter(f=>fieldText(f,was[f.id])!==fieldText(f,now[f.id]));if(!moved.length)return;
-  b.fields={...b.fields,...now};note(b,'自由な欄を直しました（'+moved.map(f=>f.name+'：'+(fieldText(f,was[f.id])||'なし')+' → '+(fieldText(f,now[f.id])||'なし')).join('、')+'）','','got');
-  r();toast('受付番号 '+b.no+'：自由な欄を保存しました');}});
+  b.fields={...b.fields,...now};note(b,'追加の項目を直しました（'+moved.map(f=>f.name+'：'+(fieldText(f,was[f.id])||'なし')+' → '+(fieldText(f,now[f.id])||'なし')).join('、')+'）','','got');
+  r();toast('受付番号 '+b.no+'：追加の項目を保存しました');}});
  setTimeout(()=>document.querySelector('dialog[open]:last-of-type [aria-label="'+first.name+'"], dialog[open]:last-of-type [aria-label^="'+first.name+'の"]')?.focus());
 }
 // Jobber's profitability strip: price, less item cost, labour and expenses, is the profit; hidden with one click.
@@ -3125,7 +3132,7 @@ function itemsCard(b,r,title='料金明細'){
  const none=()=>el('span',{class:'rough-bk-none',text:'—'});
  // GST: each line's, as Jobber's line items are taxable or exempt (なし: a GST-free line).
  const table=lines([['品目'],['説明'],['数量',1],['原価',1],['単価',1],...(tax?[['GST',1]]:[]),['合計',1]],linesOf(b).map(x=>el('tr',{},el('td',{},clipText(x.name,'rough-bk-itemname')),el('td',{},x.extra?clipText('日時を追加'):x.desc?clipText(x.desc):none()),
-  numCell(isDiscount(x)?'—':String(x.qty)),numCell(x.cost?money(x.cost):'—'),numCell(isDiscount(x)?'—':money(Number(x.unit)||0)),...(tax?[numCell(isDiscount(x)?'按分':gstFree(x)?'なし':'10%')]:[]),numCell(money(lineSum(x))))));
+  numCell(isDiscount(x)?'—':String(x.qty)),numCell(x.cost?money(x.cost):'—'),numCell(isDiscount(x)?'—':money(Number(x.unit)||0)),...(tax?[numCell(isDiscount(x)?'明細に合わせる':gstFree(x)?'なし':'10%')]:[]),numCell(money(lineSum(x))))));
  table.querySelector('table').append(el('tfoot',{},foot('原価の合計',money(cost)),q?foot('見積書の金額',money(b.quote)):null,b.final!=null?foot('確定金額',money(b.final)):null,foot('合計'+inGst('（GST込み）'),money(amount(b)),true),tax?foot('うちGST',money(gstFromSum(round2(amount(b)*gstShare(b))))):null));
  return el('section',{class:'rough-bk-part rough-bk-ask rough-bk-items'},partHead(title),table);
 }
@@ -3166,7 +3173,7 @@ function timerDialog(b,r){
     return el('tr',{},el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(n,24),clipText(n))),el('td',{},here?el('strong',{text:now.name}):clipText(now.name)),el('td',{class:'rough-timer-since',text:now.since||'—'}),el('td',{class:'rough-timer-act'},act));}))));};
  const done=()=>{r();paint();};
  paint();
- roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠管理の「出退勤」にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠管理のその日のマスを押し、「打刻を直す」で直します。',quietOnTop:true});
+ roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠管理の「出退勤」にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠管理の「出退勤」で、その日の行を押します。',quietOnTop:true});
 }
 // The same fields as 経費's 申請 (rough-expenses-view.js): 仕入れ先 offers the names entered before (newest first), and the
 // 勘定科目 starts from the kind its 品目 names (設定 › 経費の種類と承認先) until the person picks one.
@@ -3259,7 +3266,7 @@ function reportPage(d){
   el('p',{class:'rough-doc-ask',text:'ご不明な点は、'+[c.name,c.phone,c.email].filter(Boolean).join('・')+' までお問い合わせください。'}),
   el('div',{class:'rough-doc-foot'},el('span',{text:d.no+'・作業の報告'}),el('span',{text:'1 / 1 ページ'})));
 }
-const REPORT_TIP='お客様に送るチェックリストの結果と、お客様に見せる写真をまとめた書類です。\n作業を終了した後の最初のメール（領収書・請求書）に添付します。\n送った後に直しても、送った書類は変わりません。\n\n本番では、サーバーがこの形のPDFを作ります。';
+const REPORT_TIP='お客様に送るチェックリストの結果と、お客様に見せる写真をまとめた書類です。\n作業を終了した後の最初のメール（領収書・請求書）に添付します。\n送った後に直しても、送った書類は変わりません。\n\n本番では、この形のPDFが自動で作られます。';
 const openReport=b=>docLightbox(reportPage(b.report?.page||reportData(b)),fileName(b,'report'),{print:true,tip:REPORT_TIP});
 function checklistDialog(b,r,{missing=false}={}){
  const forms=formsOf(b),ctl=[];
@@ -3371,7 +3378,7 @@ function ownTimerTool(b,r,me){
  if(!timing(b))return null;
  return button([icon('clock'),' タイマー開始'],async()=>{if(await startFor(me,'job:'+b.no))r();},{class:'primary','aria-label':'作業のタイマーを開始'});
 }
-const fieldDoneLabel=b=>b.fieldDone?label('現場での終了',b.fieldDone.by+'（'+fmt(b.fieldDone.t)+'）'):null;
+const fieldDoneLabel=b=>b.fieldDone?label('現場で終了を押した人',b.fieldDone.by+'（'+fmt(b.fieldDone.t)+'）'):null;
 function fieldFinishTool(b,r,me){
  if(statusOf(b)!=='fixed'||!fieldWorker(b,me))return null;
  if(b.fieldDone)return el('span',{class:'rough-bk-fielddone'},icon('check'),' 作業を終了しました（'+fmt(b.fieldDone.t)+'）');
@@ -3424,10 +3431,10 @@ function flowCards(b,r){
  const moneyCards=(t,k)=>[billCard(b,r,t,mailLine(k)),itemsCard(b,r),profitCard(b,r)];
  // The cards of each step; the first card's title is the step's name.
  const cards={
-  got:t=>[card(t,[isArchived(b)?button('戻す',()=>unarchive(b,r),{'aria-label':'しまった依頼を戻す'}):canArchive(b)?button('しまう',()=>archiveRequest(b,r),{class:'rough-side','aria-label':'依頼をしまう'}):null],isArchived(b)?archivedLine(b):null,reception(b,r))],
+  got:t=>[card(t,[isArchived(b)?button('戻す',()=>unarchive(b,r),{'aria-label':'しまってある依頼を戻す'}):canArchive(b)?button('しまう',()=>archiveRequest(b,r),{class:'rough-side','aria-label':'依頼をしまう'}):null],isArchived(b)?archivedLine(b):null,reception(b,r))],
   survey:t=>{const v=b.survey,open=!v.done&&s==='pick'&&b.status!=='cancelled';
    return [card(t,open?[button('変更',()=>surveyDialog(b,r),{'aria-label':'下見を変更'}),button('下見を取り消す',()=>dropSurvey(b,r)),button('終了',()=>endSurvey(b,r),{'aria-label':'下見を終了',class:'primary'})]:[],mailLine('survey'),
-    el('div',{class:'rough-bk-stats'},label('下見の日時',when(v.at)),label('下見の長さ',hoursText(v.len)),label('担当',withAway(whoNode(v.staff),open?awayMark(b,'survey'):null)),v.done?label('終了した日時',fmt(v.done.t)):null,v.done?.memo?label('下見のメモ',clipText(v.done.memo)):null))];},
+    el('div',{class:'rough-bk-stats'},label('下見の日時',when(v.at)),label('下見の所要時間',hoursText(v.len)),label('担当',withAway(whoNode(v.staff),open?awayMark(b,'survey'):null)),v.done?label('終了した日時',fmt(v.done.t)):null,v.done?.memo?label('下見のメモ',clipText(v.done.memo)):null))];},
   date:t=>s==='pick'&&surveyOpen(b)?[card(t,[],mailLine('date'),later('下見が終わった後に、見積書を付けて予約日時を決めます。'))]:[card(s==='pick'?[t,infoTip('移動の時間は、車での移動の目安です。\nその日の最初の予約へは、会社情報に登録した事業所の住所から計算します。\n本番ではGoogleマップで計算します（見本の数字は仮のものです）。','移動の時間の説明')]:t,s==='pick'?[canSurvey(b)?button('下見を決める',()=>surveyDialog(b,r)):null,button('他の日時を提案',()=>propose(b,r))]:[s==='offered'&&!asking(b)?infoTip(APPROVE_TIP,'承認の説明'):null,s==='offered'&&!asking(b)?button('承認',()=>recordAnswer(b,r)):null,s==='offered'&&asking(b)?button('見積書を直す',()=>quoteDialog(b,r,null,{resend:true}),{class:'primary'}):null,s==='fixed'?button('日時を追加',()=>addDate(b,r)):null,['offered','unpaid','fixed'].includes(s)?button('日時を変更',()=>changeDate(b,r)):null,canUnset(b)?button('日時を取り消す',()=>unsetDate(b,r)):null,canSkip(b)?button('この回を休む',()=>skipVisit(b,r)):null],
    mailLine('date'),
    s==='pick'&&b.declined?later('お客様の返事（'+fmt(b.declined.t)+'）：提案した日時は都合が悪い'+(b.declined.words?'「'+b.declined.words+'」':'')):null,
@@ -3494,14 +3501,14 @@ function billCard(b,r,title='支払い・書類',wait=null){
   el('td',{text:p.sentAt?fmt(p.sentAt):'—'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:p.end.how==='void'?'無効':p.end.how==='undone'?'取りやめ':'差し替え'})),numCell(money(p.value)),numCell('—'),el('td',{}))));
  if(monthAfter(b)&&!b.docs?.month&&!b.docs?.receipt&&b.status!=='cancelled')docRows.push(el('tr',{},el('td',{text:'請求書（1か月分）'}),el('td',{text:'毎月の請求日にまとめて作ります'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:'これから'})),numCell(money(amount(b))),numCell(money(Math.max(0,left(b)))),el('td',{})));
  else if(!monthly(b)&&!b.docs?.invoice&&!b.docs?.receipt&&b.status!=='cancelled'&&s!=='done')docRows.push(el('tr',{},el('td',{text:'請求書・領収書'}),el('td',{text:'作業を終了した時に作ります'}),el('td',{},el('span',{class:'rough-bk-status is-finished',text:'これから'})),numCell(money(amount(b))),numCell(money(Math.max(0,left(b)-owedExtra(b)))),el('td',{})));
- if(b.status!=='cancelled'&&s!=='done')for(const x of (b.extra||[]).filter(payFirst))docRows.push(el('tr',{},el('td',{},clipText('追加の料金（'+md(x.at)+'・日時の前に決済）')),el('td',{text:'—'}),el('td',{},x.paid?el('span',{class:'rough-bk-status is-done',text:'支払い済み'}):el('span',{class:'rough-bk-status is-finished',text:!x.ok?'返事待ち':'これから'})),numCell(money(x.add)),numCell(money(x.paid?0:x.add)),el('td',{})));
+ if(b.status!=='cancelled'&&s!=='done')for(const x of (b.extra||[]).filter(payFirst))docRows.push(el('tr',{},el('td',{},clipText('追加の料金（'+md(x.at)+'・作業の前に支払う）')),el('td',{text:'—'}),el('td',{},x.paid?el('span',{class:'rough-bk-status is-done',text:'支払い済み'}):el('span',{class:'rough-bk-status is-finished',text:!x.ok?'返事待ち':'これから'})),numCell(money(x.add)),numCell(money(x.paid?0:x.add)),el('td',{})));
  const reminds=(b.mails||[]).filter(m=>['payment-remind','invoice-remind'].includes(m.type));
  const pays=tab==='pays'?payRows(b,r):[];
  const tipsHere=tab==='pays'?tipRows(b,r):[];
  const body=tab==='pays'?el('div',{},lines([['受け取った日時'],['内容'],['受け取り方法'],['状態'],['金額',1],['',1]],[...(pays.length?pays:[emptyRow(6,'まだ受け取っていません。')]),...tipsHere]),
    tipOpen(b)?el('div',{class:'rough-bk-tipbar'},button('チップを記録',()=>tipDialog(b,ME,true,r),{class:'rough-side'})):null)
   :tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1],['',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(6,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
-  :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)+mailState(m)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':s==='done'&&mailOff(b,'invoice-remind')?'このお客様は、連絡の設定で支払いの催促を止めています。期日を過ぎても、催促のメールは送りません。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
+  :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)+mailState(m)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':s==='done'&&mailOff(b,'invoice-remind')?'このお客様は、自動メールの設定で支払いの催促を止めています。期日を過ぎても、催促のメールは送りません。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
   partHead(title,...acts),wait,cardFailLine(b),
   s==='unpaid'&&!dep&&!monthly(b)&&!b.charging?payStats(b,label('金額',money(dueNow(b)))):el('div',{class:'rough-bk-stats'},label('支払いの時期',howPay(b)),dep?label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))):null,label('受け取り済み',money(taken(b))),b.refunded?label('返金済み',money(b.refunded)):null,
@@ -3642,8 +3649,8 @@ function seriesSteps(b,step){
   // Past the due date: Jobber's overdue follow-ups, a set number of days after it (two at most), until it is paid.
   x.due??=monthDue(b,k,x.t);const days=recurringRule().chase,n=x.chased||0,remind=i=>{x.chased=i+1;logWith(b,x.due+days[i]*864e5,'month-remind',[],{'請求の月':monthName(k),'支払いの金額':money(x.sum),'支払いの期日':mday(x.due)});};
   if(x.due&&!x.overdue)step(md(x.due)+'の期日を過ぎる（'+monthName(k)+'分の支払いがない）',()=>{x.overdue=true;monthLate(s,k,'overdue');
-   note(b,monthName(k)+'分の支払いの期日（'+md(x.due)+'）を過ぎました'+(days.length?'。'+md(x.due+days[0]*864e5)+'の催促のメール'+(mailOff(b,'month-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'):''),'warn',ahead?'pay':'take');if(days.length)remind(0);});
-  else if(x.overdue&&n<days.length)step(md(x.due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'month-remind')+'）',()=>{note(b,monthName(k)+'分の'+(n+1)+'回目の催促のメール'+(mailOff(b,'month-remind')?'は、お客様の連絡の設定で送りませんでした':'を送りました'),'warn',ahead?'pay':'take');remind(n);});}
+   note(b,monthName(k)+'分の支払いの期日（'+md(x.due)+'）を過ぎました'+(days.length?'。'+md(x.due+days[0]*864e5)+'の催促のメール'+(mailOff(b,'month-remind')?'は、お客様の自動メールの設定で送りませんでした':'を送りました'):''),'warn',ahead?'pay':'take');if(days.length)remind(0);});
+  else if(x.overdue&&n<days.length)step(md(x.due+days[n]*864e5)+'になる（'+(n+1)+'回目の催促'+sendWord(b,'month-remind')+'）',()=>{note(b,monthName(k)+'分の'+(n+1)+'回目の催促のメール'+(mailOff(b,'month-remind')?'は、お客様の自動メールの設定で送りませんでした':'を送りました'),'warn',ahead?'pay':'take');remind(n);});}
 }
 // 予定を変更 (Jobber「Edit All Visits」→「Update Incomplete Visits」): how often, the weekday and the time, from the first
 // visit of the new schedule. The visits made and not come yet move to it in order, keeping their 受付番号 and money (Jobber
@@ -3730,7 +3737,7 @@ function reopenPlan(b,r){
  const preview=el('div',{class:'rough-preview-slot'}),sync=()=>{fd.setError('');ft.setError('');preview.replaceChildren(mailWith(b,'plan-reopen',[],baseOf(b),{...values(b),...vals()}));};
  for(const x of [every,date,time])x.addEventListener(x===every?'change':'input',sync);sync();
  roughDialog('定期を再開',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:'終えた日：'+md(s.ended.t)+(last?'（最後の予約 '+when(last.at)+'）':'')}),fe,el('div',{class:'root-setting-row'},fd,ft),
-  el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'再開',tip:'終えた定期を、選んだ日から再開します。\nその日から、サーバーがいつもどおり次の予約を作ります。\n終えた時に取り消した予約は、戻りません。\n\nお客様に、再開のお知らせのメールが届きます。',async onSave(){
+  el('h3',{text:'お客様に届く自動メール'}),preview),{width:640,saveLabel:'再開',tip:'終えた定期を、選んだ日から再開します。\nその日から、いつもどおり次の予約が自動で作られます。\n終えた時に取り消した予約は、戻りません。\n\nお客様に、再開のお知らせのメールが届きます。',async onSave(){
   const a=anchor();
   fd.setError(date.value?'':'日付を入力してください。');ft.setError(time.value?'':'時刻を入力してください。');
   if(!a){(date.value?time:date).focus();return '入力を確認してください。';}
@@ -3830,13 +3837,13 @@ function planRefund(b,k,r){
  const s=seriesOf(b),x=s.bills[k],most=unusedOf(s,k),rc=x.rc,taxed=!!rc&&gstIncluded(rc.issuer||companySnapshot());
  const input=el('input',{type:'number',min:'0.01',step:'0.01',max:String(most),placeholder:String(most)}),f=field('返金する金額（$）',input,292,el('p',{class:'root-setting-help',text:'返金できる残りの金額：'+money(most)}));
  const fp=field('返金する支払い',el('p',{class:'rough-bk-nowdate',text:'定期（'+monthName(k)+'分）（'+x.how+'）　'+money(x.sum)}),600,el('p',{class:'root-setting-help',text:REFUND_HOW[byCompany(x.how)?'card':'hand']}));
- const why=el('input',{type:'text',placeholder:'例：定期を終えたため、行わない予約の分'}),fw=field('返金の理由',why,600);
+ const why=el('input',{type:'text',placeholder:'例：定期を終えたため、行わない予約の分'}),fw=field('理由',why,600);
  const sent=rc?'お客様に「'+mailLabel('refund-mail')+'」のメールが届きます（'+(taxed?'調整書':'返金を載せた領収書')+'を添付）。':null;
  roughDialog('返金',el('div',{class:'rough-form'},fp,f,rc?fw:null),{saveLabel:'確定',tip:monthName(k)+'分で先に受け取ったお金のうち、定期を終えたため行わない予約の分です。\n全額でも、一部でも返金できます。\n\n'+x.how+'で受け取った支払いです。\n'+(byCompany(x.how)?'決済会社で、元のカードに返金します。':'お客様にお返しした後に、記録します。')+(rc?'\n\n1か月分の領収書を作った後の返金です。\n'+(taxed?'返金した分の調整書（Adjustment note）を作り、お客様に送ります。\n税務署（ATO）の決まりで、GSTを申請している会社は、Tax invoice（GSTの書かれた請求書・領収書）の金額を減らした時に、調整書を出します。':'返金を載せた1か月分の領収書を作り直し、お客様に送ります。\n前の領収書は、書類の欄に「前の版」として残ります。'):''),onSave(){
   const v=Number(input.value);f.setError('');fw.setError('');
   if(!input.value||!(v>0)){f.setError('金額を入力してください。');input.focus();return '入力を確認してください。';}
   if(v>most+1e-9){f.setError(money(most)+' までの金額を入力してください。');input.focus();return '入力を確認してください。';}
-  if(rc&&!why.value.trim()){fw.setError('返金の理由を入れてください。書類とメールに載ります。');why.focus();return '入力を確認してください。';}
+  if(rc&&!why.value.trim()){fw.setError('理由を入れてください。書類とメールに載ります。');why.focus();return '入力を確認してください。';}
   const card=byCompany(x.how);
   confirmPopup('返金を確定',[money(v)+(card?' を返金しますか？':' の返金を記録しますか？'),'お支払い：定期（'+monthName(k)+'分）（'+x.how+'）',card?REFUND_HOW.card:'お客様にお返ししたことを記録します。',...(card?['決済会社への返金は、取り消せません。']:[]),...(sent?[sent]:[])],{go:!card}).then(ok=>{if(!ok)return;
    const t=later(b),sum=round2(v),text=why.value.trim(),carrier=seriesBookings(s.id).filter(y=>(y.mails||[]).some(m=>m.files?.includes('monthrc@'+k))).at(-1)||b;
@@ -3885,7 +3892,7 @@ function seriesCard(b,r){
  const asking=s.change&&!wait?el('div',{class:'rough-bk-mailwait'},icon('envelope'),el('span',{text:'変更の確認中：'+changeText(s,s.change,unit)+'（お客様の返事を待っています）'})):null;
  const visits=()=>[...list.map(x=>el('tr',{class:x===b?'is-current':''},el('td',{text:x.n+'回目'}),el('td',{},x.at?listWhen(x.at):'日時未選択'),
    el('td',{},x===b?el('strong',{text:x.no}):el('a',{href:bookingHref(x.no),text:x.no})),el('td',{},listState(x)),el('td',{},listPay(x)),numCell(money(amount(x))))),
-  ...(next?[el('tr',{},el('td',{text:(list.at(-1).n+1)+'回目'}),el('td',{},listWhen(next)),el('td',{},tipText('—','前の予約日時が過ぎると、サーバーがこの予約を作り、お客様に日時と金額を知らせます。')),el('td',{},dotText('これから','grey')),el('td',{},none()),numCell(money(planPrice(s))))]:[])];
+  ...(next?[el('tr',{},el('td',{text:(list.at(-1).n+1)+'回目'}),el('td',{},listWhen(next)),el('td',{},tipText('—','前の予約日時が過ぎると、この予約が自動で作られ、お客様に日時と金額のメールが届きます。')),el('td',{},dotText('これから','grey')),el('td',{},none()),numCell(money(planPrice(s))))]:[])];
  const months=()=>monthRows(b).map(x=>el('tr',{},el('td',{text:monthName(x.k)+'分'}),el('td',{},tipText(x.count+'回',x.dates.length?x.dates.map(md).join('、'):'まだありません')),el('td',{text:md(x.t)}),el('td',{text:x.due?md(x.due):'—'}),el('td',{},dotText(...MONTH_STATE[x.state])),numCell(money(x.sum)),monthMore(b,x.k,r)));
  const end=s.ended?el('p',{class:'rough-bk-later',text:(s.ended.by==='customer'?'お客様が '+md(s.ended.t)+' に、メールから定期をやめました。':'定期は '+md(s.ended.t)+(s.ended.until?' に終わりの日を過ぎて、終わりました。':' に終えました。'))+'この後の予約は作りません。'}):null;
  const held=Object.keys(s.bills).map(k=>[k,unusedOf(s,k)]).filter(([,v])=>v>0.004).map(([k,v])=>el('div',{class:'rough-bk-mailwait'},el('span',{text:monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を返金していません'}),button('返金',()=>planRefund(b,k,r),{class:'rough-bk-refund'})));
@@ -4066,7 +4073,7 @@ export function roughBookingsView(query=new URLSearchParams()){
  const change=(k,v)=>{state[k]=v;state.page=1;render();};search.addEventListener('input',()=>change('search',search.value));
  const staffNames=STAFF.map(x=>x.name);
  // Like Jobber's list: what needs the vendor and what is late come first, and every choice shows how many there are now.
- const STATUS_PICKS=[['need','対応が必要'],['late','遅れ'],...Object.entries(STATUS).map(([v,[l]])=>[v,l]),['cancelled','キャンセル'],['archived','しまった依頼']];
+ const STATUS_PICKS=[['need','対応が必要'],['late','遅れ'],...Object.entries(STATUS).map(([v,[l]])=>[v,l]),['cancelled','キャンセル'],['archived','しまってある依頼']];
  const statusPick=select('対応状況',[{value:'',label:'すべての対応状況'},...STATUS_PICKS.map(([value,label])=>({value,label}))],'',v=>change('status',v));
  // An archived request shows only under しまった依頼 (Jobber's Archived filter), or when opened by its number.
  const statusHas=(b,v,need)=>v==='archived'?isArchived(b):v==='need'?need.has(b):v==='late'?b.status!=='cancelled'&&stateOf(b)[1]==='late':!isArchived(b)&&(b.status==='cancelled'?'cancelled':statusOf(b))===v;
