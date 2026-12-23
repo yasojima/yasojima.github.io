@@ -131,7 +131,7 @@ const sent=(type,t)=>({type,t});
 const received=got=>[sent('booking-reply',got),sent('booking-notice',got)];
 const BASE=[
  {no:'R-0000001024',via:'gbp',id:'C-000124',name:'Emma Wilson',phone:'+61 2 5550 0124',mail:'emma.wilson@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'24 Crown Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 09:30'),media:[{kind:'photo',subject:'sofa'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'fridge'},{kind:'video',subject:'room',length:'0:18'}],found:'Google検索',status:'pick',slots:[slot('2026-12-14T10:00',[['9:00','Chatswood'],['14:00','Parramatta']],['Alex Morgan','Priya Nair']),slot('2026-12-15T13:00',[],['Alex Morgan']),slot('2026-12-16T09:00',[['9:00','Surry Hills']],['Priya Nair','Marcus Bell'])]},
- {no:'R-0000001023',via:'',id:'C-000123',name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'8 King Street, Newtown, NSW 2042',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'},{kind:'video',subject:'stairs',length:'0:24'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['8:00','Newtown'],['11:00','Glebe'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-19T11:00',[['8:00','Manly'],['14:00','Manly']],['Alex Morgan','Marcus Bell'])]},
+ {no:'R-0000001023',via:'',id:'C-000123',inbox:[{t:T('12-07 11:32'),text:'写真を2枚送ります。冷蔵庫は2階にあります。',media:[{kind:'photo',subject:'fridge'},{kind:'photo',subject:'stairs'}]}],name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'8 King Street, Newtown, NSW 2042',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'},{kind:'video',subject:'stairs',length:'0:24'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['8:00','Newtown'],['11:00','Glebe'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-19T11:00',[['8:00','Manly'],['14:00','Manly']],['Alex Morgan','Marcus Bell'])]},
  {no:'R-0000001022',via:'facebook',id:'C-000098',name:'Olivia Brown',phone:'+61 2 5550 0122',mail:'olivia.brown@example.com',flag:'new',markers:[],service:'不用品回収 軽トラ',price:165,address:'71 Glebe Point Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-06 13:40'),media:[{kind:'photo',subject:'mattress'},{kind:'photo',subject:'boxes'}],slots:[slot('2026-12-10T10:00',[['9:00','Pyrmont'],['10:00','Ultimo'],['13:00','Glebe']],['Priya Nair']),slot('2026-12-11T10:00',[['10:00','Manly'],['14:00','Bondi']],['Priya Nair'])],found:'広告媒体',status:'offered',at:'2026-12-17T10:00',late:true,mails:[...received(T('12-06 13:40')),sent('date-confirm',T('12-06 15:05'))]},
  {no:'R-0000001021',via:'google',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'used',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00',[['14:00','Pyrmont']],['Alex Morgan','Priya Nair']),slot('2026-12-15T09:00',[],['Alex Morgan','Marcus Bell']),slot('2026-12-16T13:00',[['9:00','Chatswood'],['11:00','Manly']],['Priya Nair'])],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
  {no:'R-0000001020',via:'',id:'C-000052',inbox:[{t:T('12-07 16:20'),text:'当日は家の前に車を停められないので、裏の駐車場に入ってください。'}],name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00',[['9:00','Bondi']],['Alex Morgan','Priya Nair']),slot('2026-12-15T10:00',[],['Priya Nair']),slot('2026-12-17T14:00',[['10:00','Paddington']],['Alex Morgan'])],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
@@ -166,16 +166,16 @@ const MORE=[
  ['Jack Robinson','エアコンの取り外し・取り付け',150,'31 Campbell Parade, Bondi, NSW 2026','2026-12-03T09:30','Priya Nair',0,true],
  ['Isla Walker','不用品回収 1トン車',330,'2 Victoria Avenue, Chatswood, NSW 2067','2026-12-04T15:30','Marcus Bell',1,true,()=>({giveBack:30})],
  ['William Young','ハウスクリーニング 2寝室',280,'45 Oxford Street, Paddington, NSW 2021','2026-12-05T10:00','Priya Nair',0,true,()=>({extra:60})],
- ['Grace King','不用品回収 2トン車',550,'18 Church Street, Parramatta, NSW 2150','2026-12-05T13:30','Aチーム',2,true],
+ ['Grace King','不用品回収 2トン車',550,'18 Church Street, Parramatta, NSW 2150','2026-12-05T13:30','Aチーム',2,true,()=>({inbox:[{t:T('12-07 14:05'),text:'領収書の宛名を、会社名の「King & Co」にしてもらえますか？'}]})],
  ['Henry Wright','不用品回収 2トン車',550,'7 The Corso, Manly, NSW 2095','2026-12-08T08:30','Cチーム',2,false,()=>({site:{name:'Daniel Brooks',phone:'+61 2 5550 0409',mail:'daniel.brooks@example.com',remind:true}})],
  ['Chloe Scott','不用品回収 軽トラ',165,'60 Redfern Street, Redfern, NSW 2016','2026-12-08T13:30','Priya Nair',0,false],
  ['Lucas Green','エアコンの取り外し・取り付け',150,'12 Harris Street, Pyrmont, NSW 2009','2026-12-09T09:00','Alex Morgan',0,false],
- ['Zoe Adams','不用品回収 1トン車',330,'88 King Street, Newtown, NSW 2042','2026-12-09T14:00','Marcus Bell',1,false],
+ ['Zoe Adams','不用品回収 1トン車',330,'88 King Street, Newtown, NSW 2042','2026-12-09T14:00','Marcus Bell',1,false,()=>({inbox:[{t:T('12-06 18:20'),text:'わかりました。当日はよろしくお願いします。'}]})],
  ['Thomas Baker','ハウスクリーニング 2寝室',280,'5 Crown Street, Surry Hills, NSW 2010','2026-12-10T10:30','Alex Morgan',2,false],
  ['Ruby Nelson','不用品回収 2トン車',550,'27 George Street, Sydney, NSW 2000','2026-12-11T08:00','Bチーム',2,false],
  ['Ethan Carter','不用品回収 1トン車',330,'3 Mountain Street, Ultimo, NSW 2007','2026-12-11T13:00','Marcus Bell',1,false],
- ['Sophie Mitchell','不用品回収 軽トラ',165,'40 Hall Street, Bondi, NSW 2026','2026-12-15T09:00','Priya Nair',0,false],
- ['Max Turner','エアコンの取り外し・取り付け',150,'16 Archer Street, Chatswood, NSW 2067','2026-12-16T15:00','Alex Morgan',0,false],
+ ['Sophie Mitchell','不用品回収 軽トラ',165,'40 Hall Street, Bondi, NSW 2026','2026-12-15T09:00','Priya Nair',0,false,()=>({inbox:[{t:T('12-06 15:10'),text:'ソファを1つ追加できますか？金額も教えてください。'}]})],
+ ['Max Turner','エアコンの取り外し・取り付け',150,'16 Archer Street, Chatswood, NSW 2067','2026-12-16T15:00','Alex Morgan',0,false,()=>({inbox:[{t:T('12-05 17:45'),text:'犬がいるので、着いたら電話をください。'}]})],
  ['Lily Phillips','不用品回収 1トン車',330,'9 Belgrave Street, Manly, NSW 2095','2026-12-18T10:00','Marcus Bell',1,false,()=>({status:'cancelled',cancelBy:'customer',cancelAt:NOW-3*36e5,staff:'',car:''})],
  ['Leo Campbell','ハウスクリーニング 2寝室',280,'21 Glenmore Road, Paddington, NSW 2021','2026-12-21T11:30','Priya Nair',0,false,got=>({status:'unpaid',paid:false,mails:[...received(got),sent('payment-link',NOW-2*36e5)]})],
  ['Ella Parker','不用品回収 2トン車',550,'6 Macquarie Street, Parramatta, NSW 2150','2026-12-22T08:00','Aチーム',2,false],
@@ -678,6 +678,13 @@ const openInbox=b=>(b.inbox||[]).filter(m=>!m.done);
 // Answered in MSG (顧客名簿) or marked read here: the customer's replies to this booking leave 対応が必要.
 export function inboxDone(no){const b=BOOKINGS.find(x=>x.no===no);if(!b||!openInbox(b).length)return;b.inbox=b.inbox.map(m=>({...m,done:true}));keep();}
 export const inboxOf=b=>b.inbox||[];
+// 確認済み: read, with nothing to answer. The same step from the booking's window and from 顧客名簿's MSG (r: keep and draw again).
+export async function markInboxSeen(b,r,shut=()=>{}){
+ if(!await confirmPopup('確認済みにする',['お客様からの返信を、確認済みにしますか？','お客様へのメールは送りません。'],{go:true}))return;
+ const mark=hold(b);b.inbox=b.inbox.map(m=>({...m,done:true}));note(b,'お客様からの返信を確認済みにしました');shut();r();offerUndo(mark,r,'受付番号 '+b.no+'：お客様からの返信を確認済みにしました');
+}
+// 顧客名簿's 「見本を最初に戻す」: the samples' own replies wait again (their answers in MSG are taken away with it).
+export function resetInbox(){for(const b of BOOKINGS){const was=BASE.find(x=>x.no===b.no)?.inbox;if(was)b.inbox=[...structuredClone(was),...(b.inbox||[]).slice(was.length)];}keep();}
 // 受付's fixed row for what the customer mailed back: 「—」 when nothing waits; otherwise a red dot and the words, which open
 // the reply with 確認済み (aside, bottom left) and MSGで返事 (forward, bottom right).
 function inboxCell(b,r){
@@ -690,8 +697,7 @@ function inboxDialog(b,r){
  const body=el('div',{class:'rough-bk-inboxbody'},open.map(m=>el('div',{class:'rough-bk-inboxmsg'},el('small',{text:when(new Date(m.t))+'　'+b.name+' 様'+(m.kind==='change'?'　見積書の変更の依頼':'')}),el('p',{text:m.text}))));
  let dlg=null;
  const toMsg=()=>{location.hash=customerHref(b.id)+'&tab=msg&no='+encodeURIComponent(b.no);};
- const seen=button('確認済み',async()=>{if(!await confirmPopup('確認済みにする',['お客様からの返信を、確認済みにしますか？','お客様へのメールは送りません。'],{go:true}))return;
-  const mark=hold(b);b.inbox=b.inbox.map(m=>({...m,done:true}));note(b,'お客様からの返信を確認済みにしました');dlg?.close();dlg?.remove();r();offerUndo(mark,r,'受付番号 '+b.no+'：お客様からの返信を確認済みにしました');},{class:'rough-side'});
+ const seen=button('確認済み',()=>markInboxSeen(b,r,()=>{dlg?.close();dlg?.remove();}),{class:'rough-side'});
  // A request to change the quote (Jobber: Request changes) is answered by amending the quote and sending it again; MSG is the aside.
  const msg=button([icon('paper-plane'),' MSGで返事'],()=>{dlg?.close();dlg?.remove();toMsg();},{class:'rough-side'});
  dlg=roughDialog('お客様からの返信',body,{width:520,ask:false,left:asks?msg:seen,saveLabel:asks?'見積書を直す':'MSGで返事',tip:asks?'お客様が、見積書の「変更を頼む」で送った依頼です。\n\n1. 「見積書を直す」で、依頼に合わせて明細を直します。\n2. 「送る」で、直した見積書を添付したメールが、お客様にもう一度届きます。\n3. お客様が「はい」を押すと、予約が確定します。\n\n・内容を確かめたい時：「MSGで返事」で、顧客名簿のMSGを開きます。\n\n見積書を送り直すまで、ダッシュボードの「対応が必要」に出ます。':'お客様が、届いたメールに返信した内容です。\n\n・返事をする時：「MSGで返事」で、顧客名簿のMSGを開きます。送ると、自動で確認済みになります。\n・返事が要らない時（お礼・了解など）：「確認済み」を押します。\n\n確認済みにするまで、ダッシュボードの「対応が必要」に出ます。',
@@ -915,7 +921,7 @@ export const sampleBookings=()=>visible();
 // part paid for the dates no longer visited (定期を終えた後) not yet given back (顧客名簿 keeps such a customer).
 export const monthBills=()=>Object.entries(SERIES).flatMap(([id,s])=>{const list=seriesBookings(id).filter(y=>visible().includes(y));
  return list.length?Object.entries(s.bills||{}).map(([k,x])=>({series:id,month:k,...structuredClone(x),unused:unusedOf(s,k),due:x.due??monthDue(list.find(y=>y.at&&keyOf(y.at)===k)||list.at(-1),k,x.t),refunds:structuredClone(x.refunds||[]),bads:structuredClone(x.bads||[]),visits:list.filter(y=>y.docs?.month?.key===k||monthAhead(y)&&!!y.at&&keyOf(y.at)===k).map(y=>y.no)})):[];});
-export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink,openDoc,payOf,left,asked as cancelToCheck};
+export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink,openDoc,payOf,left,whoLabel,asking,asked as cancelToCheck};
 
 function nextText(b){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),dep=depOf(b),yes='お客様が「はい」を押すと'+(pre(b)?(dep?'一部入金の':'')+'決済リンクが自動で送信されます。':'予約が自動で確定します。');
@@ -2026,8 +2032,9 @@ async function resendMail(b,m,r,after){
  if(mailTestOn())sendOut(()=>testSend(b,m.type,m.files||[]));
  r();after?.(true);setTimeout(()=>{delete copy.sending;copy.sentAt=t;r();after?.(false);toast('受付番号 '+b.no+'：「'+mailLabel(m.type)+'」を送り直しました');},900);
 }
-function mailDialog(b,m){
- const again=m.type!=='booking-notice'&&resendable(b,m)?button('送り直す',()=>resendMail(b,m,currentRedraw,busy=>{again.disabled=true;again.textContent=busy?'送信中…':'送りました';})):null;
+// r: what draws the screen it was opened from (予約一覧's own when not given).
+export function mailDialog(b,m,r=null){
+ const again=m.type!=='booking-notice'&&resendable(b,m)?button('送り直す',()=>resendMail(b,m,r||currentRedraw,busy=>{again.disabled=true;again.textContent=busy?'送信中…':'送りました';})):null;
  const sheet=mailWith(b,m.type,m.files,undefined,undefined,true,m.html,m.names,m.addr||'');
  roughDialog(mailLabel(m.type)+'（受付番号 '+b.no+'）',m.off?el('div',{},el('p',{class:'rough-bk-later',text:'お客様の自動メールの設定で、このメールは送りませんでした。'}),sheet):sheet,{width:640,left:again});
 }

@@ -2,13 +2,16 @@ import {searchBox} from './rough-search.js';
 import {el,button,icon,select} from './elements.js';
 import {sw} from './rough-switch.js';
 import {clipText,tipText,infoTip,toast,undoToast,field,confirmPopup,roughDialog,customFields,fieldText} from './rough-settings-view.js';
-import {money,placeLink,listWhen,openMenu} from './rough-bookings-view.js';
+import {money,placeLink,listWhen,openMenu,resetInbox} from './rough-bookings-view.js';
 import {flagName,flags,markers,markerColor} from './rough-settings-extra.js';
 import {STORE,people,reviewPairs,resetStore,judgeRows,addImports,csvFields,SAMPLE_CSV,matchesText,batches,undoImport,own} from './rough-customers-data.js';
-import {WORD,ARCHIVED,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
+import {WORD,ARCHIVED,NO_TIME,customerHref,none,dayCell,openRow,plainDialog,rows} from './rough-customers-parts.js';
 import {openBeside} from './rough-beside.js';
 import * as detail from './rough-customers-detail.js';
 import {detailView,customerActs} from './rough-customers-detail.js';
+import {allTalks,waitingCount,resetTalks} from './rough-customers-msg.js';
+import {showBellCount} from './rough-bell.js';
+import {switchGroup} from './rough-topbar.js';
 import {reviewDialog} from './rough-customers-review.js';
 import {importDialog as openImport,downloadCsv,csvButton} from './rough-csv.js';
 export {customerHref};
@@ -32,7 +35,7 @@ const markCell=p=>{const m=p.marks;return !m.length?none():m.length>1?tipText(m[
 // 案A: the colour of the first marker on the text only, as on 予約一覧's reception card (要注意 red; blue 見積のみ black, see rough-customers.css).
 const markColorCell=p=>{const m=p.marks,cls='rough-marker rough-cs-markcell is-'+markerColor(m[0]);return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n'),cls):clipText(m[0],cls);};
 const homeCell=p=>p.home?placeLink(shortAddress(p.home),'住所'):none();
-const nextCell=p=>p.next?listWhen(p.next):p.next===''?el('span',{text:'日時未確定'}):none();
+const nextCell=p=>p.next?listWhen(p.next):p.next===''?el('span',{text:NO_TIME}):none();
 const dueCell=p=>p.owed?el('span',{class:'rough-bk-dot is-red'},money(p.owed)):none();
 // w: the width of a column whose content has a fixed length; the others share what is left (min: before the table scrolls).
 // sort: what the first click does ('up' smallest or A first, 'down' largest or newest first).
@@ -365,17 +368,28 @@ async function addCustomer(redraw){
   const [id]=addImports([{...v,hand:true,kind:'person',company:'',abn:'',phone2:'',mails:[],bill:'',tags:[],note:'',found:v.via,comms:{},archived:false,fields:{}}]);redraw();toast(v.name+' 様を追加しました（'+id+'）');}}),x=>x.classList.add('is-new'));
 }
 
+// 名簿・MSG in the page's head, where 勤怠管理 has its switch (the same part and place): the list of customers, or everyone's talks. Kept
+// for this tab, so another screen and back shows the same one. The count is the replies that wait for an answer.
+const SHOWN_STORE='sukimakun-preview-customers-shown';
+let shown='list';try{if(sessionStorage.getItem(SHOWN_STORE)==='msg')shown='msg';}catch{/* the list */}
+function headSwitch(redo){
+ const seg=switchGroup([['list','名簿'],['msg','MSG']],shown,v=>{if(v===shown)return;shown=v;try{sessionStorage.setItem(SHOWN_STORE,v);}catch{/* kept until reload */}redo();},'顧客名簿の表示');
+ seg.say=()=>{const n=waitingCount();seg.lastChild.replaceChildren('MSG',...(n?[el('b',{class:'rough-shift-waiting','aria-label':'未対応 '+n+'件',text:n})]:[]));};
+ seg.say();return seg;
+}
+
 // The review-only controls (見比べる案・見本を最初に戻す) sit in the sidebar, under 業者の設定（確認用）, as on 予約一覧.
 export function roughCustomersView(me='',role='company_admin',query=new URLSearchParams()){
- const id=query.get('id');
- const node=id?detailView(id,role,query,me):listView(role,me);
- const redo=()=>dispatchEvent(new HashChangeEvent('hashchange'));
+ const id=query.get('id'),redo=()=>dispatchEvent(new HashChangeEvent('hashchange'));
+ // Everyone's talks are for 管理者 and 顧客対応 (the roles that answer); 担当スタッフ has none.
+ const seg=id||role==='technician'?null:headSwitch(redo),talks=!!seg&&shown==='msg';
+ const node=id?detailView(id,role,query,me):talks?allTalks(me,()=>{seg.say();const bell=document.querySelector('.page-header>.bell');if(bell)showBellCount(bell,me,role);}):listView(role,me);
  const planSelect=select('見比べる案',Object.entries(PLANS).map(([value,x])=>({value,label:x.label})),state.plan,v=>{state.plan=v;state.cols=readCols(v);state.page=1;
   if(!shownKeys().includes(state.sort)){state.sort=shownKeys().includes('latest')?'latest':'name';state.dir=state.sort==='latest'?'desc':'asc';}
   try{sessionStorage.setItem(PLAN_STORE,v);}catch{/* kept until reload */}redo();});
  const tools=el('section',{class:'sidebar-vendor sidebar-review','aria-label':'顧客名簿の見本（確認用）'},el('div',{class:'menu-group',text:'顧客名簿の見本（確認用）'}),
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),
-  el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
+  el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();resetInbox();resetTalks();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
    state.filter=structuredClone(EMPTY);state.q='';state.cols=readCols(state.plan);state.sort='latest';state.dir='desc';state.sel='';redo();toast('顧客名簿の見本を最初の状態に戻しました');})));
- return {title:'顧客名簿',titleIcon:'users',node,refresh:node.redraw,...(role==='technician'?{}:id?{add:()=>detail.makeFor(id,me,node.redraw),addLabel:'予約を作る'}:{add:()=>addCustomer(node.redraw),addLabel:'お客様を追加'}),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
+ return {title:'顧客名簿',titleIcon:'users',node,refresh:seg&&!talks?()=>{node.redraw();seg.say();}:node.redraw,...(seg?{headerExtra:el('div',{class:'rough-shift-end rough-cs-shown'},seg)}:{}),...(role==='technician'||talks?{}:id?{add:()=>detail.makeFor(id,me,node.redraw),addLabel:'予約を作る'}:{add:()=>addCustomer(node.redraw),addLabel:'お客様を追加'}),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
 }

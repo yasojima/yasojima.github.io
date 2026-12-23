@@ -12,6 +12,8 @@ export const customerHref=id=>listHref()+'&id='+encodeURIComponent(id);
 export const WORD={flag:'フラグ',tag:'マーカー'};
 // Jobber's Archived. It is not one of the 設定's フラグ: it is set and taken off on 顧客名簿 only.
 export const ARCHIVED={key:'archived',name:'アーカイブ'};
+// A booking whose time is not settled yet.
+export const NO_TIME='日時未確定';
 const WEEK='日月火水木金土';
 export const pad=n=>String(n).padStart(2,'0');
 export const none=()=>el('span',{class:'rough-bk-none',text:'—'});

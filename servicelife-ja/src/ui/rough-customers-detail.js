@@ -1,7 +1,7 @@
 import {el,button,icon,tileIcon} from './elements.js';
 import {sw} from './rough-switch.js';
 import {partSwitch} from './rough-part-switch.js';
-import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,mailLabel,confirmPopup,PAY_TERMS,termsName,invoiceRule} from './rough-settings-view.js';
+import {clipText,infoTip,toast,undoToast,roughDialog,field,askDelete,confirmPopup,PAY_TERMS,termsName,invoiceRule} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
 import * as booking from './rough-bookings-view.js';
 import {bookingHref,money,amount,placeLink,NOW} from './rough-bookings-view.js';
@@ -10,8 +10,9 @@ import {mediaDialog,mediaText} from './rough-media.js';
 import {own,keep,findPerson,mergesInto,unmerge,round2,reviewPairs,openBookings,keepUntil,archive,unarchive,remove,KEEP_YEARS,statementOf,STATEMENT_PERIODS,ownerWith,newId,addressKey,digits} from './rough-customers-data.js';
 import {reviewDialog,mergeDialog} from './rough-customers-review.js';
 import {media,mediumName,DIRECT} from './rough-ads.js';
+import {threadOf,msgTab} from './rough-customers-msg.js';
 import {documentLink} from '../core/local-files.js';
-import {WORD,ARCHIVED,listHref,customerHref,none,dayCell,whenCell,dayText,stamp,stateCell,card,rows,openRow,plainDialog} from './rough-customers-parts.js';
+import {WORD,ARCHIVED,NO_TIME,listHref,customerHref,none,dayCell,whenCell,dayText,stamp,stateCell,card,rows,openRow,plainDialog} from './rough-customers-parts.js';
 
 // One customer's page (叩き台). Tabs as in Jobber's client page (Client information・Communication) and the
 // 仕様 (概要・MSG・予約一覧). 概要 follows Jobber's sections: contact info → properties → schedule → billing,
@@ -151,7 +152,7 @@ function statementMail(p,d,to){
  return sheet;
 }
 // A statement sent: its copy, as it was, in the PDF viewer.
-const viewStatement=s=>openStatement(s.data,s.off?'このお客様は「支払いの催促」を止めているため、送っていません。':'送った時の内容です。\n後で取引があっても、この明細書は変わりません。');
+export const viewStatement=s=>openStatement(s.data,s.off?'このお客様は「支払いの催促」を止めているため、送っていません。':'送った時の内容です。\n後で取引があっても、この明細書は変わりません。');
 function statementDialog(p,redraw){
  const mode=el('select',{'aria-label':'期間'},STATEMENT_PERIODS.map(([v,l])=>el('option',{value:v},l)));
  const n=new Date(NOW),from=el('input',{type:'date','aria-label':'始める日',value:n.getFullYear()+'-'+pad2(n.getMonth()+1)+'-01'});
@@ -426,7 +427,7 @@ function infoTab(p,admin,redraw,show,role){
   rows([['住所'],['区分'],['予約','is-num'],['最新の受付番号'],['メモ']],p.places.map(x=>el('tr',{},el('td',{},placeLink(x.a.split(',').slice(0,2).join(','),'住所')),el('td',{text:PLACE_KIND[x.kind]}),el('td',{class:'is-num',text:x.n+'件'}),el('td',{},x.last.no?el('a',{href:bookingHref(x.last.no),text:x.last.no}):el('span',{text:'CSVの取り込み'})),
    el('td',{class:'rough-cs-placenote'},x.note?clipText(x.note.text):none(),button(icon('pen'),()=>placeNoteDialog(p,x,redraw),{class:'rough-icon-button','aria-label':'住所のメモを'+(x.note?'直す':'書く'),title:'住所のメモ'})))),'住所はありません。','rough-cs-places'));
  const upcoming=p.list.filter(b=>b.status!=='cancelled'&&b.status!=='done'&&(!b.at||+new Date(b.at)>=NOW)).sort((x,y)=>(x.at||'9').localeCompare(y.at||'9'));
- const nextCard=card('これからの予約',null,rows([['予約日時'],['受付番号'],['サービス内容'],['対応状況']],upcoming.map(b=>el('tr',openRow(bookingHref(b.no)),el('td',{},b.at?whenCell(b.at):el('span',{text:'日時未確定'})),el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{},clipText(b.service)),el('td',{},stateCell(b)))),'これからの予約はありません。','rough-cs-next'));
+ const nextCard=card('これからの予約',null,rows([['予約日時'],['受付番号'],['サービス内容'],['対応状況']],upcoming.map(b=>el('tr',openRow(bookingHref(b.no)),el('td',{},b.at?whenCell(b.at):el('span',{text:NO_TIME})),el('td',{},el('a',{href:bookingHref(b.no),text:b.no})),el('td',{},clipText(b.service)),el('td',{},stateCell(b)))),'これからの予約はありません。','rough-cs-next'));
  // 支払いの履歴 (Jobber の Billing history): payments and refunds, with the current balance under them.
  // 明細書 sits on the billing history, as Jobber's Billing 「+」 › Statement does (請求・入金管理 の 登録・変更 以上: money and papers).
  const payCard=card('支払いの履歴',admin||['edit','full'].includes(billing)?button([icon('file-pdf'),' 明細書'],()=>statementDialog(p,redraw),{class:'rough-side rough-cs-stmtbutton','aria-label':'取引明細書を作る'}):null,rows([['日時'],['受付番号'],['内容'],['金額','is-num']],p.money.map(x=>el('tr',{},el('td',{},whenCell(x.t)),el('td',{},el('a',{href:bookingHref(x.b.no),text:x.b.no})),el('td',{},clipText(x.text)),el('td',{class:'is-num'+(x.sum<0?' rough-cs-minus':''),text:(x.sum<0?'−':'')+money(Math.abs(x.sum))}))),'受け取りの記録はまだありません。','rough-cs-pay',
@@ -435,7 +436,7 @@ function infoTab(p,admin,redraw,show,role){
  const sums=[['利用回数',p.count+'回'],['初回利用日',p.first?dayText(p.first):'—'],['最終利用日',p.latest?dayText(p.latest):'—'],['未払い',p.owed?money(p.owed):'—',p.owed?'is-due':''],...(p.back?[['返すお金',money(p.back),'is-due']]:[]),['返金総額',p.refunded?money(p.refunded):'—',p.refunded?'is-minus':'']];
  const overview=card(['利用実績',infoTip('支払い済みの利用だけを数えます（無料の見積もりだけ・キャンセルは数えません）。\n未払いは、請求したお金のうち、まだ受け取っていない金額です（取引明細書の「残り」と同じです）。\nまだ請求していないお金（作業の前の予約、一部入金の後の残り）と、回収不能として閉じたものは入りません。\n返すお金は、多く受け取った分や取り消した予約の分で、まだ返金していない金額です（ある時だけ出ます）。\n返金すると、返金総額に移ります。','利用実績の説明')],null,
   el('dl',{class:'rough-cs-sums'},sums.map(([k,v,c])=>el('div',{class:c||''},el('dt',{text:k}),el('dd',{text:v})))));
- const last=threadOf(p).filter(x=>x.side!=='form'&&!x.off).at(-1);
+ const last=threadOf(p).filter(x=>x.side!=='them'&&!x.off).at(-1);
  const lastCard=card('最後の連絡',last?button('MSGを開く',()=>show('msg'),{class:'rough-link-button'}):null,
   last?el('div',{class:'rough-cs-last'},el('strong',{text:last.title}),el('span',{text:stamp(last.t)+(last.b?'・'+last.b.no:'')})):el('p',{class:'rough-cs-empty',text:'連絡はまだありません。'}));
  // 請求 (Jobber: payment terms, billing address and the billing contact on the client). Always here, the defaults when empty.
@@ -451,42 +452,6 @@ function infoTab(p,admin,redraw,show,role){
  // 連絡先 (Jobber: the client's custom fields in its details). Both always in the same place.
  const cardsCard=billing==='none'&&!admin?null:savedCardCard(p,redraw,admin||billing==='full');
  return el('div',{class:'rough-cs-info'},kpiBand(p),el('div',{class:'rough-cs-cols'},el('div',{class:'rough-cs-main'},contact,othersCard(p,redraw,admin),customFieldsCard(p,redraw,admin),placeCard,nextCard,billCard,payCard,cardsCard),el('aside',{class:'rough-cs-side'},overview,lastCard,commsCard,noteCard(p,redraw))));
-}
-
-// ---- MSG：お客様とのやり取りをチャットの形で（Jobber の Communication・Housecall Pro の Activity feed） ----
-// The customer's side is the 予約フォーム they sent; the company's side is every mail of the booking's flow
-// and the replies written here. Each one shows its 受付番号.
-const MAIL_FILES={quote:'見積書',invoice:'請求書',receipt:'領収書',payrc:'領収書（前払い）',month:'1か月分の請求書',monthrc:'1か月分の領収書',adjust:'調整書',report:'作業の報告'};
-function threadOf(p){
- return [...p.list.map(b=>({t:b.got,b,side:'form',title:'予約フォームから依頼',text:b.service})),
-  ...p.list.flatMap(b=>(b.mails||[]).filter(m=>m.type!=='booking-notice').map(m=>({t:m.t,b,side:'us',title:mailLabel(m.type)+(m.off?'：'+booking.OFF_WORD:m.to==='bill'?'（請求先あて）':''),text:[m.text||'',m.files?.length?'添付：'+m.files.map(f=>MAIL_FILES[f.split('@')[0]]||f).join('・'):''].filter(Boolean).join('\n'),failed:m.failed,off:m.off}))),
-  ...p.list.flatMap(b=>booking.inboxOf(b).map(m=>({t:m.t,b,side:'form',title:'お客様からの返信',text:m.text}))),
-  // 送信担当者 (仕様：送信担当者・日時を記録する): kept on each reply written here.
-  ...p.msgs.map(m=>({t:m.t,b:p.list.find(b=>b.no===m.no)||{no:m.no},side:'us',title:'返信'+(m.who?'（'+m.who+'）':''),text:m.text,sample:true})),
-  // 取引明細書 is about the customer, not one booking: no 受付番号, and its copy opens from the bubble.
-  ...p.statements.map(x=>({t:x.t,b:null,side:'us',title:'取引明細書'+(x.off?'：'+booking.OFF_WORD:billOf(p).mail&&x.to===billOf(p).mail?'（請求先あて）':''),text:'期間：'+x.data.period+'・残り '+money(x.data.balance),stmt:x,sample:!x.off,off:x.off}))].sort((x,y)=>x.t-y.t);
-}
-const replyTemplates=()=>{try{return settings.replyTemplates?.()||[];}catch{return [];}};
-function msgTab(p,redraw){
- const list=threadOf(p),books=[...p.list].sort((x,y)=>y.got-x.got);
- const thread=el('ol',{class:'rough-cs-thread'},list.length?list.map(m=>el('li',{class:'rough-cs-bubble is-'+(m.side==='form'?'them':'us')+(m.failed?' is-failed':'')},
-  el('div',{class:'rough-cs-bubblehead'},el('strong',{text:m.title+(m.failed?'（送れませんでした）':'')}),m.b?el('a',{href:bookingHref(m.b.no),text:m.b.no}):null),
-  m.text?el('p',{text:m.text}):null,m.stmt?button([icon('paperclip'),' '+fileOf(m.stmt.data)],()=>viewStatement(m.stmt),{class:'rough-link-button rough-cs-stmtfile'}):null,el('span',{class:'rough-cs-bubbletime',text:stamp(m.t)+(m.sample?'・見本のため送っていません':'')}))):el('li',{class:'rough-cs-empty',text:'やり取りはまだありません。'}));
- if(!books.length)return card('MSG',null,thread);
- const no=el('select',{'aria-label':'どの予約のこと'},books.map(b=>el('option',{value:b.no,text:b.no+'　'+b.service})));if(pickNo&&books.some(b=>b.no===pickNo))no.value=pickNo;
- const text=el('textarea',{rows:3,placeholder:'お客様へのメッセージ','aria-label':'お客様へのメッセージ'});
- const fill=s=>s.replaceAll('{お客様の名前}',p.name).replaceAll('{受付番号}',no.value);
- const temps=replyTemplates();
- const chips=temps.length?el('div',{class:'rough-cs-temps',role:'group','aria-label':'返信テンプレート'},temps.map(r=>button(r.title,()=>{text.value=fill(r.body);text.focus();},{class:'rough-cs-temp'}))):null;
- const send=async()=>{
-  if(!text.value.trim()){text.focus();return;}
-  if(!await confirmPopup('このメッセージを送りますか？',[p.name+' 様（'+p.mail+'）','受付番号 '+no.value],{go:true,tip:'事業所のメールアドレスから、すぐに送ります。\nこの見本では、実際には送りません。'}))return;
-  const o=own(p.id);o.msgs=[...(o.msgs||[]),{t:Math.max(NOW,Date.now()),no:no.value,text:text.value.trim(),who:ME}];keep();booking.inboxDone(no.value);redraw();toast('メッセージを送りました（見本のため、実際には送っていません）');};
- const composer=el('div',{class:'rough-cs-composer'},el('div',{class:'rough-cs-composerrow'},el('label',{class:'rough-cs-composerno'},el('span',{text:'受付番号'}),no)),text,chips,
-  el('div',{class:'rough-cs-composerfoot'},button([icon('paper-plane'),' 送信'],send,{class:'primary'})));
- const node=card(['MSG',infoTip('このお客様とのやり取りです。\n左はお客様から、右は会社からです。\nメッセージは、選んだ受付番号の予約のこととして残ります。','MSGの説明')],null,thread,composer);
- requestAnimationFrame(()=>{thread.scrollTop=thread.scrollHeight;});
- return node;
 }
 
 // ---- 予約一覧：このお客様の予約（仕様：利用日・受付番号・サービス・今回の訪問先・状態・金額・見積書・請求書・写真動画・返金） ----
@@ -551,7 +516,7 @@ export function detailView(id,role,query=new URLSearchParams(),me=''){
      button('確認する',()=>reviewDialog(draw,p.id),{class:'rough-side'}));}):[])));
   const msgN=threadOf(p).length;
   nav.replaceChildren(...TABS.map(([k,label])=>button(label+(k==='msg'?'（'+msgN+'）':k==='bookings'?'（'+p.list.length+'）':k==='files'?'（'+p.files.length+'）':''),()=>show(k),{role:'tab','data-tab':k,class:k===tab?'active':'','aria-selected':String(k===tab)})));
-  body.replaceChildren(tab==='msg'?msgTab(p,draw):tab==='bookings'?bookingsTab(p):tab==='files'?filesTab(p,draw,admin):infoTab(p,admin,draw,show,role));
+  body.replaceChildren(tab==='msg'?msgTab(p,draw,ME,pickNo):tab==='bookings'?bookingsTab(p):tab==='files'?filesTab(p,draw,admin):infoTab(p,admin,draw,show,role));
  }
  draw();
  node.append(head,nav,body);node.redraw=draw;
