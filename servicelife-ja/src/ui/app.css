@@ -1247,6 +1247,8 @@ body.rough-ai-moving{user-select:none}
 /* スキマくん's words use the whole column, so they sit in the middle of the window (2026-12-13 本人「センターに寄せて」). */
 .rough-ai-msg.is-ai{align-self:stretch;max-width:none;background:#fff;border:1px solid var(--border)}
 .rough-ai-msg.is-me{align-self:flex-end;background:#e3efe6;white-space:pre-wrap}
+/* What is said under a card or its buttons (every draft and every saved card). */
+.rough-ai-msg>:is(.rough-ai-card,.rough-chat-ref,.rough-ai-acts)+p{margin-top:10px}
 .rough-ai-sub{color:#5b6b62;font-size:12px}
 .rough-ai-jobs{margin:6px 0 0;padding-left:18px}.rough-ai-jobs li span{display:block;color:#5b6b62;font-size:12px}
 .rough-ai-card{margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fbfcfb;display:flex;flex-direction:column;gap:4px}
@@ -1255,6 +1257,28 @@ body.rough-ai-moving{user-select:none}
 .rough-ai-line{display:flex;gap:10px}.rough-ai-line span{flex:0 0 64px;color:#5b6b62}.rough-ai-line strong{font-weight:600;word-break:break-word}
 .rough-ai-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .rough-ai-warn{margin:4px 0 0;color:#b3261e;font-size:12px}
+/* シフトの表・写真 in an answer (2026-12-23): the card uses the whole width of the bubble; a long table scrolls inside, its heads and
+   the first column (日・スタッフ) kept. A day that differs from the 初期設定 is said by its words, green and bold. */
+.rough-ai-ref{max-width:none;justify-items:stretch}.rough-ai-ref>*{min-width:0}.rough-ai-ref .rough-chat-refopen{justify-self:start}
+.rough-ai-shifts{overflow:auto;max-width:100%;max-height:236px}
+.rough-ai-shifts table{border-collapse:separate;border-spacing:0}
+.rough-ai-shifts thead th{position:sticky;top:0;z-index:1;background:#fff}
+.rough-ai-shifts th:first-child{position:sticky;left:0;z-index:1;background:#fff!important}.rough-ai-shifts thead th:first-child{z-index:2}
+.rough-ai-shifts thead th,.rough-ai-shifts tbody :is(th,td){padding:4px 8px 4px 0!important;text-align:left!important;white-space:nowrap}
+.rough-ai-shifts tbody :is(th,td){border-bottom:1px solid var(--border);font-weight:400;font-variant-numeric:tabular-nums}
+.rough-ai-shifts tbody .is-one{font-weight:600}.rough-ai-shifts tbody .is-off{color:#5b6b62}.rough-ai-shifts tbody .is-new{color:#1b5e20;font-weight:600}
+.rough-ai-msg .rough-ai-tip{margin:4px 0 0}
+/* Its own layer: without it, at a part of a pixel, the kept column is drawn one line below the rest and hides the rules. */
+.rough-ai-shifts{margin-top:2px;will-change:transform}
+/* The column at its first width (264px): the day and its hours are read without scrolling. */
+.rough-ai.is-docked .rough-ai-msg:has(.rough-ai-shifts){padding-inline:8px}
+.rough-ai.is-docked .rough-ai-ref:has(.rough-ai-shifts){padding-inline:8px}
+.rough-ai.is-docked .rough-ai-ref:has(.is-form){margin-inline:-4px;padding-inline:6px}
+.rough-ai.is-docked .rough-ai-shifts :is(thead,tbody) :is(th,td){padding-right:6px!important}
+/* 日・提出・初期設定: all three in view when the card is narrow. */
+.rough-ai-shifts.is-form{container-type:inline-size}.rough-ai-shifts .is-short{display:none}
+@container (max-width:240px){.rough-ai-shifts.is-form .is-long{display:none}.rough-ai-shifts.is-form .is-short{display:inline}.rough-ai-shifts.is-form table{font-size:12px!important;font-feature-settings:'palt';letter-spacing:-.04em}
+ .rough-ai-shifts.is-form :is(thead,tbody) :is(th,td){padding-right:4px!important}.rough-ai-shifts.is-form :is(thead,tbody) :is(th,td):last-child{padding-right:0!important}}
 .rough-ai-thinking{color:#5b6b62}
 .rough-ai-compose{display:flex;gap:6px;align-items:flex-end;padding:8px max(10px,calc((100% - 660px)/2)) 4px;border-top:1px solid var(--border)}
 .rough-ai-note{margin:0;padding:0 max(12px,calc((100% - 660px)/2)) 8px;background:none;border:0;color:#5b6b62;font-size:11px;line-height:15px;text-align:center}

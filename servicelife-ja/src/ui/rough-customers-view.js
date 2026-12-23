@@ -32,7 +32,7 @@ const markCell=p=>{const m=p.marks;return !m.length?none():m.length>1?tipText(m[
 // 案A: the colour of the first marker on the text only, as on 予約一覧's reception card (要注意 red; blue 見積のみ black, see rough-customers.css).
 const markColorCell=p=>{const m=p.marks,cls='rough-marker rough-cs-markcell is-'+markerColor(m[0]);return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n'),cls):clipText(m[0],cls);};
 const homeCell=p=>p.home?placeLink(shortAddress(p.home),'住所'):none();
-const nextCell=p=>p.next?listWhen(p.next):p.next===''?el('span',{text:'日時未選択'}):none();
+const nextCell=p=>p.next?listWhen(p.next):p.next===''?el('span',{text:'日時未確定'}):none();
 const dueCell=p=>p.owed?el('span',{class:'rough-bk-dot is-red'},money(p.owed)):none();
 // w: the width of a column whose content has a fixed length; the others share what is left (min: before the table scrolls).
 // sort: what the first click does ('up' smallest or A first, 'down' largest or newest first).

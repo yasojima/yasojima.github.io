@@ -7,7 +7,9 @@ import {askModel,logCheck,logMissed} from '../core/test-ai.js';
 import {helpTopics,inMenu} from './rough-help-data.js';
 import {STAFF,people,ymd as staffDay} from './rough-staff.js';
 import {TREND_SPAN,spanOf,trendAll,trendOf} from './rough-attendance.js';
-import {submitOn,cameShift} from './rough-shift-submit.js';
+import {submitOn,cameShift,handIn,todayNow} from './rough-shift-submit.js';
+import {idOf,shiftState,keepShifts} from './rough-staff.js';
+import {shiftBook} from './rough-ai-shift-book.js';
 import * as expenses from './rough-expenses-view.js';
 import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
@@ -21,7 +23,12 @@ import {roughOpens} from './rough-menu.js';
 import {assets,dueState,licenceProblems,saveLicence,canEditLicence,files,keepAssets} from './rough-assets.js';
 import {ACTS} from './rough-ai-acts.js';
 import {makeAgent} from './rough-ai-core.js';
-export {JOBS,OUT_OF_SCOPE} from './rough-ai-core.js';
+import {JOBS} from './rough-ai-core.js';
+export {OUT_OF_SCOPE} from './rough-ai-core.js';
+// What this person can ask for: nothing of シフトの提出 where it is not used, and no list of the others for one's own shifts only.
+// Whose bookings this person may see: the same for an answer and for a card drawn again.
+export const maySee=(b,me,role)=>opensBookings(role)||involves(b,me);
+export const jobsFor=role=>JOBS.map(j=>j[0]!=='shift'?j:[j[0],submitOn()?j[1]:'シフトの確認',[submitOn()?'来週のシフトを出したい。〇日は休みたい':'',isAdmin(role)&&!solo()?'〇〇さんのシフトを教えて':'私のシフトを教えて',submitOn()&&isAdmin(role)?'未提出のシフトを教えて':''].filter(Boolean).reduce((s,x)=>s+(s==='例：'?'':'／')+x,'例：')]);
 
 const {solo,tasks}=taskStore;
 // --- The numbers of 集計レポート and its 定期送信 (日報・週報・月報・年報), for the AI's answers ---
@@ -65,7 +72,9 @@ export const roomFor=(me,who)=>solo()?'me':!who||who===me?'genba':dmId(me,who);
 // now: the sample's today (the screens' 今日). clock: the real time, shown in the company's time zone.
 // rules: the screens' save rules, when they lend them (経費の申請・タスクの追加); not written again here.
 const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().timezone,solo:solo(),staff:STAFF.map(s=>s.name),kinds:expenses.KINDS,pays:expenses.PAYS,cars:CARS,routes:work.routes,
- bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||''})),
+ bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||'',media:(b.media||[]).map(m=>({kind:m.kind}))})),
+ // シフト (rough-ai-shift.js): the days, the states and the counts as 勤怠管理 has them.
+ shiftBook:shiftBook(me,role),
  tasks:tasks().map(t=>({id:t.id,text:t.text,who:taskStore.personName(t.who),by:taskStore.personName(t.by),due:t.due||'',time:t.time||'',done:!!t.done})),
  shiftsOn:(day,who)=>people(who).map(x=>({who:x,...(cameShift(x,day)||{})})).filter(s=>s.from),expenseTotal:expenses.expenseTotal,roomFor,
  // The prices of 設定「サービスと料金」 and the money of 集計レポート, from their own parts (the same numbers as the screens).
@@ -80,7 +89,7 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  help:helpTopics(inMenu,isAdmin(role)),missed:logMissed,
  // 資格・許可証 (the acts read and check them: rough-ai-acts.js).
  licences:assets.licences.map(l=>({id:l.id,who:l.who,name:l.name,number:l.number||'',due:l.due||'',file:l.file||''})),dueState,
- can:{seeBooking:no=>{const b=sampleBookings().find(x=>x.no===no);return !!b&&(opensBookings(role)||involves(b,me));},
+ can:{seeBooking:no=>{const b=sampleBookings().find(x=>x.no===no);return !!b&&maySee(b,me,role);},
   giveTask:who=>taskStore.canGiveTasks(role)||who===me,expense:roughOpens(role,'/expenses/'),room:id=>canSeeRoom(id,me,role),
   act:(kind,v)=>!!ACT_CAN[kind]?.(v,me,role),
   // 集計レポート is in this person's menu (the menu follows the role).
@@ -94,8 +103,10 @@ const agent=makeAgent(context,askModel,logCheck);
 export const ask=(text,me,image='',prev=null,role='company_admin',doc='')=>agent.ask(text,me,image,prev,role,doc);
 
 // Who may do an act, by the screens' own permission rules.
-const ACT_CAN={licence:(v,me,role)=>roughOpens(role,'/licenses/')&&canEditLicence(role,me,v.who,taskStore.solo())};
-// The person said yes (「これでいいですか」→「いいよ」, or pressed はい) to an act's evidence: the AI saves it
+const ACT_CAN={licence:(v,me,role)=>roughOpens(role,'/licenses/')&&canEditLicence(role,me,v.who,taskStore.solo()),
+ // One's own; 管理者権限以上 puts one in for someone (代わりに入力).
+ shift:(v,me,role)=>roughOpens(role,'/tech-team/')&&(isAdmin(role)||idOf(v.who)===idOf(me))};
+// The person said yes (「こちらでよろしいですか」→「いいよ」, or pressed はい) to an act's evidence: the AI saves it
 // for them with the screen's own save, after its save rules and the permission once more (the data may
 // have changed since the draft). file: the paper attached in the panel (kept in this page only).
 // Resolves to {ok:true, ref:{type,id}, before} (before: what to put back with 取り消す) or {ok:false, reason}.
@@ -107,6 +118,19 @@ export const ACT_SAVE={
   if(!ACT_CAN.licence(next,me,role))return {ok:false,reason:ACTS.licence.denied};
   const before={number:l.number||'',due:l.due||'',file:l.file||'',url:files.get(l.id)||null};
   saveLicence(l,next,file);return {ok:true,ref:{type:'licence',id:l.id},before};
+ },
+ // シフトを提出: the screen's own handIn, with the days off of the company and 休暇 left as they were kept (as its window does).
+ shift(d,me,role){
+  const c={shiftBook:shiftBook(me,role)},f=ACTS.shift.find(c,d.id),stop=ACTS.shift.stop(c,f,d);
+  if(stop)return {ok:false,reason:stop};
+  if(!ACT_CAN.shift(d,me,role))return {ok:false,reason:ACTS.shift.denied};
+  const miss=ACTS.shift.missing(f,d);if(miss.length)return {ok:false,reason:'まだ'+miss.join('・')+'が分かりません。'};
+  const id=idOf(d.who),was=shiftState.subs?.[d.from]?.[id]||null,days={};
+  for(const x of f.days){if(!x.shut)days[x.day]=d.days[x.day]??null;else if(was?.days&&x.day in was.days)days[x.day]=was.days[x.day];}
+  const before={from:d.from,was:was?structuredClone(was):null};
+  handIn(d.who,d.from,days,d.note||'',me,NOW,todayNow());
+  before.after=JSON.stringify(shiftState.subs[d.from][id]);
+  return {ok:true,ref:{type:'shift',id:id+'|'+d.from+'~'+d.to},before};
  },
 };
 // 取り消す after the AI saved: what was there before goes back, through the same save and permission.
@@ -121,6 +145,17 @@ export const ACT_UNDO={
   if(before.file)l.file=before.file;else delete l.file;
   keepAssets();return {ok:true,ref};
  },
+ // シフトの提出: as it was before (handed in before, or not yet), only while the period is still taken.
+ shift(ref,before,me,role){
+  const [id]=ref.id.split('|'),who=STAFF.find(p=>p.id===id)?.name||id,b=shiftBook(me,role);
+  if(!b.open||b.open.from!==before.from)return {ok:false,reason:'この期間のシフトは、もう受け付けていないため、取り消せません。'};
+  if(!ACT_CAN.shift({who},me,role))return {ok:false,reason:ACTS.shift.denied};
+  const list=(shiftState.subs||={})[before.from]||={};
+  // Someone changed it on 勤怠管理 since: that is not taken back with it.
+  if(JSON.stringify(list[id])!==before.after)return {ok:false,reason:'提出した後に、このシフトが勤怠管理で変わったため、取り消せません。直す時は、勤怠管理で直してください。'};
+  if(before.was)list[id]=before.was;else delete list[id];
+  keepShifts();return {ok:true,ref,handed:!!before.was};
+ },
  // A task: removed as 社内チャット removes it, only by those who may delete tasks there.
  task(ref,before,me,role){
   const t=taskStore.taskById(ref.id);if(!t)return {ok:false,reason:'このタスクは、もうありません。'};
@@ -129,4 +164,4 @@ export const ACT_UNDO={
  },
 };
 // May this person take it back (the 取り消す button is shown only then).
-export const canUndo=(ref,me,role)=>ref.type==='task'?!!(t=>t&&taskStore.canDeleteTask(t,me,role))(taskStore.taskById(ref.id)):ref.type==='licence';
+export const canUndo=(ref,me,role)=>ref.type==='task'?!!(t=>t&&taskStore.canDeleteTask(t,me,role))(taskStore.taskById(ref.id)):['licence','shift'].includes(ref.type);

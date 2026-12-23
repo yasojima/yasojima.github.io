@@ -9,8 +9,10 @@
 // Bookings are answered by their numbers only; the screen draws each card from its own data.
 // Every answer goes through the checker (rough-ai-check.js) before it is shown.
 import {checkAnswer} from './rough-ai-check.js';
-import {actIn,actChange,actAnswer,guideOf,YES,UNDO} from './rough-ai-acts.js';
-export const JOBS=[['expense','経費の下書き','例：昨日BPで軽トラに給油、72.80ドル、カードで立替（領収書の写真も読めます）'],['task','タスクを頼む','例：Marcusに明日までに段ボール10枚を頼んで'],['booking','予約を探して開く','例：Noah Taylorさんの予約を開いて'],['act','登録を直す','例：運転免許を更新したので、期限を直して'],['schedule','予定と時刻','例：明日の予定は？／今何時？／経費'],['calc','料金と収支の計算','例：不用品回収 1トン車2回でいくら？／今月の収支は？']];
+import {actIn,actStop,actChange,actAnswer,guideOf,YES,UNDO} from './rough-ai-acts.js';
+import {shiftIn,shiftAgain,maybeShift,shiftAct} from './rough-ai-shift.js';
+import {mediaAsk,mediaOf,withoutMedia,NO_ANALYSIS,ANALYSE} from './rough-ai-media.js';
+export const JOBS=[['expense','経費の下書き','例：昨日、軽トラに給油、72.80ドル、カードで立替（領収書の写真も読めます）'],['task','タスクを頼む','例：〇〇さんに明日までに段ボール10枚を頼んで'],['booking','予約を探して開く','例：〇〇さんの予約を開いて'],['media','予約の写真・動画を出す','例：〇〇さんの予約に入っている動画を出して'],['shift','シフトの提出と確認','例：来週のシフトを出したい。〇日は休みたい／〇〇さんのシフトを教えて／未提出のシフトを教えて'],['act','登録を直す','例：運転免許を更新したので、期限を直して'],['schedule','予定と時刻','例：明日の予定は？／今何時？／経費'],['calc','料金と収支の計算','例：不用品回収 1トン車2回でいくら？／今月の収支は？']];
 // Said when the request is not about スキマくん, or when the person says the reading was not
 // what they meant (2026-12-10 本人: apologise as the assistant made only for スキマくん).
 export const OUT_OF_SCOPE='すみません。私はスキマくん専用のアシスタントのため、そのご用件にはお答えできません。';
@@ -713,17 +715,19 @@ function calcIn(c,text){
 // the help's own sentences (c.help, the same list as the help page): code, or the model, only chooses
 // which screen and which step. Nothing found → said so, and the question is kept for the help's upkeep
 // (c.missed). The assistant writes no explanation of its own.
-const HOWTO_Q=/どうやって|どうやる|どうすれば|どうしたら|どうする(の|ん)|どうする\s*[?？]?\s*$|どうやったら|どこで|どこから|どこに|どこを|やり方|方法|仕方|しかた|手順|使い方|操作|には\s*[?？]?\s*$|って何|とは[?？]?\s*$|\bhow (do|can|should|would) (i|we|you)\b|\bhow to\b|\bwhere (do|can|is|are)\b|\bwhat does\b/i;
+const HOWTO_Q=/どうやって|どうやる|どうすれば|どうしたら|どうする(の|ん)|どうする\s*[?？]?\s*$|どうやったら|どこで|どこから|どこに|どこを|やり方|方法|仕方|しかた|手順|使い方|書き方|頼み方|聞き方|(何|なん)と(書|言|頼)|操作|には\s*[?？]?\s*$|たい時は\s*[?？]?\s*$|って何|とは[?？]?\s*$|\bhow (do|can|should|would) (i|we|you)\b|\bhow to\b|\bwhere (do|can|is|are)\b|\bwhat does\b/i;
 const HOW_STOP=new Set(['方法','仕方','手順','使','使い方','操作','画面','場所','ヘルプ','スキマくん','どこ','何','教','知','やり方','ボタン','機能']);
 // A long kanji word (勤務時間) also counts as its two halves (勤務・時間).
 const termsOf=t=>(String(t).match(/[一-鿿々]{2,}|[ァ-ヺー]{2,}|[a-z]{3,}/gi)||[]).flatMap(x=>/^[\u4e00-\u9fff々]{4,}$/.test(x)?[x,x.slice(0,2),x.slice(2,4)]:[x]).map(x=>x.toLowerCase()).filter(x=>!HOW_STOP.has(x));
 const helpSteps=c=>(c.help||[]).flatMap((tp,i)=>tp.steps.map((s,j)=>({id:'H'+(i+1)+'-'+(j+1),tp,step:s})));
+// 「スキマくんAIで…する時は何と書く？」: asked about the assistant itself, answered from the steps that name it.
+const ABOUT_AI=/スキマくん\s*(AI|エーアイ)|\bsukimakun ai\b/i;
 const NOT_FOUND='ヘルプに見つかりませんでした。担当にメールでお問い合わせください。';
 // Code takes a how-to question only when the help knows one of its words; anything else (燃費を良くする
 // 方法, English) is sorted by the model, which may call it howto or other.
 // A question that ends asking how (…頼んできたらどうする？) is one even with a request's words in it.
 // 「定時レポートの送る時間を変えたい」: wanting to change or set something is asked how (only when the help has its words).
-const WANT_HOW=/(変え|変更し|設定し|止め|決め)たい\s*[?？。]?\s*$|(変え|変更し|設定し|止め)たいん(です|だ)/;
+const WANT_HOW=/(変え|変更し|設定し|止め|決め|戻し)たい\s*[?？。]?\s*$|(変え|変更し|設定し|止め)たいん(です|だ)/;
 const ENDS_HOW=/(どうする|どうすれば|どうしたら|どうやって|どうやる)[^。.!！]{0,8}[?？]?\s*$/;
 // The words the screens used before: a question in them is read as today's, when the help has today's word and not the old one.
 const RENAMED=[['時間の種類','勤務の内訳'],['自由な欄','追加の項目'],['予約の欄','予約の項目'],['初めの値','最初から入れておく内容'],['しまった依頼','しまってある依頼'],['しまった欄','しまってある項目'],
@@ -746,7 +750,7 @@ function helpByWords(c,text){
  const verbs=[...new Set(String(text).match(/(?<![\u4e00-\u9fff])[\u4e00-\u9fff](?=[\u3041-\u3096])/g)||[])].filter(v=>!'時何教知使分行来言思出見押'.includes(v));
  if(!q.length)return {picks:[],q};
  const named=help.filter(tp=>words.some(w=>tp.name.toLowerCase()===w||w.length>=3&&tp.name.toLowerCase().includes(w)));
- const scored=helpSteps(c).map(x=>{const own=x.step.toLowerCase(),what=x.tp.what.toLowerCase();let score=0;
+ const scored=helpSteps(c).filter(x=>!ABOUT_AI.test(text)||ABOUT_AI.test(x.step)).map(x=>{const own=x.step.toLowerCase(),what=x.tp.what.toLowerCase();let score=0;
   for(const w of words){if(names.has(w))continue;
    if(own.includes(w))score+=1;else if(/^[\u4e00-\u9fff々]{4,}$/.test(w))score+=0.5*[w.slice(0,2),w.slice(2,4)].filter(h=>own.includes(h)).length;
    if(what.includes(w))score+=0.5;}
@@ -767,9 +771,9 @@ function helpByWords(c,text){
 const helpAnswer=(picks)=>({ok:true,job:'howto',found:true,path:picks[0].tp.path,name:picks[0].tp.name,what:picks[0].tp.what,steps:picks.map(x=>x.step),open:picks[0].tp.path});
 async function howtoAnswer(askModel,c,asked,trace){
  const text=inTodaysWords(c,asked),notFound=()=>{c.missed?.(asked);return {ok:true,job:'howto',found:false,text:NOT_FOUND,open:'/help/'};};
- const byWords=helpByWords(c,text);
+ const byWords=helpByWords(c,text),ai=ABOUT_AI.test(text);
  if(byWords.picks.length)return helpAnswer(byWords.picks);
- const all=helpSteps(c),ids=all.map(x=>x.id);
+ const all=helpSteps(c).filter(x=>!ai||ABOUT_AI.test(x.step)),ids=all.map(x=>x.id);
  const prompt='あなたはスキマくんのヘルプの係です。質問に当たるヘルプの手順を、一覧から選ぶだけです。説明は書きません。決まった枠のJSONだけを返します。'+injection+'\n'
   +'ヘルプの手順の一覧（id：画面｜手順）：\n'+all.map(x=>x.id+'：'+x.tp.name+'｜'+x.step).join('\n')+'\n'
   +'step_ids：質問の答えになる手順のid（1つか2つ。同じ画面の中から）。words：質問の文から、その手順を指している言葉をそのまま切り抜く。none：当たる手順がない時だけ true（その時 step_ids は空）。';
@@ -803,6 +807,7 @@ const PLAN=/予定|よてい|スケジュール|仕事|しごと|現場|げん�
 // Who works that day (明日の出勤・シフト 明日): the day's plan shows the shifts.
 const WORKDAY=/出勤|勤務|シフト|出勤者|shifts?|roster/i;
 const HELLO=/^(こんにちは|こんばんは|おはよう(ございます)?|はじめまして|よろしく(お願いします)?|hello|hi|hey|good (morning|afternoon|evening))[\s!！。.、,]*$/i;
+const NO_MORE=/^((いえ|いや|いいえ|うん|はい|特に|とくに|もう|今は|今のところ|ほかには?|他には?|それ(だけ|で)|これで|全部)[\s、,]*)*(は|に)?(いいえ|いえ|いや|(ありません|ないです|ない|無い|ないよ)|大丈夫(です|だよ)?|結構です|けっこうです|いらない(です)?|不要です|十分です|なし|以上(です)?|終わり(です)?|おしまい|no(pe)?|no,? (thanks?|thank you)|nothing( else)?|that'?s (all|it)|all good|i'?m good)([\s、,。.!！]*(ありがとう(ございます|ございました)?|thanks?|thank you))?[\s。.!！、,]*$/i;
 const THANKS=/^(ありがとう(ございます)?|助かりました|thanks?( you)?|thank you|cheers)[\s!！。.、,]*$/i;
 const WHO=/^(あなた|君|きみ|ai|スキマくん(ai)?|you)?\s*(って|は)?\s*(誰|だれ|何者|何ができ|なにができ|できること)|^(who are you|what can you do|what do you do|what are you)\b/i;
 const DENY=/^\s*(いや|いえ|いいえ|違います|違う|ちがう|(そう|そういうこと|そういう意味|それ)(じゃ|では)な(い|くて)|no\b|nope|not that|that'?s not( it| what i mean[t]?)?|wrong|i mean[t]?)[\s、,。.!！]*/i;
@@ -833,7 +838,7 @@ const guide=(text,example,next)=>({ok:true,job:'guide',text,example,next});
 const CHOICE={
  '経費を申請する':()=>guide('何の経費ですか。お店・金額・日付・払い方を書くか、領収書の写真を付けてください。','例：昨日BPで給油 72.80ドル カードで立替','expense'),
  '予約を探す':()=>guide('どの予約ですか。お客様の名前・受付番号・日付・地名のどれかを書いてください。','例：Noah Taylorさんの予約','booking'),
- 'タスクを頼む':()=>guide('誰に・何を・いつまでに頼みますか。','例：Marcusに明日までに段ボール10枚を頼んで','task'),
+ 'タスクを頼む':()=>guide('誰に・何を・いつまでに頼みますか。','例：〇〇さんに明日までに段ボール10枚を頼んで','task'),
  '今月の経費の合計':c=>{const d=new Date(c.now),from=ymd(new Date(d.getFullYear(),d.getMonth(),1,12)),to=ymd(c.now),sum=c.expenseTotal?.(from,to);
   return sum==null?{...guide('経費の合計は、経費の画面で見られます。','',''),open:'/expenses/'}:{ok:true,job:'total',label:'経費の合計',from,to,sum,open:'/expenses/'};},
 };
@@ -962,12 +967,40 @@ function onlyName(c,text){
  const m=/^([A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*)?)(?:\s*(?:さん|様|さま|くん|ちゃん))?$/.exec(t);
  return !!m&&latinWords(m[1]).every(w=>c.bookings.some(b=>b.name.split(/\s+/).some(p=>close(w,p))));
 }
-const CHECKED=['booking','schedule','expense','task','price','money','howto','act','figure','reason','attendance'];
+const CHECKED=['booking','schedule','expense','task','price','money','howto','act','figure','reason','attendance','shift','media'];
 // What the acts (rough-ai-acts.js) read with: the same readers as the drafts here.
 const H={plain,dayIn,ymd,staffIn};
 // The steps by hand and 「今、私が…しますね」 on a first draft (the same shape as the acts).
 const FIRST={expense:['/expenses/',/経費を申請/,'今、私が経費の申請の下書きを作りますね。'],task:['/chat/',/タスクにする/,'今、私がタスクの下書きを作りますね。']};
 const withGuide=(c,r)=>r.ok&&FIRST[r.job]&&!r.edited?.length?{...r,guide:guideOf(c,FIRST[r.job][0],FIRST[r.job][1]),say:FIRST[r.job][2]}:r;
+// What a sentence about shifts asks for, when code cannot tell. Only the kind: nothing else of the answer is the model's.
+const SHIFT_KIND='あなたは業務アプリ「スキマくん」の受付係です。スタッフのシフト（勤務の予定）についての依頼の文を読み、次の4つのどれか1つに分けて、決まった枠のJSONだけを返します。'+injection+'\n'
+ +'submit：これからのシフトの希望を出す・入れる。休みたい日や、働ける日と時間を伝えている（自分の分でも、ほかの人の分を入れる時でも）。\n'
+ +'see：決まっているシフトを見たい・いつ出勤か知りたい。\n'
+ +'missing：シフトをまだ出していない人・提出の状況を知りたい。\n'
+ +'other：上のどれでもない（画面の使い方、設定を変える、人に作業を頼む、実際に働いた時間、相談など）。迷ったら other。\n'
+ +'例：\n「来週は水曜以外ならいけます」→submit\n「Kevinを月曜9時から15時で入れて」→submit\n「次いつ出勤だっけ」→see\n「まだの人に声かけたいから名前ちょうだい」→missing\n「シフトの締め切りを変えたい」→other\n「シフトの表の見方が分からない」→other';
+async function shiftKind(askModel,text,trace){
+ const r=await fill(askModel,[{role:'system',content:SHIFT_KIND},{role:'user',content:'依頼の文：'+text}],obj({kind:{type:'string',enum:['submit','see','missing','other']}}),null,trace);
+ return r.ok?r.data.kind:'other';
+}
+// The photos and videos of a booking: the booking is found as any booking is; 「動画も出して」 after one keeps that one.
+// {job:'media', kind, nos (those with some of the kind), without (n found with none), names? (several customers: which)}.
+async function mediaAnswer(askModel,c,text,ask,prev,trace,checked){
+ if(ask.refuse)return {ok:true,job:'media',refuse:true,text:NO_ANALYSIS,nos:[],trace};
+ const last=['booking','media'].includes(prev?.answer?.job)&&prev.answer.nos?.length===1?prev.answer.nos:null,kind=ask.work?'work':ask.kind;
+ const own=withoutMedia(plain(text)),bare=!plain(own).replace(/(送って|撮って|送られて)(き|くれ|くださっ|もらっ|いただい)?た/g,'').replace(/予約|\bbooking\b|も|を|の|は|が|に|出して|見せて|見たい|ください|お願い(します)?|全部|その|この|来た|きた|届いた|ある|あります|入ってる|入っている|ください|さっき|先ほど|さきほど|今|確認|表示して|\b(show|me|the|open|please|also|too|see)\b|[\s?？。、.!！]/gi,'');
+ const r=bare?{ok:true,nos:last||[],vague:!last}:await bookingFind(askModel,c,own,trace);
+ if(!r.ok)return {...r,trace};
+ if(r.vague)return {ok:true,job:'media',kind,vague:true,nos:[],trace};
+ const k=await checked({ok:true,job:'media',kind,nos:r.nos,found:r.nos.length});
+ if(!k.ok)return k;
+ const list=k.nos.map(no=>c.bookings.find(b=>b.no===no)),names=[...new Set(list.map(b=>b.name))];
+ if(names.length>1)return {...k,nos:[],names};
+ if(kind==='work')return k;
+ const some=list.filter(b=>mediaOf(b.media,kind).length);
+ return {...k,nos:some.map(b=>b.no),without:list.length-some.length,none:!!list.length&&!some.length?list[0].no:'',other:some.length?0:list.reduce((n,b)=>n+(b.media||[]).length,0)};
+}
 export function makeAgent(getContext,askModel,report=()=>{}){
  // doc: the name of a paper attached to a draft of an act (a certificate's photo): kept in the page, not sent.
  return {async ask(raw,me,image='',prev=null,role='company_admin',doc=''){
@@ -987,19 +1020,28 @@ export function makeAgent(getContext,askModel,report=()=>{}){
    if(b.nos)return {...b,nos:b.nos.slice(0,MAX_FOUND),more:b.nos.length>MAX_FOUND,trace};
    return {...b,missing:[...new Set([...(b.missing||[]),...k.missing])],trace};
   };
-  // 「これでいいですか」 answered yes: the draft is checked once more (save rules, permission) and the
+  // 「こちらでよろしいですか」 answered yes: the draft is checked once more (save rules, permission) and the
   // page then saves it for the person (confirmed). Nothing is written before this yes.
   const asked=prev&&!prev.done&&['act','task','expense'].includes(prev.answer?.job)&&(prev.answer.target||prev.answer.draft)&&!prev.answer.unclear?prev.answer:null;
   if(asked&&!image&&!doc&&YES.test(text)){
    if(asked.missing?.length)return {...asked,edited:[],unclear:true,hint:'まだ'+asked.missing.join('・')+'が分かりません。'+asked.missing.join('・')+'を教えてください。',trace};
+   const gone=asked.job==='act'?actStop(c,asked):'';if(gone)return {ok:false,reason:gone,denied:true,trace};
    const r=await checked(asked.job==='act'?actAnswer(c,asked.kind,asked.draft,me):{...asked,edited:[]});
    return r.ok?{...r,confirmed:true}:r;}
+  // 「ほかに…ございますか？」 answered: nothing more, or yes without saying what.
+  if(prev?.done&&!image&&!doc){if(NO_MORE.test(text))return {ok:true,job:'hello',text:'承知しました。',trace};
+   if(prev.asked&&YES.test(text))return {ok:true,job:'hello',text:'承知しました。内容をそのまま書いてください。',trace};}
   // Just saved: 「取り消して」 takes it back with the screen's own undo (the page does it).
   if(prev&&prev.done&&!image&&UNDO.test(text)&&['act','task'].includes(prev.answer?.job))return {ok:true,job:'undo',trace};
   // An act's draft shown and not yet saved: a new date or number, or a paper attached, changes it.
-  const acting=prev&&!prev.done&&prev.answer?.job==='act'&&prev.answer.target?prev.answer:null;
-  if(acting&&!image){const r=actChange(c,acting,text,me,H,doc);if(r)return checked(r);
+  const acting=prev&&!prev.done&&prev.answer?.job==='act'&&prev.answer.target&&(UNDO.test(text)||!actStop(c,prev.answer))?prev.answer:null;
+  if(acting&&!image){
+   if(UNDO.test(text))return {...acting,edited:[],unclear:true,hint:'この下書きは、まだ'+acting.commit+'していません。やめる時は、下書きの「やめる」を押してください。',trace};
+   const r=actChange(c,acting,text,me,H,doc);if(r)return checked(r);
    if(!text)return {ok:true,job:'act',...acting,edited:[],unclear:true,hint:'何を直しますか（例：'+acting.example+'）。',trace};}
+  // A shift just handed in: 「やっぱり19日は出ます」 starts the correction from what was handed in.
+  // The same after it was taken back (undo keeps the draft).
+  if(prev?.done&&!image&&prev.answer?.kind==='shift'&&prev.answer.draft&&(prev.answer.job==='undo'||prev.answer.job==='act'&&prev.answer.target)){const r=shiftAgain(c,prev.answer.draft,text,H);if(r)return checked(actAnswer(c,'shift',r.draft,me,{edited:r.changed,...(r.notes?.length?{notes:r.notes}:{})}));}
   if(doc&&!text)return {ok:false,reason:'写真は、資格・免許の下書きを作ってから付けてください（例：運転免許を更新した）。',trace};
   // A draft shown and not yet saved: what follows may change it (金額は80ドル, やっぱり現金で).
   const pending=prev&&!prev.done&&['expense','task'].includes(prev.answer?.job)&&prev.answer.draft?prev.answer:null;
@@ -1031,8 +1073,15 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   let job='expense';
   if(!image){
    // A change to what the app keeps (運転免許を更新した): the act's draft and its evidence.
+   if(ABOUT_AI.test(text)&&howIn(c,text))return checked(await howtoAnswer(askModel,c,text,trace));
    const act=actIn(c,text,me,H);
    if(act)return checked(act);
+   // シフト of a person or a week, who has not handed in (code only).
+   const shift=shiftIn(c,text,me,H);
+   if(shift)return shift.ok?checked(shift):{...shift,trace};
+   // 予約の写真・動画: shown as they are; what is in them is never read.
+   const pics=mediaAsk(text)||(prev?.answer?.job==='media'&&ANALYSE.test(text)&&text.length<=30?{refuse:true}:null);
+   if(pics)return mediaAnswer(askModel,c,text,pics,prev,trace,checked);
    const short=shortAnswer(c,text,me);
    if(short)return checked(short);
    // The numbers of 集計レポート other than money, and 「なぜ減った？」 (code only; the model is not asked).
@@ -1046,7 +1095,12 @@ export function makeAgent(getContext,askModel,report=()=>{}){
    // How to use a screen: answered with the help's own sentences.
    else if(howIn(c,text))job='howto';
    else if(calcIn(c,text))job=calcIn(c,text);
-   else{const p=await pickJob(askModel,text,trace);if(!p.ok)return {...p,trace};job=p.job;}
+   else{
+    // Words about shifts that code did not read: the model names only the kind of request; the days, times and people are read by code.
+    if(c.shiftBook&&maybeShift(plain(text))){const k=await shiftKind(askModel,text,trace);
+     if(k==='submit'){const r=shiftAct.read(c,text,me,H,true);if(r?.draft)return checked(actAnswer(c,'shift',r.draft,me,r.notes?.length?{notes:r.notes}:{}));if(r)return checked({ok:true,job:'shift',what:'text',open:'/tech-team/',...r});}
+     if(k==='see'||k==='missing'){const r=shiftIn(c,text,me,H,k);if(r)return r.ok?checked(r):{...r,trace};}}
+    const p=await pickJob(askModel,text,trace);if(!p.ok)return {...p,trace};job=p.job;}
   }
   // The model's schedule and time are taken only when the words are there: a day (or 予定・シフト)
   // for the plan, and nothing that asks for a change or a job (シフトを休みにして is not a question).

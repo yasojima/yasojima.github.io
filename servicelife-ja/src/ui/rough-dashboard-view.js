@@ -158,7 +158,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   const list=chores(me,role),money2=list.filter(x=>x.ref.type==='expense');
   // 担当の替えが必要 (rough-bookings-view.js awayBookings, the bell's too): its day is the time it is about. Any row opened here is read
   // on the bell as well, and stays here until it is put right.
-  const atOf=x=>x.away?when(new Date(x.away.t)):x.b?(x.b.at?when(x.b.at):x.b.slots?.length?'候補 '+x.b.slots.length+'件':'日時未選択'):'—';
+  const atOf=x=>x.away?when(new Date(x.away.t)):x.b?(x.b.at?when(x.b.at):x.b.slots?.length?'候補 '+x.b.slots.length+'件':'日時未確定'):'—';
   tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:atOf(x)}),el('td',{},clipText(x.text)),
    el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label,onclick:()=>setBellRead(me,role,x.id,true)}))))));
   // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).

@@ -557,7 +557,7 @@ const statusOf=b=>b.status==='unpaid'&&!pre(b)?'fixed':b.status;
 // Past the deadline told in the mail, the waiting state turns into its own red state, as Jobber's "Past due" (2026-12-12 本人).
 // It goes back to the next state on its own once the customer answers or pays.
 // The same for a visit or a survey whose time has passed without being finished (Jobber's Late, ServiceM8's Job expired).
-const stateOf=b=>isArchived(b)?['しまってある依頼','archived']:statusOf(b)==='pick'&&surveyOpen(b)?(surveyLate(b)?['下見の終了がまだ','late']:['下見の予定','waiting']):wishGone(b)?['希望の日時が過ぎた','late']:statusOf(b)==='offered'&&asking(b)?['変更の依頼','needs']:replyLate(b)?['返事の期日切れ','late']:payLate(b)?['決済の期日切れ','late']:statusOf(b)==='fixed'&&b.fieldDone?['作業終了の確認','needs']:statusOf(b)==='fixed'&&workLate(b)?['作業終了がまだ','late']:STATUS[statusOf(b)];
+export const stateOf=b=>isArchived(b)?['しまってある依頼','archived']:statusOf(b)==='pick'&&surveyOpen(b)?(surveyLate(b)?['下見の終了がまだ','late']:['下見の予定','waiting']):wishGone(b)?['希望の日時が過ぎた','late']:statusOf(b)==='offered'&&asking(b)?['変更の依頼','needs']:replyLate(b)?['返事の期日切れ','late']:payLate(b)?['決済の期日切れ','late']:statusOf(b)==='fixed'&&b.fieldDone?['作業終了の確認','needs']:statusOf(b)==='fixed'&&workLate(b)?['作業終了がまだ','late']:STATUS[statusOf(b)];
 const pill=b=>{const [text,kind]=stateOf(b);return el('span',{class:'rough-bk-status is-'+kind,text});};
 // Payment and work are two separate marks.
 function payOf(b){
@@ -2994,7 +2994,7 @@ function jobHead(b,r){
   button(tileIcon('history',30),()=>historyDialog(b),{class:'rough-icon-button rough-bk-histbtn','aria-label':'途中経過を見る',title:'途中経過'}));
  // The name band stays at the top while the page scrolls; a cancelled booking's head holds its reception too, so it scrolls.
  // Beside the name, the date only: the address is in 受付 (2026-12-16 本人「2箇所もいらない」).
- const info=gone?null:el('span',{class:'rough-bk-jobinfo'},el('span',{class:'rough-bk-jobwhen',text:b.at?when(b.at):'日時未選択'}));
+ const info=gone?null:el('span',{class:'rough-bk-jobinfo'},el('span',{class:'rough-bk-jobwhen',text:b.at?when(b.at):'日時未確定'}));
  return el('section',{class:'rough-bk-jobhead'+(gone?'':' is-pinned')},
   el('div',{class:'rough-bk-jobtop is-title'},el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),info,
    gone?el('span',{class:'rough-bk-status is-finished',text:goneName(b)}):isArchived(b)?pill(b):null,acts),gone?reception(b):null);
@@ -3900,7 +3900,7 @@ function seriesCard(b,r){
  const failed=(b.mails||[]).filter(m=>(m.failed||m.sending)&&m.from==='plan');
  const fail=failed.length?el('div',{class:'rough-bk-mailwait is-failed',role:'alert'},el('span',{text:'！ お客様へのメールを送れませんでした'}),button(failed.some(m=>m.sending)?'送信中…':'もう一度送る',()=>resend(b,r),failed.some(m=>m.sending)?{disabled:true}:{})):null;
  const asking=s.change&&!wait?el('div',{class:'rough-bk-mailwait'},icon('envelope'),el('span',{text:'変更の確認中：'+changeText(s,s.change,unit)+'（お客様の返事を待っています）'})):null;
- const visits=()=>[...list.map(x=>el('tr',{class:x===b?'is-current':''},el('td',{text:x.n+'回目'}),el('td',{},x.at?listWhen(x.at):'日時未選択'),
+ const visits=()=>[...list.map(x=>el('tr',{class:x===b?'is-current':''},el('td',{text:x.n+'回目'}),el('td',{},x.at?listWhen(x.at):'日時未確定'),
    el('td',{},x===b?el('strong',{text:x.no}):el('a',{href:bookingHref(x.no),text:x.no})),el('td',{},listState(x)),el('td',{},listPay(x)),numCell(money(amount(x))))),
   ...(next?[el('tr',{},el('td',{text:(list.at(-1).n+1)+'回目'}),el('td',{},listWhen(next)),el('td',{},tipText('—','前の予約日時が過ぎると、この予約が自動で作られ、お客様に日時と金額のメールが届きます。')),el('td',{},dotText('これから','grey')),el('td',{},none()),numCell(money(planPrice(s))))]:[])];
  const months=()=>monthRows(b).map(x=>el('tr',{},el('td',{text:monthName(x.k)+'分'}),el('td',{},tipText(x.count+'回',x.dates.length?x.dates.map(md).join('、'):'まだありません')),el('td',{text:md(x.t)}),el('td',{text:x.due?md(x.due):'—'}),el('td',{},dotText(...MONTH_STATE[x.state])),numCell(money(x.sum)),monthMore(b,x.k,r)));
@@ -4008,7 +4008,7 @@ const siteCell=b=>tipButton(siteText(b),b.address,openMap,'rough-bk-sitelink',si
 const listFlag=b=>{const n=flagName(b.flag);return n?clipText(n):none();};
 const listMarkers=b=>{const m=marksOf(b);return !m.length?none():m.length>1?tipText(m[0]+' +'+(m.length-1),m.join('\n')):clipText(m[0]);};
 const fullRow=(b,open,selected,redraw)=>el('tr',rowAttrs(b,open,selected),
- b.at?el('td',{},listWhen(b.at)):el('td',{text:'日時未選択'}),el('td',{class:'rough-bk-no',text:b.no}),
+ b.at?el('td',{},listWhen(b.at)):el('td',{text:'日時未確定'}),el('td',{class:'rough-bk-no',text:b.no}),
  el('td',{class:'customer-name'},clipText(b.name)),el('td',{},listFlag(b)),el('td',{},listMarkers(b)),el('td',{},clipText(b.service)),el('td',{},listStaff(b)),
  el('td',{class:'rough-bk-site'},siteCell(b)),el('td',{class:'is-center'},listState(b)),el('td',{class:'is-center'},listPay(b)),quickCell(b,redraw));
 const FULL_HEADS=['予約日時','受付番号','氏名','フラグ','マーカー','サービス内容','割り当て','現場',['対応状況','is-center'],['支払い','is-center'],['操作','is-center is-narrow']];
@@ -4040,7 +4040,7 @@ function planB(rows,ui){
  const sel=rows.find(b=>b.no===ui.sel)||rows[0]||null;
  if(sel)ui.sel=sel.no;
  const list=table(['予約日時','お客様'],rows.map(b=>el('tr',rowAttrs(b,x=>ui.open(x.no),b===sel),
-  el('td',{},el('div',{class:b.at?'':'rough-bk-candidates',text:b.at?when(b.at):b.slots.length?'候補 '+b.slots.length+'件':'日時未選択'}),el('small',{class:'rough-bk-sub',text:b.no})),
+  el('td',{},el('div',{class:b.at?'':'rough-bk-candidates',text:b.at?when(b.at):b.slots.length?'候補 '+b.slots.length+'件':'日時未確定'}),el('small',{class:'rough-bk-sub',text:b.no})),
   el('td',{class:'customer-name'},el('span',{class:'rough-bk-who'},clipText(b.name),...customerMarks(b)),el('small',{class:'rough-bk-sub'},clipText(b.service)),el('div',{class:'rough-bk-tags'},listStatus(b),b.status!=='cancelled'&&payOf(b)[1]?payTag(b):null)))),'rough-bk-compact');
  return el('div',{class:'rough-bk-split rough-bk-split-wide'},el('div',{class:'rough-bk-listcol'},list),
   sel?el('div',{class:'rough-bk-pane','aria-label':'予約の詳細'},twoColumns(sel,ui)):el('div',{class:'rough-bk-pane is-empty'},el('p',{text:'該当する予約はありません。'})));
@@ -4055,7 +4055,7 @@ function planC(rows,ui){
    el('div',{class:'rough-bk-cardtop'},el('span',{class:'rough-bk-sub',text:b.no}),payOf(b)[1]&&b.status!=='cancelled'?payTag(b):null),
    el('strong',{class:'rough-bk-who'},clipText(b.name),...customerMarks(b)),
    el('span',{class:'rough-bk-sub'},clipText(b.service)),
-   el('span',{class:b.at?'':'rough-bk-candidates',text:b.at?when(b.at):b.slots.length?'候補 '+b.slots.length+'件':'日時未選択'}),
+   el('span',{class:b.at?'':'rough-bk-candidates',text:b.at?when(b.at):b.slots.length?'候補 '+b.slots.length+'件':'日時未確定'}),
    b.at&&!['offered'].includes(statusOf(b))&&b.status!=='cancelled'?el('span',{class:'rough-bk-sub'},'担当：',staffCell(b)):null,
    ...todoOf(b).map(t=>el('span',{class:'rough-todo-kind',text:'対応が必要：'+t.kind})))):el('p',{class:'rough-bk-later',text:'ありません'})))));
  const sel=rows.find(b=>b.no===ui.sel);

@@ -16,6 +16,7 @@
 // (c.rules[kind]) and asks who may do it (c.can.act). A new section adds one entry here, its save in
 // ACT_SAVE, and its card's look in the panel (ACT_LOOK); nothing else changes.
 // No page and no network here, like rough-ai-core.js. h: the core's readers ({plain, dayIn, ymd, staffIn}).
+import {shiftAct} from './rough-ai-shift.js';
 
 // The steps by hand: the help's sentences for a screen, those that match (all of them when none does).
 export function guideOf(c,path,pick=null){
@@ -78,43 +79,50 @@ export const ACTS={
   missing:(l,d)=>d.due||d.number!==(l.number||'')?[]:['新しい期限'],
   say:(d,me)=>'今、私が'+(d.who===me?'':d.who+'さんの')+'「'+d.name+'」の期限を直す下書きを作りますね。',
  },
+ // シフトの提出 (rough-ai-shift.js).
+ shift:shiftAct,
 };
 
 // The whole answer for a draft of a kind, its rows computed from the app's data.
 export function actAnswer(c,kind,draft,me,extra={}){
  const k=ACTS[kind],l=k.find(c,draft.id);
- return {ok:true,job:'act',kind,title:k.title,say:k.say(draft,me),guide:k.guide(c),target:{type:kind,id:draft.id},draft,
-  rows:k.rows(l,draft),docs:k.docs(l,draft),commit:k.commit,open:k.open,example:k.example,takesDoc:k.takesDoc||'',missing:k.missing(l,draft),...extra};
+ return {ok:true,job:'act',kind,title:k.title,say:k.say(draft,me),guide:k.guide(c,draft,me),target:{type:kind,id:draft.id},draft,
+  rows:k.rows(l,draft),docs:k.docs(l,draft),commit:k.commit,open:k.open,example:k.example,takesDoc:k.takesDoc||'',missing:k.missing(l,draft),...(k.extra?k.extra(c,l,draft,me):{}),...extra};
 }
 // A request read by the kinds, in order: the first that takes it. null when none does.
 export function actIn(c,text,me,h){
  for(const [kind,k] of Object.entries(ACTS)){
   const r=k.read(c,text,me,h);if(!r)continue;
-  if(r.draft)return actAnswer(c,kind,r.draft,me);
+  if(r.draft)return actAnswer(c,kind,r.draft,me,r.notes?.length?{notes:r.notes}:{});
   return {ok:true,job:'act',kind,title:k.title,guide:k.guide(c),target:null,open:k.open,text:r.text,...(r.choices?{choices:r.choices}:{})};
  }
  return null;
 }
 // A message after a draft shown and not yet saved: its changes (and a paper attached), or null.
-// 「これでいいですか」 answered (2026-12-12 本人「いいよって言われたら保存までやってあげる」): a whole
+// 「こちらでよろしいですか」 answered (2026-12-12 本人「いいよって言われたら保存までやってあげる」): a whole
 // message that says yes. Anything longer is read as a change or a new request.
-export const YES=/^(はい|いいよ|いいです(よ)?|いいね|うん|ええ|ok|okay|オーケー|オッケー|おけ|お願いします?|おねがい(します)?|それで(いい(です)?|お願いします?|大丈夫|ok)|大丈夫(です)?|問題ない(です)?|保存して(ください)?|頼んで(ください)?|申請して(ください)?|よろしく(お願いします)?|yes|yep|yeah|sure|go ahead|do it|please do|looks good|confirm(ed)?)[\s。.!！、,]*$/i;
+export const YES=/^(はい|いいよ|いいです(よ)?|いいね|うん|ええ|ok|okay|オーケー|オッケー|おけ|お願いします?|おねがい(します)?|それで(いい(です)?|お願いします?|大丈夫|ok)|大丈夫(です)?|問題ない(です)?|保存して(ください)?|頼んで(ください)?|申請して(ください)?|(それで|これで)?(提出して|出して)(ください)?|よろしく(お願いします)?|yes|yep|yeah|sure|go ahead|do it|please do|looks good|confirm(ed)?)[\s。.!！、,]*$/i;
 // Taking back what was just saved: the screen's own undo for that thing.
 export const UNDO=/^(やっぱり)?\s*(取り消して|取り消す|取消して|元に戻して|もとにもどして|戻して|なかったことにして|undo|revert|take it back)(ください)?[\s。.!！]*$/i;
 export function actChange(c,a,text,me,h,doc=''){
  const k=ACTS[a.kind];if(!k||!a.target)return null;
  const r=k.change(c,a.draft,text,h);
  if(doc&&k.takesDoc){r.draft.file=doc;r.changed.push(k.takesDoc);}
- return r.changed.length?actAnswer(c,a.kind,r.draft,me,{edited:r.changed}):null;
+ if(!r.changed.length)return r.hint?{...a,edited:[],unclear:true,hint:r.hint}:null;
+ return actAnswer(c,a.kind,r.draft,me,{edited:r.changed,...(r.notes?.length?{notes:r.notes}:{})});
 }
 
+// Why a draft shown before can no longer be done (the period decided, or the screen changed it since), or ''.
+export const actStop=(c,a)=>{const k=ACTS[a.kind];return k?.stop?.(c,k.find(c,a.target.id),a.draft)||'';};
 // The checker's part for these answers (rough-ai-check.js): what is wrong (back to the agent), what the
 // person has to say (missing), and whether this person may do it (denied).
 export function actProblems(a,c,me){
  const out={retry:[],missing:[],denied:''},k=ACTS[a.kind];
  if(!k){out.retry.push('「'+a.kind+'」は、できる仕事にありません。');return out;}
  if(!a.target)return out;
- const l=k.find(c,a.target.id);
+ const l=k.find(c,a.target.id),stop=k.stop?.(c,l,a.draft);
+ // No longer possible (the period decided since the draft).
+ if(stop){out.denied=stop;return out;}
  if(!l){out.retry.push('直すものが見つかりません。');return out;}
  if(a.draft.id!==l.id||(a.draft.who&&a.draft.who!==l.who))out.retry.push('下書きが、直すものと合いません。');
  // The evidence is the app's own data: the rows are computed again and must be the same.
