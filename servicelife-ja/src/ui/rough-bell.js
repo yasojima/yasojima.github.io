@@ -1,13 +1,15 @@
-import {el,button} from './elements.js';
+import {BELL,bellKey} from './rough-bell-kinds.js';
+import {el,button,icon} from './elements.js';
 import {chores,openedChores,isAdmin,leaveChatHref} from './rough-chores.js';
 import {NOW,moneyDues,dueSpan,money,bookingHref} from './rough-bookings-view.js';
 import {routeHash} from '../core/router.js';
 import {staffNotices,markRead,noticeHref,noticeTime} from './rough-staff-notices.js';
-import {shiftBellItems,shortBellItems,askBellItems,declinedFor,markSeen,askDates,ASKS_HREF,fixAsks} from './rough-shift-submit.js';
+import {shiftBellItems,wishBellItems,askBellItems,declinedFor,markSeen,askDates,ASKS_HREF,fixAsks} from './rough-shift-submit.js';
 import {idOf,soloStaff} from './rough-staff.js';
 import {time,dayText} from './rough-shift-days.js';
-import {roughDialog} from './rough-settings-view.js';
-import {setBellRead,stampLines,dropGone,stillTold,moneyId} from './rough-bell-read.js';
+import {roughDialog,closeTip} from './rough-settings-view.js';
+import {setBellRead,stampLines,dropGone,stillTold,moneyId,bellOff} from './rough-bell-read.js';
+import {gear} from './rough-gear.js';
 import {adjustBellItems} from './rough-adjust.js';
 import {patternBellItems} from './rough-shift-rules.js';
 
@@ -23,8 +25,8 @@ function reportItems(role){
  if(role!=='company_admin'||!reports)return [];
  const x=reports.lastReportSend();if(!x)return [];
  const t=+new Date(x.day+'T'+x.time),what=x.kinds.map(k=>k[1]).join('・')+'（'+md(x.day)+'）';
- if(x.failed.length)return [{kind:'定時レポートの送信失敗',text:what+'　送り先を確かめてください',late:true,id:'r|'+x.id+'|fail',t,open:()=>reportDialog(x,role)}];
- return [{kind:'定時レポートの送信完了',text:what,color:'green',id:'r|'+x.id,t,open:()=>reportDialog(x,role)}];
+ if(x.failed.length)return [{kind:BELL.reportFailed,text:what+'　送り先を確かめてください',late:true,id:'r|'+x.id+'|fail',t,open:()=>reportDialog(x,role)}];
+ return [{kind:BELL.reportSent,text:what,color:'green',id:'r|'+x.id,t,open:()=>reportDialog(x,role)}];
 }
 function reportDialog(x,role){
  const ok=!x.failed.length,sent=x.to.filter(a=>!x.failed.includes(a));
@@ -46,7 +48,7 @@ export const markAwayRead=()=>{};
 // about another day. In production the phone app's notification too (Deputy: the team member is told, with the comment).
 const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
 // A leave 管理者 put in themselves (added) was never asked for, so its words have no 申請.
-const declinedTitle=a=>a.added?'休暇が取り消されました':'休暇の申請が取り消されました';
+const declinedTitle=a=>a.added?BELL.leaveNo.added:BELL.leaveNo.ask;
 const told=a=>({id:'told|'+a.id,t:a.at,own:{get:()=>!!a.seen,set:on=>markSeen(a,on)}});
 const declinedItems=(me,role)=>declinedFor(me).filter(a=>stillTold(a.at)).map(a=>({kind:declinedTitle(a),text:askDates(a)+(a.why?'　'+a.why:''),color:'grey',...told(a),open:()=>declinedDialog(a,me,role)}));
 function declinedDialog(a,me,role){
@@ -57,12 +59,12 @@ function declinedDialog(a,me,role){
  roughDialog(declinedTitle(a),body,{width:520,left,tip:(a.added?'管理者が、あなたの休暇を取り消しました。':a.back?'管理者が、承認した休暇を取り消しました。':'管理者が、あなたの休暇の申請を取り消しました。')+'\n'+(!a.back?'シフトは今のままです。':a.from===a.to?'この日は出勤になりました。':'休暇だった日は、出勤になりました。')+'\n\nほかの日で相談する時は、左下の「チャットで相談」で、取り消した人との個別のチャットを開きます（'+(a.added?'この休暇':'この申請')+'のカードが付きます）。\n'+(a.added?'休みたい時は、勤怠管理の「休暇を申請」から申請します。':'もう一度休む時は、勤怠管理の「休暇を申請」から申請し直します。')});
 }
 // 打刻の修正の申請 declined: told to the person as the leave is, with 管理者's reason (why2; why is the person's own).
-const declinedFixItems=(me,role)=>soloStaff()?[]:fixAsks().filter(f=>f.state==='no'&&f.who===idOf(me)&&stillTold(f.at)).map(f=>({kind:'打刻の修正の申請が取り消されました',text:dayText(f.date)+(f.why2?'　'+f.why2:''),color:'grey',...told(f),open:()=>declinedFixDialog(f,role)}));
+const declinedFixItems=(me,role)=>soloStaff()?[]:fixAsks().filter(f=>f.state==='no'&&f.who===idOf(me)&&stillTold(f.at)).map(f=>({kind:BELL.punchNo,text:dayText(f.date)+(f.why2?'　'+f.why2:''),color:'grey',...told(f),open:()=>declinedFixDialog(f,role)}));
 function declinedFixDialog(f,role){
  const line=(k,v)=>el('p',{class:'rough-bell-mailline'},el('span',{text:k+'：'}),el('strong',{text:v}));
  const body=el('div',{class:'rough-bell-mail'},line('対象の日',dayText(f.date)),line('申請の時間',time(f.from)+'–'+time(f.to)),line('取り消した人',(f.by||'—')+'（'+stampOf(f.at)+'）'),line('取り消しの理由',f.why2||'書かれていません'));
  const left=button('申請を見る',()=>{document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());location.hash=ASKS_HREF(role,'no',f.id);},{class:'rough-side'});
- roughDialog('打刻の修正の申請が取り消されました',body,{width:520,left,tip:'管理者が、あなたの打刻の修正の申請を取り消しました。\n勤務の記録は今のままです。\n\nもう一度申請する時は、勤怠管理の「出退勤」で、その日の行を押します。'});
+ roughDialog(BELL.punchNo,body,{width:520,left,tip:'管理者が、あなたの打刻の修正の申請を取り消しました。\n勤務の記録は今のままです。\n\nもう一度申請する時は、勤怠管理の「出退勤」で、その日の行を押します。'});
 }
 
 // The bell at the top right of the new screens: what the person must deal with (the dashboard's 対応が必要)
@@ -74,28 +76,34 @@ function bellItems(me,role){
  // 担当の替えが必要 (a person off or late on an assigned booking) is red too, and says the whole of it: the words, then the
  // booking (受付番号・日時・お客様).
  const RED=/期日切れ|終了がまだ|過ぎた|失敗|キャンセル/;
- const open=chores(me,role),line=x=>({kind:x.kind,text:x.away?x.text:x.b?x.b.name+'　'+x.b.no:x.text,href:x.href,late:!!x.away||RED.test(x.kind)||/切れ/.test(x.text),id:x.id,no:x.b?.no,t:x.since,guess:x.guess,
-  ...(x.away?{sub:x.b.no+'　'+whenOf(x.away.t)+'　'+x.b.name+' 様'}:{}),told:x.told});
+ const open=chores(me,role),line=x=>({kind:x.kind,text:x.away?x.text:x.b?x.b.name+'　'+x.b.no:x.text,href:x.href,late:!!x.late||!!x.away||RED.test(x.kind)||/切れ/.test(x.text),id:x.id,no:x.b?.no,t:x.since,guess:x.guess,
+  ...(x.ref?{}:{sub:x.sub,level:x.level,again:x.again,always:true}),...(x.away?{sub:x.b.no+'　'+whenOf(x.away.t)+'　'+x.b.name+' 様'}:{}),told:x.told});
  const list=open.map(line),seen=new Set(open.filter(x=>x.b).map(x=>x.b.no+'|'+x.kind));
- if(isAdmin(role))for(const d of moneyDues())if(d.soon&&!seen.has(d.b.no+'|'+d.kind))list.push({kind:d.kind+'の期日が近い',text:d.b.name+'　'+money(d.sum)+'　'+dueSpan(d),href:bookingHref(d.b.no),late:false,id:moneyId(d),t:d.due-864e5,soon:true});
+ if(isAdmin(role))for(const d of moneyDues())if(d.soon&&!seen.has(d.b.no+'|'+d.kind))list.push({kind:d.kind+BELL.soon.end,text:d.b.name+'　'+money(d.sum)+'　'+dueSpan(d),href:bookingHref(d.b.no),late:false,id:moneyId(d),t:d.due-864e5,soon:true});
  // told: off 対応が必要 already, last.
  return [...list.filter(x=>x.late),...list.filter(x=>!x.late),...openedChores(me,role).map(x=>line({...x,told:true})).filter(x=>stillTold(x.t??x.guess))];
 }
-// お知らせ: シフトの提出 and 定時レポート, a short list of their own above あなたの予定の変更, so the many lines of 対応が必要 never
-// push them out of the bell (it shows 8 of those).
-const newsItems=(me,role)=>{const list=[...shortBellItems(role),...askBellItems(role),...shiftBellItems(me,role).map(x=>({...x,again:true})),...adjustBellItems(me,role),...patternBellItems(me,role),...declinedItems(me,role),...declinedFixItems(me,role),...reportItems(role)];return [...list.filter(x=>x.late),...list.filter(x=>!x.late)];};
+// お知らせ: what only tells something, and the person's own シフトの提出, a short list of their own above あなたの予定の変更, so the many lines of
+// 対応が必要 never push them out of the bell (it shows 8 of those).
+const newsItems=(me,role)=>[...askBellItems(role),...shiftBellItems(me,role).map(x=>({...x,again:true})),...adjustBellItems(me,role),...patternBellItems(me,role),...wishBellItems(me,role),...declinedItems(me,role),...declinedFixItems(me,role),...reportItems(role)];
+// The late first; in each, the newest first, opened or not.
+const inTime=list=>[true,false].flatMap(late=>list.filter(x=>!!x.late===late).sort((a,b)=>b.t-a.t));
 const noticeItems=(me,role)=>staffNotices(me).map(n=>({kind:n.label,text:n.text,color:n.color,t:Math.min(n.t,NOW),read:n.read,href:noticeHref(n,me,role),setRead:on=>markRead([n.id],on)}));
-// Every line, each with its time and whether it was opened (rough-bell-read.js).
+// Every line, each with its time and whether it was opened (rough-bell-read.js). The kinds the person left out (設定 › 通知) are taken away
+// last, so their marks stay; board: 対応が必要 with them, as the dashboard has it.
 function bellLines(me,role){
  const todo=bellItems(me,role),news=newsItems(me,role);stampLines(me,role,[...todo,...news]);dropGone(me,role,[...todo,...news]);
- return {todo,news,notices:noticeItems(me,role)};
+ const off=bellOff(me,role),shows=x=>!off[bellKey(x.kind)];
+ return {todo:todo.filter(shows),news:inTime(news.filter(shows)),notices:noticeItems(me,role).filter(shows),board:todo};
 }
 const unreadOf=l=>[...l.todo,...l.news,...l.notices].filter(x=>!x.read).length;
 export const roughBellCount=(me,role)=>unreadOf(bellLines(me,role));
 // 自動でキャンセル・お客様が定期をやめた: the booking opened from 予約一覧 is read on the bell of the one who opened it.
 let user=null;
 addEventListener('rough-booking-opened',e=>{if(user)for(const x of bellItems(...user))if(TOLD.includes(x.kind)&&x.no===e.detail)setBellRead(...user,x.id,true);});
-const TOLD=['自動でキャンセル','お客様が定期をやめた'];
+// A kind left out or put back on 設定 › 通知: the number at once.
+addEventListener('rough-bell-off',()=>{const bell=document.querySelector('button.bell');if(bell&&user)showBellCount(bell,...user);});
+const TOLD=[BELL.autoCancel,BELL.seriesEnd];
 // The number on the bell and at the top of its window, read again now.
 export function showBellCount(bell,me,role){
  user=[me,role];const n=roughBellCount(me,role),badge=bell.querySelector('.notification-count'),head=bell.parentElement?.querySelector('.rough-bell .rough-bell-count');
@@ -112,30 +120,32 @@ function bellLine(x,close,recount){
  return line;
 }
 // 対応が必要: the first 8 not opened yet, every one put back to unread, and the 5 opened last, each in its place, so what was opened never
-// pushes the rest far down. The others are on the dashboard.
+// pushes the rest far down. always: the lines of 勤怠 (rough-shift-submit.js shiftChores) all stand here, not counted in the 8 nor the 5, so
+// neither they nor the bookings push the other out. The others are on the dashboard.
 const SHOW=8,OPENED=5;
 function linesShown(todo){
- let n=0;const last=new Set(todo.filter(x=>x.read).sort((a,b)=>b.order-a.order).slice(0,OPENED));
- return todo.filter(x=>x.read?last.has(x):x.back||x.told||++n<=SHOW);
+ let n=0;const last=new Set(todo.filter(x=>x.read&&!x.always).sort((a,b)=>b.order-a.order).slice(0,OPENED));
+ return todo.filter(x=>x.always||(x.read?last.has(x):x.back||x.told||++n<=SHOW));
 }
 export function roughBellPopover(bell,me,role){
- const lines=bellLines(me,role),shown=linesShown(lines.todo),onBoard=list=>list.filter(x=>!x.told&&!x.soon).length,rest=onBoard(lines.todo)-onBoard(shown);
+ const lines=bellLines(me,role),shown=linesShown(lines.todo),onBoard=list=>list.filter(x=>!x.told&&!x.soon).length,rest=onBoard(lines.board)-onBoard(shown);
  const recount=()=>{showBellCount(bell,me,role);sayUnread();},row=x=>bellLine(x,()=>close(),recount);
  const part=(title,list,more=null)=>list.length?el('div',{class:'rough-bell-notices'},el('div',{class:'rough-bell-subhead'},title,more),el('ul',{class:'rough-bell-list'},list.map(row))):null;
  const changes=el('strong'),allRead=button('すべて既読',()=>{lines.notices.forEach(x=>x.setRead(true));close();recount();},{class:'rough-bell-readall'});
  function sayUnread(){const n=lines.notices.filter(x=>!x.read).length;changes.textContent='あなたの予定の変更'+(n?'（未読 '+n+'件）':'');allRead.hidden=!n;}
  sayUnread();
  const panel=el('section',{class:'notification-popover rough-bell',role:'region','aria-label':'通知'},
-  el('header',{},el('strong',{class:'rough-bell-count',text:'通知（'+unreadOf(lines)+'件）'})),
-  shown.length?el('ul',{class:'rough-bell-list'},shown.map(row)):el('p',{text:'今、対応が必要なものはありません。'}),
+  el('header',{},el('strong',{class:'rough-bell-count',text:'通知（'+unreadOf(lines)+'件）'}),
+   gear('通知',['comms'],role,()=>close())),
+  shown.length?el('ul',{class:'rough-bell-list'},shown.map(row)):el('p',{text:rest>0?'鈴に出す通知はありません。':'今、対応が必要なものはありません。'}),
   part(el('strong',{text:'お知らせ'}),lines.news),
   // あなたの予定の変更: newest first.
   part(changes,lines.notices,allRead),
-  el('footer',{},el('a',{href:routeHash(role,'/dashboard/',new URLSearchParams({rough:'1'})),onclick:()=>close(),text:rest>0?'ほか'+rest+'件をダッシュボードで見る':'ダッシュボードで見る'})));
+  el('footer',{},el('a',{href:routeHash(role,'/dashboard/',new URLSearchParams({rough:'1'})),onclick:()=>close(),text:rest>0?(shown.length?'ほか':'')+rest+'件をダッシュボードで見る':'ダッシュボードで見る'})));
  const abort=new AbortController();
  function close(){panel.remove();bell.setAttribute('aria-expanded','false');abort.abort();}
  bell.setAttribute('aria-expanded','true');bell.after(panel);
  document.addEventListener('click',event=>{if(!panel.contains(event.target)&&!bell.contains(event.target))close();},{signal:abort.signal});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'){close();bell.focus();}},{signal:abort.signal});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!closeTip()){close();bell.focus();}},{signal:abort.signal});
  return close;
 }

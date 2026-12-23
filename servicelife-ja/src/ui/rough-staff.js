@@ -510,13 +510,20 @@ export function setMark(who,date,next,why,by,t){
 // Someone at work was not absent: a punch or a record read from a file takes 当日欠勤・病欠・無断欠勤 off the day (遅刻 stays), with a line of
 // 勤怠の履歴. Gives the mark taken off, or null.
 export function cameAfterAll(who,date,why,by,t){const m=markOf(who,date);if(!m||m.kind==='late')return null;setMark(who,date,null,why,by,t);return m;}
-const punchedIn=(who,date,time)=>cameAfterAll(who,date,'出勤の打刻があったため',nameOf(who),+new Date(date+'T'+time));
+const punchedIn=(who,date,time)=>cameAfterAll(who,date,'出勤の打刻があったため',nameOf(who),+new Date(date+'T'+wall(time))+(time>='24:00'?864e5:0));
 // A shift into the next morning is kept past 24:00 on the day it starts ({from:'20:00',to:'29:00'}: 5:00 the next day), as 打刻くん
 // keeps a night's punches (rough-kiosk.js) and as Personio and 7shifts count a night shift on the day it began (2026-12-21 本人). So the
 // times compare as words and the minutes add up; only the screen writes them on a 24-hour clock (wall).
 const addMin=(t,n)=>{const m=Math.min(48*60,+t.slice(0,2)*60+ +t.slice(3,5)+n);return pad(Math.floor(m/60))+':'+pad(m%60);};
 export const plus24=t=>pad(+t.slice(0,2)+24)+t.slice(2,5);
 export const wall=t=>t&&+t.slice(0,2)>=24?pad(+t.slice(0,2)-24)+t.slice(2,5):t;
+// Whether a time after midnight ('00:20') is still inside the night shift that began on date.
+export const nightOf=(who,date,time)=>{const s=shiftOf(who,date);return isOvernight(s)&&plus24(time)<s.to;};
+// A first punch after midnight that is a late start of the night before (date), kept there as 24:20. Not when that night is marked 当日欠勤・病欠・
+// 無断欠勤 (a 休暇 leaves no shift), nor from an hour before the person's next shift, as someone early for it.
+const NEXT_EARLY=60;
+export const lateForNight=(who,date,time)=>{const m=markOf(who,date),d=new Date(date+'T12:00');d.setDate(d.getDate()+1);const n=shiftOf(who,ymd(d)),min=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+ return nightOf(who,date,time)&&(!m||m.kind==='late')&&!(n&&min(time)>=min(n.from)-NEXT_EARLY);};
 // The end as typed ('05:00') after the start ('20:00') is the next day's: kept as '29:00'.
 export const overnightTo=(from,to)=>from&&to&&to<=from?plus24(to):to;
 export const isOvernight=s=>!!s?.to&&s.to>'24:00';

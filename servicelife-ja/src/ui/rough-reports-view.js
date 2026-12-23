@@ -383,13 +383,13 @@ const TIP={
  gstFree:'明細で「GSTなし」にした分です（GST Free Income）。\nGSTはかかりません。\nCSVでは、行ごとに税区分を分けます。',
  bills:'送った請求書の一覧です（作業の後の請求書・キャンセル料の請求書・1か月ごとの請求、その場で受け取った時の領収書）。\n\n・支払い待ち：期日の前で、まだ受け取っていない\n・期日切れ：期日の日が終わっても、受け取っていない\n・支払い済み：全部受け取った\n・回収不能：回収不能として閉じた\n・無効：無効にした請求書\n\n残り：まだ受け取っていない金額です（顧客名簿の「未払い」と同じ数え方）。\n入金までの日数：発行した日から、支払われた日までの日数です。',
  exportAll:'書き出すファイルを選びます。\n\n・売上：期間の予約ごとに1行（確定金額・受け取った金額・返金・チップなど）\n・請求書（会計ソフト用）：期間に発行した請求書を、明細1つに1行で出します（Xeroの請求書の取り込みの形）。\n・支払いと返金（会計ソフト用）：期間の支払いと返金を、どの請求書の分かと一緒に出します（決済の手数料と、銀行への振込の番号つき）。\n\n請求書のCSVの金額はGST込みです。\nXeroに取り込む時は、「金額はGST込み（Tax inclusive）」を選んでください。\n勘定科目は、初めは 200（Sales）です。\nチップと、多く受け取ったお金は入りません。\nこの分は、会計ソフトで照らし合わせてください。',
- gstBuy:'経費の画面の「予約の経費」と「事業の経費」と、決済の手数料です（支払日で数えます。修正依頼中は除きます）。\nどちらの数え方でも、支払日で数えます。\nGSTが含まれていない経費は、0です。\n\n「！」の付いた経費は、$82.50（GST込み）を超えているのに、Tax invoice（GSTの書かれた領収書）が付いていません。\n経費の画面で領収書を付けてください。',
+ gstBuy:'経費の画面の経費（本人の立替えと会社の支払い）と、決済の手数料です（支払日で数えます。修正依頼中は除きます）。\nどちらの数え方でも、支払日で数えます。\nGSTが含まれていない経費は、0です。\n\n「！」の付いた経費は、$82.50（GST込み）を超えているのに、Tax invoice（GSTの書かれた領収書）が付いていません。\n経費の画面で領収書を付けてください。',
  gstSales:'お客様からのお金にかかるGSTです。\nGSTのかかる売上（GST込み）と、うちGSTを、税率ごとに並べます。\n\n申告に使う数字は、CSVを会計ソフトに取り込むか、税理士に見せて確かめてください。',
  leads:'初めてのお客様（フラグ「新規」）の受付を、受付日で数えます。\n同じお客様は、何回受け付けても1人です。\n「予約が確定」は、そのうち予約が確定したお客様です。',
  booked:'期間に予約が確定した数です（確定した日で数えます）。\n後でキャンセルされたものも入ります。\n定期の2回目からは、同じ定期の続きなので数えません。',
  askRate:()=>askRateName()+'＝期間に受けた受付のうち、'+(quoteOn()?'見積書を送ったか':'')+'予約が確定したもの÷期間に受けた受付。\n同じ受付どうしで比べるので、100%を超えません。\n定期の2回目からは受付に入りません。',
  backRate:'リピートの割合＝作業終了した予約のうち、前にも利用があったお客様の予約÷作業終了した予約。\n前の利用は、フラグ「利用あり」か、期間より前に作業終了した予約で見ます。',
- jobs:'期間に作業終了した予約を、1件ずつ数えます（作業日で数えます）。\n数え方は、予約を開いたページの「利益」と同じです。\n\n利益＝合計金額－原価－人件費－経費\n・合計金額：予約の確定金額です。\n・原価：料金明細の原価×数量の合計です。\n・人件費：予約の作業時間（タイマーと手で入れた時間）×その日の1時間の人件費（年金〈super〉の上乗せを含む）です。\n・経費：予約に記録した経費です。\n利益率＝利益÷合計金額\n\n列の見出しを押すと並べ替えます。\n受付番号を押すと、その予約が開きます。',
+ jobs:'期間に作業終了した予約を、1件ずつ数えます（作業日で数えます）。\n数え方は、予約を開いたページの「利益」と同じです。\n\n利益＝合計金額－原価－人件費－経費\n・合計金額：予約の確定金額です。\n・原価：料金明細の原価×数量の合計です。\n・人件費：予約の作業時間（タイマーと手で入れた時間）×その日の1時間の人件費（年金〈super〉の上乗せを含む）です。\n・経費：予約の「作業終了」で入れた経費と、経費の画面で受付番号を付けた経費です（修正依頼中は除きます）。\n利益率＝利益÷合計金額\n\n列の見出しを押すと並べ替えます。\n受付番号を押すと、その予約が開きます。',
  plan:'期間のうち昨日までの日を（今日はまだ終わっていないため）、スタッフごとに数えます。\n・予定（シフト）：勤怠管理のシフトの、始まりから終わりまでの時間です。\n・実績（勤務開始〜終了）：勤務開始から勤務終了までの時間です。\n差＝実績－予定\n\nシフトに休憩の時間は入っていないので、どちらも休憩を含めた長さで比べます。\n当日欠勤・無断欠勤の日は、実績が0になります。\n承認した休暇の日は、シフトがないので数えません。',
  kinds:'勤務開始・勤務終了を押した日を、勤務の内訳ごとに分けて数えます（期間のうち今日まで）。\n・勤務：ほかの種類のタイマーを動かしていない時間です。\n・作業：予約のタイマーの時間です。\n・移動・事務などの種類は、設定の「勤怠管理」で決めます。\n\n休憩は給与を払わない時間なので、合計に入りません。\n押していない日（予定だけの日）は入りません。',
 };
@@ -722,8 +722,8 @@ export function reportMailPanel(){
  const cancel=button('キャンセル',async()=>{const changed=watch.dirty();if(!await settings.askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;fill();watch.saved();status.textContent=changed?'入力を元に戻しました':'';});
  // メールの見本 is a side way (light grey): the mail of the setting kept, not of the form not saved yet.
  const sample=button([icon('envelope'),' メールの見本'],()=>mailExample(checked()[0]||'day'),{class:'rough-side'});
- return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'report-mail'},el('h2',{text:'定時レポート'}),
-  el('p',{class:'root-setting-description',text:'集計レポートの数字を、日報・週報・月報などのメールにして、決めた時刻に送ります。'}),el('div',{class:'rough-sub-inline'},sample),form,el('div',{class:'root-setting-actions'},cancel,save,status));
+ return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'report-mail'},...settings.pageHead('定時レポート','集計レポートの数字を、決めた時刻にメールで送ります。\n日報・週報・月報などがあります。'),
+  el('div',{class:'rough-sub-inline'},sample),form,el('div',{class:'root-setting-actions'},cancel,save,status));
 }
 
 // --- The screen: six tabs (2026-12-16, the pictures the owner chose; every figure and list of the eight tabs before is in them).
@@ -979,7 +979,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
  const shareOfSales=(a,b)=>b>0?Math.round(a/b*1000)/10:null;
  function labour(){
   const N=profitOf(view.from,view.to),p=prev(),P=p?profitOf(...p):null,pn=wasName(),{sales,spent,staff,fees,profit}=N,was=k=>P?pn+' '+whole(P[k]):'';
-  const PROFIT_TIP='利益＝売上－経費－人件費－決済の手数料\n売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金です。\n経費：経費の画面の「予約の経費」と「事業の経費」の合計です（支払日で数えます。修正依頼中は除きます）。\n人件費：給与に、年金（super）の'+payExtra()+'%を上乗せした額です。\n決済の手数料：決済会社が、受け取ったお金から差し引いた手数料です。\n人件費の割合＝人件費÷売上'+(gstIncluded()?'\n\nGSTを申請しているので、売上・経費・決済の手数料は、GST抜きの金額です。\nTax invoiceのない経費（$82.50を超えるもの）は、GSTを差し引けないので、GST込みのまま数えます。':'');
+  const PROFIT_TIP='利益＝売上－経費－人件費－決済の手数料\n売上：作業終了した予約の確定金額（作業日で数え、返金は引きます）と、キャンセルした予約が残したお金です。\n経費：経費の画面の「本人の立替え」と「会社の支払い」の合計です（支払日で数えます。修正依頼中は除きます）。\n人件費：給与に、年金（super）の'+payExtra()+'%を上乗せした額です。\n決済の手数料：決済会社が、受け取ったお金から差し引いた手数料です。\n人件費の割合＝人件費÷売上'+(gstIncluded()?'\n\nGSTを申請しているので、売上・経費・決済の手数料は、GST抜きの金額です。\nTax invoiceのない経費（$82.50を超えるもの）は、GSTを差し引けないので、GST込みのまま数えます。':'');
   const over=round2(spent+staff+fees-sales),rate=shareOfSales(staff,sales),wasRate=P?shareOfSales(P.staff,P.sales):null;
   const fall=box('売上から利益まで',{tip:PROFIT_TIP,right:[P?el('span',{text:pn+'の利益 '+whole(P.profit)+' より '+(profit===P.profit?'変わらず':whole(Math.abs(profit-P.profit))+(profit>P.profit?' 多い':' 少ない'))}):null]},
    steps([{label:'売上',value:sales,kind:'start',color:TONE.sales,text:whole(sales),sub:was('sales')},{label:'人件費',value:staff,kind:'minus',color:TONE.staff,text:'−'+whole(staff),sub:was('staff')},{label:'経費',value:spent,kind:'minus',color:TONE.cost,text:'−'+whole(spent),sub:was('spent')},{label:'手数料',value:fees,kind:'minus',color:TONE.fee,text:'−'+whole(fees),sub:was('fees')},{label:'利益',value:profit,kind:'end',color:TONE.profit,text:whole(profit),sub:was('profit')}]),
@@ -1069,7 +1069,7 @@ export function roughReportsView(me='',role='company_admin',query=new URLSearchP
   const lineCols=[['日付',x=>slash(x.t)],['受付番号',x=>noLink(x.b)],['書類',x=>clipText(x.ref||'')],['お客様',x=>clipText(x.b.name)],['内容',x=>clipText(x.label)],['GST込み',x=>money(x.sum),'is-num'],['GST',x=>money(x.gst),'is-num']];
   const salesTip=(accrual?TIP.gstAccrual:TIP.gstCash)+'\n\n'+TIP.gstRule,buyTip=TIP.gstBuy+'\n\n'+TIP.gstRule;
   const mark=x=>el('span',{class:'rough-exp-warn',title:'Tax invoiceが付いていません',text:'！'+money(x.gst)});
-  const buyCols=[['支払日',x=>slash(x.t)],['経費',x=>el('a',{href:expenseHrefOf(x),text:x.no||'事業の経費'})],['種類',x=>clipText(x.kind)],['金額',x=>money(x.sum),'is-num'],['GST',x=>x.noInvoice?mark(x):x.gst?money(x.gst):'—','is-num']];
+  const buyCols=[['支払日',x=>slash(x.t)],['経費',x=>el('a',{href:expenseHrefOf(x),text:x.no||'経費の明細'})],['種類',x=>clipText(x.kind)],['金額',x=>money(x.sum),'is-num'],['GST',x=>x.noInvoice?mark(x):x.gst?money(x.gst):'—','is-num']];
   const salesOpen=(label,list,tip=salesTip)=>list.length?button(label,()=>drill(label,tip,list,lineCols),{class:'rx-link'}):label;
   const salesBox=box('売上のGST',{tip:TIP.gstSales+'\n\n'+salesTip,right:[until()<view.to?el('span',{text:(([,m,d])=>(m+1)+'月'+d+'日')(partsOf(until()))+'までの分'}):null]},el('p',{class:'rx-big'},button(money(salesGst),()=>drill('売上のGST',salesTip,lines,lineCols),{class:'rx-link'})),
    note(salesOpen('GSTのかかる売上（10%・GST込み）',taxedList),money(taxedSum)),note('うちGST',money(salesGst)),note(salesOpen('GSTのかからない売上（明細の「GSTなし」）',freeList,salesTip+'\n\n'+TIP.gstFree),money(freeSum)),

@@ -84,6 +84,11 @@ a.rough-chat-refopen{display:inline-flex;align-items:center;text-decoration:none
 .rough-chat-about .rough-chat-ref{margin-top:0;max-width:none}
 /* ダッシュボードの「対応が必要」：「チャットで相談」を足した分、詳しくの欄を詰める。 */
 .rough-todo-card .rough-todo-table .rough-clip{max-width:130px}
+/* 対応が必要: the columns whose words have a known length have one width for the longest (a longer language widens them), and 詳細 all the rest of the row. */
+.rough-todo-table.is-needs :is(th,td){padding-left:6px;padding-right:6px}.rough-todo-table.is-needs :is(th,td):first-child{padding-left:14px}.rough-todo-table.is-needs :is(th,td):last-child{padding-right:0}
+.rough-todo-table.is-needs th:nth-child(1){width:135px}.rough-todo-table.is-needs th:nth-child(2){width:107px}.rough-todo-table.is-needs th:nth-child(3){width:110px}.rough-todo-table.is-needs th:nth-child(4){width:138px}.rough-todo-table.is-needs th:nth-child(6){width:135px}
+.rough-todo-table.is-needs :is(th,td):nth-child(5){width:auto;max-width:0}
+.rough-todo-card .rough-todo-table.is-needs td:nth-child(5) .rough-clip{max-width:100%}
 .rough-chat .rough-chat-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rough-chat .rough-chat-main{grid-template-columns:minmax(0,1fr)}
 .rough-chat .rough-chat-toolbar{flex-wrap:wrap;row-gap:4px}.rough-chat .rough-chat-toolbar>*{flex:none;white-space:nowrap}

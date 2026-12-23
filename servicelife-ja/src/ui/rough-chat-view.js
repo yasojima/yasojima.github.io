@@ -165,7 +165,7 @@ export function roughChatView(me,role='company_admin',query=new URLSearchParams(
   quoteRow.hidden=!quoteOf;quoteRow.replaceChildren(...(quoteOf?[quoteBlock(quoteOf,refChip(quoteOf.ref)),button(line('x'),()=>{quoteOf=null;paintAttach();box.focus();},{class:'rough-icon-button','aria-label':'引用をやめる',title:'引用をやめる'})]:[]));
  }
  // 用事を貼る: what needs the person (chores) and their own 勤怠 (休暇の申請・シフトの提出・the next 7 days' shifts).
- const paste=tool('chores','予約や申請のカードを付ける',()=>{const items=[...chores(me,role),...shiftPicks(me)];
+ const paste=tool('chores','予約や申請のカードを付ける',()=>{const items=[...chores(me,role).filter(x=>x.ref),...shiftPicks(me)];
   cards.replaceChildren(...(items.length?items.map(a=>button(a.kind+'：'+(a.b?a.b.name+'　':'')+a.text,()=>{attach=a.ref;paintAttach();cards.hidden=true;box.focus();})):[el('span',{class:'rough-chat-empty',text:'付けられるカードはありません。'})]));
   only(cards);});
  // 画像を添付 (Chatwork's clip). A chat takes images only (本人: no video); PDFs go on a task. Read as a

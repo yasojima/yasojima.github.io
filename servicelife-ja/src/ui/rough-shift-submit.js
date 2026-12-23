@@ -1,3 +1,4 @@
+import {BELL} from './rough-bell-kinds.js';
 import {markEdits,shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,usualShift,setWishRule,setLeaveRule,ownDay,leaveIdOn,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf,payClose,pastCloses,wall} from './rough-staff.js';
 import {goalGroups,goalState,goalOn,anyGoal} from './rough-goals.js';
 import {groupPeople,siteGroup} from './rough-groups.js';
@@ -125,17 +126,32 @@ export function stateOf(who,from,today=todayNow()){
  return late(from,today)?'over':'wait';
 }
 export const STATE={done:['提出済み','green'],late:['遅れて提出','orange'],proxy:['代わりに入力','grey'],wait:['未提出','orange'],over:['未提出','red']};
-// Hands in (or corrects) one person's period. by: who did it (the person, or 管理者 for them).
+// Hands in (or corrects) one person's period. by: who did it (the person, or 管理者 for them). mine: the days as the person last handed them
+// in, kept when 管理者 corrects them (askedOff reads it).
 export function handIn(who,from,days,note,by,t,today=todayNow()){
- const id=idOf(who),list=(shiftState.subs||={})[from]||={},was=list[id];
- list[id]=was?{...was,days,note,fixes:[...(was.fixes||[]),{t,by:idOf(by)}],...(idOf(by)===id?{late:was.late||late(from,today)}:{})}:{t,by:idOf(by),late:late(from,today),days,note};
+ const id=idOf(who),list=(shiftState.subs||={})[from]||={},{mine,...was}=list[id]||{};
+ const had='t' in was,own=idOf(by)===id?null:mine||(had&&[was,...(was.fixes||[])].some(x=>x.by===id)?was.days:null);
+ list[id]=had?{...was,...(own?{mine:own}:{}),days,note,fixes:[...(was.fixes||[]),{t,by:idOf(by)}],...(idOf(by)===id?{late:was.late||late(from,today)}:{})}:{t,by:idOf(by),late:late(from,today),days,note};
  keepShifts();return list[id];
 }
 // 予定を決める: every person's days of the period as handed in, the others' as their 初期設定; kept, so a 初期設定 changed later
 // leaves them as they are. The company's day off is not written into them: taken away later, the day is as handed in, or the 初期設定.
 export function decide(from,to,by,t){
  const days={};for(const p of STAFF){const s=subOf(p.id,from),out=days[p.id]={};for(const d of datesIn(from,to))out[d]=s&&d in s.days?s.days[d]:usualShift(p.id,d);}
- (shiftState.decided||=[]).push({from,to,at:t,by,days});keepShifts();
+ const off=Object.fromEntries(STAFF.map(p=>[p.id,askedOff(p.id,from)]).filter(([,l])=>l.length));
+ (shiftState.decided||=[]).push({from,to,at:t,by,days,off});keepShifts();
+}
+// The days off a person asked for in a period (休み希望: a day their 初期設定 has a shift).
+const askedOff=(id,from)=>{const s=subOf(id,from),days=s?.mine||s?.days||{};return Object.keys(days).filter(d=>days[d]===null&&!!defaultShift(id,d)).sort();};
+// The bell, to the person: a day off asked for that turned into 出勤 once the period is decided, or changed so after it (2026-12-23 本人).
+// Nothing before that, as it may still change. One line a period, gone when the days are off again or have passed; a day answered on
+// 休暇の申請 too is told there (declinedFor). It says no one's fault, and where to go on.
+export function wishBellItems(me,role){
+ if(soloStaff())return [];
+ const id=idOf(me),today=todayNow(),no=declinedFor(me);
+ return (shiftState.decided||[]).flatMap(p=>{
+  const days=(p.off?.[id]||[]).filter(d=>shiftOf(id,d)&&!no.some(a=>a.from<=d&&d<=a.to)),next=days.find(d=>d>=today);if(!next)return [];
+  return [{kind:BELL.wish,text:days.slice(0,3).map(dayText).join('・')+(days.length>3?' ほか'+(days.length-3)+'日':'')+'は、出勤になりました。難しい時は、管理者にご相談ください。',color:'grey',again:true,href:WEEK_HREF(role,id,next),id:'wish|'+p.from,level:days.length,guess:p.at}];});
 }
 export const people=()=>STAFF.map(p=>p.id);
 // Those to hand in and not yet (the ones who hand in none, rough-shift-rules.js, are not waited for).
@@ -154,19 +170,26 @@ export const periodShort=o=>md(o.from)+'〜'+md(o.to);
 export const SUBMIT_HREF=(role,open)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'submit',...(open?{open:'1'}:{})}));
 // The bell's lines (no mail: the bell only; the phone app's notifications later). To the person who has not handed in, 管理者 too: on the
 // deadline's day from 9:00, again from 15:00 (another line, so unread again though the first was opened), and in red once it has passed.
-// To 管理者権限以上, once it has passed: who is left, until all have handed in or the period is decided. id: the line's mark once opened
-// (rough-bell-read.js: read, it stands in grey and is not counted); t: when it came.
+// id: the line's mark once opened (rough-bell-read.js: read, it stands in grey and is not counted); t: when it came.
 export function shiftBellItems(me,role){
  if(!submitOn())return [];
  const today=todayNow(),o=openPeriod(today);if(!o)return [];
  const over=late(o.from,today),nth=over?0:reminderNow(o.from,today),out=[],meId=idOf(me),close=closeAt(o.from).replace(/^0/,''),closed=+new Date(deadlineOf(o.from)+'T'+closeAt(o.from));
  if((over||nth)&&STAFF.some(p=>p.id===meId)&&submits(meId)&&!subOf(meId,o.from))out.push(over
-  ?{kind:'シフトの提出期限切れ',text:'提出期限（'+closeText(o.from)+'）を過ぎています。早めにご提出ください。',href:SUBMIT_HREF(role,true),late:true,id:'submit|'+o.from+'|'+meId+'|over',t:closed}
-  :{kind:'シフトが未提出です',text:'提出期限は本日'+close+'です。期限までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),id:'submit|'+o.from+'|'+meId+'|'+nth,t:+new Date(deadlineOf(o.from)+'T'+(nth===1?REMIND_AT:REMIND_AGAIN))});
- if(over&&role==='company_admin'){const list=missing(o.from,today),rest=list.length-3;
-  if(list.length)out.push({kind:'シフトの未提出',text:'シフトの提出期限を過ぎましたが、以下のスタッフが未提出のままです。',sub:list.slice(0,3).map(nameOf).join('、')+(rest>0?' ほか'+rest+'人':''),href:SUBMIT_HREF(role),late:true,id:'submit|'+o.from+'|'+meId+'|left',t:closed});}
+  ?{kind:BELL.submit.over,text:'提出期限（'+closeText(o.from)+'）を過ぎています。早めにご提出ください。',href:SUBMIT_HREF(role,true),late:true,id:'submit|'+o.from+'|'+meId+'|over',t:closed}
+  :{kind:BELL.submit.due,text:'提出期限は本日'+close+'です。期限までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),id:'submit|'+o.from+'|'+meId+'|'+nth,t:+new Date(deadlineOf(o.from)+'T'+(nth===1?REMIND_AT:REMIND_AGAIN))});
  return out;
 }
+// To 管理者権限以上, once the deadline has passed: who is left, until all have handed in or the period is decided.
+function leftItems(me,role){
+ if(role!=='company_admin'||!submitOn())return [];
+ const today=todayNow(),o=openPeriod(today);if(!o||!late(o.from,today))return [];
+ const list=missing(o.from,today),rest=list.length-3;
+ return !list.length?[]:[{kind:BELL.unsubmitted,text:'シフトの提出期限を過ぎましたが、以下のスタッフが未提出のままです。',sub:list.slice(0,3).map(nameOf).join('、')+(rest>0?' ほか'+rest+'人':''),href:SUBMIT_HREF(role),late:true,again:true,id:'submit|'+o.from+'|'+idOf(me)+'|left',t:+new Date(deadlineOf(o.from)+'T'+closeAt(o.from))}];
+}
+// What 管理者権限以上 has to put right on 勤怠管理 (2026-12-23 本人): the days short of people, those who have not handed in and 打刻の修正
+// asked for. In 対応が必要 (rough-chores.js), so on the dashboard and the bell alike until it is put right.
+export const shiftChores=(me,role)=>[...shortBellItems(role),...leftItems(me,role),...fixAskItems(role)].map(x=>({...x,since:x.t,first:true,label:'勤怠管理で開く'}));
 // 打刻の修正の申請 (2026-12-13 本人「打刻忘れの場合に関しては、申請できるようにした方がいい」「管理者権限以上の人がして、で、
 // 時間だけ…直す」; freee勤怠管理Plus・ダイニー: the person asks with the times and a message, the manager approves or declines).
 // {id, who, date, from, to, why, t, state: wait・ok・no・drop, by, byId, at, note}. Approving puts the times on the record by
@@ -191,15 +214,16 @@ export function waitingAsks(){
 // Kept one release for a page still holding the old bell (they now open 対応が必要).
 export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who,view:'done'}));
 export const fixBellItems=()=>[];
-// The bell (管理者権限以上): 打刻の修正 and 初期設定の変更 waiting, each opening its row on 対応が必要 (休暇の申請 is told on 社内チャット's card).
+// 管理者権限以上: 打刻の修正 waiting (shiftChores), and 初期設定の変更 (the bell's お知らせ), each opening its row on 勤怠管理's 対応が必要
+// (休暇の申請 is told on 社内チャット's card).
 // id: with what is asked, so an ask sent again or put right comes as a new line, unread.
 const askLine=(id,t,...what)=>({id:['ask',id,t,JSON.stringify(what)].join('|'),t});
-export const askBellItems=role=>role==='company_admin'&&!soloStaff()?waitingAsks().filter(x=>x.type!=='leave').map(({type,id,who,t,item})=>type==='fix'
- ?{kind:'打刻の修正の申請',text:nameOf(who)+'さん：'+dayText(item.date)+' '+hm(item.from)+'–'+hm(item.to),href:ASKS_HREF(role,'',id),...askLine(id,t,item.date,item.from,item.to,item.note)}
- :{kind:'シフトの初期設定の変更の申請',text:nameOf(who)+'さんが、シフトの初期設定の変更を申請しています',href:ASKS_HREF(role,'',id),...askLine(id,t,item)}):[];
+const asked=(role,type)=>role==='company_admin'&&!soloStaff()?waitingAsks().filter(x=>x.type===type):[];
+const fixAskItems=role=>asked(role,'fix').map(({id,who,t,item})=>({kind:BELL.punchAsk,text:nameOf(who)+'さん：'+dayText(item.date)+' '+hm(item.from)+'–'+hm(item.to),href:ASKS_HREF(role,'',id),...askLine(id,t,item.date,item.from,item.to,item.note)}));
+export const askBellItems=role=>asked(role,'pattern').map(({id,who,t,item})=>({kind:BELL.patternAsk,text:nameOf(who)+'さんが、シフトの初期設定の変更を申請しています',href:ASKS_HREF(role,'',id),...askLine(id,t,item)}));
 // 人員の不足 (管理者権限以上, red): each day short within the days set, opening its week; in the words of the table's foot
-// (目標・出勤・−○人).
-export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:dayText(x.date)+'：'+x.label+' 目標 '+x.min+'人・出勤 '+x.count+'人（−'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true,id:'short|'+x.date+'|'+x.g,level:x.min-x.count,guess:shortSince(x)})):[];
+// (目標・出勤・−○人). brief: with the day as tables write it, for the one line of the dashboard's 詳細.
+export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>{const say='：'+x.label+' 目標 '+x.min+'人・出勤 '+x.count+'人（−'+(x.min-x.count)+'人）';return {kind:BELL.short,text:dayText(x.date)+say,brief:mdw(x.date)+say,href:WEEK_HREF(role,'',x.date),late:true,id:'short|'+x.date+'|'+x.g,level:x.min-x.count,guess:shortSince(x)};}):[];
 
 // 人員の不足 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」): the days
 // short of their 目標人数 (rough-goals.js), from today to the days set ahead. Counted: the staff with a shift that day, 遅刻 counted,

@@ -1,7 +1,7 @@
 import {el,button,tileIcon} from './elements.js';
 import {infoTip,companySnapshot,roughDialog} from './rough-settings-view.js';
-import {STAFF,nameOf,punchOf,punch,startTimer,stopTimer,runOf,ymd,keepShifts,staffAvatar,UNPAID_KIND,idOf,plus24,wall} from './rough-staff.js';
-import {nowHM,todayOf} from './rough-timers.js';
+import {STAFF,nameOf,punchOf,punch,startTimer,stopTimer,runOf,ymd,keepShifts,staffAvatar,UNPAID_KIND,idOf,wall} from './rough-staff.js';
+import {nowHM,todayOf,punchDay} from './rough-timers.js';
 import {roughOn} from './rough-mode.js';
 
 // 打刻くん (2026-12-15 本人): the punch clock, apart (分離) from スキマくん: its own address and its own login, in place of ジョブカン's
@@ -20,7 +20,6 @@ const WAIT=30,SHOW=5;
 const WEEK='日月火水木金土';
 const ZONES={'Australia/Sydney':'シドニー','Australia/Melbourne':'メルボルン','Australia/Brisbane':'ブリスベン','Australia/Adelaide':'アデレード','Australia/Perth':'パース','Australia/Hobart':'ホバート','Australia/Darwin':'ダーウィン','Pacific/Auckland':'オークランド','Asia/Tokyo':'東京'};
 const pad=n=>String(n).padStart(2,'0');
-const dayBefore=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()-1);return ymd(d);};
 const time=s=>wall(s).replace(/^0/,'');
 const dayText=day=>{const d=new Date(day+'T12:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）';};
 
@@ -79,13 +78,9 @@ export const PUNCH_TIP='スタッフが共有する場所に置いた、カメ�
 // clocking out, https://support.joinhomebase.com/hc/en-us/articles/360030663812 ), a photo at every punch (Homebase, Clockify
 // https://clockify.me/help/workspaces/kiosk ). A night stays on the day it began (2026-12-13 本人, ジョブカン's 前日モード).
 // The sample uses no camera (no getUserMedia: the communication guard and CSP stay as they are).
-// The day a punch goes to: today, or the day before while its work (a night) is still open and today has none.
-// One place for 打刻くん and 勤怠管理's 今日の打刻 (a 管理者 pressing for someone).
-export function punchDay(name){const n={hm:nowHM(),day:todayOf()},y=dayBefore(n.day),py=punchOf(name,y);
- if(py&&!py.to&&!punchOf(name,n.day))return {day:y,at:plus24(n.hm),night:true};return {day:n.day,at:n.hm,night:false};}
 // Where the person is now, and the punches that fit (Homebase: a break is ended before clocking out).
 export function punchState(name){const {day,night}=punchDay(name),p=punchOf(name,day),run=runOf(name,day);
- if(!p)return {state:'none',text:'まだ出勤していません',acts:['in']};
+ if(!p)return {state:'none',text:'まだ出勤していません',acts:['in'],night};
  if(p.to)return {state:'done',text:'今日の勤務は終わっています（'+time(p.from)+'〜'+time(p.to)+'）',acts:[],from:p.from,to:p.to};
  if(run?.kind===UNPAID_KIND)return {state:'away',text:'中抜け中（'+time(run.from)+'から）',acts:['back'],from:run.from};
  return {state:'work',text:(night?dayText(day)+'の夜勤中':'勤務中')+'（'+time(p.from)+'から）',acts:['away','out'],from:p.from,night};}
@@ -101,6 +96,7 @@ export function punchNow(name,k,{kiosk=false,photo=false,by=''}={}){
  keepShifts();return {day,at,night};
 }
 export const PUNCH_DONE=DONE;
+export {punchDay};
 // toAdmin: what 「管理者の画面へ」 does (it asks for the admin's password first).
 export function punchScreen({toAdmin}){
  const company=companySnapshot(),zone=company.timezone||'Australia/Sydney';

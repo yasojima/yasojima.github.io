@@ -42,7 +42,7 @@ function copyCell(l){const f=files.get(l.id),name=l.file||l.name+'.pdf';
  if(f)return documentLink(el('a',{target:'_blank',rel:'noopener',class:'rough-docs-copy','aria-label':'証書を開く',title:f.name},art('doc-pdf',24)),f.url);
  return l.file?button(art('doc-pdf',24),()=>docLightbox(samplePage(l),name),{class:'rough-docs-copy','aria-label':'証書を開く',title:name}):el('span',{class:'rough-bk-none',text:'—'});}
 
-// The tab スタッフの資格 of 資格・車両・書類 (rough-due-view.js), in the shape of 会社の書類: the due date on the left,
+// The tab スタッフの資格 of 資格・車両 (rough-due-view.js), in the shape of 会社の書類: the due date on the left,
 // soonest first, the counts of 期限切れ・3か月以内 over the table, the state before the buttons.
 // ?id=: that licence's row is shown marked (the link スキマくんAI gives after saving, for the person to see it).
 export function roughLicensesView(me='',role='company_admin',query=new URLSearchParams()){

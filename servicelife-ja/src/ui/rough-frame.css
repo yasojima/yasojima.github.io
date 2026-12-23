@@ -42,7 +42,7 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 /* The ⓘ beside the page's name. */
 .is-rough .page-header h1>.rough-head-tip{vertical-align:1px}.page-header h1>.rough-head-tip[hidden]{display:none}
 @media(max-width:600px){.is-rough .page-header>.bell{flex:none}.page-header>.rough-dakoku-open{padding:0 12px}}
-/* 資格・車両・書類: the tabs and the filters in one row. */
+/* 資格・車両: the tabs and the filters in one row. */
 .rough-due-row{display:flex;align-items:center;gap:10px}
 .is-rough .rough-due-row>.filters{flex:1;min-width:0;margin:0}
 .rough-due-row>.filters>.rough-search{min-width:120px}
@@ -80,7 +80,7 @@ html:has(>body.is-rough){scrollbar-gutter:stable}
 .rough-rep-hand .table-scroll{max-height:352px;overflow:auto}.rough-rep-hand thead th{position:sticky;top:0;z-index:1}
 .rough-rep-handsum{margin:12px 14px 0;text-align:right;font-size:13px}
 /* Every list: 44px a row; what is longer than its cell ends in … (the whole on hover). */
-.is-rough :is(.rough-due-table,.rough-docs-table,.rough-sc-table,.rough-cs-full,.rough-exp-table,.rough-users-table,.rough-notice-table,.admin-audit-table>.booking-table)>tbody>tr>:is(td,th){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
+.is-rough :is(.rough-due-table,.rough-docs-table,.rough-sup-table,.rough-sc-table,.rough-cs-full,.rough-exp-table,.rough-users-table,.rough-notice-table,.admin-audit-table>.booking-table)>tbody>tr>:is(td,th){height:44px;padding-top:0;padding-bottom:0;vertical-align:middle}
 .rough-one{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 集計レポート: a table inside a card has the light head; the green band is only for a list that starts at row 2. */
 .is-rough .dashboard-card .booking-table thead,.is-rough .dashboard-card .booking-table thead th{background:#f1f3f5;color:#37474f}

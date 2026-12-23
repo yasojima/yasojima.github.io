@@ -8,10 +8,10 @@ import {NOW,bookingHref,awayBookings,openMenu,listWhen,staffOpens} from './rough
 import {opensBookings,workHref} from './rough-chores.js';
 import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,workday,KEEP_YEARS,nameOf,idOf,dayKey,usualWeek,soloStaff,staffAvatar,staffColor,
  PART_KINDS,WORK_KIND,JOB_KIND,UNPAID_KIND,kindLabel,partName,hourlyCostOn,timerFloor,punch,runOf,paidMinutes,breakMinutes,piecesOf,nextStamp,staffNo,payPeriodOf,
- wall,plus24,overnightTo,isOvernight,isNight} from './rough-staff.js';
+ wall,plus24,overnightTo,isOvernight,isNight,nightOf} from './rough-staff.js';
 import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
 import {listFace} from './rough-face.js';
-import {closedDay,inShift,ownDay,leaveIdOn,leavesOver,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,setMark,MARK_NAME} from './rough-staff.js';
+import {formerPeople,closedDay,inShift,ownDay,leaveIdOn,leavesOver,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,setMark,MARK_NAME} from './rough-staff.js';
 import {submitOn,openPeriod,inOpen,undecided,wishOf,wishSub,wishedOff,notYet,subOf,stateOf,STATE,handIn,decide,datesIn,isLate,closeText,missing,askedToSubmit,submittedCount,periodShort,
  asks,askOn,askDates,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn,waitingAsks,ASK_TYPES,ASK_STATE} from './rough-shift-submit.js';
 import {groups,groupById,groupEver,groupsEver,groupOffOn,groupIdAt,onShifts} from './rough-groups.js';
@@ -64,14 +64,19 @@ const LONG_MIN=16*60;
 const nextOf=date=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+1);return ymd(d);};
 const lenWords=m=>Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');
 const lenOf=(from,to)=>toMin(overnightTo(from,to))-toMin(from);
-function nightHint(fTo,from,to,date){
+// up: the start as kept, past 24:00 when it is the next morning's (nightStart).
+function nightHint(fTo,from,to,date,up=t=>t){
  const tag=el('span',{class:'rough-shift-nexttag',hidden:true}),line=el('p',{class:'rough-shift-nightline',hidden:true});
  fTo.querySelector('label')?.append(tag);
- const sync=()=>{const on=!!(from.value&&to.value&&to.value<from.value);tag.hidden=line.hidden=!on;
-  if(on){tag.textContent=date?'翌日 '+head(nextOf(date)):'翌日';line.textContent=lenWords(lenOf(from.value,to.value))+(date?'（'+dayText(date).replace(/（.）$/,'')+'の勤務に入ります）':'（始めた日の勤務に入ります）');}};
+ const sync=()=>{const next=up(from.value)>='24:00',on=!!(from.value&&to.value&&(next||to.value<from.value));tag.hidden=line.hidden=!on;
+  if(on){tag.textContent=date?'翌日 '+head(nextOf(date)):'翌日';line.textContent=lenWords(lenOf(from.value,to.value))+(date?'（'+(next?'開始も翌日です。':'')+dayText(date).replace(/（.）$/,'')+'の勤務に入ります）':'（始めた日の勤務に入ります）');}};
  for(const x of [from,to])x.addEventListener('input',sync),x.addEventListener('change',sync);sync();
  return {line,sync};
 }
+// A record's times as typed, kept on the day the work began: on a night shift, a start in the small hours (someone late for it, 打刻くん's
+// nightOf) is the next morning's, and so is its end.
+const nightStart=(who,date,t)=>t&&(punchOf(who,date)?.from>='24:00'&&t<'12:00'||nightOf(who,date,t))?plus24(t):t;
+const nightEnd=(start,from,to)=>to&&start>='24:00'?plus24(overnightTo(from,to)):overnightTo(from,to);
 // A shift over 16 hours (9:00〜8:00) is asked about once before it is saved, as a slip of the keys is likelier than such a day.
 const okLong=async list=>{const long=list.filter(([f,t])=>f&&t&&t!==f&&lenOf(f,t)>LONG_MIN);if(!long.length)return true;
  return confirmPopup('長い勤務を保存',[...long.map(([f,t,d])=>(d?d+'：':'')+time(f)+'〜'+(t<f?'翌日 ':'')+time(t)+'（'+lenWords(lenOf(f,t))+'）'),'16時間を超えています。このまま保存しますか？'],{go:true});};
@@ -534,7 +539,7 @@ function punchDialog(who,date,today,me,redraw,role){
  const p=punchOf(who,date),s=shiftOf(who,date),ask=fixAskOn(who,date),gone=absence(who,date);
  const from=timeInput(ask?.from||p?.from||s?.from||'09:00'),to=timeInput(ask?ask.to:p?p.to:s?.to||'18:00'),why=el('textarea',{rows:'3',placeholder:'例：退勤を押し忘れたため、本人に確かめて直しました。'});
  if(ask)why.value='打刻の修正の申請：'+ask.why;
- const fFrom=field('開始',from,600),fTo=field('終了',to,600),night=nightHint(fTo,from,to,date),parts=partsEditor(p?.parts,()=>from.value,who,date),fParts=field('種類',parts.node,600),fWhy=field('理由',why,600);
+ const fFrom=field('開始',from,600),fTo=field('終了',to,600),night=nightHint(fTo,from,to,date,t=>nightStart(who,date,t)),parts=partsEditor(p?.parts,()=>nightStart(who,date,from.value),who,date),fParts=field('種類',parts.node,600),fWhy=field('理由',why,600);
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(who)}),'　'+dayText(date)+'　今の記録：'+recordNow(who,date)),lockNote(p),p||s?dayLine(who,date,s,date===today?nowHM():''):null,
   ask?el('p',{class:'rough-shift-fixask'},el('strong',{text:'打刻の修正の申請（'+stamp(ask.t)+'）'}),el('span',{text:'申請の時間：'+time(ask.from)+'–'+time(ask.to)}),el('span',{text:'理由：'+ask.why})):null,
   el('div',{class:'root-setting-row'},fFrom,fTo),night.line,fParts,fWhy,kioskBox(p,who,date),historyBox(p?.edits||[]));
@@ -549,19 +554,19 @@ function punchDialog(who,date,today,me,redraw,role){
   if(!from.value){fFrom.setError('開始を入れてください。');from.focus();return '入力を確認してください。';}
   if(to.value&&to.value===from.value){fTo.setError('終了は開始と違う時刻にしてください。');to.focus();return '入力を確認してください。';}
   if(!to.value&&date<today){fTo.setError('終了を入れてください。');to.focus();return '入力を確認してください。';}
-  const toV=overnightTo(from.value,to.value),list=parts.value(),end=toV||'23:59';
-  const stop=recordStop(who,date,from.value,toV);if(stop){(stop[0]==='from'?fFrom:fTo).setError(stop[1]);(stop[0]==='from'?from:to).focus();return '入力を確認してください。';}
+  const fromV=nightStart(who,date,from.value),toV=nightEnd(fromV,from.value,to.value),list=parts.value(),end=toV||(fromV>='24:00'?'47:59':'23:59');
+  const stop=recordStop(who,date,fromV,toV);if(stop){(stop[0]==='from'?fFrom:fTo).setError(stop[1]);(stop[0]==='from'?from:to).focus();return '入力を確認してください。';}
   if(list.some(x=>notYet(date,x.to))){fParts.setError(NOT_YET);parts.first()?.kind.focus();return '入力を確認してください。';}
-  const bad=list.findIndex((x,i)=>!(x.from&&x.to&&x.from<x.to)||x.from<from.value||x.to>end||i&&x.from<list[i-1].to);
+  const bad=list.findIndex((x,i)=>!(x.from&&x.to&&x.from<x.to)||x.from<fromV||x.to>end||i&&x.from<list[i-1].to);
   if(bad>=0){fParts.setError(list[bad].from&&list[bad].to&&list[bad].from<list[bad].to?'種類の時間は、開始と終了の間に、重ならないように入れてください。':'種類の終了は、開始より後にしてください。');parts.first()?.kind.focus();return '入力を確認してください。';}
   // A timer still running stays after the pieces; an end given stops it there, so the end comes after its start.
   const run=runOf(who,date);
   if(run&&toV&&toV<=run.from){fTo.setError('終了は、動いているタイマー（'+partName(run)+'、'+time(run.from)+' から）より後にしてください。');to.focus();return '入力を確認してください。';}
   if(run&&!to.value&&list.some(x=>x.to>run.from)){fParts.setError('種類の時間は、動いているタイマー（'+partName(run)+'、'+time(run.from)+' から）より前に入れてください。');parts.first()?.kind.focus();return '入力を確認してください。';}
-  if(p&&p.from===from.value&&p.to===toV&&partsText(p)===partsText({parts:list})){fFrom.setError('記録が変わっていません。');from.focus();return '入力を確認してください。';}
+  if(p&&p.from===fromV&&p.to===toV&&partsText(p)===partsText({parts:list})){fFrom.setError('記録が変わっていません。');from.focus();return '入力を確認してください。';}
   if(!why.value.trim()){fWhy.setError('理由を入れてください。');why.focus();return '入力を確認してください。';}
   if(toV&&!await okLong([[from.value,to.value]]))return false;
-  const marks=p?.kiosk;fixPunch(who,date,{from:from.value,to:toV,parts:list},why.value.trim(),me,nextStamp(p,NOW));
+  const marks=p?.kiosk;fixPunch(who,date,{from:fromV,to:toV,parts:list},why.value.trim(),me,nextStamp(p,NOW));
   if(marks){punchOf(who,date).kiosk=marks;keepShifts();}
   // Someone who worked was not absent: the mark goes (the counts read the marks), kept in 履歴 with the same reason.
   if(gone)setMark(who,date,null,why.value.trim(),nameOf(me),NOW);
@@ -575,7 +580,7 @@ function fixAskDialog(who,date,today,me,redraw){
  const p=punchOf(who,date),s=shiftOf(who,date),ask=fixAskOn(who,date);
  const from=timeInput(ask?.from||p?.from||s?.from||'09:00'),to=timeInput(ask?ask.to:p?.to||s?.to||'18:00'),why=el('textarea',{rows:'3',placeholder:'例：出勤を押し忘れました。8時には倉庫に来ていました。'});
  if(ask)why.value=ask.why;
- const fFrom=field('開始',from,600),fTo=field('終了',to,600),night=nightHint(fTo,from,to,date),fWhy=field('理由',why,600);
+ const fFrom=field('開始',from,600),fTo=field('終了',to,600),night=nightHint(fTo,from,to,date,t=>nightStart(who,date,t)),fWhy=field('理由',why,600);
  const body=el('div',{class:'rough-form'},el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(who)}),'　'+dayText(date)+'　今の記録：'+recordNow(who,date)),p||s?dayLine(who,date,s,date===today?nowHM():''):null,el('div',{class:'root-setting-row'},fFrom,fTo),night.line,fWhy);
  const drop=ask?button('申請を取り下げる',async()=>{if(!await confirmPopup('申請を取り下げる',[dayText(date)+'の打刻の修正の申請を取り下げます。']))return;
   ask.state='drop';keepShifts();node.dispatchEvent(new Event('close'));redraw();toast('打刻の修正の申請を取り下げました');},{class:'rough-side'}):null;
@@ -583,12 +588,12 @@ function fixAskDialog(who,date,today,me,redraw){
   [fFrom,fTo,fWhy].forEach(f=>f.setError(''));
   if(!from.value){fFrom.setError('開始を入れてください。');from.focus();return '入力を確認してください。';}
   if(!to.value||to.value===from.value){fTo.setError(to.value?'終了は開始と違う時刻にしてください。':'終了を入れてください。');to.focus();return '入力を確認してください。';}
-  const toV=overnightTo(from.value,to.value),stop=recordStop(who,date,from.value,toV);
+  const fromV=nightStart(who,date,from.value),toV=nightEnd(fromV,from.value,to.value),stop=recordStop(who,date,fromV,toV);
   if(stop){(stop[0]==='from'?fFrom:fTo).setError(stop[1]);(stop[0]==='from'?from:to).focus();return '入力を確認してください。';}
-  if(p&&p.from===from.value&&p.to===toV){fFrom.setError('今の記録と同じ時間です。');from.focus();return '入力を確認してください。';}
+  if(p&&p.from===fromV&&p.to===toV){fFrom.setError('今の記録と同じ時間です。');from.focus();return '入力を確認してください。';}
   if(!why.value.trim()){fWhy.setError('理由を入れてください。');why.focus();return '入力を確認してください。';}
   if(!await okLong([[from.value,to.value]]))return false;
-  const x={from:from.value,to:toV,why:why.value.trim(),t:NOW};
+  const x={from:fromV,to:toV,why:why.value.trim(),t:NOW};
   if(ask)Object.assign(ask,x);else fixAsks().push({id:'P-'+(fixAsks().length+1),who:idOf(who),date,...x,state:'wait'});
   keepShifts();redraw();toast(ask?'打刻の修正の申請を直しました':'打刻の修正を申請しました');}});
 }
@@ -647,6 +652,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const keepNow=()=>keepLook(name,{who:whoF,picks:[...picks],kinds:[...kinds],logs:[...logPicks],uses});
  // 履歴 has a day of its own, so シフト and 出退勤 stay where they were: logAt (and findWas, the name searched there), seen by 日・月度・3か月 (three pay periods); logPicks: the labels added.
  let logSpan='quarter',logAt=ymd(new Date(NOW)),findWas='';
+ // The days a link asks for (show=log's from・to) when they are none of the three lengths: logSpan 'range', from logAt to logTo. ‹ › go by as
+ // many days; 今日 or a day picked is back to 3か月.
+ let logTo='';
  // Come from a day's 勤怠の履歴 › 開く (2026-12-21 PM): every line of that person's day, the labels added kept but not applied (faded)
  // until the name or the day is left, or a label is added or taken off.
  let logFocus=null;
@@ -684,9 +692,9 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   mark=markDay='';paint();};
  const rangeBtn=periodHeading(label,()=>pickPeriod({under:rangeBtn,at:()=>new Date((long()||quarter()?onScreen.at(-1):onScreen[0])+'T12:00'),today:ymd(new Date(NOW)),
   // The way back to now, in the length shown: 日・3か月 today, 週 this week from its Monday, 月度 the pay period holding today.
-  now:()=>{const t=new Date(NOW);return {word:nowWord(),at:daily()||quarter()||long()?t:mondayOf(t)};},
+  now:()=>{const t=new Date(NOW);return {word:nowWord(),at:daily()||quarter()||ranged()||long()?t:mondayOf(t)};},
   isShown:d=>onScreen.includes(ymd(d)),
-  pick:d=>{if(mode==='log'){logAt=ymd(d);logPager.first();}else if(daily())dayAt=ymd(d);else if(long())payAt=ymd(d);else{monday=new Date(d);monday.setHours(12,0,0,0);}mark=markDay='';paint();}}));
+  pick:d=>{if(mode==='log'){if(ranged())logSpan='quarter';logAt=ymd(d);logPager.first();}else if(daily())dayAt=ymd(d);else if(long())payAt=ymd(d);else{monday=new Date(d);monday.setHours(12,0,0,0);}mark=markDay='';paint();}}));
  // 記録: the time types and the records to look at, as 作業時間の記録 had (種類・確認条件).
  // The same quiet boxes as シフト's 「全員 20人 ⌄」 (2026-12-21 PM): 並べ方 and 確認. The records to check are counted on the 確認 box (a small
  // round) and beside 確認が必要な記録 in its list, instead of words in the row, so the row fits.
@@ -710,7 +718,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  rangeBtn.querySelector('.fa-chevron-down')?.replaceWith(shiftMark('dn'));before.replaceChildren(shiftMark('l'));after.replaceChildren(shiftMark('r'));
  today0.classList.add('rough-shift-now');ctl.append(rangeBtn,before,after,today0);row1.append(ctl,subSlot,viewSlot,askAdd);row2.append(kpis,filters,findBox);bar.append(row1,row2);
  // 日・3か月 今日, 週 今週, 月度 今月度: the same words as the month's own button.
- const nowWord=()=>daily()||quarter()?'今日':long()?'今月度':'今週';
+ const nowWord=()=>daily()||quarter()||ranged()?'今日':long()?'今月度':'今週';
  // All three words stand in the box, one shown: it keeps the widest one's width in any language, so ‹ › after it stand still.
  const NOW_WORDS=['今日','今週','今月度'];
  const hits=who=>{const q=find.trim().toLowerCase();return !q||nameOf(who).toLowerCase().includes(q);};
@@ -721,11 +729,12 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const long=()=>spanNow()==='pay';
  // 日 (出退勤 only; 2026-12-18 本人「日々っていうのは、いらないんだよね。シフトは」): one day, a line a person.
  const daily=()=>spanNow()==='day';
- const quarter=()=>spanNow()==='quarter';
+ const quarter=()=>spanNow()==='quarter',ranged=()=>spanNow()==='range';
  const back=(at,n)=>{let p=payPeriodOf(at);for(;n>0;n--){const d=new Date(p[0]+'T12:00');d.setDate(d.getDate()-1);p=payPeriodOf(ymd(d));}return p;};
- const logEnds=()=>daily()?[logAt,logAt]:quarter()?[back(logAt,2)[0],payPeriodOf(logAt)[1]]:payPeriodOf(logAt);
+ const logEnds=()=>daily()?[logAt,logAt]:ranged()?[logAt,logTo]:quarter()?[back(logAt,2)[0],payPeriodOf(logAt)[1]]:payPeriodOf(logAt);
  const nextTo=(ends,n)=>{const d=new Date(ends[n>0?1:0]+'T12:00');d.setDate(d.getDate()+n);return d;};
- const move=n=>{if(mode==='log'){logAt=n===0?ymd(new Date(NOW)):ymd(nextTo(logEnds(),n));
+ const move=n=>{if(ranged()&&n){const by=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n*onScreen.length);return ymd(x);};logAt=by(logAt);logTo=by(logTo);logPager.first();}
+  else if(mode==='log'){if(ranged())logSpan='quarter';logAt=n===0?ymd(new Date(NOW)):ymd(nextTo(logEnds(),n));
    // 3か月 goes on by its own length, so no month is seen twice or missed.
    if(n>0&&quarter())for(let i=0;i<2;i++)logAt=ymd(nextTo(payPeriodOf(logAt),1));logPager.first();}
   else if(daily())dayAt=n===0?ymd(new Date(NOW)):ymd(nextTo([dayAt,dayAt],n));
@@ -759,8 +768,12 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  const doneSpans=solo=>[...(admin&&!solo?[['day','日']]:[]),['week','週'],['pay','月度']];
  const LOG_SPANS=[['day','日'],['pay','月度'],['quarter','3か月']];
  // 「開く」 of a shift's window: that person's lines of that day; 月度 and 3か月 then show the same person over a longer time.
- const goLog=(who,d)=>{if(mode!=='log')findWas=find;mode='log';logSpan='day';logAt=d;find=search.value=soloStaff()?'':nameOf(who);logFocus={find,at:d};logPager.first();paint();};
- const focusNow=()=>{if(logFocus&&!(mode==='log'&&logSpan==='day'&&logAt===logFocus.at&&find===logFocus.find))logFocus=null;return !!logFocus;};
+ const goLog=(who,d)=>{if(mode!=='log')findWas=find;mode='log';logSpan='day';logAt=d;find=search.value=soloStaff()?'':nameOf(who);logFocus={find,at:d,span:logSpan};logPager.first();paint();};
+ const focusNow=()=>{if(logFocus&&!(mode==='log'&&logSpan===logFocus.span&&logAt===logFocus.at&&find===logFocus.find))logFocus=null;return !!logFocus;};
+ // A link to one person's 履歴 (show=log): the days from・to, or 3か月 as it opens. id: two people of one name are not mixed.
+ const openLogOf=(who,from,to)=>{const day=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&ymd(new Date(d+'T12:00'))===d;findWas=find;mode='log';
+  if(day(from)&&day(to)&&from<=to){logAt=to;logSpan=from===to?'day':['pay','quarter'].find(v=>{logSpan=v;return logEnds().join()===from+','+to;})||'range';if(ranged()){logAt=from;logTo=to;}}
+  find=search.value=soloStaff()?'':nameOf(who);logFocus={find,at:logAt,span:logSpan,id:soloStaff()?'':who};logPager.first();};
  // From a shift's window to that day's punches, its row marked.
  const goPunches=(who,d)=>{mode='done';doneSpan=admin&&!soloStaff()?'day':'week';dayAt=d;monday=mondayOf(new Date(d+'T12:00'));kindF=checkF='';markDay=idOf(who)+'|'+d;paint();
   // The row brought into the table's own window; the page itself stays at its top.
@@ -805,7 +818,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   paintWeek(days,today);
  }
  // 履歴: the lines of the days shown for the names searched, then those of the item chosen.
- function logFound(days){const from=days[0],to=days.at(-1);return logRows().filter(r=>r.date<=to&&r.to>=from&&hits(r.who));}
+ function logFound(days){const from=days[0],to=days.at(-1);const id=focusNow()?logFocus.id:'';return logRows().filter(r=>r.date<=to&&r.to>=from&&(id?r.who===id:hits(r.who)));}
  function paintLog(found){
   const rows=found.filter(r=>focusNow()||!logPicks.size||logPicks.has(r.k));
   grid.replaceChildren(logTable(logPager.cut(rows),who=>{find=search.value=nameOf(who);logPager.first();paint();},find.trim()||logPicks.size&&!logFocus?'該当する記録はありません。':'この期間に、理由を書いた記録はありません。',{heads:whoHeads(),cells:(who,node)=>whoCells(who,false,node),banded}));
@@ -886,7 +899,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const {set,labels,count,paused=false}=spec;for(const k of [...set])if(!labels.some(([v])=>v===k))set.delete(k);
   // paused: kept, faded and not pressable, while 履歴 shows a day opened from its cell whole.
   const added=labels.filter(([k])=>set.has(k)).map(([k,l])=>{const t=count(k);
-   return el('span',{class:'rough-shift-added'+(paused?' is-paused':''),title:paused?'この日の記録を全部出しています。種類で絞る時は、名前か日付の絞り込みを外してください。':null},chip(k,l,t,{hot:parseInt(t,10)>0}),button('×',()=>setLabels(spec,[k],false),{class:'rough-shift-addedx','aria-label':l+'を外す',title:l+'を外す',disabled:paused}));});
+   return el('span',{class:'rough-shift-added'+(paused?' is-paused':''),title:paused?(logSpan==='day'?'この日':'この人')+'の記録を全部出しています。種類で絞る時は、名前か日付の絞り込みを外してください。':null},chip(k,l,t,{hot:parseInt(t,10)>0}),button('×',()=>setLabels(spec,[k],false),{class:'rough-shift-addedx','aria-label':l+'を外す',title:l+'を外す',disabled:paused}));});
   const plus=button('＋',()=>openPicker(spec,plus),{class:'rough-shift-addpick','aria-label':'札を足す',title:'札を足す','aria-haspopup':'dialog'});
   if(pickerOpen)queueMicrotask(()=>plus.isConnected?drawPicker(spec,plus):shutPicker());
   return [...added,plus,set.size>1?button('すべて外す',()=>setLabels(spec,[...set],false),{class:'rough-shift-clearpicks'}):null].filter(Boolean);
@@ -1153,7 +1166,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    if(p)came++;if(p?.to){mins+=paidMinutes(p);brk+=breakMinutes(p);}
    const lv=leaveOn(who,d),[t,c]=m.state==='ask'?['調整中','orange']:p&&!p.to?run?['中抜け中','orange']:['勤務中','green']:p?mk?.kind==='late'||early?[[mk?.kind==='late'?markText(mk):'',early?'早退 '+lengthText(early):''].filter(Boolean).join('・'),'orange']:p.paid?['支払い済み','green']:p.ok?['承認済み','green']:['未承認','grey']
     :lv?['休暇','grey']:m.state==='missing'?['打刻なし','red']:mk&&mk.kind!=='late'?awayState(mk):s?['出勤前','grey']:['休み','grey'];
-   const st=d===today&&!gone?punchState(nameOf(who)):null,press=st?.acts.length>0&&(st.state!=='none'||!!cameShift(who,d,today));
+   const st=d===today&&!gone?punchState(nameOf(who)):null,press=st?.acts.length>0&&(st.state!=='none'||st.night||!!cameShift(who,d,today));
    return el('tr',{class:rowClass(who,d,m),...(m.open?{tabindex:'0','aria-label':m.aria,onclick:e=>{if(!e.target.closest('button,a'))m.open();},onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)m.open();}}:{})},
     ...whoCells(who,gone),el('td',{},s?el('span',{text:time(s.from)+'–'+time(s.to)}):dash()),el('td',{class:'is-time'},at(p?.from)),el('td',{class:'is-time'},awayCell(aways,0)),el('td',{class:'is-time'},awayCell(aways,1)),el('td',{class:'is-time'},at(p?.to)),
     num(p?.to?breakMinutes(p):0),num(p?.to?paidMinutes(p):0,true),gapCell(pre),gapCell(post),el('td',{},el('span',{class:'rough-bk-dot is-'+c},clipText(t))),
@@ -1176,7 +1189,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  function recordsOf(days,today){
   const g=groupsOf(days),now=nowHM(),out=[];
   for(const who of g.rows)for(const d of days){if(d>today)continue;const p=punchOf(who,d);if(!p)continue;
-   const open=!p.to,end=d===today?now:'23:59',asking=!!fixAskOn(who,d);
+   const open=!p.to,end=d===today?now:p.from>='24:00'?plus24(now):'23:59',asking=!!fixAskOn(who,d);
    let pieces;
    if(open){const run=p.run?[{...p.run,to:end}]:[];pieces=piecesOf({...p,to:end,parts:[...(p.parts||[]),...run]});
     pieces=pieces.length?[...pieces.slice(0,-1),{...pieces.at(-1),to:''}]:[{kind:'work',from:p.from,to:''}];}
@@ -1336,6 +1349,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   if(a&&(admin||a.who===idOf(name))){mark=a.id;kinds.clear();
    if(admin&&a.state!=='wait'){findWas=find;mode='log';logSpan='pay';logAt=day;find=search.value=nameOf(a.who);mark='';}
    else{if(!admin)mineLog=a.state!=='wait';monday=mondayOf(new Date(day+'T12:00'));}}}
+ // From スキマくんAI: one person's 履歴 (管理者権限以上 only, as the reasons say how a person is; the others, and an ID of no one, get the page as usual).
+ if(show==='log'&&admin){const who=idOf(query.get('who')||'');if([...STAFF,...formerPeople()].some(p=>p.id===who))openLogOf(who,query.get('from'),query.get('to'));}
  paint();
  if(fromBell&&query.get('open')==='1'&&!subOf(name,fromBell.from))setTimeout(()=>submitDialog(name,fromBell,name,today1,paint),0);
  // From the bell (初期設定の変更): the change waiting to answer, or the person's own 初期設定 with the answer.
@@ -1355,11 +1370,14 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // 「CSV ▾」 (管理者権限以上; 2026-12-21 本人「他の CMS からの乗り換え」): the tab open says what is in it (rough-shift-csv.js). Written out:
  // the days and the people on the table now (the name searched, the labels chosen).
  // DAKOKUKUN (and the person's own buttons) stand midway between the switch and what comes next on the right (CSV, or 更新), with the same
- // room on both sides (2026-12-23 本人); in a window too narrow for that, 24px from the switch.
+ // room on both sides (2026-12-23 本人); in a window too narrow for that, 24px from the switch. The ⓘ and cog (rough-gear.js) push
+ // CSV to the left but not DAKOKUKUN, which keeps its place as long as 24px are left before CSV; with less room, the middle again.
  function placeMid(){const head=rowEnd.parentElement,mid=head?.querySelector(':scope>:is(.rough-dakoku-open,.rough-shift-ownrow)'),seg=rowEnd.firstElementChild;if(!mid||!seg)return;mid.style.marginLeft='';
   if(getComputedStyle(mid).position!=='absolute')return;const box=mid.getBoundingClientRect(),from=seg.getBoundingClientRect().right;
   const next=Math.min(...[...head.children].filter(x=>x!==mid&&x!==rowEnd&&x.offsetWidth).map(x=>x.getBoundingClientRect().left).filter(x=>x>=from));if(!Number.isFinite(next))return;
-  mid.style.marginLeft=Math.round(from+Math.max(24,(next-from-box.width)/2)-box.left)+'px';}
+  const gear=head.querySelector(':scope>.rough-gear'),room=next-from-box.width;
+  const gap=!gear?Math.max(24,room/2):room<48?Math.max(8,room/2):Math.max(24,Math.min((room+gear.offsetWidth+8)/2,room-24));
+  mid.style.marginLeft=Math.round(from+gap-box.left)+'px';}
  const csvShown=()=>{const today=ymd(new Date(NOW)),o=submitOn()?openPeriod(today):null;
   return mode==='plan'?roster().filter(w=>hits(w)&&shownIds(onScreen,today,o).has(idOf(w))):[...roster(),...goneOn(onScreen)].filter(hits);};
  const csvAsks=()=>[...asks().map(a=>({type:'leave',item:a})),...fixAsks().map(a=>({type:'fix',item:a})),...patternAsks().map(a=>({type:'pattern',item:a}))]

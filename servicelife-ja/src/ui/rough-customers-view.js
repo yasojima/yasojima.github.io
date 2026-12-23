@@ -12,6 +12,7 @@ import {detailView,customerActs} from './rough-customers-detail.js';
 import {allTalks,waitingCount,resetTalks} from './rough-customers-msg.js';
 import {showBellCount} from './rough-bell.js';
 import {switchGroup} from './rough-topbar.js';
+import {routeHash} from '../core/router.js';
 import {reviewDialog} from './rough-customers-review.js';
 import {importDialog as openImport,downloadCsv,csvButton} from './rough-csv.js';
 export {customerHref};
@@ -368,21 +369,21 @@ async function addCustomer(redraw){
   const [id]=addImports([{...v,hand:true,kind:'person',company:'',abn:'',phone2:'',mails:[],bill:'',tags:[],note:'',found:v.via,comms:{},archived:false,fields:{}}]);redraw();toast(v.name+' 様を追加しました（'+id+'）');}}),x=>x.classList.add('is-new'));
 }
 
-// 名簿・MSG in the page's head, where 勤怠管理 has its switch (the same part and place): the list of customers, or everyone's talks. Kept
-// for this tab, so another screen and back shows the same one. The count is the replies that wait for an answer.
-const SHOWN_STORE='sukimakun-preview-customers-shown';
-let shown='list';try{if(sessionStorage.getItem(SHOWN_STORE)==='msg')shown='msg';}catch{/* the list */}
-function headSwitch(redo){
- const seg=switchGroup([['list','名簿'],['msg','MSG']],shown,v=>{if(v===shown)return;shown=v;try{sessionStorage.setItem(SHOWN_STORE,v);}catch{/* kept until reload */}redo();},'顧客名簿の表示');
+// 名簿・MSG in the page's head, where 勤怠管理 has its switch (the same part and place): the list of customers, or everyone's talks. Each is
+// a page of its own in the left menu (顧客名簿 /customers/, MSG /messages/); the switch goes between them. The count is the replies that wait
+// for an answer.
+function headSwitch(role,shown){
+ const seg=switchGroup([['list','名簿'],['msg','MSG']],shown,v=>{if(v!==shown)location.hash=routeHash(role,v==='msg'?'/messages/':'/customers/',new URLSearchParams({rough:'1'}));},'顧客名簿の表示');
  seg.say=()=>{const n=waitingCount();seg.lastChild.replaceChildren('MSG',...(n?[el('b',{class:'rough-shift-waiting','aria-label':'未対応 '+n+'件',text:n})]:[]));};
  seg.say();return seg;
 }
 
 // The review-only controls (見比べる案・見本を最初に戻す) sit in the sidebar, under 業者の設定（確認用）, as on 予約一覧.
-export function roughCustomersView(me='',role='company_admin',query=new URLSearchParams()){
- const id=query.get('id'),redo=()=>dispatchEvent(new HashChangeEvent('hashchange'));
+export const roughMessagesView=(me,role,query)=>roughCustomersView(me,role,query,true);
+export function roughCustomersView(me='',role='company_admin',query=new URLSearchParams(),msg=false){
+ const id=msg?null:query.get('id'),redo=()=>dispatchEvent(new HashChangeEvent('hashchange'));
  // Everyone's talks are for 管理者 and 顧客対応 (the roles that answer); 担当スタッフ has none.
- const seg=id||role==='technician'?null:headSwitch(redo),talks=!!seg&&shown==='msg';
+ const seg=id||role==='technician'?null:headSwitch(role,msg?'msg':'list'),talks=!!seg&&msg;
  const node=id?detailView(id,role,query,me):talks?allTalks(me,()=>{seg.say();const bell=document.querySelector('.page-header>.bell');if(bell)showBellCount(bell,me,role);}):listView(role,me);
  const planSelect=select('見比べる案',Object.entries(PLANS).map(([value,x])=>({value,label:x.label})),state.plan,v=>{state.plan=v;state.cols=readCols(v);state.page=1;
   if(!shownKeys().includes(state.sort)){state.sort=shownKeys().includes('latest')?'latest':'name';state.dir=state.sort==='latest'?'desc':'asc';}
@@ -391,5 +392,5 @@ export function roughCustomersView(me='',role='company_admin',query=new URLSearc
   el('div',{class:'sidebar-vendor-row'},el('span',{text:'見比べる案'}),planSelect),
   el('div',{class:'sidebar-vendor-row'},button('見本を最初に戻す',()=>{resetStore();resetInbox();resetTalks();try{for(const k of Object.keys(PLANS))sessionStorage.removeItem(colsKey(k));}catch{/* nothing kept */}
    state.filter=structuredClone(EMPTY);state.q='';state.cols=readCols(state.plan);state.sort='latest';state.dir='desc';state.sel='';redo();toast('顧客名簿の見本を最初の状態に戻しました');})));
- return {title:'顧客名簿',titleIcon:'users',node,refresh:seg&&!talks?()=>{node.redraw();seg.say();}:node.redraw,...(seg?{headerExtra:el('div',{class:'rough-shift-end rough-cs-shown'},seg)}:{}),...(role==='technician'||talks?{}:id?{add:()=>detail.makeFor(id,me,node.redraw),addLabel:'予約を作る'}:{add:()=>addCustomer(node.redraw),addLabel:'お客様を追加'}),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
+ return {title:msg?'MSG':'顧客名簿',titleIcon:msg?'inbox':'users',node,refresh:seg&&!talks?()=>{node.redraw();seg.say();}:node.redraw,...(seg?{headerExtra:el('div',{class:'rough-shift-end rough-cs-shown'},seg)}:{}),...(role==='technician'||talks?{}:id?{add:()=>detail.makeFor(id,me,node.redraw),addLabel:'予約を作る'}:{add:()=>addCustomer(node.redraw),addLabel:'お客様を追加'}),mount(){document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);if(id)window.scrollTo(0,0);},dispose(){tools.remove();}};
 }

@@ -2,7 +2,8 @@ import './rough-steady.js';
 import {el,button,icon} from './elements.js';
 import {sw} from './rough-switch.js';
 import {statusPanel,qualificationsPanel} from './rough-settings-extra.js';
-import {staffPanel,attendancePanel,expenseKindsPanel,chatGroupsPanel,adsPanel} from './rough-settings-work.js';
+import {staffPanel,attendancePanel,expenseKindsPanel,chatGroupsPanel,adsPanel,suppliesPanel} from './rough-settings-work.js';
+import {bellPanel} from './rough-settings-bell.js';
 import {checklistsPanel} from './rough-checklists.js';
 import {STAFF,resetStaffColors,setClosedRule,keepShut} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
@@ -21,10 +22,13 @@ const MENU=[
  ['サービス・請求',[['services','サービスと料金','tags'],['checklists','チェックリスト','clipboard-check'],['payments','決済と請求','credit-card']]],
  ['スタッフ',[['staff','スタッフとチーム','people-group'],['attendance','勤怠管理','calendar-alt'],['users','利用者と権限','users-cog'],['qualifications','資格による割り当て','shield-alt']]],
  ['顧客',[['requests','依頼の整理','box-archive'],['status','ステータス管理','flag'],['fields','追加の項目','clipboard-list'],['ads','広告の媒体','bullhorn']]],
- ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','メール・通知','sms'],['chat-groups','社内チャットのグループ','comments']]],
+ ['連絡',[['templates','メールテンプレート','envelope-open-text'],['comms','通知','bell'],['chat-groups','社内チャットのグループ','comments']]],
  ['経費',[['expense-kinds','経費の種類と承認先','receipt']]],
+ ['備品',[['supplies','備品の目標の数','boxes']]],
  ['集計',[['report-mail','定時レポート','chart-bar']]],
  ['その他',[['feedback','お客様からのご意見','star'],['commissions','歩合給','percent']]]];
+// The name of a page as this menu has it, for the links to it from other screens (rough-gear.js).
+export const settingName=key=>MENU.flatMap(([,items])=>items).find(([k])=>k===key)[1];
 const WEEK=['日','月','火','水','木','金','土'];
 // Every service gets a random number once, like a serial number. It never
 // changes, is never shown, and stays in this list after deletion, so a number
@@ -51,7 +55,7 @@ const state={
 // Sections that roles can be given access to: the front-side tools, matched
 // to the spec's section list. One definition for the settings matrix and,
 // later, for the server-side permission check.
-const ACCESS_SECTIONS=[['dashboard','ダッシュボード'],['bookings','予約一覧'],['calendar','予約スケジュール'],['customers','顧客名簿'],['chat','社内チャット'],['field-staff','勤怠管理'],['billing','請求・入金管理'],['sales','集計レポート'],['expenses','経費'],['licenses','資格・車両・書類 › スタッフの資格'],['vehicles','資格・車両・書類 › 車両'],['documents','資格・車両・書類 › 会社の書類'],['satisfaction','顧客満足度'],['users','スタッフとチーム'],['audit','ログ監視'],['settings','設定']];
+const ACCESS_SECTIONS=[['dashboard','ダッシュボード'],['bookings','予約一覧'],['calendar','予約スケジュール'],['customers','顧客名簿'],['chat','社内チャット'],['field-staff','勤怠管理'],['billing','請求・入金管理'],['sales','集計レポート'],['expenses','経費'],['licenses','資格・車両 › スタッフの資格'],['vehicles','資格・車両 › 車両'],['documents','会社の書類'],['supplies','備品'],['satisfaction','顧客満足度'],['users','スタッフとチーム'],['audit','ログ監視'],['settings','設定']];
 const LEVELS=[['none','使えない'],['view','見るだけ'],['edit','登録・変更'],['full','削除まで']];
 const LEVEL_MARK={none:'－',view:'見る',edit:'変更',full:'削除'};
 // Rules already decided in the spec are fixed here and shown with a lock.
@@ -61,8 +65,8 @@ const FIXED={
  audit:{level:'none',reason:'ログ監視は、準備中のため使えません。'}};
 const ROLES=[
  {id:'company_admin',name:'会社管理者',tier:'管理者権限',people:2,note:'すべての機能を使えます。最低1人は必要です。'},
- {id:'csr',name:'顧客対応',tier:'一般スタッフ',people:2,defaults:{dashboard:'view',bookings:'edit',calendar:'edit',customers:'view',chat:'edit','field-staff':'view',billing:'view',sales:'none',expenses:'edit',vehicles:'view',licenses:'view',documents:'none',templates:'view',satisfaction:'view',users:'none',audit:'none',settings:'none'}},
- {id:'technician',name:'担当スタッフ',tier:'一般スタッフ',people:7,defaults:{dashboard:'none',bookings:'view',calendar:'view',customers:'view',chat:'edit','field-staff':'view',billing:'none',sales:'none',expenses:'edit',vehicles:'edit',licenses:'view',documents:'none',templates:'view',satisfaction:'none',users:'none',audit:'none',settings:'none'}}];
+ {id:'csr',name:'顧客対応',tier:'一般スタッフ',people:2,defaults:{dashboard:'view',bookings:'edit',calendar:'edit',customers:'view',chat:'edit','field-staff':'view',billing:'view',sales:'none',expenses:'edit',vehicles:'view',licenses:'view',documents:'none',supplies:'edit',templates:'view',satisfaction:'view',users:'none',audit:'none',settings:'none'}},
+ {id:'technician',name:'担当スタッフ',tier:'一般スタッフ',people:7,defaults:{dashboard:'none',bookings:'view',calendar:'view',customers:'view',chat:'edit','field-staff':'view',billing:'none',sales:'none',expenses:'edit',vehicles:'edit',licenses:'view',documents:'none',supplies:'edit',templates:'view',satisfaction:'none',users:'none',audit:'none',settings:'none'}}];
 const SEATS={base:5};
 export const ROLE_NAMES=Object.fromEntries(ROLES.map(r=>[r.id,r.name]));
 const peopleIn=r=>STAFF.filter(s=>s.role===r.id).length;
@@ -357,7 +361,7 @@ export function roughSettingsView(role,query,me=''){
  const nav=el('nav',{'aria-label':'設定の分類',class:'root-settings-nav'}),content=el('div',{class:'root-settings-content'});
  const hrefFor=panel=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel}));
  for(const [group,items] of MENU)nav.append(el('h3',{text:group}),...items.map(([key,label,ico])=>el('a',{href:hrefFor(key),class:key===section?'active':''},icon(ico),el('span',{text:label}))));
- content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='attendance'?attendancePanel(hrefFor('staff')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='report-mail'?reportMailSlot():section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'準備中です。'})));
+ content.append(section==='company'?companyPanel(hrefFor,hrefFor('signatures'),['basic','holidays','reflect'].includes(query.get('tab'))?query.get('tab'):'basic'):section==='signatures'?signaturesPanel(hrefFor('company')):section==='users'?usersPanel(hrefFor('staff')):section==='staff'?staffPanel(me,hrefFor('users')):section==='attendance'?attendancePanel(hrefFor('staff')):section==='expense-kinds'?expenseKindsPanel():section==='chat-groups'?chatGroupsPanel():section==='ads'?adsPanel(routeHash(role,'/reports/',new URLSearchParams({rough:'1',tab:'ads'}))):section==='checklists'?checklistsPanel():section==='fields'?fieldsPanel():section==='requests'?requestsPanel():section==='services'?servicesPanel():section==='payments'?paymentsPanel(query.get('tab')==='rules'?'rules':'connect',hrefFor('templates')):section==='status'?statusPanel():section==='qualifications'?qualificationsPanel(routeHash(role,'/licenses/',new URLSearchParams({rough:'1'}))):section==='supplies'?suppliesPanel(routeHash(role,'/supplies/',new URLSearchParams({rough:'1'}))):section==='comms'?bellPanel(me,role):section==='report-mail'?reportMailSlot():section==='templates'?templatesPanel(query.get('tab')==='reply'?'reply':'auto',routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'payments',tab:'rules'}))):el('article',{class:'root-setting-panel rough-surface'},el('h2',{text:MENU.flatMap(([,i])=>i).find(([k])=>k===section)[1]}),el('p',{class:'root-setting-description',text:'準備中です。'})));
  node.append(nav,content);
  return {node,title:'設定',titleIcon:'cog',headerClass:'root-settings-header',mount(){},dispose(){unsaved.clear();openEditors.clear();toastNode?.remove();document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
@@ -433,6 +437,8 @@ export function popupFrame(body=document.body){
 }
 let clipNode=null,clipOwner=null;
 const hideClip=()=>{clipNode?.remove();clipNode=clipOwner=null;};
+// Esc where the note opened over something that closes with Esc too (the bell): the note first. True when one was open.
+export const closeTip=()=>{const was=!!clipNode;hideClip();return was;};
 // A note line that starts with 「・」 or 「1. 」 wraps under its own text, not under the mark; an empty line is a short gap.
 const tipLines=text=>String(text).split('\n').map(l=>el('div',{class:/^・/.test(l)?'rough-tip-item':/^\d+\.\s/.test(l)?'rough-tip-step':l?'':'rough-tip-gap',text:l}));
 function showTip(node,text){
@@ -440,7 +446,8 @@ function showTip(node,text){
  // Inside a modal dialog (top layer) the note goes into the dialog so it is not hidden behind it.
  const box=node.closest('dialog[open]'),f=popupFrame(box||document.body),r=f.at(node.getBoundingClientRect());clipOwner=node;clipNode=el('div',{class:'rough-clip-full',role:'tooltip'},...tipLines(text));(box||document.body).append(clipNode);
  const h=clipNode.offsetHeight,below=r.bottom+6+h<=f.h-8;
- clipNode.style.left=Math.max(12,Math.min(r.left,f.w-clipNode.offsetWidth-12))+'px';clipNode.style.top=(below?r.bottom+6:Math.max(8,r.top-6-h))+'px';
+ // The page's scrollbar is not room for it: near the right edge the note would be squeezed and wrap.
+ clipNode.style.left=Math.max(12,Math.min(r.left,Math.min(f.w,document.body.clientWidth)-clipNode.offsetWidth-12))+'px';clipNode.style.top=(below?r.bottom+6:Math.max(8,r.top-6-h))+'px';
 }
 function hoverTip(node,show){
  node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show();});
@@ -474,6 +481,9 @@ export function infoTip(text,label){
  const node=el('button',{type:'button',class:'rough-info','aria-label':label,text:'i'});
  return hoverTip(node,()=>showTip(node,text));
 }
+// The top of every page of 設定: its name with the ⓘ, the one place its explanation stands (none is written under the
+// name), and the button that adds a line when the page is one list. Spread it into the page.
+export const pageHead=(title,tip,action)=>[el('h2',{class:'rough-page-name'},title,infoTip(tip,title+'の説明')),...(action?[el('div',{class:'rough-sub-inline'},action)]:[])];
 document.addEventListener('scroll',hideClip,true);
 document.addEventListener('pointerdown',e=>{if(!clipOwner?.contains(e.target))hideClip();},true);
 window.addEventListener('hashchange',hideClip);
@@ -485,7 +495,7 @@ function serviceRow(redraw,s){
 }
 const svcTable=redraw=>listTable(['サービス名','通常料金','期間','増減','予約フォームの料金','稼働中','操作'],state.services.map(s=>serviceRow(redraw,s)),'サービスは未登録です。','rough-svc-table');
 const servicesHead=redraw=>el('div',{class:'rough-svc-head'},
- el('div',{class:'rough-svc-title'},el('h2',{text:'サービスと料金'}),el('p',{class:'root-setting-description',text:'キャンペーンなどで一時的に料金を変える場合は、適用期間と金額の増減を指定します。'})),
+ ...pageHead('サービスと料金','キャンペーンなどで、一時的に料金を変えることもできます。\nその時は、適用する期間と金額の増減を指定します。'),
  addButton('サービスを追加',()=>serviceDialog(null,redraw)));
 function servicesPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company rough-services','data-setting-panel':'services'});
@@ -799,7 +809,7 @@ function paymentsPanel(initialTab,templatesHref){
  nav.append(...tabs.map(([key,label])=>button(label,()=>open(key),{role:'tab','data-tab':key})));
  show(initialTab);
  return el('article',{class:'root-setting-panel rough-surface rough-company rough-services rough-payments','data-setting-panel':'payments'},
-  el('h2',{text:'決済と請求'}),el('p',{class:'root-setting-description',text:'お使いの決済会社との接続と、'+(payTiming()==='deposit'?'一部入金の額、お客様の決済・返事の期日':takesUpfront()?'お客様の決済・返事の期日':'お客様の返事の期日')+'を設定します。お客様へのメールはすべて自動で送信されます。'}),nav,connect,rules.node);
+  ...pageHead('決済と請求','次の内容を設定します。\n・お使いの決済会社との接続\n'+(payTiming()==='deposit'?'・一部入金の額\n':'')+(takesUpfront()?'・お客様の決済と返事の期日':'・お客様の返事の期日')+'\n\nお客様へのメールは、すべて自動で送信されます。'),nav,connect,rules.node);
 }
 
 export function field(label,control,width,help,tip=''){
@@ -867,7 +877,7 @@ function companyPanel(hrefFor,signaturesHref,initialTab='basic'){
  const openTab=async key=>{if(basic.hidden||key==='basic'||!dirty()){show(key);return;}if(!await askLeave('保存せずに、別のタブへ移りますか？'))return;reset();status.textContent='';show(key);};
  nav.append(...tabs.map(([key,label])=>button(label,()=>openTab(key),{role:'tab','data-tab':key})));
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'company'},
-  el('h2',{text:'会社情報'}),el('p',{class:'root-setting-description',text:'会社の基本情報・営業時間・休日を設定します。'}),nav,basic,holidays,reflect);
+  ...pageHead('会社情報','会社の基本情報・営業時間・休日を設定します。'),nav,basic,holidays,reflect);
  const actionFor=r=>r.action==='signatures'?el('a',{href:signaturesHref,class:'rough-row-button rough-row-anchor rough-side','aria-label':'署名・発行者情報を開く'},'開く'):button('確認',()=>r.action==='calendar'?calendarDialog():documentDialog(r.key),{class:'rough-row-button rough-side'});
  // Drawn again on each save: 調整書 is a place only while the GST is applied for.
  const drawReflect=()=>reflect.replaceChildren(help('保存した会社情報は、次の場所に自動で反映されます。'),
@@ -895,7 +905,7 @@ function signaturesPanel(companyHref){
   const typeRows=mailTypes().map(([type,label])=>{const sel=pickFrom(state.signatures.map(s=>[s.id,s.name]),signatureOf(type).id);sel.setAttribute('aria-label',label+'で使う署名');sel.addEventListener('change',async()=>{const now=signatureOf(type),next=state.signatures.find(s=>s.id===sel.value);if(!await askChange('「'+label+'」の署名を「'+next.name+'」に変えますか？')){sel.value=now.id;return;}state.mailSignature[type]=next.id;toast('「'+label+'」の署名を「'+signatureOf(type).name+'」に変更しました');draw();});return el('tr',{},el('td',{text:label}),el('td',{},sel),el('td',{},button('確認',()=>mailPreviewDialog(type),{class:'rough-row-button rough-side'})));});
   const issuerRows=ISSUER_FIELDS.map(([key,label])=>{const source=COMPANY_FIELDS.find(([k])=>k===key)[1];return el('tr',{},el('td',{text:label}),el('td',{},linked(state.company[key]||'（未入力）','会社情報の「'+source+'」')),el('td',{class:'rough-muted-cell',text:'会社情報の「'+source+'」'}));});
   panel.replaceChildren(
-   el('h2',{text:'署名・発行者情報'}),el('p',{class:'root-setting-description',text:'お客様に送るメールの最後に付く「メール署名」と、見積書・請求書などのPDFに載る「発行者情報」を確認・設定します。'}),
+   ...pageHead('署名・発行者情報','次の2つを確認・設定します。\n・メール署名：お客様に送るメールの最後に付きます。\n・発行者情報：見積書・請求書などのPDFに載ります。'),
    linkNote(companyHref),
    sub('メール署名',addButton('署名を追加',()=>signatureDialog(null,draw))),
    help('メールの本文の最後に自動で付きます。差出人は、どのスタッフが送っても会社の共通メールアドレスです。'),
@@ -922,7 +932,7 @@ function usersPanel(usersHref){
   const matrix=ACCESS_SECTIONS.map(([key,label])=>el('tr',{},el('td',{},label,FIXED[key]?el('span',{class:'rough-lock',title:FIXED[key].reason},icon('lock')):null),...ROLES.map(r=>{const v=accessOf(r,key);return el('td',{class:'rough-level rough-level-'+v,text:LEVEL_MARK[v]});})));
   const deptRows=state.departments.map(d=>el('tr',{},el('td',{text:d.name}),el('td',{},rowActions(editButton(d.name+'を編集',()=>departmentDialog(d,draw)),deleteButton(d.name+'を削除',()=>deleteDepartment(d,draw))))));
   panel.replaceChildren(
-   el('h2',{text:'利用者と権限'}),el('p',{class:'root-setting-description',text:'役割ごとに使える機能と、部署の一覧を決めます。'}),
+   ...pageHead('利用者と権限','役割ごとに使える機能と、部署の一覧を決めます。'),
    el('div',{class:'rough-link-note'},icon('info-circle'),el('p',{text:'スタッフ一人ひとりの追加・変更と、その人の役割・部署の選択は「スタッフとチーム」で行います。この画面では、役割ごとに「どこまで使えるか」の大枠を決めます。'}),el('a',{href:usersHref,class:'rough-link-button'},icon('people-group'),' スタッフとチームを開く')),
    sub('役割'),
    help('役割は3つです。会社管理者は管理者権限、顧客対応と担当スタッフは一般スタッフです。使える機能を変えると、その役割の全員にすぐ反映されます。'),
@@ -987,8 +997,8 @@ function requestsPanel(){
  const reset=()=>{auto.value=r.auto;days.value=r.days;qAuto.value=r.quoteAuto??'on';qDays.value=r.quoteDays??'14';fDays.setError('');fqDays.setError('');sync();};
  const cancel=button('キャンセル',async()=>{const changed=dirty();if(!await askLeave(changed?'保存せずに、入力を元に戻しますか？':'入力をやめますか？',changed))return;reset();status.textContent=changed?'入力を元に戻しました':'';});
  let saved=formState(form);const dirty=()=>form.isConnected&&formState(form)!==saved;unsaved.add(dirty);
- return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'requests'},el('h2',{text:'依頼の整理'}),
-  el('p',{class:'root-setting-description',text:quotes?'日時が決まらないまま古くなった依頼と、お返事のない見積もりを、予約一覧から自動でしまいます。':'日時が決まらないまま古くなった依頼を、予約一覧から自動でしまいます。'}),form,el('div',{class:'root-setting-actions'},cancel,save,status));
+ return el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'requests'},...pageHead('依頼の整理','次の物を、予約一覧から自動でしまいます。\n・日時が決まらないまま古くなった依頼'+(quotes?'\n・お返事のない見積もり':'')),
+  form,el('div',{class:'root-setting-actions'},cancel,save,status));
 }
 
 // 追加の項目 (Jobber's Custom fields, help.getjobber.com/en/articles/custom-fields/): the vendor's own fields, each with a name, a
@@ -1033,7 +1043,7 @@ function fieldsPanel(){
    return el('details',{class:'rough-cf-archived'},el('summary',{text:'しまってある項目（'+list.length+'）'}),
     listTable(['名前','入力のしかた','しまった日',''],list.map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{text:typeName(f.type)}),el('td',{text:slash(companyDay(f.archived.t))}),
      el('td',{},el('div',{class:'rough-actions rough-cf-actions'},button(icon('box-open'),()=>unarchiveField(f,draw),{class:'rough-icon-button',title:f.name+'を戻す','aria-label':f.name+'を戻す'}),deleteButton(f.name+'を削除',()=>deleteField(f,draw)))))),''));};
-  panel.replaceChildren(el('h2',{text:'追加の項目'}),el('p',{class:'root-setting-description',text:'予約や顧客に、自分たちで決めた項目を足します。社内の人だけが見ます（お客様には見えません）。'}),
+  panel.replaceChildren(...pageHead('追加の項目','予約や顧客に、自分たちで決めた項目を足します。\n見るのは社内の人だけで、お客様には見えません。'),
    sub('予約の項目',addButton('予約の項目を追加',()=>fieldDialog(null,'booking',draw))),
    help('予約のページの「受付」に、この順で出ます。中身は、予約のページの鉛筆から入れます。'),
    listTable(['名前','入力のしかた','最初から入る内容',''],rows('booking'),'予約の項目はありません。'),gone('booking'),
@@ -1103,7 +1113,7 @@ export function confirmPopup(title,lines,{extra=null,tip='',left=null,go=false,o
  });
 }
 export const askDelete=(name,note='',extra=null,what='')=>confirmPopup((what||'項目')+'を削除',['「'+name+'」を本当に削除しますか？','削除すると復元できません。',...[note].flat().filter(Boolean)],{extra});
-const askChange=text=>confirmPopup('設定を変更',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
+export const askChange=text=>confirmPopup('設定を変更',[text,'「はい」を押すと、すぐに切り替わります。'],{go:true});
 export const askLeave=(text,changed=true)=>changed?confirmPopup('保存されていません',['入力した内容は、まだ保存されていません。',text]):confirmPopup('画面を閉じる',['変更した内容はありません。',text],{go:true});
 // Everything on screen that can hold unsaved input registers here, so closing
 // a window, moving to another page, going back and closing the tab are all
@@ -1144,6 +1154,8 @@ export function roughDialog(title,body,{onSave,saveLabel='保存',width=600,tip=
  node.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();if(!e.repeat)leave();}});
  node.addEventListener('cancel',e=>{if(e.target===node){e.preventDefault();leave();}});
  node.addEventListener('close',finish,{once:true});
+ // What is in it now is what is kept: a window over this one has saved, and refreshed it.
+ node.addEventListener('rough-settled',()=>{first=formState(node);});
  document.body.append(node);node.showModal();first=formState(node);if(!quiet)unsaved.add(dirty);if(onSave&&!quiet)openEditors.add(node);return node;
 }
 function checks(items,selected,name){return el('div',{class:'rough-week'},items.map(([value,label])=>{const box=el('input',{type:'checkbox',name,value:String(value)});box.checked=selected.includes(value);return el('label',{class:'rough-check'},box,label);}));}
@@ -1325,7 +1337,7 @@ function templatesPanel(initialTab,rulesHref){
  const tabs=[['auto','自動メール',auto],['reply','返信テンプレート',reply]],nav=el('nav',{class:'policy-tabs rough-tabs',role:'tablist','aria-label':'メールテンプレートの分類'});
  const show=key=>{for(const [k,,n] of tabs)n.hidden=k!==key;nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===key;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});};
  nav.append(...tabs.map(([key,label])=>button(label,()=>show(key),{role:'tab','data-tab':key})));show(initialTab);
- return el('article',{class:'root-setting-panel rough-surface rough-company rough-templates','data-setting-panel':'templates'},el('h2',{text:'メールテンプレート'}),el('p',{class:'root-setting-description',text:'自動で届くメールとお客様への返信の文章を、ここにまとめています。'}),nav,auto,reply);
+ return el('article',{class:'root-setting-panel rough-surface rough-company rough-templates','data-setting-panel':'templates'},...pageHead('メールテンプレート','自動で届くメールと、お客様への返信の文章をまとめています。'),nav,auto,reply);
 }
 function documentDialog(key){
  const [,label,no]=DOCUMENTS.find(([k])=>k===key),c=state.company;

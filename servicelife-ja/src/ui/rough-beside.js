@@ -10,7 +10,7 @@ export function openBeside(anchor,open,prepare){
  const before=new Set(document.querySelectorAll('dialog.rough-dialog'));open();
  const box=[...document.querySelectorAll('dialog.rough-dialog')].find(d=>!before.has(d));if(!box)return null;
  box.classList.add('is-beside');prepare?.(box);
- const first=values(box);let asking=false;
+ let first=values(box),asking=false;box.addEventListener('rough-settled',()=>{first=values(box);});
  const leave=async e=>{e.preventDefault();e.stopImmediatePropagation();if(asking)return;if(values(box)!==first){asking=true;const yes=await askLeave('保存せずに閉じますか？',true);asking=false;if(!yes)return;}box.close();};
  box.addEventListener('click',e=>{const r=box.getBoundingClientRect(),out=e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
   if(out||e.target.closest('.close')||['キャンセル','閉じる'].includes(e.target.closest('footer button:not(.primary)')?.textContent))leave(e);},true);

@@ -70,7 +70,7 @@ const beforeWith=(k,from,to)=>{if(k!=='half1'&&k!=='half2')return before(k,from,
 // for one person), someone else's in the chat with them.
 export const roomFor=(me,who)=>solo()?'me':!who||who===me?'genba':dmId(me,who);
 // now: the sample's today (the screens' 今日). clock: the real time, shown in the company's time zone.
-// rules: the screens' save rules, when they lend them (経費の申請・タスクの追加); not written again here.
+// rules: the screens' save rules, when they lend them (経費の追加・タスクの追加); not written again here.
 const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().timezone,solo:solo(),staff:STAFF.map(s=>s.name),kinds:expenses.KINDS,pays:expenses.PAYS,cars:CARS,routes:work.routes,
  bookings:sampleBookings().map(b=>({no:b.no,name:b.name,at:b.at||'',service:b.service,address:b.address||'',media:(b.media||[]).map(m=>({kind:m.kind}))})),
  // シフト (rough-ai-shift.js): the days, the states and the counts as 勤怠管理 has them.

@@ -12,6 +12,9 @@ import {line,monthDays,weekNames,ymd,pad} from './rough-chat-parts.js';
 import {staffAvatar,idOf} from './rough-staff.js';
 
 export const pdfMark=(size=24)=>el('img',{src:new URL('./icons/doc-pdf.png',import.meta.url).href,width:String(size),height:String(size),alt:'','aria-hidden':'true'});
+// A file that is attached: its mark (a small picture or pdfMark), its name, its size and × to take it off. open: a press on the name
+// shows it; link: the name as a link of its own. Also the receipt of 経費 (rough-expenses-view.js).
+export const fileItem=(mark,name,off,{size='',open=null,link=null}={})=>el('span',{class:'rough-chat-fileitem'},mark,link||(open?button(name,open,{class:'rough-chat-fileopen','aria-label':name+'を開く'}):el('span',{text:name})),size?el('small',{text:size}):null,button(line('x'),off,{class:'rough-icon-button','aria-label':name+'を外す',title:'外す'}));
 const dayText=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日';};
 const TIMES=Array.from({length:48},(_,i)=>pad(Math.floor(i/2))+':'+(i%2?'30':'00'));
 const imageOf=p=>{const url=photos.get(p.id);return {id:p.id,name:p.name,size:Math.round(url.length*0.75),type:/^data:([^;]+)/.exec(url)?.[1]||'image/jpeg'};};
@@ -87,7 +90,7 @@ export function taskForm(ctx,{task=null,from=null,room,onClose}){
  // ファイル: images and PDFs, one up to 10MB. Made from a message, its photos come along.
  const fileList=el('div',{class:'rough-chat-filelist'}),picker=el('input',{type:'file',accept:TASK_TYPES.join(','),multiple:true,hidden:true});
  const paintFiles=()=>fileList.replaceChildren(...media.map((m,i)=>el('span',{class:'rough-chat-fileitem'},line('clip'),el('span',{text:'写真'+(i+1)}),button(line('x'),()=>{media.splice(i,1);paintFiles();},{class:'rough-icon-button','aria-label':'写真'+(i+1)+'を外す',title:'外す'}))),
-  ...files.map(f=>el('span',{class:'rough-chat-fileitem'},f.type==='application/pdf'?pdfMark():photos.has(f.id)?el('img',{src:photos.get(f.id),alt:''}):line('clip'),el('span',{text:f.name}),el('small',{text:fileSize(f.size)}),button(line('x'),()=>{files.splice(files.indexOf(f),1);paintFiles();},{class:'rough-icon-button','aria-label':f.name+'を外す',title:'外す'}))));
+  ...files.map(f=>fileItem(f.type==='application/pdf'?pdfMark():photos.has(f.id)?el('img',{src:photos.get(f.id),alt:''}):line('clip'),f.name,()=>{files.splice(files.indexOf(f),1);paintFiles();},{size:fileSize(f.size)})));
  picker.addEventListener('change',()=>{const errs=[];
   for(const f of picker.files){
    if(!TASK_TYPES.includes(f.type)){errs.push('「'+f.name+'」は付けられません。画像とPDFを付けられます（動画は付けられません）。');continue;}

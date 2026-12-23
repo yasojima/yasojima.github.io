@@ -2,7 +2,7 @@ import {el} from './elements.js';
 import {dueState} from './rough-assets.js';
 import {countCards} from './rough-cards.js';
 
-// The parts the three tabs of 資格・車両・書類 (rough-due-view.js) share, so the tabs look and filter alike: the date as
+// The parts スタッフの資格, 車両 (the tabs of 資格・車両) and 会社の書類 share, so they look and filter alike: the date as
 // 2026/12/07, the state with its dot, the line of counts over the table, the choices of 期限の状態 and the copy's picture.
 export const dayText=s=>s?s.replaceAll('-','/'):'—';
 export const dueNode=due=>{const s=dueState(due);return el('span',{class:'rough-due '+s.cls},el('i',{'aria-hidden':'true'}),s.label);};

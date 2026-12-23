@@ -1,21 +1,22 @@
+import {BELL} from './rough-bell-kinds.js';
 import {searchBox} from './rough-search.js';
 import {openBeside} from './rough-beside.js';
 import {el,button,select,icon,tileIcon} from './elements.js';
 import {sw} from './rough-switch.js';
 import {vendorSetting} from '../core/vendor-settings.js';
-import {withArrival,messageSheet,replyTemplates,servicePrices,gstPaidSelect,GST_PAID_TIP,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,waitedSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
+import {withArrival,messageSheet,replyTemplates,servicePrices,gstText,toast,undoToast,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,waitedSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
 import {goneCustomers,readStore,intoOf,customerNotesFor,placeNoteFor} from './rough-customers-gone.js';
 import {customerHref} from './rough-customers-parts.js';
 import {mediaStrip,mediaDialog,mediaPanel,mediaText,mediaCounts} from './rough-media.js';
-import {workingAt,workingFor,workShift,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,hourlyCostOn,jobTimes,runOf,staffAvatar,awayAt,AWAY_WORD,people as staffPeople} from './rough-staff.js';
-import {startFor,stopFor,timerNow,todayOf,elapsed} from './rough-timers.js';
+import {workingAt,workingFor,workShift,STAFF,soloStaff,TEAMS,idOf,nameOf,payOn,hourlyCostOn,jobTimes,runOf,staffAvatar,awayAt,AWAY_WORD,wall,people as staffPeople} from './rough-staff.js';
+import {startFor,stopFor,timerNow,todayOf,workDay,elapsed} from './rough-timers.js';
 import {mediumName} from './rough-ads.js';
 import {parseRoute,routeHash} from '../core/router.js';
 import {CARS,lacksFor,vehicleLapsed} from './rough-assets.js';
 import {markerColor,flagName,quoteMarker} from './rough-settings-extra.js';
 import {mailTestAvailable,mailTestOn,setMailTest,sendTestMail} from '../core/test-mail.js';
-import {work,codeFor,codeLabel} from './rough-work-store.js';
-import {listsFor,answerText} from './rough-checklists.js';
+import {listsFor,packsFor,answerText} from './rough-checklists.js';
+import {countBox} from './rough-count.js';
 
 // Rough of 予約一覧: one booking per 受付番号, everything about it in one place.
 // What the vendor has to act on is listed on the dashboard (needsAction) and
@@ -37,7 +38,7 @@ const NOW=+new Date(2026,11,7,18,0),T=x=>+new Date('2026-'+x.replace(' ','T'));
 // The words "GST included" only for a business that has applied for GST（消費税）.
 const inGst=text=>gstIncluded()?text:'';
 // day: that day's other bookings, as [time, area].
-const slot=(at,day)=>({at,day});
+const slot=at=>({at});
 // Who can go at that time comes from 勤怠 (rough-staff.js), so a change there shows here at once.
 const onShift=at=>workingAt(at);
 // The area (suburb) of an address: the part after the street.
@@ -130,12 +131,12 @@ const whoNode=(name,cls='')=>teamOf(name)?tipText(whoLabel(name),'メンバー�
 const sent=(type,t)=>({type,t});
 const received=got=>[sent('booking-reply',got),sent('booking-notice',got)];
 const BASE=[
- {no:'R-0000001024',via:'gbp',id:'C-000124',name:'Emma Wilson',phone:'+61 2 5550 0124',mail:'emma.wilson@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'24 Crown Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 09:30'),media:[{kind:'photo',subject:'sofa'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'fridge'},{kind:'video',subject:'room',length:'0:18'}],found:'Google検索',status:'pick',slots:[slot('2026-12-14T10:00',[['9:00','Chatswood'],['14:00','Parramatta']],['Alex Morgan','Priya Nair']),slot('2026-12-15T13:00',[],['Alex Morgan']),slot('2026-12-16T09:00',[['9:00','Surry Hills']],['Priya Nair','Marcus Bell'])]},
- {no:'R-0000001023',via:'',id:'C-000123',inbox:[{t:T('12-07 11:32'),text:'写真を2枚送ります。冷蔵庫は2階にあります。',media:[{kind:'photo',subject:'fridge'},{kind:'photo',subject:'stairs'}]}],name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'8 King Street, Newtown, NSW 2042',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'},{kind:'video',subject:'stairs',length:'0:24'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00',[['8:00','Newtown'],['11:00','Glebe'],['15:00','Bondi']],['Marcus Bell']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-19T11:00',[['8:00','Manly'],['14:00','Manly']],['Alex Morgan','Marcus Bell'])]},
- {no:'R-0000001022',via:'facebook',id:'C-000098',name:'Olivia Brown',phone:'+61 2 5550 0122',mail:'olivia.brown@example.com',flag:'new',markers:[],service:'不用品回収 軽トラ',price:165,address:'71 Glebe Point Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-06 13:40'),media:[{kind:'photo',subject:'mattress'},{kind:'photo',subject:'boxes'}],slots:[slot('2026-12-10T10:00',[['9:00','Pyrmont'],['10:00','Ultimo'],['13:00','Glebe']],['Priya Nair']),slot('2026-12-11T10:00',[['10:00','Manly'],['14:00','Bondi']],['Priya Nair'])],found:'広告媒体',status:'offered',at:'2026-12-17T10:00',late:true,mails:[...received(T('12-06 13:40')),sent('date-confirm',T('12-06 15:05'))]},
- {no:'R-0000001021',via:'google',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'used',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00',[['14:00','Pyrmont']],['Alex Morgan','Priya Nair']),slot('2026-12-15T09:00',[],['Alex Morgan','Marcus Bell']),slot('2026-12-16T13:00',[['9:00','Chatswood'],['11:00','Manly']],['Priya Nair'])],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
- {no:'R-0000001020',via:'',id:'C-000052',inbox:[{t:T('12-07 16:20'),text:'当日は家の前に車を停められないので、裏の駐車場に入ってください。'}],name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00',[['9:00','Bondi']],['Alex Morgan','Priya Nair']),slot('2026-12-15T10:00',[],['Priya Nair']),slot('2026-12-17T14:00',[['10:00','Paddington']],['Alex Morgan'])],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
- {no:'R-0000001019',via:'google',id:'C-000031',name:'James Martin',phone:'+61 2 5550 0119',mail:'james.martin@example.com',flag:'used',markers:[],service:'不用品回収 2トン車',price:550,address:'40 Miller Street, Pyrmont, NSW 2009',kind:'個人宅',got:T('12-04 16:30'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'fridge'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-12T09:00',[['11:00','Balmain']],['Marcus Bell','Alex Morgan']),slot('2026-12-13T09:00',[],['Alex Morgan']),slot('2026-12-18T09:00',[],['Alex Morgan','Priya Nair'])],found:'Google検索',status:'fixed',at:'2026-12-12T09:00',paid:true,mails:[...received(T('12-04 16:30')),sent('payment-link',T('12-04 17:00')),sent('booking-fixed',T('12-04 20:41'))]},
+ {no:'R-0000001024',via:'gbp',id:'C-000124',name:'Emma Wilson',phone:'+61 2 5550 0124',mail:'emma.wilson@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'24 Crown Street, Surry Hills, NSW 2010',kind:'個人宅',got:T('12-07 09:30'),media:[{kind:'photo',subject:'sofa'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'fridge'},{kind:'video',subject:'room',length:'0:18'}],found:'Google検索',status:'pick',slots:[slot('2026-12-14T10:00'),slot('2026-12-15T13:00'),slot('2026-12-16T09:00')]},
+ {no:'R-0000001023',via:'',id:'C-000123',inbox:[{t:T('12-07 11:32'),text:'写真を2枚送ります。冷蔵庫は2階にあります。',media:[{kind:'photo',subject:'fridge'},{kind:'photo',subject:'stairs'}]}],name:'Noah Taylor',phone:'+61 2 5550 0123',mail:'noah.taylor@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 2トン車',price:550,address:'8 King Street, Newtown, NSW 2042',kind:'個人宅',got:T('12-07 08:15'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'},{kind:'video',subject:'stairs',length:'0:24'}],found:'SNS',status:'pick',slots:[slot('2026-12-12T09:00'),slot('2026-12-13T09:00'),slot('2026-12-19T11:00')]},
+ {no:'R-0000001022',via:'facebook',id:'C-000098',name:'Olivia Brown',phone:'+61 2 5550 0122',mail:'olivia.brown@example.com',flag:'new',markers:[],service:'不用品回収 軽トラ',price:165,address:'71 Glebe Point Road, Glebe, NSW 2037',kind:'個人宅',got:T('12-06 13:40'),media:[{kind:'photo',subject:'mattress'},{kind:'photo',subject:'boxes'}],slots:[slot('2026-12-10T10:00'),slot('2026-12-11T10:00')],found:'広告媒体',status:'offered',at:'2026-12-17T10:00',late:true,mails:[...received(T('12-06 13:40')),sent('date-confirm',T('12-06 15:05'))]},
+ {no:'R-0000001021',via:'google',id:'C-000077',name:'Liam Smith',phone:'+61 2 5550 0121',mail:'liam.smith@example.com',flag:'used',markers:['キャンセル歴あり'],service:'不用品回収 1トン車',price:330,address:'5 Bay Street, Ultimo, NSW 2007',kind:'会社',got:T('12-06 14:05'),media:[{kind:'photo',subject:'desk'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-14T09:00'),slot('2026-12-15T09:00'),slot('2026-12-16T13:00')],found:'Google検索',status:'unpaid',at:'2026-12-14T09:00',staff:'Alex Morgan',car:CARS[1],overdue:true,mails:[...received(T('12-06 14:05')),sent('payment-link',T('12-06 14:30')),sent('payment-remind',T('12-07 17:30'))]},
+ {no:'R-0000001020',via:'',id:'C-000052',inbox:[{t:T('12-07 16:20'),text:'当日は家の前に車を停められないので、裏の駐車場に入ってください。'}],name:'Charlotte Jones',phone:'+61 2 5550 0120',mail:'charlotte.jones@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Oxford Street, Paddington, NSW 2021',kind:'個人宅',got:T('12-05 10:20'),media:[],slots:[slot('2026-12-14T14:00'),slot('2026-12-15T10:00'),slot('2026-12-17T14:00')],found:'その他（知人の紹介）',status:'fixed',at:'2026-12-14T14:00',staff:'Priya Nair',car:CARS[0],paid:true,mails:[...received(T('12-05 10:20')),sent('payment-link',T('12-05 11:00')),sent('booking-fixed',T('12-05 12:12'))]},
+ {no:'R-0000001019',via:'google',id:'C-000031',name:'James Martin',phone:'+61 2 5550 0119',mail:'james.martin@example.com',flag:'used',markers:[],service:'不用品回収 2トン車',price:550,address:'40 Miller Street, Pyrmont, NSW 2009',kind:'個人宅',got:T('12-04 16:30'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'wardrobe'},{kind:'photo',subject:'fridge'},{kind:'photo',subject:'boxes'},{kind:'photo',subject:'desk'},{kind:'photo',subject:'stairs'}],slots:[slot('2026-12-12T09:00'),slot('2026-12-13T09:00'),slot('2026-12-18T09:00')],found:'Google検索',status:'fixed',at:'2026-12-12T09:00',paid:true,mails:[...received(T('12-04 16:30')),sent('payment-link',T('12-04 17:00')),sent('booking-fixed',T('12-04 20:41'))]},
  {no:'R-0000001018',via:'gbp',id:'C-000012',name:'Amelia White',phone:'+61 2 5550 0118',mail:'amelia.white@example.com',flag:'used',markers:['要注意'],service:'不用品回収 軽トラ',price:165,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-02 11:00'),media:[{kind:'photo',subject:'sofa'}],found:'Google検索',status:'done',at:'2026-12-06T10:00',staff:'Alex Morgan',car:CARS[0],paid:true,tips:[{t:T('12-06 12:40'),sum:20,how:'現金',kind:'own',who:['Alex Morgan'],by:'Alex Morgan',self:true},{t:T('12-06 12:45'),sum:15,how:'カード（店頭の端末）',kind:'company',who:['Alex Morgan'],by:'Alex Morgan',self:true,split:{mode:'even'}}],mails:[...received(T('12-02 11:00')),sent('payment-link',T('12-02 11:20')),sent('booking-fixed',T('12-02 13:02'))]},
  // 定期 (shown only to a vendor switched to 定期利用). The first visit came from the form with a quote; the server made
  // each later one when the visit before it had passed, and told its date and amount (next-visit).
@@ -151,14 +152,14 @@ const BASE=[
  {no:'R-0000000970',n:2,series:'S-0004',via:'google',id:'C-000142',name:'Evelyn Moore',phone:'+61 2 5550 0142',mail:'evelyn.moore@example.com',flag:'used',markers:['定期'],service:'オフィス清掃（2週間ごと）',price:200,address:'55 Liverpool Street, Sydney, NSW 2000',kind:'会社',found:'Google検索',staff:'Priya Nair',car:CARS[0],paid:true,media:[],got:T('11-05 13:00'),status:'done',at:'2026-11-19T13:00',mails:[sent('next-visit',T('11-05 13:00'))]},
  {no:'R-0000000988',n:3,series:'S-0004',via:'google',id:'C-000142',name:'Evelyn Moore',phone:'+61 2 5550 0142',mail:'evelyn.moore@example.com',flag:'used',markers:['定期'],service:'オフィス清掃（2週間ごと）',price:200,address:'55 Liverpool Street, Sydney, NSW 2000',kind:'会社',found:'Google検索',staff:'Priya Nair',car:CARS[0],paid:true,media:[],got:T('11-19 13:00'),status:'done',at:'2026-12-03T13:00',mails:[sent('next-visit',T('11-19 13:00'))]},
  {no:'R-0000000995',n:4,series:'S-0004',via:'google',id:'C-000142',name:'Evelyn Moore',phone:'+61 2 5550 0142',mail:'evelyn.moore@example.com',flag:'used',markers:['定期'],service:'オフィス清掃（2週間ごと）',price:200,address:'55 Liverpool Street, Sydney, NSW 2000',kind:'会社',found:'Google検索',staff:'Priya Nair',car:CARS[0],paid:true,media:[],got:T('12-03 13:00'),status:'fixed',at:'2026-12-17T13:00',mails:[sent('next-visit',T('12-03 13:00'))]},
- {no:'R-0000001025',series:'S-0003',n:1,via:'google',id:'C-000125',name:'Aria Hughes',phone:'+61 2 5550 0125',mail:'aria.hughes@example.com',isNew:true,flag:'new',markers:['定期'],service:'ハウスクリーニング（毎週）',price:140,address:'15 Bondi Road, Bondi, NSW 2026',kind:'個人宅',got:T('12-07 10:10'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'}],found:'Google検索',status:'pick',slots:[slot('2026-12-15T09:00',[['13:00','Bondi']]),slot('2026-12-16T13:00',[['9:00','Paddington']]),slot('2026-12-17T09:00',[])]},
+ {no:'R-0000001025',series:'S-0003',n:1,via:'google',id:'C-000125',name:'Aria Hughes',phone:'+61 2 5550 0125',mail:'aria.hughes@example.com',isNew:true,flag:'new',markers:['定期'],service:'ハウスクリーニング（毎週）',price:140,address:'15 Bondi Road, Bondi, NSW 2026',kind:'個人宅',got:T('12-07 10:10'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'bed'},{kind:'photo',subject:'stairs'}],found:'Google検索',status:'pick',slots:[slot('2026-12-15T09:00'),slot('2026-12-16T13:00'),slot('2026-12-17T09:00')]},
  // Same name and address as Amelia White (C-000012), but a new phone and mail: by the rule (name and one of phone, mail or
  // ID) a new customer, shown in 顧客名簿 as a pair to check (Housecall Pro's Manage duplicates).
- {no:'R-0000001026',via:'google',id:'C-000126',name:'Amelia White',phone:'+61 2 5550 0126',mail:'amelia.white.home@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-07 11:40'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'}],found:'Google検索',status:'pick',slots:[slot('2026-12-17T10:00',[['9:00','Balmain'],['11:30','Glebe'],['14:00','Pyrmont']],['Alex Morgan']),slot('2026-12-18T13:00',[['8:00','Bondi'],['9:30','Paddington'],['11:00','Redfern'],['15:00','Newtown'],['16:30','Ultimo']],['Priya Nair']),slot('2026-12-19T09:00',[['8:00','Manly'],['10:30','Chatswood'],['11:00','Glebe'],['12:30','Pyrmont'],['13:30','Surry Hills'],['14:30','Bondi'],['15:30','Parramatta'],['16:30','Newtown']],['Marcus Bell'])]},
+ {no:'R-0000001026',via:'google',id:'C-000126',name:'Amelia White',phone:'+61 2 5550 0126',mail:'amelia.white.home@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'3 Darling Street, Balmain, NSW 2041',kind:'個人宅',got:T('12-07 11:40'),media:[{kind:'photo',subject:'boxes'},{kind:'photo',subject:'room'}],found:'Google検索',status:'pick',slots:[slot('2026-12-17T10:00'),slot('2026-12-18T13:00'),slot('2026-12-19T09:00')]},
  // A large move the vendor goes to see before quoting (見積もり「あり」の業者だけ: SURVEYED below).
- {no:'R-0000001027',via:'gbp',id:'C-000127',name:'Sienna Ward',phone:'+61 2 5550 0127',mail:'sienna.ward@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'22 Pittwater Road, Manly, NSW 2095',kind:'個人宅',got:T('12-06 10:40'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'wardrobe'}],found:'Googleビジネスプロフィール',status:'pick',slots:[slot('2026-12-16T09:00',[['13:00','Manly']],['Alex Morgan','Marcus Bell']),slot('2026-12-17T09:00',[],['Alex Morgan']),slot('2026-12-20T09:00',[],['Marcus Bell','Priya Nair'])]},
+ {no:'R-0000001027',via:'gbp',id:'C-000127',name:'Sienna Ward',phone:'+61 2 5550 0127',mail:'sienna.ward@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'22 Pittwater Road, Manly, NSW 2095',kind:'個人宅',got:T('12-06 10:40'),media:[{kind:'photo',subject:'room'},{kind:'photo',subject:'sofa'},{kind:'photo',subject:'wardrobe'}],found:'Googleビジネスプロフィール',status:'pick',slots:[slot('2026-12-16T09:00'),slot('2026-12-17T09:00'),slot('2026-12-20T09:00')]},
  // A request left unanswered until every wished time passed (Jobber: an overdue request).
- {no:'R-0000001028',via:'',id:'C-000128',name:'Ethan Clarke',phone:'+61 2 5550 0128',mail:'ethan.clarke@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 軽トラ',price:165,address:'14 Botany Road, Alexandria, NSW 2015',kind:'個人宅',got:T('12-02 09:15'),media:[{kind:'photo',subject:'boxes'}],found:'紹介',status:'pick',slots:[slot('2026-12-05T10:00',[],['Alex Morgan']),slot('2026-12-06T13:00',[],['Priya Nair']),slot('2026-12-07T09:00',[],['Marcus Bell'])]}];
+ {no:'R-0000001028',via:'',id:'C-000128',name:'Ethan Clarke',phone:'+61 2 5550 0128',mail:'ethan.clarke@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 軽トラ',price:165,address:'14 Botany Road, Alexandria, NSW 2015',kind:'個人宅',got:T('12-02 09:15'),media:[{kind:'photo',subject:'boxes'}],found:'紹介',status:'pick',slots:[slot('2026-12-05T10:00'),slot('2026-12-06T13:00'),slot('2026-12-07T09:00')]}];
 // More finished and fixed samples, so the list shows about a page (25 rows) of bookings.
 const MORE=[
  ['Oliver Harris','不用品回収 軽トラ',165,'14 Darling Street, Balmain, NSW 2041','2026-12-01T08:00','Marcus Bell',0,true],
@@ -205,7 +206,7 @@ MORE.forEach(([name,service,price,address,at,staff,car,done,more=()=>({})],i)=>{
   status:'done',at,staff:'Kevin Doyle',car:CARS[0],paid:true,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)]});}
 // A request nobody answered for more than 90 days: put away on its own (Jobber's request auto-archive), so 予約一覧 shows it
 // only under しまった依頼.
-BASE.push({no:'R-0000000901',via:'facebook',id:'C-000321',name:'Ivy Morgan',phone:'+61 2 5550 0321',mail:'ivy.morgan@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'30 Abercrombie Street, Redfern, NSW 2016',kind:'個人宅',got:T('08-20 15:10'),media:[{kind:'photo',subject:'boxes'}],found:'広告媒体',status:'pick',slots:[slot('2026-08-25T10:00',[],['Alex Morgan']),slot('2026-08-26T13:00',[],['Priya Nair'])]});
+BASE.push({no:'R-0000000901',via:'facebook',id:'C-000321',name:'Ivy Morgan',phone:'+61 2 5550 0321',mail:'ivy.morgan@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'30 Abercrombie Street, Redfern, NSW 2016',kind:'個人宅',got:T('08-20 15:10'),media:[{kind:'photo',subject:'boxes'}],found:'広告媒体',status:'pick',slots:[slot('2026-08-25T10:00'),slot('2026-08-26T13:00')]});
 // 保存したカード (Jobber: Collect Payment › the saved card › Charge): a customer who saved a card from their booking's page
 // (Jobber's client hub keeps a card on file). A cancellation the vendor checked with a fee still owed, charged from that card;
 // and finished work whose invoice is unpaid, on a card the card company declines (Jobber: the invoice stays unpaid, the
@@ -217,7 +218,7 @@ BASE.push({no:'R-0000000901',via:'facebook',id:'C-000321',name:'Ivy Morgan',phon
 {const got=NOW-6*864e5,at='2026-12-04T10:00';
  BASE.push({no:'R-0000001032',id:'C-000323',name:'Noah Bennett',phone:'+61 2 5550 0323',mail:'noah.bennett@example.com',flag:'used',markers:[],service:'エアコンの取り外し・取り付け',price:150,address:'19 Ross Street, Forest Lodge, NSW 2037',kind:'個人宅',got,media:[],found:'Google検索',via:'google',
   status:'done',at,staff:'Priya Nair',car:CARS[0],paid:true,extra:45,mails:[...received(got),sent('payment-link',got+12e5),sent('booking-fixed',got+72e5)],cardAt:got+36e5,cardSample:{brand:'Mastercard',last4:'5100',fail:'カード会社が断りました'}});}
-const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails','visitOk','fieldDone'];
+const MUTABLE=['inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails','visitOk','fieldDone','pack','expenseN'];
 const STORE='sukimakun-preview-bookings';
 // What already happened to the samples, for their history (経過).
 function pastEvents(b){
@@ -729,7 +730,7 @@ const canArchive=b=>isRequest(b)&&!isArchived(b)&&!surveyOpen(b);
 const autoArchiveText=b=>quoteIdle(b)?'見積書を送ってから'+requestArchive().quoteDays+'日たってもお返事がなかったため':'受付から'+requestArchive().days+'日たっても日時が決まらなかったため';
 async function archiveRequest(b,r){
  if(!await confirmPopup('依頼をしまう',['この依頼をしまいますか？','受付番号 '+b.no+'　'+b.name+' 様','予約一覧の対応状況「しまってある依頼」に移ります。お客様には知らせません。'],{go:true,tip:'日時を決めない依頼（お客様と連絡が取れない・頼まれなくなった時など）を、一覧からしまいます。\nお客様にはメールを送りません。\n\nしまった後は、対応状況「しまってある依頼」で見られ、「戻す」で依頼の一覧に戻せます。\nキャンセル料のある予約や、お客様に知らせて終える時は、「予約の取り消し」を使います。'}))return;
- const mark=hold(b);b.archived={t:later(b),by:ME};note(b,ME+'が、依頼をしまいました','','got');
+ const mark=hold(b);b.archived={t:later(b),by:USER};note(b,USER+'が、依頼をしまいました','','got');
  r();offerUndo(mark,r,'受付番号 '+b.no+'：依頼をしまいました');
 }
 async function unarchive(b,r){
@@ -740,9 +741,9 @@ const archivedText=b=>b.archived?(b.archived.by?b.archived.by+'が':'')+md(b.arc
 const archivedLine=b=>el('p',{class:'rough-bk-later',text:archivedText(b)});
 const surveyLate=b=>{const d=new Date(b.survey.at);d.setDate(d.getDate()+1);d.setHours(MAIL_FROM,0,0,0);return +d<=NOW;};
 // What the vendor must act on. Each item disappears once it is dealt with.
-export const AWAY_KIND='担当の替えが必要';
+export const AWAY_KIND=BELL.away.team;
 // A one-person business has no one to change to: the booking's date is what changes.
-const awayKind=()=>soloStaff()?'予約日時の変更が必要':AWAY_KIND;
+const awayKind=()=>soloStaff()?BELL.away.solo:AWAY_KIND;
 // since: when the item came up (the bell's time), null where the sample does not keep it; key: tells two items of one kind apart.
 const nextMorning=t=>{const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(MAIL_FROM,0,0,0);return +d;};
 export function needsAction(){
@@ -750,44 +751,44 @@ export function needsAction(){
  for(const b of visible()){
   const s=statusOf(b);
   // The customer's cancel stays until the vendor checks it (one item, the money with it); an automatic one until opened.
-  if(asked(b))add(b,'お客様がキャンセル','お客様が予約をキャンセルしました。「キャンセルを確かめる」で、キャンセル料'+(refundable(b)>0.004?'と、受け取ったお金（'+money(refundable(b))+'）の扱い':'')+'を決めてください。',b.cancelAt);
-  else if(b.status==='cancelled'&&!b.seen&&b.cancelBy!=='customer')add(b,'自動でキャンセル','催促の後も決済がなく、予約が自動でキャンセルされました。'+(refundable(b)>0.004?'受け取ったお金を返すかどうかを決めてください。':''));
+  if(asked(b))add(b,BELL.cancelled,'お客様が予約をキャンセルしました。「キャンセルを確かめる」で、キャンセル料'+(refundable(b)>0.004?'と、受け取ったお金（'+money(refundable(b))+'）の扱い':'')+'を決めてください。',b.cancelAt);
+  else if(b.status==='cancelled'&&!b.seen&&b.cancelBy!=='customer')add(b,BELL.autoCancel,'催促の後も決済がなく、予約が自動でキャンセルされました。'+(refundable(b)>0.004?'受け取ったお金を返すかどうかを決めてください。':''));
   // A reply the customer mailed back (本番: the server receives it by the 受付番号 in the subject), until the vendor answers it in MSG or marks it read.
   // A request to change the quote is its own item below, until the quote is sent again.
   const said=openInbox(b).filter(m=>m.kind!=='change'||!asking(b));
-  if(said.length){const m=said.at(-1);add(b,'お客様からの返信','「'+m.text+'」（'+when(new Date(m.t))+'）。MSGで返事をするか、「確認済み」にしてください。',m.t);}
-  if((b.mails||[]).some(m=>m.failed))add(b,'メールの送信失敗','お客様へのメールを送れませんでした。予約の流れから、もう一度送ってください。',Math.max(...b.mails.filter(m=>m.failed).map(m=>m.t)));
+  if(said.length){const m=said.at(-1);add(b,BELL.inbox,'「'+m.text+'」（'+when(new Date(m.t))+'）。MSGで返事をするか、「確認済み」にしてください。',m.t);}
+  if((b.mails||[]).some(m=>m.failed))add(b,BELL.mailFailed,'お客様へのメールを送れませんでした。予約の流れから、もう一度送ってください。',Math.max(...b.mails.filter(m=>m.failed).map(m=>m.t)));
   // An archived request waits for nothing (it comes back with 戻す).
   if(isArchived(b)){/* nothing to do */}
-  else if(s==='pick'&&surveyOpen(b)){if(surveyLate(b))add(b,'下見の終了がまだ','下見の日時（'+md(b.survey.at)+'）を過ぎましたが、下見の終了になっていません。下見が済んでいたら、下見の「終了」を押してください。',nextMorning(b.survey.at));}
-  else if(wishGone(b))add(b,'希望の日時が過ぎた','お客様の希望の日時（'+b.slots.length+'件）が、全部過ぎました。「他の日時を提案」で、新しい日時を提案してください。',Math.max(...b.slots.map(x=>+new Date(x.at))));
-  else if(s==='pick')add(b,b.declined?'お客様の返事':'日時を決める',b.declined?'お客様から、提案した日時は都合が悪いと返事がありました'+(b.declined.words?'（「'+b.declined.words+'」）':'')+'。他の日時を決めてください。':b.survey?'下見が終わりました。見積書を付けて、予約日時を決めてください。':b.slots?.length?'お客様が希望した日時から、予約日時を決めてください。':'お客様と日時を相談して、予約日時を決めてください。',b.declined?.t??b.survey?.done?.t??b.got);
-  if(s==='offered'&&asking(b))add(b,'変更の依頼','お客様から、見積書の変更の依頼がありました（「'+b.changeAsk.words+'」）。見積書を直して、送り直してください。',b.changeAsk.t);
-  if(s==='offered'&&replyLate(b)&&!isArchived(b))add(b,'返事の期日切れ','提案した日時へのお客様の返事が、期日までにありませんでした。',b.late?null:toldDue(b,'reply'));
-  if(s==='unpaid'&&b.failed&&!monthly(b))add(b,'引き落としの失敗','定期の自動引き落としに失敗しました。お金を受け取るまで訪問しません。');
-  else if(s==='unpaid'&&payLate(b)&&(unpaidRule()==='keep'||b.noChase))add(b,'決済の期日切れ',b.noChase?'決済の期日を過ぎました。この予約は自動の催促を止めているため、待つか取り消すかを決めてください。':'催促の後も決済がありません。自動でキャンセルしない設定のため、待つか取り消すかを決めてください。',b.overdue?null:toldDue(b,'pay'));
+  else if(s==='pick'&&surveyOpen(b)){if(surveyLate(b))add(b,BELL.surveyLate,'下見の日時（'+md(b.survey.at)+'）を過ぎましたが、下見の終了になっていません。下見が済んでいたら、下見の「終了」を押してください。',nextMorning(b.survey.at));}
+  else if(wishGone(b))add(b,BELL.wishGone,'お客様の希望の日時（'+b.slots.length+'件）が、全部過ぎました。「他の日時を提案」で、新しい日時を提案してください。',Math.max(...b.slots.map(x=>+new Date(x.at))));
+  else if(s==='pick')add(b,b.declined?BELL.answer:BELL.pick,b.declined?'お客様から、提案した日時は都合が悪いと返事がありました'+(b.declined.words?'（「'+b.declined.words+'」）':'')+'。他の日時を決めてください。':b.survey?'下見が終わりました。見積書を付けて、予約日時を決めてください。':b.slots?.length?'お客様が希望した日時から、予約日時を決めてください。':'お客様と日時を相談して、予約日時を決めてください。',b.declined?.t??b.survey?.done?.t??b.got);
+  if(s==='offered'&&asking(b))add(b,BELL.quoteAsk,'お客様から、見積書の変更の依頼がありました（「'+b.changeAsk.words+'」）。見積書を直して、送り直してください。',b.changeAsk.t);
+  if(s==='offered'&&replyLate(b)&&!isArchived(b))add(b,BELL.replyLate,'提案した日時へのお客様の返事が、期日までにありませんでした。',b.late?null:toldDue(b,'reply'));
+  if(s==='unpaid'&&b.failed&&!monthly(b))add(b,BELL.autoFailed,'定期の自動引き落としに失敗しました。お金を受け取るまで訪問しません。');
+  else if(s==='unpaid'&&payLate(b)&&(unpaidRule()==='keep'||b.noChase))add(b,BELL.payLate,b.noChase?'決済の期日を過ぎました。この予約は自動の催促を止めているため、待つか取り消すかを決めてください。':'催促の後も決済がありません。自動でキャンセルしない設定のため、待つか取り消すかを決めてください。',b.overdue?null:toldDue(b,'pay'));
   // A one-person business does every job itself, so there is nothing to assign.
-  if(!soloStaff()&&['unpaid','fixed'].includes(s)&&!b.staff)add(b,'割り当てがまだ','割り当て（個人またはチーム）が決まっていません。');
-  if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。',null,x.at);
+  if(!soloStaff()&&['unpaid','fixed'].includes(s)&&!b.staff)add(b,BELL.assign,'割り当て（個人またはチーム）が決まっていません。');
+  if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,BELL.assign,'追加の日時（'+when(x.at)+'）の割り当てが決まっていません。',null,x.at);
   for(const x of away.filter(y=>y.b===b))out.push({b,kind:awayKind(),text:x.text,step:x.step,away:x});
-  if(s==='fixed'&&b.fieldDone)add(b,'作業終了の確認',b.fieldDone.by+' が、現場で作業を終了しました（'+fmt(b.fieldDone.t)+'）。金額を確かめて、作業終了のカードの「終了」を押してください。',b.fieldDone.t);
-  else if(s==='fixed'&&workLate(b))add(b,'作業終了がまだ','予約日時（'+md(lastWork(b))+'）を過ぎましたが、作業終了になっていません。作業が済んでいたら、作業終了のカードの「終了」を押してください。',nextMorning(lastWork(b)));
-  if(s==='done'&&!b.paid&&!b.bad&&b.failed&&!b.overdue&&!monthly(b))add(b,'引き落としの失敗','ご登録のカードから引き落とせませんでした。お客様に請求書と決済リンクを送りました。');
-  if(invoiceOwed(b)&&b.overdue)add(b,'請求書の期日切れ','請求書の支払いの期日（'+md(invDue(b))+'）を過ぎました。支払われない時は、「回収不能として閉じる」で閉じられます。',dayEnd(invDue(b))<NOW?dayEnd(invDue(b))+1:null);
-  if(s==='done'&&!b.paid&&!b.bad&&!b.voided&&!b.docs?.invoice&&!monthAfter(b))add(b,'受け取りの記録がまだ','作業は完了していますが、支払いの受け取りが記録されていません。');
-  if(s==='done'&&ownBack(b)>0.004)add(b,'差額の返金','受け取った金額が確定金額より多いため、差額を返金してください。');
+  if(s==='fixed'&&b.fieldDone)add(b,BELL.workDone,b.fieldDone.by+' が、現場で作業を終了しました（'+fmt(b.fieldDone.t)+'）。金額を確かめて、作業終了のカードの「終了」を押してください。',b.fieldDone.t);
+  else if(s==='fixed'&&workLate(b))add(b,BELL.workLate,'予約日時（'+md(lastWork(b))+'）を過ぎましたが、作業終了になっていません。作業が済んでいたら、作業終了のカードの「終了」を押してください。',nextMorning(lastWork(b)));
+  if(s==='done'&&!b.paid&&!b.bad&&b.failed&&!b.overdue&&!monthly(b))add(b,BELL.autoFailed,'ご登録のカードから引き落とせませんでした。お客様に請求書と決済リンクを送りました。');
+  if(invoiceOwed(b)&&b.overdue)add(b,BELL.invoiceLate,'請求書の支払いの期日（'+md(invDue(b))+'）を過ぎました。支払われない時は、「回収不能として閉じる」で閉じられます。',dayEnd(invDue(b))<NOW?dayEnd(invDue(b))+1:null);
+  if(s==='done'&&!b.paid&&!b.bad&&!b.voided&&!b.docs?.invoice&&!monthAfter(b))add(b,BELL.receipt,'作業は完了していますが、支払いの受け取りが記録されていません。');
+  if(s==='done'&&ownBack(b)>0.004)add(b,BELL.overpaid,'受け取った金額が確定金額より多いため、差額を返金してください。');
   // A booking taken off with money still held, until it is given back (a visit taken off when the customer ended the 定期 too:
   // the notice of the end goes once it is opened, the money stays). A visit skipped (お休み) is not an item, as its money is
   // given back from the booking when the vendor decides; a cancel the customer made is one item until it is checked.
-  if(b.status==='cancelled'&&b.cancelBy!=='skip'&&!asked(b)&&ownBack(b)>0.004)add(b,'取り消した予約の返金',(b.cancelBy==='customer'?'お客様がキャンセルしましたが':'予約を取り消しましたが')+'、受け取ったお金（'+money(ownBack(b))+'）を、まだ返していません。「返金」から返してください。');
+  if(b.status==='cancelled'&&b.cancelBy!=='skip'&&!asked(b)&&ownBack(b)>0.004)add(b,BELL.cancelRefund,(b.cancelBy==='customer'?'お客様がキャンセルしましたが':'予約を取り消しましたが')+'、受け取ったお金（'+money(ownBack(b))+'）を、まだ返していません。「返金」から返してください。');
  }
  // 1か月ごと: one item per month that is late or whose automatic payment failed, on the 定期's latest booking.
  for(const [id,s] of Object.entries(SERIES)){const last=seriesLast(id);if(!last||!visible().includes(last))continue;
   // The notice that the customer ended it goes once it is opened; money to give back stays an item of its own until it is.
-  if(s.ended?.by==='customer'&&!s.ended.seen)add(last,'お客様が定期をやめた','お客様が、メールから定期をやめました（'+md(s.ended.t)+'）。'+(s.ended.off.length?'予約日時が来ていない予約（'+s.ended.off.length+'件）を取り消しました。':''),s.ended.t);
+  if(s.ended?.by==='customer'&&!s.ended.seen)add(last,BELL.seriesEnd,'お客様が、メールから定期をやめました（'+md(s.ended.t)+'）。'+(s.ended.off.length?'予約日時が来ていない予約（'+s.ended.off.length+'件）を取り消しました。':''),s.ended.t);
   // 全額前払い・1か月ごと: a month paid ahead whose visits will not all happen (定期を終えた, or its end day in that month).
-  for(const k of Object.keys(s.bills||{})){const v=unusedOf(s,k);if(v>0.004)add(last,'定期の返金',monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を、まだ返していません。定期のカードの「返金」から返してください。',null,k);}
-  for(const [k,x] of Object.entries(s.bills||{}))if(!x.paid&&!x.bad&&(x.failed||x.overdue))add(last,x.overdue?'1か月分の期日切れ':'引き落としの失敗',
+  for(const k of Object.keys(s.bills||{})){const v=unusedOf(s,k);if(v>0.004)add(last,BELL.seriesRefund,monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を、まだ返していません。定期のカードの「返金」から返してください。',null,k);}
+  for(const [k,x] of Object.entries(s.bills||{}))if(!x.paid&&!x.bad&&(x.failed||x.overdue))add(last,x.overdue?BELL.monthLate:BELL.autoFailed,
    monthName(k)+'分の'+(x.overdue?'支払いの期日（'+md(x.due)+'）を過ぎました。':'自動の引き落としに失敗しました。お客様に決済リンクを送りました。')+(monthAhead(last)?'お金を受け取るまで、その月の予約は確定しません。':''),null,k);}
  return out;
 }
@@ -795,8 +796,8 @@ export function needsAction(){
 // whether they opened it (rough-bell-read.js).
 export function openedNotices(){
  const out=[];
- for(const b of visible())if(b.status==='cancelled'&&b.seen&&!b.cancelBy)out.push({b,kind:'自動でキャンセル',text:'催促の後も決済がなく、予約が自動でキャンセルされました。',since:null,key:''});
- for(const [id,s] of Object.entries(SERIES)){const last=seriesLast(id);if(last&&visible().includes(last)&&s.ended?.by==='customer'&&s.ended.seen)out.push({b:last,kind:'お客様が定期をやめた',text:'お客様が、メールから定期をやめました。',since:s.ended.t,key:''});}
+ for(const b of visible())if(b.status==='cancelled'&&b.seen&&!b.cancelBy)out.push({b,kind:BELL.autoCancel,text:'催促の後も決済がなく、予約が自動でキャンセルされました。',since:null,key:''});
+ for(const [id,s] of Object.entries(SERIES)){const last=seriesLast(id);if(last&&visible().includes(last)&&s.ended?.by==='customer'&&s.ended.seen)out.push({b:last,kind:BELL.seriesEnd,text:'お客様が、メールから定期をやめました。',since:s.ended.t,key:''});}
  return out;
 }
 // Links keep the role being looked at (顧客対応 stays 顧客対応), as the sidebar's links do.
@@ -855,7 +856,7 @@ export function scheduleUnset(no,paint){
 export function scheduleMake(v,paint){
  const no='R-'+String(Math.max(...BOOKINGS.map(x=>Number(x.no.slice(2))))+1).padStart(10,'0');
  const x={no,byHand:true,made:NOW,got:NOW,via:v.via||'',id:v.id,name:v.name,phone:v.phone||'',mail:v.mail||'',flag:v.flag||'new',isNew:!!v.isNew,markers:v.markers||[],service:v.service,price:v.price,address:v.address,kind:v.kind||'個人宅',media:[],found:'',
-  status:'pick',at:null,staff:'',car:'',paid:false,mails:[],events:[],refunded:0,refunds:[],quote:null,final:null,docs:{},pays:[],signed:'',signImg:'',absent:false,slots:v.at?[slot(v.at,[])]:[],extra:[]};
+  status:'pick',at:null,staff:'',car:'',paid:false,mails:[],events:[],refunded:0,refunds:[],quote:null,final:null,docs:{},pays:[],signed:'',signImg:'',absent:false,slots:v.at?[slot(v.at)]:[],extra:[]};
  x.items=[svcItem(x)];if(v.len&&v.len!==lengthOf(x))x.len=v.len;if(v.note)x.notes=[{t:NOW,who:v.by||'',text:v.note}];
  BOOKINGS.push(x);keep();
  let given=!v.staff&&!v.car;
@@ -864,7 +865,7 @@ export function scheduleMake(v,paint){
  return x;
 }
 // The date agreed with the customer by phone, for a booking made by hand with no date yet.
-const fixAgreed=(b,at,r,tell=true)=>{const x=slot(at,[]);return choose(b,x,()=>{if(b.at===at&&!b.slots.length)b.slots=[x];r();},tell);};
+const fixAgreed=(b,at,r,tell=true)=>{const x=slot(at);return choose(b,x,()=>{if(b.at===at&&!b.slots.length)b.slots=[x];r();},tell);};
 function decideDate(b,r){
  const date=el('input',{type:'date',min:todayOf()}),time=el('input',{type:'time',step:'300'}),fd=field('日付',date,292),ft=field('時刻',time,292);
  const tell=sw(el('select',{'aria-label':'お客様へのお知らせ'},el('option',{value:'yes'},'知らせる'),el('option',{value:'no'},'知らせない')));if(!b.mail){tell.value='no';tell.disabled=true;}
@@ -914,14 +915,16 @@ export function scheduleMany(nos,what,closed,paint){
   redraw();toast(ok.length+'件の日付を変えました（お客様へのメールは10分後に送ります）');}});
 }
 // step: the card of the booking to open on (fixed: 割り当て; 担当の替えが必要).
-export const bookingHref=(no,step='')=>listLink({no,...(step?{step}:{})});
+// step: the card it opens on (fixed・survey・date), or a window over 日時選択 (propose: 他の日時を提案, quote: 見積書を添付, then
+// 予約日時を確定 for the wished time at, 他の日時を提案 for any other).
+export const bookingHref=(no,step='',at='')=>listLink({no,...(step?{step}:{}),...(at?{at}:{})});
 // The same sample bookings for the other new screens (シフト・経費・ダッシュボード).
 export const sampleBookings=()=>visible();
 // The 定期's month bills, for the reports: each with its refunds and write-offs, and the visits it is for. unused: the
 // part paid for the dates no longer visited (定期を終えた後) not yet given back (顧客名簿 keeps such a customer).
 export const monthBills=()=>Object.entries(SERIES).flatMap(([id,s])=>{const list=seriesBookings(id).filter(y=>visible().includes(y));
  return list.length?Object.entries(s.bills||{}).map(([k,x])=>({series:id,month:k,...structuredClone(x),unused:unusedOf(s,k),due:x.due??monthDue(list.find(y=>y.at&&keyOf(y.at)===k)||list.at(-1),k,x.t),refunds:structuredClone(x.refunds||[]),bads:structuredClone(x.bads||[]),visits:list.filter(y=>y.docs?.month?.key===k||monthAhead(y)&&!!y.at&&keyOf(y.at)===k).map(y=>y.no)})):[];});
-export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink,openDoc,payOf,left,whoLabel,asking,asked as cancelToCheck};
+export {TEAMS,teamOf,money,NOW,expensesOf,when,CARS,amount,taken,statusOf,placeLink,openDoc,payOf,left,whoLabel,asking,asked as cancelToCheck,later,bookingDay};
 
 function nextText(b){
  const s=statusOf(b),d=bookingDateText(baseOf(b)),dep=depOf(b),yes='お客様が「はい」を押すと'+(pre(b)?(dep?'一部入金の':'')+'決済リンクが自動で送信されます。':'予約が自動で確定します。');
@@ -1155,7 +1158,8 @@ const VIEWER_ICONS={close:'<path d="M6 6l12 12M18 6L6 18"/>',print:'<path d="M7 
 const viewerIcon=k=>{const s=el('span',{class:'rough-viewer-icon','aria-hidden':'true'});s.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+VIEWER_ICONS[k]+'</svg>';return s;};
 const ZOOMS=[.5,.75,1,1.25,1.5,2];
 // The PDF viewer (Gmail・Googleドライブ's): page is an A4 page (bookingDocument), file its file name. Also for 顧客名簿's 取引明細書.
-export function docLightbox(page,file,{print=false,tip=''}={}){
+// type: the file's kind, for a photo (経費's receipts).
+export function docLightbox(page,file,{print=false,tip='',type='PDF'}={}){
  const copy=page.cloneNode(true);copy.style.zoom='';
  const stage=el('div',{class:'rough-viewer-stage'},el('div',{class:'rough-viewer-sheet'},copy)),pct=el('span',{class:'rough-viewer-pct'});
  const tool=(k,label,fn)=>button(viewerIcon(k),fn,{class:'rough-viewer-tool','aria-label':label,title:label});
@@ -1167,7 +1171,7 @@ export function docLightbox(page,file,{print=false,tip=''}={}){
  const measure=()=>{copy.style.zoom='1';fit=Math.min((stage.clientWidth-32)/copy.offsetWidth,(stage.clientHeight-32)/copy.offsetHeight,1);if(!moved)scale=fit;apply();};
  const node=el('dialog',{class:'rough-viewer','aria-label':file});
  node.append(el('div',{class:'rough-viewer-bar'},
-   el('span',{class:'rough-viewer-left'},tool('close','閉じる',()=>node.close()),el('span',{class:'rough-viewer-type',text:'PDF'}),el('span',{class:'rough-viewer-name',text:file})),
+   el('span',{class:'rough-viewer-left'},tool('close','閉じる',()=>node.close()),el('span',{class:'rough-viewer-type',text:type}),el('span',{class:'rough-viewer-name',text:file})),
    el('span',{class:'rough-viewer-zoom'},el('span',{class:'rough-viewer-pages',text:'1 / 1'}),el('span',{class:'rough-viewer-sep'}),tool('minus','縮小',()=>step(false)),pct,tool('plus','拡大',()=>step(true)),el('span',{class:'rough-viewer-sep'}),fitButton),
    el('span',{class:'rough-viewer-right'},tip?infoTip(tip,'この書類の説明'):null,print?button([viewerIcon('print'),'印刷・PDFで保存'],()=>printDocument(copy),{class:'rough-viewer-tool rough-viewer-wide'}):null)),
   stage);
@@ -1254,6 +1258,9 @@ function itemsEditor(b,start,{extras=[],onChange=()=>{},optional=false}={}){
 }
 // Lines told the same way (the customer checks them, a paper is made from them): a change in any line needs a new check.
 const linesKey=list=>JSON.stringify(list.map(x=>[x.name,x.desc,x.qty,x.unit,gstFree(x)]));
+// The quote put on a booking: its lines, its amount and its paper.
+const putQuote=(b,list,v)=>{b.items=list;b.quote=v;b.docs={...b.docs,quote:issue(later(b))};delete b.quoteSign;};
+const noteQuote=b=>note(b,'見積書（'+money(b.quote)+'）を添付しました','','date');
 // resend: the customer asked for changes (Jobber: Request changes). The quote is amended here and goes again with the mail it
 // came with, so the customer can say 「はい」 to the new one; until then the old one cannot be answered.
 function quoteDialog(b,redraw,then,{resend=false}={}){
@@ -1278,12 +1285,12 @@ const first=b.quote==null;
   if(!(v>0)){f.setError(list.some(x=>x.opt)?'合計が$0です。必ず行う作業の行を入れるか、オプションの「選んだ状態で送る」を付けてください。':'合計が$0です。単価を入れてください。');return '入力を確認してください。';}
   const mark=resend?hold(b):null;
   // A quote changed loses the signature given to the one before (Jobber: editing an approved quote removes the signature).
-  b.items=list;b.quote=v;b.docs={...b.docs,quote:issue(later(b))};delete b.quoteSign;if(first)justAttached=b.no;
+  putQuote(b,list,v);if(first)justAttached=b.no;
   if(resend){const type=typeFor(v),t=later(b);
    b.status=type==='booking-fixed'?'fixed':type==='payment-link'?'unpaid':'offered';b.late=false;delete b.changeAsk;b.inbox=(b.inbox||[]).map(m=>m.kind==='change'?{...m,done:true}:m);
    note(b,'お客様の依頼に合わせて見積書を直し（合計 '+money(v)+'）、「'+mailLabel(type)+'」を送りました','','date');logWith(b,t,type,['quote'],extraFor(type));
    redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：見積書を直して送りました');return;}
-  note(b,first?'見積書（'+money(b.quote)+'）を添付しました':'見積書の明細を直しました（合計 '+money(b.quote)+'）','','date');redraw();
+  if(first)noteQuote(b);else note(b,'見積書の明細を直しました（合計 '+money(b.quote)+'）','','date');redraw();
   if(!first)toast('見積書を保存しました');if(then)setTimeout(then);}});
  if(resend)dlg.querySelector('footer .primary')?.replaceChildren(icon('paper-plane'),' 送る');
 }
@@ -1347,29 +1354,38 @@ const putBack=list=>{for(const [no,was,now] of list||[]){const y=BOOKINGS.find(x
 // after it). What was changed since, from another visit of the same customer, stays.
 const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
 function restore(b,was,series,after){
- Object.assign(b,was);const s=seriesOf(b);if(!series||!s)return;
+ // The records of the work (持ち物, the checklists' answers, photos, notes) and the expenses (one may be applied for already) are written at any time and by no step, so they stay as
+ // they are now, with their lines in 途中経過; only the copy of 持ち物 made at the end of the work goes.
+ const {pack,checks,photos,notes,expenses,expenseN}=b,lines=(b.events||[]).slice((was.events||[]).length).filter(e=>e.rec);
+ Object.assign(b,was,{checks,photos,notes,expenses,expenseN});if(lines.length)b.events=[...(was.events||[]),...lines];
+ if(pack){const {closed,...now}=pack;b.pack=was.pack?.closed?{...now,closed:was.pack.closed}:now;}
+ const s=seriesOf(b);if(!series||!s)return;
  if(!after){SERIES[b.series]=structuredClone(series);return;}
  for(const k of new Set([...Object.keys(series),...Object.keys(after)]))if(k!=='bills'&&!same(series[k],after[k])&&same(s[k],after[k]))s[k]=structuredClone(series[k]);
  for(const k of new Set([...Object.keys(series.bills||{}),...Object.keys(after.bills||{})]))if(!same(series.bills?.[k],after.bills?.[k])&&same(s.bills[k],after.bills?.[k])){if(series.bills?.[k]===undefined)delete s.bills[k];else s.bills[k]=structuredClone(series.bills[k]);}
 }
 // After the step: with mails, the 10-minute wait on the step's line; without, 15 seconds of 元に戻す in the corner.
+// mark.quiet: スキマくんAI shows the step and its 取り消す on its own card, so the corner says nothing.
 // final: a step that cannot be taken back (a card refund, asked of the payment company at once): its mails still wait the 10
 // minutes, but no 取り消す is offered.
 function offerUndo(mark,redraw,text,final=false){
  const fns=held||[];held=null;const b=mark.b,fresh=(b.mails||[]).slice((mark.was.mails||[]).length).filter(m=>!m.off),after=mark.series?structuredClone(seriesOf(b)):null,others=(mark.others||[]).map(([y,was])=>[y.no,was,snapOf(y)]);
  if(!fresh.length&&final){fns.forEach(f=>f());redraw();toast(text);return;}
+ if(!fresh.length&&mark.quiet){redraw();return;}
  if(!fresh.length){undoToast(text,{onUndo:()=>{restore(b,mark.was,mark.series,after);putBack(others);redraw();toast('受付番号 '+b.no+'：元に戻しました');}});return;}
  // A step that mails while another still waits: the earlier one is sent now, as the new step stands on it.
  if(b.pending){release(b,true,fresh[0].t);mark.was.pending=undefined;for(const m of mark.was.mails||[])delete m.wait;}
  const stage=b.events?.at(-1)?.stage||'date';for(const m of fresh){m.wait=true;m.from=stage;}
  b.pending={stage,until:fresh[0].t+MAIL_WAIT,text:text.replace(/^受付番号 \S+：/,''),was:mark.was,series:mark.series,after,...(others.length?{others}:{}),...(final?{final:true}:{})};
- SENDS.set(b.no,fns);redraw();toast(text+'（お客様へのメールは10分後に送ります）');
+ SENDS.set(b.no,fns);redraw();if(!mark.quiet)toast(text+'（お客様へのメールは10分後に送ります）');
 }
+// The step whose mails still wait, taken back: the booking as it was before it, its mails never sent.
+function dropStep(b){const p=b.pending;restore(b,p.was,p.series,p.after);putBack(p.others);delete b.pending;SENDS.delete(b.no);}
 async function takeBack(b,redraw){
  const p=b.pending;if(!p||p.final)return;
  const also=b.staff&&b.staff!==p.was.staff?['その後に決めた割り当ても、元に戻ります。']:[];
  if(!await confirmPopup('操作を取り消す',['「'+p.text+'」を取り消しますか？','お客様へのメールは送られません。',...also]))return;
- restore(b,p.was,p.series,p.after);putBack(p.others);delete b.pending;SENDS.delete(b.no);redraw();toast('受付番号 '+b.no+'：取り消しました（メールは送っていません）');
+ dropStep(b);redraw();toast('受付番号 '+b.no+'：取り消しました（メールは送っていません）');
 }
 // The line of mails still waiting: 取り消す, unless the step cannot be taken back.
 const waitBox=(b,r)=>el('div',{class:'rough-bk-mailwait'},icon('envelope'),el('span',{text:'お客様へのメールは '+hm(b.pending.until)+' に送ります'}),b.pending.final?null:button('取り消す',()=>takeBack(b,r)));
@@ -1438,24 +1454,110 @@ async function testSend(b,type,files=[],extra={},base={}){
  toast(result.ok?'「'+mailLabel(type)+'」を試験用の受信アドレスに送りました':'試験送信できませんでした：'+result.reason);
 }
 // tell:false: the customer knows already (by phone), or has no mail address: the same step without its mail.
+// What 日時を確定 does to this booking, the same for its window here and for スキマくんAI (settleDate): the mail that goes, and
+// what fixes the booking after it. ask: a quote changed by the vendor waits for the customer's 「はい」 (後払い).
+function dateTerms(b,tell=true){
+ const ask=!pre(b)&&changed(b),pay=owesFirst(b);
+ return {tell:tell&&!!b.mail,ask,pay,mail:pay?'payment-link':ask?'quote-yes':'booking-fixed',
+  then:pay?(depOf(b)?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。'};
+}
+// mark: the booking as it was, taken here unless the step began before (スキマくんAI attaches the quote in the same step).
+function fixDate(b,at,terms,redraw,mark=hold(b)){
+ const quoted=b.quote!=null,t=later(b);note(b,'予約日時を '+when(at)+' に確定しました'+(terms.tell?'':'（お客様には知らせていません）'),'','date');b.at=at;if(isRec(b)&&!b.unit){b.unit=unitOf(b);if(!seriesOf(b).unit)seriesOf(b).unit=b.unit;}b.status=terms.pay?'unpaid':terms.ask?'offered':'fixed';b.late=false;b.declined=null;if(terms.tell)sendDate(b,quoted,t,terms.mail);redraw();
+ offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(at)+' に決めました');
+}
+// tell:false: the customer knows already (by phone), or has no mail address: the same step without its mail.
 async function choose(b,s,redraw,tell=true){
- tell=tell&&!!b.mail;
- const quoted=b.quote!=null,ask=!pre(b)&&changed(b),dep=depOf(b),pay=owesFirst(b),next=pay?'payment-link':ask?'quote-yes':'booking-fixed';
- const lines=[when(s.at)+' で日時を確定しますか？',
-  pay?(dep?'一部入金の':'')+'決済が完了すると、予約が確定します。':ask?'お客様が「はい」を押すと、予約が確定します。':'このまま予約が確定します。'];
- const tip=[tell?'「はい」を押すと、お客様に「'+mailLabel(next)+'」のメールが自動で届きます。':'お客様にはメールを送りません。'+(pay?'\n決済リンクも届かないので、受け取った時に「受け取りを記録」を押してください。':''),
+ const quoted=b.quote!=null,terms=dateTerms(b,tell),next=terms.mail;tell=terms.tell;
+ const lines=[when(s.at)+' で日時を確定しますか？',terms.then];
+ const tip=[tell?'「はい」を押すと、お客様に「'+mailLabel(next)+'」のメールが自動で届きます。':'お客様にはメールを送りません。'+(terms.pay?'\n決済リンクも届かないので、受け取った時に「受け取りを記録」を押してください。':''),
   quoteOn()?'見積書を添付すると、同じメールに付いて届きます。':'',
-  ask?'見積書で金額を直したため、お客様の「はい」を待ってから確定します。':''].filter(Boolean).join('\n');
+  terms.ask?'見積書で金額を直したため、お客様の「はい」を待ってから確定します。':''].filter(Boolean).join('\n');
  const again={redraw,then:()=>choose(b,s,redraw,tell)};
  if(!await confirmPopup('予約日時を確定',lines,{go:true,tip,extra:el('div',{},attachment(b,again),tell?mailWith(b,next,QUOTE_FILES(quoted),{...baseOf(b),linked:new Date(later(b)+MAIL_WAIT),offered:new Date(later(b)+MAIL_WAIT),visit:new Date(s.at)},values(b,s.at)):el('p',{class:'rough-bk-later',text:'お客様にはメールを送りません。'}))}))return;
  if(missingQuote(b)){await askQuote();nudgeQuote=b.no;return choose(b,s,redraw,tell);}
- const mark=hold(b),t=later(b);note(b,'予約日時を '+when(s.at)+' に確定しました'+(tell?'':'（お客様には知らせていません）'),'','date');b.at=s.at;if(isRec(b)&&!b.unit){b.unit=unitOf(b);if(!seriesOf(b).unit)seriesOf(b).unit=b.unit;}b.status=pay?'unpaid':ask?'offered':'fixed';b.late=false;b.declined=null;if(tell)sendDate(b,quoted,t,next);redraw();
- offerUndo(mark,redraw,'受付番号 '+b.no+'：予約日時を '+when(s.at)+' に決めました');
+ fixDate(b,s.at,terms,redraw);
+}
+// ---- 日時を決める from スキマくんAI (rough-ai-date.js): the same facts, terms, save and undo as the screen's, without its windows.
+// null when no wished time of this booking can be decided now (decided or changed since, 下見 first, all of them past).
+// near: 「移動が一番短い」 of 日時選択. quote: null without quotes; need: none attached yet (sum: the form's price).
+export function dateChoices(no){
+ const b=visible().find(x=>x.no===no);if(!b||b.status==='cancelled'||isArchived(b)||statusOf(b)!=='pick'||surveyOpen(b))return null;
+ const near=shortest(b),slots=(b.slots||[]).map((x,i)=>({at:x.at,text:when(x.at),order:i+1,gone:slotGone(x),near:x===near})).filter(x=>!x.gone);
+ if(!slots.length)return null;
+ const need=missingQuote(b),sum=round2(workSum(b)),terms=dateTerms(need?{...b,quote:sum}:b),off=terms.tell&&!!addressed(b,terms.mail).off;
+ return {no,name:b.name,service:b.service,slots,quote:quoteOn()?{need,sum:need?sum:b.quote}:null,then:terms.then,
+  mail:terms.tell&&!off?mailLabel(terms.mail):'',noMail:off?OFF_WORD:!terms.tell?'メールアドレスがないため送りません':'',pay:terms.pay,
+  // offer: what proposing another time does (settleOffer); null for a customer without a mail address, who could not answer it.
+  offer:b.mail?{mail:mailLabel(offerMail('vendor')),off:!!addressed(b,offerMail('vendor')).off,then:'お客様が「はい」を押すと、'+(pre(b)&&!taken(b)?'お支払いのご案内が届きます。お支払いが済むと、予約が確定します。':'予約が確定します。')}:null,
+  // What the person was shown: anything of it changed since, and nothing is saved.
+  stamp:JSON.stringify([b.slots.map(x=>x.at),b.quote,allItems(b),b.price,b.mail,b.declined?.t||0,terms,off,quoteOn()])};
+}
+// Saves it, with the quote at the form's price when one is still needed: one step, taken back together. mark: what undoes it.
+const DECIDED=new Map();
+function settleStep(b,sum,step){
+ const mark={...hold(b),quiet:true};
+ if(sum){putQuote(b,structuredClone(allItems(b)),sum);noteQuote(b);}
+ step(mark);
+ // Without a mail nothing waits on the booking: kept here while this page is open, as the corner's 元に戻す is.
+ if(!b.pending)DECIDED.set(b.no,{mark,now:snapOf(b),series:mark.series?structuredClone(seriesOf(b)):null});
+ return {until:b.pending?.until||0};
+}
+export function settleDate(no,at,stamp,paint){
+ const c=dateChoices(no);if(!c||c.stamp!==stamp||!c.slots.some(x=>x.at===at)||c.quote?.need&&!(c.quote.sum>0))return null;
+ const b=visible().find(x=>x.no===no);
+ return settleStep(b,c.quote?.need&&c.quote.sum,mark=>fixDate(b,at,dateTerms(b),()=>{keep();paint();},mark));
+}
+// A time the customer did not wish for: proposed for 事業所の都合, and fixed by their 「はい」, as 他の日時を提案 does.
+export function settleOffer(no,at,stamp,paint){
+ const c=dateChoices(no);if(!c||c.stamp!==stamp||!c.offer||+new Date(at)<=NOW||c.quote?.need&&!(c.quote.sum>0))return null;
+ const b=visible().find(x=>x.no===no);
+ return settleStep(b,c.quote?.need&&c.quote.sum,mark=>offerDate(b,at,'vendor',()=>{keep();paint();},mark));
+}
+// ---- What the schedule holds, for finding a time (rough-free-times.js): the assignment's own candidates and the same drives.
+export const NOW_AT=NOW;
+// One person's stops that day (a 下見 too, as it holds them), or everyone's (who '').
+const stopsOn=(b,date,who='')=>visible().filter(y=>y!==b).flatMap(y=>heldTimes(y).filter(h=>dayOfT(h.from)===date&&(!who||h.who&&(teamOf(h.who)||[h.who]).includes(who))&&hmOf(h.from)!=='00:00').map(h=>({from:h.from,to:h.to,area:areaOf(y.address),no:y.no}))).sort((p,q)=>p.from-q.from);
+// {hours, free: the people 割り当て offers, able: those of them whose licences are valid and who can drive in from their own job before
+// and on to their own next one, ways: their drives in, the shortest first ([{who, m, area, no}]; not of one whose first job of the day
+// it is), over: the bookings at any time of it, open: those of them with no one assigned yet, car: of the vehicles of the kind the
+// service names, 'none' free, 'lapsed' (free, but out of date, which 割り当て marks and allows), or ''}.
+export function roomAt(no,at){
+ const b=visible().find(x=>x.no===no);if(!b||!at)return null;
+ const hours=lengthOf(b),from=+new Date(at),to=from+hours*36e5,date=at.slice(0,10),here=areaOf(b.address),free=freeFor(b,at,hours),ins=[];
+ const solo=soloStaff(),held=visible().filter(y=>y!==b&&heldTimes(y).some(h=>h.from<to&&from<h.to));
+ // A one-person business: every booking is that person's, assigned or not.
+ const able=free.filter(who=>{if(solo&&held.length||lacksFor(who,b.service,date).length)return false;
+  const day=stopsOn(b,date,solo?'':who),prev=day.filter(y=>y.to<=from).at(-1),next=day.find(y=>y.from>=to),m=prev?drive(prev.area,here):null,n=next?drive(here,next.area):null;
+  if(m!=null&&prev.to+m*6e4>from||n!=null&&to+n*6e4>next.from)return false;
+  if(m!=null)ins.push({m,area:prev.area,no:prev.no,who});return true;});
+ const kind=['軽トラ','1トン','2トン'].find(k=>b.service?.includes(k)),cars=CARS.filter(c=>kind&&c.includes(kind)),idle=cars.filter(c=>!held.some(y=>y.car===c));
+ return {hours,free,able,ways:ins.sort((p,q)=>p.m-q.m),over:held.length,open:held.filter(y=>heldTimes(y).some(h=>h.from<to&&from<h.to&&!h.who)).length,car:!!kind&&!!cars.length&&!idle.length?'none':idle.length&&idle.every(c=>vehicleLapsed(c,date).length)?'lapsed':''};
+}
+// The booking as it is kept now, for the evidence: the list's own words.
+export function dateNow(no){
+ const b=visible().find(x=>x.no===no);if(!b)return null;const gone=b.status==='cancelled',[text,kind]=gone?[goneName(b),'finished']:stateOf(b);
+ return {no,name:b.name,at:b.at?when(b.at):'日時未確定',offered:b.status==='offered',state:text,color:gone?'red':DOT[kind],kind,quote:quoteOn()?(b.quote!=null?'添付済み（'+money(b.quote)+'）':'未添付'):'',mailAt:b.pending?hm(b.pending.until):''};
+}
+// Can still be taken back (the mail not sent, no later step in its place); staff: an assignment made since goes back too.
+const decidedStep=(no,until)=>{const b=visible().find(x=>x.no===no),d=DECIDED.get(no);
+ return !b?null:until?(b.pending?.until===until&&!b.pending.final?{b}:null):d&&same(snapOf(b),d.now)?{b,d}:null;};
+export const canUndoDate=(no,until)=>{const x=decidedStep(no,until);return x?{staff:!!x.b.staff&&!!x.b.pending&&x.b.staff!==x.b.pending.was.staff}:null;};
+export function undoDate(no,until,paint){
+ const x=decidedStep(no,until);if(!x)return false;const {b,d}=x;
+ if(d){restore(b,d.mark.was,d.mark.series,d.series);DECIDED.delete(no);}else dropStep(b);
+ keep();paint();return true;
+}
+// What 他の日時を提案 saves, the same for its window here and for スキマくんAI (settleOffer). why: whose wish it is (REASONS) picks the mail.
+const offerMail=why=>why==='customer'?'date-ask':'date-confirm';
+function offerDate(b,at,why,redraw,mark=hold(b)){
+ const quoted=b.quote!=null,t=later(b);note(b,'他の日時 '+when(at)+' を提案しました（'+REASONS.find(x=>x[0]===why)[1]+'）','','date');b.at=at;b.status='offered';b.late=false;b.declined=null;sendDate(b,quoted,t,offerMail(why));redraw();
+ offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');
 }
 function propose(b,redraw,typed={}){
  const quoted=b.quote!=null;
  const date=el('input',{type:'date',min:'2026-12-08',value:typed.date||''}),time=el('input',{type:'time',step:'300',value:typed.time||''}),preview=el('div',{class:'rough-preview-slot'});
- const f=[field('日付',date,292),field('時刻',time,292)],why=reasonSwitch(typed.why||'vendor',()=>sync()),fw=field('理由',why.node,292),type=()=>why.value()==='customer'?'date-ask':'date-confirm';
+ const f=[field('日付',date,292),field('時刻',time,292)],why=reasonSwitch(typed.why||'vendor',()=>sync()),fw=field('理由',why.node,292),type=()=>offerMail(why.value());
  const sync=()=>{for(const x of f)x.setError('');preview.replaceChildren(mailWith(b,type(),QUOTE_FILES(quoted),{...baseOf(b),offered:new Date(later(b)+MAIL_WAIT)},{...values(b),'提案した日時':date.value&&time.value?when(date.value+'T'+time.value):'（選んだ日時）'}));};
  date.addEventListener('input',sync);time.addEventListener('input',sync);sync();
  const again={redraw,then:()=>propose(b,redraw,{date:date.value,time:time.value,why:why.value()})};
@@ -1463,8 +1565,7 @@ function propose(b,redraw,typed={}){
   f[0].setError(date.value?'':'日付を入力してください。');f[1].setError(time.value?'':'時刻を入力してください。');
   const bad=!date.value?date:!time.value?time:null;if(bad){bad.focus();return '入力を確認してください。';}
   if(missingQuote(b)){await askQuote();nudge([...document.querySelectorAll('dialog[open] .rough-attach')].at(-1));return false;}
-  const mark=hold(b),t=later(b);note(b,'他の日時 '+when(date.value+'T'+time.value)+' を提案しました（'+why.text()+'）','','date');b.at=date.value+'T'+time.value;b.status='offered';b.late=false;b.declined=null;sendDate(b,quoted,t,type());redraw();
-  offerUndo(mark,redraw,'受付番号 '+b.no+'：'+when(b.at)+' を提案しました');}});
+  offerDate(b,date.value+'T'+time.value,why.value(),redraw);}});
 }
 // 変更の理由: whose wish the new date is picks the mail's words (2026-12-12 本人), as a switch.
 const REASONS=[['customer','お客様の都合'],['vendor','事業所の都合']];
@@ -1600,9 +1701,9 @@ const slash=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8,10));
 const lapseLine=(who,x,day)=>who+'：'+x.name+(x.due?'の期限が、作業の日（'+slash(day)+'）より前の'+slash(x.due)+'に切れています。':'が、登録されていません。');
 const lackNote=(who,b,at)=>{const day=(at||'').slice(0,10),people=teamOf(who)||[who];
  const lines=people.flatMap(p=>lacksFor(p,b.service,day).map(x=>lapseLine(p,x,day)));
- return lines.length?lines.join('\n')+'\n\n更新済みの時は、資格・車両・書類で期限を直してください。':'';};
+ return lines.length?lines.join('\n')+'\n\n更新済みの時は、資格・車両で期限を直してください。':'';};
 const carNote=(car,at)=>{const day=(at||'').slice(0,10),lines=vehicleLapsed(car,day).map(x=>lapseLine(car,x,day));
- return lines.length?lines.join('\n')+'\n\n更新済みの時は、資格・車両・書類で期限を直してください。':'';};
+ return lines.length?lines.join('\n')+'\n\n更新済みの時は、資格・車両で期限を直してください。':'';};
 const carSelect=(at)=>el('select',{'aria-label':'車両'},el('option',{value:''},'選んでください'),CARS.map(c=>el('option',{value:c},c+(at&&carNote(c,at)?' ⚠':''))),el('option',{value:'none'},'なし'));
 // A warning sign that keeps pulsing beside a chosen person or vehicle that is out of date; its note opens on hover or tap.
 const WARN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 22.6 21H1.4Z" fill="#ffc107" stroke="#b26a00" stroke-width="1.4" stroke-linejoin="round"/><rect x="10.9" y="8.4" width="2.2" height="7" rx="1.1" fill="#d32f2f"/><circle cx="12" cy="18" r="1.3" fill="#d32f2f"/></svg>';
@@ -1794,7 +1895,7 @@ async function finish(b,redraw){
   // 今すぐ差額を返金する from a card payment is asked of the payment company at once: the step can no longer be taken back.
   const from=rest<0&&back.value==='now'?backFrom(b,-rest):null,card=!!from?.card;
   if(!await confirmPopup('作業を終了',['本当に作業を終了しますか？','確定金額：'+money(v),...(card?['差額 '+money(-rest)+' を、決済会社で元のカードに返金します。','決済会社への返金は、取り消せません。']:[]),next],{go:!card}))return false;
-  const mark=hold(b);b.items=ed.list();b.final=v;b.signed=check.name||'';b.signImg=check.img||'';b.absent=!!check.absent;b.checkForms=formsOf(b);b.status='done';b.report=reportHas(b)?{t:later(b),page:reportData(b)}:null;
+  const mark=hold(b);b.items=ed.list();b.final=v;b.signed=check.name||'';b.signImg=check.img||'';b.absent=!!check.absent;b.checkForms=formsOf(b);packClose(b);b.status='done';b.report=reportHas(b)?{t:later(b),page:reportData(b)}:null;
   note(b,'作業終了にしました（確定金額 '+money(v)+'）。'+(check.name?'お客様が内容と金額を確認しました（'+check.name+'）':'お客様は立ち会っていません'),'done','done');
   if(kind==='month'){b.paid=false;note(b,'この予約の代金（'+money(rest)+'）は、毎月の請求でまとめて受け取ります','','take');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を終了にしました（代金は毎月の請求でまとめて受け取ります）');return;}
   if(kind==='paidmonth'){b.paid=true;redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を終了にしました');return;}
@@ -2199,7 +2300,7 @@ const tipTools=(b,x,r,me,admin)=>el('td',{class:'is-num'},
  x.self&&!x.fixed&&(admin||x.by===me)?button(icon('trash'),()=>deleteTip(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'チップの記録を削除',title:'削除'}):null);
 // The tips go under the payments in 受け取り, always last. 管理者 changes a company tip's split (鉛筆) and deletes one recorded by
 // hand; the one who recorded it may delete it too. Neither once it is handed over.
-const tipRows=(b,r,me=ME,admin=true)=>tipsOf(b).map(x=>el('tr',{class:'rough-bk-tiprow'},el('td',{text:fmt(x.t)}),el('td',{},clipText('チップ（'+tipWhoText(x)+'）')),el('td',{},clipText(x.how)),
+const tipRows=(b,r,me,admin)=>tipsOf(b).map(x=>el('tr',{class:'rough-bk-tiprow'},el('td',{text:fmt(x.t)}),el('td',{},clipText('チップ（'+tipWhoText(x)+'）')),el('td',{},clipText(x.how)),
  el('td',{text:tipState(x)}),numCell(money(x.sum)),tipTools(b,x,r,me,admin)));
 // The staff's own card on their booking page: their part of each tip on this booking, and 記録.
 function staffTipCard(b,r,me){
@@ -2207,7 +2308,7 @@ function staffTipCard(b,r,me){
  const mine=tipsOf(b).map(x=>({x,part:tipShares(x).find(s=>s.who===me)?.sum||0})).filter(y=>y.x.who.includes(me));
  return el('section',{class:'rough-bk-part'},partHead('チップ',button('記録',()=>tipDialog(b,me,false,r),{'aria-label':'チップを記録'})),
   lines([['受け取った日時'],['受け取り方法'],['状態'],['自分の分',1],['',1]],mine.length?mine.map(({x,part})=>el('tr',{},el('td',{text:fmt(x.t)}),el('td',{},clipText(x.how)),el('td',{text:tipState(x)}),numCell(money(part)),
-   tipTools(b,x,r,me,false))):[emptyRow(5,'チップを受け取った時は、「記録」から残せます。')]));
+   afterWork(b)?el('td'):tipTools(b,x,r,me,false))):[emptyRow(5,'チップを受け取った時は、「記録」から残せます。')]));
 }
 // The customer's pay screen in the sample (Jobber's client hub): the invoice's amount, then a tip of none, one of the three %
 // (of the amount before GST) or an amount typed. ok(tip) pays.
@@ -2732,15 +2833,21 @@ function nextBox(b,redraw){
 // shows it) and who works sit under labels, every time in the same fixed column so they line up.
 // 案A's cards say only 確定 (the date is right beside it); the screen reader still hears which date.
 // 案A leaves out who works: the assignment step lists only the people who can work that time.
-// That day's bookings with this candidate put in its place (area null), so the list shows where it falls.
-const dayWith=x=>{const d=new Date(x.at),mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
- return [...x.day,[d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),null]].sort((p,q)=>mins(p[0])-mins(q[0]));};
+// The other bookings of a candidate's day as they are kept now: each date and each added date of the whole business, the ones
+// 予約スケジュール counts (not a cancelled one, nor a 下見), in time order: [[time, area]]. One with its time not set (時間未定) comes
+// last, with no place in the order.
+const dayStops=(b,x)=>{const date=x.at.slice(0,10);
+ return visible().filter(y=>y!==b&&y.at&&y.status!=='cancelled').flatMap(y=>[y.at,...(y.extra||[]).filter(z=>z.ok).map(z=>z.at)].filter(at=>at.slice(0,10)===date).map(at=>[isAnytime(at)?'時間未定':at.slice(11,16).replace(/^0/,''),areaOf(y.address),at]))
+  .sort((p,q)=>isAnytime(p[2])-isAnytime(q[2])||p[2].localeCompare(q[2])).map(([t,a])=>[t,a]);};
+const timed=day=>day.filter(([t])=>t!=='時間未定');
+// With this candidate put in its place (area null), so the list shows where it falls.
+const dayWith=(b,x)=>[...timed(dayStops(b,x)),[x.at.slice(11,16).replace(/^0/,''),null]].sort((p,q)=>mins(p[0])-mins(q[0]));
 // The day as the crew drives it: each stop in time order with the drive to it. The first drive starts at the
 // office (会社情報); neither the office nor that first drive is listed (the ⓘ by 日時選択 says so).
 function route(b,x){
  const out=[];let at=areaOf(companySnapshot().address);
- for(const [t,a] of dayWith(x)){const to=a??areaOf(b.address);out.push({t,label:a??'この予約（'+to+'）',me:a==null,m:at?drive(at,to):null});at=to;}
- return out;
+ for(const [t,a] of dayWith(b,x)){const to=a??areaOf(b.address);out.push({t,label:a??'この予約（'+to+'）',me:a==null,m:at?drive(at,to):null});at=to;}
+ return [...out,...dayStops(b,x).filter(([t])=>t==='時間未定').map(([t,label])=>({t,label,me:false,m:null}))];
 }
 function slotCard(b,x,i,redraw,short=false){
  const tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
@@ -2757,7 +2864,7 @@ function slotCard(b,x,i,redraw,short=false){
 // The bookings right before and right after this time (one starting at the same time is another crew's, so neither).
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 function around(b,x){
- const d=new Date(x.at),now=d.getHours()*60+d.getMinutes(),here=areaOf(b.address),day=[...x.day].sort((p,q)=>mins(p[0])-mins(q[0]));
+ const d=new Date(x.at),now=d.getHours()*60+d.getMinutes(),here=areaOf(b.address),day=timed(dayStops(b,x));
  const prev=day.filter(([t])=>mins(t)<now).at(-1),next=day.find(([t])=>mins(t)>now),end=(y,m)=>y?{t:y[0],area:y[1],m}:null;
  return {here,at:d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),prev:end(prev,prev&&drive(prev[1],here)),next:end(next,next&&drive(here,next[1]))};
 }
@@ -2772,7 +2879,7 @@ function slotRow(b,x,i,redraw){
  const hop=(s,cls='')=>el('span',{class:'rough-slot-hop'+(s?cls:' is-none')},s&&s.m!=null?'移動 '+s.m+'分':'');
  const day=()=>openBeside(more,()=>roughDialog(date+'の予約',el('div',{class:'rough-bk-route rough-slot-day'},route(b,x).flatMap((r,k)=>[k&&r.m!=null?el('span',{class:'rough-bk-hop'+(r.me?' is-in':'')},el('span',{class:'rough-bk-dots','aria-hidden':'true'}),el('span',{text:'移動 '+r.m+'分'})):null,
   el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},el('span',{class:'rough-bk-tm',text:r.t}),el('span',{text:r.label}))])),{width:348}));
- const more=x.day.length?button('ほか'+x.day.length+'件',day,{class:'rough-slot-more','aria-label':date+'のほかの予約'+x.day.length+'件を見る'}):null;
+ const others=dayStops(b,x).length,more=others?button('ほか'+others+'件',day,{class:'rough-slot-more','aria-label':date+'のほかの予約'+others+'件を見る'}):null;
  return el('div',{class:'rough-slot',role:'group','aria-label':'第'+(i+1)+'希望 '+when(x.at)},
   el('div',{class:'rough-slot-when'},el('span',{class:'rough-slot-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
    el('span',{class:'rough-slot-date'},el('strong',{class:gone?'is-gone':'',text:when(x.at)}),more)),
@@ -2849,7 +2956,7 @@ function stageBody(b,k,redraw){
  if(k==='date'&&s==='pick'&&surveyOpen(b))return [el('p',{class:'rough-bk-later',text:'下見が終わった後に、見積書を付けて予約日時を決めます。'})];
  if(k==='date'){
   if(s==='pick')return [line('見積書',b.quote==null?button('見積書を添付',()=>quoteDialog(b,redraw),{class:'rough-link-button'}):'添付する（'+money(b.quote)+'）'),el('div',{class:'rough-bk-minislots'},b.slots.map((x,i)=>el('div',{class:'rough-bk-minislot'},
-    el('span',{text:'第'+(i+1)+'希望'}),el('strong',{text:when(x.at)}),el('small',{class:!onShift(x.at).length?'rough-bk-warn':'',text:'出勤 '+onShift(x.at).length+'人・予約 '+x.day.length+'件'}),
+    el('span',{text:'第'+(i+1)+'希望'}),el('strong',{text:when(x.at)}),el('small',{class:!onShift(x.at).length?'rough-bk-warn':'',text:'出勤 '+onShift(x.at).length+'人・予約 '+dayStops(b,x).length+'件'}),
     button('日時を確定',()=>choose(b,x,redraw),{class:'primary'})))),button('他の日時を提案',()=>propose(b,redraw),{class:'rough-link-button'})];
   return [line('予約日時',when(b.at)+(s==='offered'?'（提案中）':'')),s==='offered'?line('返事の期日',d.reply):null];
  }
@@ -2930,7 +3037,9 @@ function historyDialog(b){
  roughDialog('途中経過',el('ol',{class:'rough-bk-history rough-bk-histlist'},timeline(b).map(x=>logRow(b,x))),{width:460});
 }
 // The people on the staff list now (one removed since is not offered); the signed-in sample person first chosen.
-const ME='Alex Morgan',people=()=>STAFF.map(x=>x.name),pickPerson=(sel,want)=>{sel.value=[want,ME].find(n=>[...sel.options].some(o=>o.value===n))||sel.options[0]?.value||'';};
+// Who is using the screen: each page sets it as it opens.
+let USER='';
+const people=()=>STAFF.map(x=>x.name),pickPerson=(sel,want)=>{sel.value=[want,USER].find(n=>[...sel.options].some(o=>o.value===n))||sel.options[0]?.value||'';};
 // 人件費 per hour: the person's pay on the day of the work, kept by 勤怠 with the day each pay applies from, with 年金（super）
 // on top, by their number (rough-staff.js hourlyCostOn, the one place the timers also count with).
 const hourlyOn=(who,t)=>hourlyCostOn(who,companyDay(t));
@@ -2945,8 +3054,10 @@ const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes());};
 // the pay per hour it was recorded at (rate), as Jobber's labour costs do: a pay changed later leaves the booking as it was.
 const laborRow=(who,from,to,note)=>({who:idOf(who),from,to,note,rate:hourlyOn(who,from)});
 // The time from the timers (and the 勤怠 records corrected), kept with 勤怠 (rough-staff.js jobTimes), as Jobber's timesheet
-// entries for a job show in its Labor: {who, from, to (null while its timer runs), rate, timer:true}.
-const timerRows=b=>jobTimes(b.no).map(x=>({who:x.who,from:+new Date(x.date+'T'+x.from),to:x.to?+new Date(x.date+'T'+x.to):null,note:'',rate:x.rate,timer:true}));
+// entries for a job show in its Labor: {who, from, to (null while its timer runs), rate, timer:true, day, start (as the record has them)}. A
+// night's time past midnight (24:50 on the day the work began) is the next day's.
+const recordAt=(date,t)=>+new Date(date+'T'+wall(t))+(t>='24:00'?864e5:0);
+const timerRows=b=>jobTimes(b.no).map(x=>({who:x.who,from:recordAt(x.date,x.from),to:x.to?recordAt(x.date,x.to):null,note:'',rate:x.rate,timer:true,day:x.date,start:x.from}));
 // The rows written on the booking. A finished sample with none, and no timer on it, shows the two hours of its people.
 const typedLabor=b=>b.labor??(b.status==='done'&&b.staff&&!jobTimes(b.no).length?(teamOf(b.staff)||[b.staff]).map(n=>laborRow(n,+new Date(b.at),+new Date(b.at)+72e5,'')):[]);
 const laborOf=b=>[...typedLabor(b),...timerRows(b)].sort((x,y)=>x.from-y.from);
@@ -2954,6 +3065,15 @@ const laborOf=b=>[...typedLabor(b),...timerRows(b)].sort((x,y)=>x.from-y.from);
 const laborCost=x=>x.to==null?0:round2((x.to-x.from)/36e5*(x.rate??hourlyOn(x.who,x.from)));
 const hours=x=>{const m=Math.round((x.to-x.from)/6e4);return Math.floor(m/60)+':'+pad(m%60);};
 const expensesOf=b=>b.expenses||[];
+// 経費 (rough-expenses-view.js) reads this file, so what a booking needs of it is handed over when it loads: its windows, and
+// every expense of a booking (entered here, or on 経費 with this 受付番号; Jobber counts an expense put on a job in its profit).
+let costs=null;
+export function lendExpenses(x){costs=x;}
+const costsOf=b=>costs?costs.of(b):[];
+// The expenses entered on a booking are kept on it; say: the line in 途中経過.
+export function setExpenses(b,list,say=''){b.expenses=list;if(say)wrote(b,say,'');keep();}
+// A number is not used again after an expense is deleted (社内チャット may hold its card).
+export function newExpenseId(b){b.expenseN=Math.max(b.expenseN||0,...expensesOf(b).map(x=>Number(String(x.id||'').split('-E')[1])||0))+1;return b.no+'-E'+b.expenseN;}
 // The day a record made on the booking starts on: the booking's day as written on it (its date and time are the company's
 // clock), else today on the company's clock. Kept as that day's noon on the company's clock (companyNoon).
 const bookingDay=b=>b.at?b.at.slice(0,10):companyDay(NOW),dayMd=t=>{const [,m,d]=companyDay(t).split('-').map(Number);return m+'月'+d+'日';};
@@ -3031,9 +3151,9 @@ const idLink=b=>el('a',{href:customerHref(b.id),class:'rough-bk-idlink',title:'�
 // it. It goes at once, as Jobber's does: it is about the next minutes, and the 10 minutes the other mails wait would make it
 // late; the confirmation before sending stands for that wait. Shown on the work day, to the people of the booking.
 const OMW_MINS=[5,10,15,20,30,45,60];
-const omwOpen=b=>!!b&&b.status!=='cancelled'&&statusOf(b)==='fixed'&&!!b.staff&&workDays(b).some(a=>a&&a.slice(0,10)===companyDay(NOW));
+const omwOpen=b=>!!b&&b.status!=='cancelled'&&!b.fieldDone&&statusOf(b)==='fixed'&&!!b.staff&&workDays(b).some(a=>a&&a.slice(0,10)===companyDay(NOW));
 const omwButton=(b,r,me)=>omwOpen(b)?button([icon('paper-plane'),' 向かっています'],()=>onMyWay(b,r,me),{class:'rough-side'}):null;
-function onMyWay(b,r,me=ME){
+function onMyWay(b,r,me=USER){
  const temps=replyTemplates().filter(x=>x.title.includes('到着')).sort((x,y)=>(y.title==='到着のお知らせ')-(x.title==='到着のお知らせ'));
  const mins=el('select',{'aria-label':'何分後に着くか'},OMW_MINS.map(n=>el('option',{value:String(n)},n+'分後'))),pick=el('select',{'aria-label':'返信テンプレート'},temps.map((x,i)=>el('option',{value:String(i)},x.title)));
  mins.value='15';const text=el('textarea',{rows:6,'aria-label':'お客様へのメッセージ'}),c=companySnapshot();let typed=false;
@@ -3121,7 +3241,7 @@ const PROFIT_STORE='sukimakun-preview-bkprofit';
 // One booking's price, 原価 (line items), 人件費 (labour rows and timers), 経費, 利益 and 利益率 (%): the strip below and 集計レポート's
 // 予約ごとの利益 read only this (Jobber's Job costing and its Profitability report count a job the same way).
 export function jobProfit(b){
- const price=amount(b),cost=linesCost(b),labor=round2(laborOf(b).reduce((n,x)=>n+laborCost(x),0)),spent=round2(expensesOf(b).reduce((n,x)=>n+x.sum,0));
+ const price=amount(b),cost=linesCost(b),labor=round2(laborOf(b).reduce((n,x)=>n+laborCost(x),0)),spent=round2(costsOf(b).filter(x=>x.state!=='fix').reduce((n,x)=>n+x.sum,0));
  const profit=round2(price-cost-labor-spent);
  return {price,cost,labor,spent,profit,rate:price?Math.round(profit/price*10000)/100:0};
 }
@@ -3154,7 +3274,7 @@ function itemsCard(b,r,title='料金明細'){
  return el('section',{class:'rough-bk-part rough-bk-ask rough-bk-items'},partHead(title),table);
 }
 function laborDialog(b,r){
- const who=el('select',{'aria-label':'人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,b.staff&&!teamOf(b.staff)?b.staff:ME);
+ const who=el('select',{'aria-label':'人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,b.staff&&!teamOf(b.staff)?b.staff:USER);
  const base=b.at?new Date(b.at):new Date(NOW),day=el('input',{type:'date'}),from=el('input',{type:'time'}),to=el('input',{type:'time'}),memo=el('input',{type:'text'});
  day.value=base.getFullYear()+'-'+pad(base.getMonth()+1)+'-'+pad(base.getDate());from.value=pad(base.getHours())+':'+pad(base.getMinutes());to.value=pad(base.getHours()+2)+':'+pad(base.getMinutes());
  const fWho=field('人',who,292),fDay=field('日付',day,292),fFrom=field('始めた時刻',from,292),fTo=field('終えた時刻',to,292),fMemo=field('メモ',memo,600);
@@ -3168,7 +3288,7 @@ function laborDialog(b,r){
 }
 function laborCard(b,r){
  // A timer running: from when, the time so far (a running clock, as Jobber's Labor shows it) and no cost yet.
- const running=x=>{const from=pad(new Date(x.from).getHours())+':'+pad(new Date(x.from).getMinutes());return [el('td',{text:hm(x.from)+'〜'}),el('td',{class:'is-num'},el('span',{class:'rough-timer-live','aria-label':'タイマーが動いています'},icon('clock'),' ',elapsed(from))),numCell('—')];};
+ const running=x=>[el('td',{text:hm(x.from)+'〜'}),el('td',{class:'is-num'},el('span',{class:'rough-timer-live','aria-label':'タイマーが動いています'},icon('clock'),' ',elapsed(x.start,x.day))),numCell('—')];
  const rows=laborOf(b).map(x=>el('tr',{},el('td',{},whoNode(nameOf(x.who))),el('td',{},x.note?clipText(x.note):el('span',{class:'rough-bk-none',text:'—'})),el('td',{text:md(x.from)}),...(x.to==null?running(x):[el('td',{text:hm(x.from)+'〜'+hm(x.to)}),numCell(hours(x)),numCell(money(laborCost(x)))])));
  return el('section',{class:'rough-bk-part'},partHead('作業時間',timerOpen(b)?button([icon('clock'),' タイマー'],()=>timerDialog(b,r),{class:'rough-side rough-timer-btn','aria-label':'作業のタイマー'}):null,addButton('作業時間を追加',()=>laborDialog(b,r))),
   lines([['人'],['メモ'],['日付'],['時間帯'],['時間',1],['人件費',1]],rows.length?rows:[emptyRow(6,'この予約で働いた時間を、ここに記録できます。')]));
@@ -3181,10 +3301,10 @@ const timing=b=>b.status!=='cancelled'&&(statusOf(b)==='fixed'&&!!b.at||surveyOp
 const timerOpen=b=>timing(b)&&peopleOf(b).length>0||jobTimes(b.no).some(x=>!x.to);
 function timerDialog(b,r){
  const body=el('div',{class:'rough-timer-list'});
- const paint=()=>{const today=todayOf();
+ const paint=()=>{
   body.replaceChildren(el('p',{class:'rough-shift-who'},el('strong',{text:'受付番号 '+b.no}),'　'+b.name+' 様'),el('table',{class:'rough-bk-lines rough-timer-table'},
    el('thead',{},el('tr',{},['スタッフ','今の時間','時刻',''].map(text=>el('th',{scope:'col',text})))),
-   el('tbody',{},peopleOf(b).map(n=>{const now=timerNow(n,today),here=now.key==='job:'+b.no,can=timing(b);
+   el('tbody',{},peopleOf(b).map(n=>{const now=timerNow(n),here=now.key==='job:'+b.no,can=timing(b);
     const act=here?button('停止',()=>{stopFor(n,{mine:false});done();},{'aria-label':n+'のタイマーを停止'})
      :can&&now.state!=='done'?button('開始',async()=>{if(await startFor(n,'job:'+b.no,{mine:false}))done();},{class:'primary','aria-label':n+'のタイマーを開始'}):null;
     return el('tr',{},el('td',{},el('span',{class:'rough-avatar-name'},staffAvatar(n,24),clipText(n))),el('td',{},here?el('strong',{text:now.name}):clipText(now.name)),el('td',{class:'rough-timer-since',text:now.since||'—'}),el('td',{class:'rough-timer-act'},act));}))));};
@@ -3192,37 +3312,16 @@ function timerDialog(b,r){
  paint();
  roughDialog('作業のタイマー',body,{width:560,tip:'タイマーを動かしている間の時間が、この予約の作業時間になります（勤怠管理の「出退勤」にも「作業」と入ります）。\n\n・開始：その人の今のタイマー（勤務・移動など）を止めて、この予約のタイマーを始めます。\n・停止：この予約のタイマーを止めて、「勤務」に戻ります。\n・勤務を開始していない人は、勤務も一緒に始まります。\n\n人件費は、タイマーを止めた時に、その人の1時間の給与で出します。\n時刻を直す時は、勤怠管理の「出退勤」で、その日の行を押します。',quietOnTop:true});
 }
-// The same fields as 経費's 申請 (rough-expenses-view.js): 仕入れ先 offers the names entered before (newest first), and the
-// 勘定科目 starts from the kind its 品目 names (設定 › 経費の種類と承認先) until the person picks one.
-let expenseLists=0;
-function expenseDialog(b,r){
- const n=++expenseLists,item=el('input',{type:'text',list:'rough-bk-kinds-'+n,autocomplete:'off',placeholder:'例：処分費'}),memo=el('input',{type:'text'}),day=el('input',{type:'date'}),sum=el('input',{type:'number',min:'0.01',step:'0.01'});
- day.value=bookingDay(b);
- const vendor=el('input',{type:'text',maxlength:'80',list:'rough-bk-vendors-'+n,autocomplete:'off',placeholder:'例：Bunnings Alexandria'}),vendorList=el('datalist',{id:'rough-bk-vendors-'+n});
- const seen=names=>vendorList.replaceChildren(...[...new Set(names.map(v=>v.trim()).filter(Boolean))].map(v=>el('option',{value:v})));
- const byTime=list=>list.filter(x=>x.vendor).sort((a,c)=>c.t-a.t).map(x=>x.vendor);
- seen(byTime(visible().flatMap(expensesOf)));
- import('./rough-expenses-view.js').then(m=>seen(byTime(m.expenseGst('0000-01-01','9999-12-31')))).catch(()=>{/* the booking's names stay */});
- const code=el('select',{},el('option',{value:''},'なし'),work.codes.map(c=>el('option',{value:c.code},codeLabel(c.code))));let picked=false;
- code.addEventListener('change',()=>{picked=true;});item.addEventListener('input',()=>{if(!picked)code.value=codeFor(item.value.trim());});
- const fItem=field('品目',el('div',{},item,el('datalist',{id:'rough-bk-kinds-'+n},work.kinds.map(k=>el('option',{value:k})))),292),fMemo=field('説明',memo,600),fDay=field('日付',day,292),fSum=field('金額（$）',sum,292);
- const fVendor=field('仕入れ先',el('div',{},vendor,vendorList),292),fCode=field('勘定科目',code,292,null,'会計ソフト（Xero・MYOB）の勘定科目です。\n品目に経費の種類（設定の「経費の種類と承認先」）を入れると、その種類の勘定科目が入ります。\nこの経費だけ変えることもできます。');
- // The same choices and values as the expenses screen (gst: '' included / 'none', receipt: the file's name).
- const gst=gstIncluded()?gstPaidSelect(''):null,file=el('input',{type:'file',accept:'application/pdf,image/jpeg,image/png'});
- roughDialog('経費を追加',el('div',{class:'rough-form'},el('div',{class:'root-setting-row'},fItem,fCode),fMemo,el('div',{class:'root-setting-row'},fDay,fSum),el('div',{class:'root-setting-row'},fVendor,gst?field('GST',gst,292,null,GST_PAID_TIP):null),field('領収書（PDF・JPEG・PNG）',file,600)),{saveLabel:'追加',onSave(){
-  [fItem,fDay,fSum].forEach(f=>f.setError(''));const v=Number(sum.value);
-  if(!item.value.trim()){fItem.setError('品目を入れてください。');item.focus();return '入力を確認してください。';}
-  if(!day.value){fDay.setError('日付を入れてください。');day.focus();return '入力を確認してください。';}
-  if(!(v>0)){fSum.setError('金額を入れてください。');sum.focus();return '入力を確認してください。';}
-  const f=file.files[0],now=later(b),k=Math.max(0,...expensesOf(b).map(x=>Number(String(x.id||'').split('-E')[1])||0))+1;
-  b.expenses=[...expensesOf(b),{id:b.no+'-E'+k,item:item.value.trim(),vendor:vendor.value.trim(),code:code.value,memo:memo.value.trim(),t:companyNoon(day.value),changed:now,sum:round2(v),gst:gst?gst.value:'',...(f?{receipt:f.name}:{})}];note(b,'経費（'+item.value.trim()+' '+money(round2(v))+'）を記録しました');r();toast('受付番号 '+b.no+'：経費を追加しました');}});
-}
+// The windows are 経費's own (経費を追加・明細). An expense entered here is changed here, one entered on 経費 is only looked at.
+const COST_TIP='経費の画面で、この予約の受付番号を付けた経費も並びます。\n修正依頼の経費は、利益に数えません。';
 function expenseCard(b,r){
- const withGst=gstIncluded(),dash=()=>el('span',{class:'rough-bk-none',text:'—'});
- const rows=expensesOf(b).map(x=>el('tr',{},el('td',{},clipText(x.item)),el('td',{},x.memo?clipText(x.memo):dash()),el('td',{text:dayMd(x.t)}),numCell(money(x.sum)),
-  ...(withGst?[numCell(x.gst==='none'?'含まない':gstText(money(x.sum)))]:[]),el('td',{},x.receipt?clipText(x.receipt):dash())));
- return el('section',{class:'rough-bk-part'},partHead('経費',addButton('経費を追加',()=>expenseDialog(b,r))),
-  lines([['品目'],['説明'],['日付'],['金額',1],...(withGst?[['うちGST',1]]:[]),['領収書']],rows.length?rows:[emptyRow(withGst?6:5,'この予約の経費を、ここにまとめて記録できます。')]));
+ const withGst=gstIncluded(),solo=soloStaff(),me=USER,role=roleNow(),dash=()=>el('span',{class:'rough-bk-none',text:'—'});
+ const rows=costsOf(b).map(x=>el('tr',{},el('td',{},clipText(x.kind)),el('td',{},x.memo?clipText(x.memo):dash()),el('td',{text:dayMd(x.t)}),numCell(money(x.sum)),
+  ...(withGst?[numCell(x.gst==='none'?'含まない':gstText(money(x.sum)))]:[]),el('td',{},clipText(costs.payer(x))),el('td',{text:x.receipt?'あり':'なし'}),solo?null:el('td',{},costs.stateNode(x)),
+  el('td',{},costs.canOpen(x,me,role)?button(icon('eye'),()=>costs.open(x,me,role,r),{class:'rough-icon-button','aria-label':'明細を開く',title:'明細を開く'}):null)));
+ const heads=[['種類'],['メモ'],['支払日'],['金額',1],...(withGst?[['うちGST',1]]:[]),['支払った人'],['領収書'],...(solo?[]:[['状況']]),['']];
+ return el('section',{class:'rough-bk-part rough-bk-costs'},partHead(['経費',infoTip(COST_TIP,'経費の説明')],addButton('経費を追加',()=>costs.add(b,me,role,r))),
+  lines(heads,rows.length?rows:[emptyRow(heads.length,'この予約の経費を、ここにまとめて記録できます。')]));
 }
 // While assigning (スタッフの割り当て), the two choices sit in the step; nothing is saved until 割り当てを確定.
 function pickStat(b,key,label,select){
@@ -3250,6 +3349,12 @@ async function confirmAssign(b,redraw){
 // is attached to the job). A finished booking from before has none. Answers: checks[list][question]. Photos: 作業前・作業後,
 // read from the device and kept only in this tab (nothing is sent out); each says whether the customer sees it.
 const PHASES={before:'作業前',after:'作業後'},MAX_PHOTOS=10;
+// After the work: finished, or 作業を終了 pressed on site. From then the staff add to its records but take nothing away
+// (2026-12-24 本人); taking photos away and saying who sees them is for 管理者権限以上.
+const afterWork=b=>b.status==='done'||!!b.fieldDone;
+const canTakeAway=b=>!afterWork(b)||roleNow()==='company_admin';
+// A line of who wrote what on the booking's records; from what to what, for a change after the work.
+const wrote=(b,say,stage='done')=>{note(b,USER+'が、'+say+(afterWork(b)?'（作業の後）':''),'',stage);b.events.at(-1).rec=true;};
 const formsOf=b=>b.checkForms||(['done','cancelled'].includes(b.status)?[]:listsFor([b.service,...linesOf(b).map(x=>x.name)]).map(k=>({id:k.id,name:k.name,customer:k.customer,items:k.items.map(x=>({...x}))})));
 const answerOf=(b,k,x)=>b.checks?.[k.id]?.[x.id]??'';
 const missingOf=b=>formsOf(b).flatMap(k=>k.items.filter(x=>x.required&&answerOf(b,k,x)==='').map(x=>({...x,list:k.name})));
@@ -3299,8 +3404,9 @@ function checklistDialog(b,r,{missing=false}={}){
   ctl.forEach(({f})=>f.setError(''));
   const bad=ctl.find(({x,c})=>x.type==='number'&&c.value!==''&&!(Number(c.value)>=0));
   if(bad){bad.f.setError('0以上の数を入れてください。');bad.c.focus();return '入力を確認してください。';}
-  const next=structuredClone(b.checks||{});for(const {k,x,c} of ctl)(next[k.id]||={})[x.id]=x.type==='text'?c.value.trim():c.value;
-  b.checks=next;refreshReport(b);note(b,'チェックリスト（'+forms.map(k=>k.name).join('・')+'）を記入しました','','done');r();toast('受付番号 '+b.no+'：チェックリストを保存しました');}});
+  const next=structuredClone(b.checks||{}),changed=[];for(const {k,x,c} of ctl){const was=answerOf(b,k,x),now=x.type==='text'?c.value.trim():c.value;(next[k.id]||={})[x.id]=now;if(was!==now)changed.push('「'+x.label+'」'+(answerText(x.type,was)||'未記入')+' → '+(answerText(x.type,now)||'未記入'));}
+  if(!changed.length&&afterWork(b))return;
+  b.checks=next;refreshReport(b);wrote(b,afterWork(b)?'チェックリストを直しました：'+changed.join('、'):'チェックリスト（'+forms.map(k=>k.name).join('・')+'）を記入しました');r();toast('受付番号 '+b.no+'：チェックリストを保存しました');}});
  const first=missing&&ctl.find(({x,c})=>x.required&&c.value==='');if(first)setTimeout(()=>first.c.focus());
 }
 // One column per piece: 項目, 必須, 答え.
@@ -3315,6 +3421,54 @@ function checkCard(b,r){
    return el('tr',{},el('td',{},clipText(x.label)),el('td',{class:'rough-cl-reqcell',text:x.required?'必須':'—'}),el('td',{},v?clipText(v):x.required?el('span',{class:'rough-bk-warn',text:'未記入'}):dash()));}))))
   :[el('p',{class:'rough-bk-later',text:['done','cancelled'].includes(b.status)?'この予約には、チェックリストはありません。':'この予約に付くチェックリストはありません。設定の「チェックリスト」で作ります。'})];
  return el('section',{class:'rough-bk-part rough-cl-card'},partHead('チェックリスト',...tools),...body);
+}
+// ---- 持ち物 (what to load before leaving; ServiceM8: a checklist preset for the kind of work, items added to one job, each ticked
+// with who and when) ----
+// b.pack: own (added to this booking only, with who and when), off (items taken off it), counts {item:number} (changed here),
+// ticks {item:{by,t}}, closed (the list, numbers and ticks as they were when the work ended: never changed after), edits (each
+// item added or taken off and each number changed: who, when, from and to, and whether it was after the work; for スキマくんAI).
+// It is on no paper or mail, and an item not ticked stops nothing, so it stays open after the work, when there is time to write.
+const packRows=b=>{const p=b.pack||{},base=p.closed?.rows||(['done','cancelled'].includes(b.status)?[]:packsFor([b.service,...linesOf(b).map(x=>x.name)]).flatMap(k=>k.items));
+ return [...base,...(p.own||[]).filter(x=>!base.some(y=>y.id===x.id))].filter(x=>!p.off?.includes(x.id)).map(x=>({id:x.id,label:x.label,count:p.counts?.[x.id]??x.count}));};
+const packClose=b=>{b.pack={...b.pack,closed:{t:later(b),rows:packRows(b),ticks:{...b.pack?.ticks}}};};
+function packLog(b,me,x,say){
+ b.pack={...b.pack,edits:[...(b.pack?.edits||[]),{t:later(b),by:me,after:afterWork(b),...x}]};wrote(b,say,'fixed');
+}
+const packTip=(add,admin)=>'出発の前に、車に積んだ物に印を付けます。\n印を付けた人と時刻が残ります。\n'+(add?'\n作業の後でも、物を足したり、数を変えたりできます。\n'+(admin?'':'外せるのは、自分が足した物だけです。\n'):'')+'\n印がなくても、作業を終了にできます。\nお客様には見えません。';
+function packDialog(b,r,me,admin){
+ const name=el('input',{type:'text',maxlength:'60',placeholder:'例：はしご'}),count=countBox('','数',{unit:''}),fName=field('名前',name,600);
+ roughDialog('持ち物を追加',el('div',{class:'rough-form'},fName,field('数',count.node,292)),{saveLabel:'追加',tip:'この予約だけに足します。'+(afterWork(b)?'\n作業の後に足した物には、印が付きます。':'')+(admin?'\n\nいつも持って行く物は、設定の「チェックリスト」で足します。':''),onSave(){
+  const v=name.value.trim();fName.setError('');
+  if(!v||packRows(b).some(x=>x.label===v)){fName.setError(v?'同じ持ち物があります。':'名前を入れてください。');name.focus();return '入力を確認してください。';}
+  const own=b.pack?.own||[],id='own'+(1+own.length),t=later(b);
+  b.pack={...b.pack,own:[...own,{id,label:v,count:count.value,by:me,t}],...(afterWork(b)?{ticks:{...b.pack?.ticks,[id]:{by:me,t}}}:{})};
+  packLog(b,me,{act:'add',id,label:v,to:count.value},'持ち物に「'+v+'」'+(count.value?'（'+count.value+'）':'')+'を足しました');r();toast('受付番号 '+b.no+'：持ち物を追加しました');}});
+}
+function packCount(b,x,r,me){
+ const count=countBox(x.count,'数',{unit:''});
+ roughDialog('持ち物の数を変更',el('div',{class:'rough-form'},el('p',{class:'rough-bk-nowdate',text:x.label}),field('数',count.node,292)),{saveLabel:'変更',onSave(){
+  const from=x.count||'',to=count.value;if(from===to)return;
+  b.pack={...b.pack,counts:{...b.pack?.counts,[x.id]:to}};packLog(b,me,{act:'count',id:x.id,label:x.label,from,to},'持ち物「'+x.label+'」の数を '+(from||'なし')+' から '+(to||'なし')+' に変更しました');r();toast('受付番号 '+b.no+'：持ち物の数を変更しました');}});
+}
+async function packDrop(b,x,r,me){
+ if(!await confirmPopup('持ち物を外す',['「'+x.label+'」を、この予約の持ち物から外しますか？']))return;
+ const {[x.id]:gone,...ticks}=b.pack?.ticks||{};
+ b.pack={...b.pack,ticks,off:[...(b.pack?.off||[]),x.id]};
+ packLog(b,me,{act:'drop',id:x.id,label:x.label,from:x.count||''},'持ち物から「'+x.label+'」を外しました');r();toast('受付番号 '+b.no+'：持ち物を外しました');
+}
+// 足す・数を変える: 管理者権限以上, and the staff who go to this booking. 外す: 管理者権限以上, and the one who added it. Others only tick.
+function packCard(b,r,me){
+ const admin=roleNow()==='company_admin',add=admin||staffOpens(b,me),rows=packRows(b),ticks=b.pack?.ticks||{},none=()=>el('span',{class:'rough-bk-none',text:'—'});
+ const mine=x=>(b.pack?.own||[]).some(y=>y.id===x.id&&y.by===me);
+ const tick=(x,on)=>{const {[x.id]:was,...rest}=b.pack?.ticks||{};b.pack={...b.pack,ticks:on?{...rest,[x.id]:{by:me,t:later(b)}}:rest};r();
+  document.querySelector('[data-pack="'+b.no+' '+x.id+'"]')?.focus({preventScroll:true});};
+ const row=x=>{const t=ticks[x.id],box=el('input',{type:'checkbox','data-pack':b.no+' '+x.id,onchange:e=>tick(x,e.target.checked)});box.checked=!!t;
+  return el('tr',{},el('td',{},el('label',{class:'rough-check'},box,clipText(x.label))),numCell(x.count||'—'),el('td',{},t?clipText(t.by):none()),el('td',{},t?fmt(t.t):none()),
+   add?el('td',{},button(icon('edit'),()=>packCount(b,x,r,me),{class:'rough-icon-button','aria-label':x.label+'の数を変更',title:'数を変更'}),
+    admin||mine(x)?button(icon('times'),()=>packDrop(b,x,r,me),{class:'rough-icon-button rough-icon-delete','aria-label':x.label+'を外す',title:'外す'}):null):null);};
+ return el('section',{class:'rough-bk-part rough-pack-card'},partHead(['持ち物',infoTip(packTip(add,admin),'持ち物の説明')],rows.length?el('span',{class:'rough-cl-progress',text:rows.filter(x=>ticks[x.id]).length+'/'+rows.length}):null,add?addButton('持ち物を追加',()=>packDialog(b,r,me,admin)):null),
+  rows.length?lines([['名前'],['数',1],['印を付けた人'],['時刻'],...(add?[['']]:[])],rows.map(row))
+   :el('p',{class:'rough-bk-later',text:b.status==='done'?'この予約には、持ち物はありません。':'この予約に付く持ち物はありません。'}));
 }
 // A photo read from the device, made smaller (so the tab can keep it) and kept as a picture in this page only: 720px on its
 // longer side, as a JPEG (a photo of a room is about 50KB; the tab keeps about 5 million characters in all, see keep()).
@@ -3339,28 +3493,29 @@ function photoDialog(b,phase,r){
   let srcs;try{srcs=await Promise.all(files.map(shrinkPhoto));}catch{ff.setError('読み込めない写真があります。JPEGかPNGを選んでください。');file.focus();return '入力を確認してください。';}
   const n=Math.max(0,...photosOf(b).map(p=>Number(String(p.id).split('-P')[1])||0)),t=later(b);
   b.photos=[...photosOf(b),...srcs.map((src,i)=>({id:b.no+'-P'+(n+i+1),phase,name:files[i].name,src,show:show.value==='on',t}))];
-  refreshReport(b);note(b,PHASES[phase]+'の写真を'+files.length+'枚追加しました','','done');r();toast('受付番号 '+b.no+'：写真を追加しました');}});
+  refreshReport(b);wrote(b,PHASES[phase]+'の写真を'+files.length+'枚追加しました');r();toast('受付番号 '+b.no+'：写真を追加しました');}});
 }
 function photoEdit(b,p,r){
  const show=sw(el('select',{},el('option',{value:'on'},'見せる'),el('option',{value:'off'},'見せない（社内の記録）')));show.value=p.show?'on':'off';
  roughDialog('写真を編集',el('div',{class:'rough-form'},el('img',{class:'rough-ph-big',src:p.src,alt:PHASES[p.phase]+'の写真'}),field('お客様に見せる',show,292,null,SHOW_TIP)),{width:640,saveLabel:'保存',onSave(){
-  b.photos=photosOf(b).map(x=>x.id===p.id?{...x,show:show.value==='on'}:x);refreshReport(b);r();toast('受付番号 '+b.no+'：写真を保存しました');}});
+  const on=show.value==='on';if(on===!!p.show)return;
+  b.photos=photosOf(b).map(x=>x.id===p.id?{...x,show:on}:x);refreshReport(b);wrote(b,PHASES[p.phase]+'の写真（'+p.name+'）をお客様に'+(on?'見せない → 見せる':'見せる → 見せない')+'に変更しました');r();toast('受付番号 '+b.no+'：写真を保存しました');}});
 }
 async function photoDrop(b,p,r){
  if(!await confirmPopup('写真を削除',['この'+PHASES[p.phase]+'の写真を本当に削除しますか？','削除すると復元できません。']))return;
- b.photos=photosOf(b).filter(x=>x.id!==p.id);refreshReport(b);note(b,PHASES[p.phase]+'の写真を1枚削除しました','','done');r();toast('受付番号 '+b.no+'：写真を削除しました');
+ b.photos=photosOf(b).filter(x=>x.id!==p.id);refreshReport(b);wrote(b,PHASES[p.phase]+'の写真（'+p.name+'）を削除しました');r();toast('受付番号 '+b.no+'：写真を削除しました');
 }
 const photoView=p=>roughDialog(PHASES[p.phase]+'の写真',el('div',{class:'rough-ph-view'},el('img',{class:'rough-ph-big',src:p.src,alt:PHASES[p.phase]+'の写真'}),el('p',{class:'root-setting-help',text:(p.show?'お客様に見せる':'お客様に見せない（社内の記録）')+'・'+p.name})),{width:760});
 // Two rows that are always there (作業前・作業後), each with its photos and a ＋ while there is room.
 function photoCard(b,r){
- const edit=workOpen(b);
+ const edit=workOpen(b),take=edit&&canTakeAway(b);
  const row=phase=>{const list=photosOf(b,phase);
   return el('div',{class:'rough-ph-row'},el('span',{class:'rough-ph-label',text:PHASES[phase]}),
    el('div',{class:'rough-ph-list'},...list.map(p=>el('figure',{class:'rough-ph-item'},
     button(el('img',{src:p.src,alt:''}),()=>photoView(p),{class:'rough-ph-thumb','aria-label':PHASES[phase]+'の写真を大きく見る'}),
     el('figcaption',{},el('span',{class:'rough-ph-show'+(p.show?' is-on':''),text:p.show?'見せる':'社内'}),
-     edit?button(icon('edit'),()=>photoEdit(b,p,r),{class:'rough-icon-button','aria-label':'写真を編集',title:'編集'}):null,
-     edit?button(icon('trash'),()=>photoDrop(b,p,r),{class:'rough-icon-button rough-icon-delete','aria-label':'写真を削除',title:'削除'}):null))),
+     take?button(icon('edit'),()=>photoEdit(b,p,r),{class:'rough-icon-button','aria-label':'写真を編集',title:'編集'}):null,
+     take?button(icon('trash'),()=>photoDrop(b,p,r),{class:'rough-icon-button rough-icon-delete','aria-label':'写真を削除',title:'削除'}):null))),
     edit&&list.length<MAX_PHOTOS?button(icon('plus'),()=>photoDialog(b,phase,r),{class:'rough-ph-add','aria-label':PHASES[phase]+'の写真を追加',title:PHASES[phase]+'の写真を追加'}):null,
     !edit&&!list.length?el('span',{class:'rough-bk-none',text:'—'}):null));};
  return el('section',{class:'rough-bk-part rough-ph-card'},partHead(['作業の写真',infoTip('作業の前と後の写真を、この端末から付けます。\n「見せる」にした写真は、作業の報告に載り、作業の後のメールでお客様に届きます。','作業の写真の説明')]),row('before'),row('after'));
@@ -3390,9 +3545,9 @@ const fieldWorker=(b,me)=>[b.staff,...(b.extra||[]).filter(x=>x.ok).map(x=>x.sta
 // timer running (勤務, 移動…); stopping it goes back to 勤務.
 function ownTimerTool(b,r,me){
  if(!me||b.status==='cancelled'||!peopleOf(b).includes(me))return null;
- const running=runOf(me,todayOf()),here=running?.kind==='job'&&running.no===b.no;
- if(here)return button([icon('clock'),' タイマー停止（',elapsed(running.from),'）'],()=>{stopFor(me);r();},{'aria-label':'作業のタイマーを停止'});
- if(!timing(b))return null;
+ const {day}=workDay(me),running=runOf(me,day),here=running?.kind==='job'&&running.no===b.no;
+ if(here)return button([icon('clock'),' タイマー停止（',elapsed(running.from,day),'）'],()=>{stopFor(me);r();},{'aria-label':'作業のタイマーを停止'});
+ if(!timing(b)||b.fieldDone)return null;
  return button([icon('clock'),' タイマー開始'],async()=>{if(await startFor(me,'job:'+b.no))r();},{class:'primary','aria-label':'作業のタイマーを開始'});
 }
 const fieldDoneLabel=b=>b.fieldDone?label('現場で終了を押した人',b.fieldDone.by+'（'+fmt(b.fieldDone.t)+'）'):null;
@@ -3411,11 +3566,12 @@ async function fieldFinish(b,r,me){
 }
 // null when this person does not go to it.
 export function staffBookingPage(no,me){
+ USER=me;
  const b=visible().find(x=>x.no===no);if(!staffOpens(b,me))return null;
  const node=el('div',{class:'rough-bk-page rough-bk-widepage rough-bk-staffpage'});
  const paint=()=>{freeze(b);node.replaceChildren(el('div',{class:'rough-bk-detail2'},el('div',{class:'rough-bk-jobwrap'},
   el('div',{class:'rough-bk-jobmain'},el('section',{class:'rough-bk-jobhead'},el('div',{class:'rough-bk-jobtop is-title'},el('h2',{class:'rough-bk-jobtitle'},clipText(b.name+' 様の予約','rough-bk-titlename')),
-    el('span',{class:'rough-bk-status is-'+stateOf(b)[1],text:stateOf(b)[0]}))),staffReception(b,r,me),checkCard(b,r),photoCard(b,r),staffTipCard(b,r,me)),
+    el('span',{class:'rough-bk-status is-'+stateOf(b)[1],text:stateOf(b)[0]}),afterWork(b)?el('p',{class:'rough-bk-askadmin',text:'金額・日時・割り当て・作業時間の修正は、管理者権限以上のスタッフへご依頼ください。'}):null)),staffReception(b,r,me),packCard(b,r,me),checkCard(b,r),photoCard(b,r),staffTipCard(b,r,me)),
   el('aside',{class:'rough-bk-jobside'},notesCard(b,r,me)))));};
  const r=()=>{keep();paint();};
  paint();return node;
@@ -3463,9 +3619,9 @@ function flowCards(b,r){
   pay:t=>restAfter(b)?[card(t,[],mailLine('pay'),el('div',{class:'rough-bk-stats'},label('前払い',money(upfrontPaid(b))),label('支払い',el('span',{class:'rough-bk-pay is-paid',text:'支払い済み'}))))]
    :dep?[card(t,[s==='unpaid'?button('受け取りを記録',()=>record(b,r)):null,s==='unpaid'?chargeButton(b,r):null,chaseButton(b,r)],mailLine('pay'),s==='unpaid'?payStats(b,label('一部入金',money(upfrontSum(b)))):el('div',{class:'rough-bk-stats'},label('一部入金',money((b.pays||[]).find(p=>p.label==='一部入金')?.sum??upfrontSum(b))),label('支払い',payTag(b))))]:moneyCards(t,'pay'),
   fixed:t=>{const picking=['unpaid','fixed'].includes(s)&&!b.staff,open=b.at&&!['pick','offered'].includes(s);
-   return [card(t,[omwButton(b,r,ME),canSite(b)?button('現場の連絡先',()=>siteDialog(b,r)):null,picking?button('確定',()=>confirmAssign(b,r),{class:'primary','aria-label':'割り当てを確定'}):b.staff&&s!=='done'?button('変更',()=>assign(b,r),{'aria-label':'割り当てを変更'}):null],
+   return [card(t,[omwButton(b,r,USER),canSite(b)?button('現場の連絡先',()=>siteDialog(b,r)):null,picking?button('確定',()=>confirmAssign(b,r),{class:'primary','aria-label':'割り当てを確定'}):b.staff&&s!=='done'?button('変更',()=>assign(b,r),{'aria-label':'割り当てを変更'}):null],
     mailLine('fixed'),!open?later('予約日時が決まると、スタッフと車両を選べます。')
-     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b.at))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',withAway(whoNode(b.staff),awayMark(b,'main'))),label('車両',b.car||'なし'),s==='fixed'?label('お客様の日時の確認',visitOkText(b)):null])))];},
+     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b.at))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',withAway(whoNode(b.staff),awayMark(b,'main'))),label('車両',b.car||'なし'),s==='fixed'?label('お客様の日時の確認',visitOkText(b)):null]))),packCard(b,r,USER)];},
   done:t=>[card(t,[s==='fixed'&&b.staff?button('終了',()=>finish(b,r),{class:'primary','aria-label':'作業を終了'}):null],mailLine('done'),
     s==='done'?el('div',{class:'rough-bk-stats'},label('確定金額',money(b.final??amount(b))),label('お客様の確認',b.signed||(b.absent?'立ち会いなし':'—')),fieldDoneLabel(b)):s==='fixed'&&b.fieldDone?el('div',{class:'rough-bk-stats'},fieldDoneLabel(b)):s==='fixed'&&b.staff?null:later('割り当てが決まった後に、作業を終了にします。')),
    checkCard(b,r),photoCard(b,r),laborCard(b,r),expenseCard(b,r),paperCard(b,r)],
@@ -3521,9 +3677,9 @@ function billCard(b,r,title='支払い・書類',wait=null){
  if(b.status!=='cancelled'&&s!=='done')for(const x of (b.extra||[]).filter(payFirst))docRows.push(el('tr',{},el('td',{},clipText('追加の料金（'+md(x.at)+'・作業の前に支払う）')),el('td',{text:'—'}),el('td',{},x.paid?el('span',{class:'rough-bk-status is-done',text:'支払い済み'}):el('span',{class:'rough-bk-status is-finished',text:!x.ok?'返事待ち':'これから'})),numCell(money(x.add)),numCell(money(x.paid?0:x.add)),el('td',{})));
  const reminds=(b.mails||[]).filter(m=>['payment-remind','invoice-remind'].includes(m.type));
  const pays=tab==='pays'?payRows(b,r):[];
- const tipsHere=tab==='pays'?tipRows(b,r):[];
+ const tipsHere=tab==='pays'?tipRows(b,r,USER,roleNow()==='company_admin'):[];
  const body=tab==='pays'?el('div',{},lines([['受け取った日時'],['内容'],['受け取り方法'],['状態'],['金額',1],['',1]],[...(pays.length?pays:[emptyRow(6,'まだ受け取っていません。')]),...tipsHere]),
-   tipOpen(b)?el('div',{class:'rough-bk-tipbar'},button('チップを記録',()=>tipDialog(b,ME,true,r),{class:'rough-side'})):null)
+   tipOpen(b)?el('div',{class:'rough-bk-tipbar'},button('チップを記録',()=>tipDialog(b,USER,true,r),{class:'rough-side'})):null)
   :tab==='docs'?lines([['書類'],['送った日時'],['支払い'],['合計',1],['残り',1],['',1]],docRows.length||!monthAhead(b)?docRows:[emptyRow(6,'代金は、'+monthName(keyOf(b.at))+'分の支払いで受け取ります。この予約だけの書類は作りません。')])
   :lines([['送った日時'],['メール']],reminds.length?reminds.map(m=>el('tr',{},el('td',{text:fmt(m.t)}),el('td',{text:mailLabel(m.type)+mailState(m)}))):[emptyRow(2,b.noChase?'この予約は、自動の催促を止めています。':s==='done'&&mailOff(b,'invoice-remind')?'このお客様は、自動メールの設定で支払いの催促を止めています。期日を過ぎても、催促のメールは送りません。':'催促のメールは、まだ送っていません。決済の期日を過ぎると、自動で送ります。')]);
  return el('section',{class:'rough-bk-part rough-bk-bill'},
@@ -3536,7 +3692,7 @@ function billCard(b,r,title='支払い・書類',wait=null){
 // Jobber's industry card (chemical treatments for lawn care); ours records the special papers, shown only to
 // vendors switched to 特殊な資格・提出書類.
 function paperDialog(b,r){
- const name=el('input',{type:'text'}),day=el('input',{type:'date'}),who=el('select',{'aria-label':'記録した人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,ME);
+ const name=el('input',{type:'text'}),day=el('input',{type:'date'}),who=el('select',{'aria-label':'記録した人'},people().map(n=>el('option',{value:n},n)));pickPerson(who,USER);
  day.value=bookingDay(b);
  const fName=field('書類の名前',name,600),fDay=field('日付',day,292),fWho=field('記録した人',who,292);
  roughDialog('提出書類を追加',el('div',{class:'rough-form'},fName,el('div',{class:'root-setting-row'},fDay,fWho)),{saveLabel:'追加',onSave(){
@@ -3552,15 +3708,18 @@ function paperCard(b,r){
   lines([['書類'],['日付'],['記録した人']],rows.length?rows:[emptyRow(3,'この予約で必要な書類の記録を、ここに残せます。')]));
 }
 // Jobber's notes on the right: internal notes for yourself or the team, newest first.
-function notesCard(b,r,who=ME){
- const add=()=>{const text=el('textarea',{rows:5});const f=field('メモ',text,600);
-  roughDialog('社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:'追加',tip:'お客様には見えません。',onSave(){
-   f.setError('');if(!text.value.trim()){f.setError('メモを入れてください。');text.focus();return '入力を確認してください。';}
-   b.notes=[{t:later(b),who,text:text.value.trim()},...(b.notes||[])];r();toast('受付番号 '+b.no+'：メモを追加しました');}});};
+function notesCard(b,r,who=USER){
+ // old: one of their own notes, to change its words (nobody changes another's; none is deleted here, as it is a record of the work).
+ const write=(old=null)=>{const text=el('textarea',{rows:5}),f=field('メモ',text,600);text.value=old?.text||'';
+  roughDialog(old?'社内メモを編集':'社内メモを追加',el('div',{class:'rough-form'},f),{saveLabel:old?'保存':'追加',tip:'お客様には見えません。',onSave(){
+   f.setError('');const v=text.value.trim();if(!v){f.setError('メモを入れてください。');text.focus();return '入力を確認してください。';}
+   if(old){if(v===old.text)return;b.notes=b.notes.map(x=>x===old?{...x,text:v,edited:later(b)}:x);wrote(b,'社内メモを直しました：「'+old.text+'」 → 「'+v+'」','fixed');}
+   else b.notes=[{t:later(b),who,text:v},...(b.notes||[])];
+   r();toast('受付番号 '+b.no+'：'+(old?'メモを保存しました':'メモを追加しました'));}});};
  const list=b.notes||[];
- return el('section',{class:'rough-bk-notes'},partHead('メモ',list.length?addButton('社内メモを追加',add):null),
-  list.length?el('ol',{class:'rough-bk-notelist'},list.map(x=>el('li',{},el('p',{text:x.text}),el('span',{text:x.who+'・'+fmt(x.t)}))))
-   :el('button',{type:'button',class:'rough-bk-noteempty',onclick:add},el('span',{class:'rough-bk-noteicon'},icon('file-alt')),'自分やスタッフへの社内メモを残せます'));
+ return el('section',{class:'rough-bk-notes'},partHead('メモ',list.length?addButton('社内メモを追加',()=>write()):null),
+  list.length?el('ol',{class:'rough-bk-notelist'},list.map(x=>el('li',{},el('p',{text:x.text}),el('div',{class:'rough-bk-noteby'},el('span',{text:x.who+'・'+fmt(x.t)+(x.edited?'（編集済み）':'')}),x.who===who?button(icon('edit'),()=>write(x),{class:'rough-icon-button','aria-label':'メモを編集',title:'編集'}):null))))
+   :el('button',{type:'button',class:'rough-bk-noteempty',onclick:()=>write()},el('span',{class:'rough-bk-noteicon'},icon('file-alt')),'自分やスタッフへの社内メモを残せます'));
 }
 // ---- 定期: the series every visit of one customer belongs to (Jobber's visits list, ServiceTitan's agreement) ----
 // How a change reads: only what changes, from what to what.
@@ -4079,10 +4238,18 @@ const PAGE_SIZES=[10,25,50,100],SIZE_STORE='sukimakun-rough-bookings-size';
 const pageSize=()=>{try{const n=Number(localStorage.getItem(SIZE_STORE));return PAGE_SIZES.includes(n)?n:25;}catch{return 25;}};
 const savePageSize=n=>{try{localStorage.setItem(SIZE_STORE,String(n));}catch{/* kept until reload */}};
 
-export function roughBookingsView(query=new URLSearchParams()){
+export function roughBookingsView(query=new URLSearchParams(),me=''){
+ USER=me;
  const only=query.get('no');
  // step (担当の替えが必要 on the dashboard and the bell): the booking opens on that card (割り当て), once.
- let openStep=only&&['fixed','survey','date'].includes(query.get('step'))?query.get('step'):'';
+ let openStep=only&&['fixed','survey','date'].includes(query.get('step'))?query.get('step'):'',openWin=only&&['propose','quote'].includes(query.get('step'))?query.get('step'):'';
+ if(openWin)openStep='date';
+ // The window asked for in the address opens once: it is taken off the address, so reloading does not open it again.
+ const openAsked=()=>{const k=openWin,b=k&&visible().find(x=>x.no===only);openWin='';if(!k)return;
+  const [path,q='']=location.hash.split('?'),left=new URLSearchParams(q);left.delete('step');left.delete('at');window.history.replaceState(window.history.state,'',location.pathname+location.search+path+'?'+left);
+  if(!b||b.status==='cancelled'||statusOf(b)!=='pick'||surveyOpen(b)||isArchived(b))return;
+  if(k==='propose')propose(b,ui.redraw);
+  else if(quoteOn())quoteDialog(b,ui.redraw,()=>{const at=query.get('at')||'',x=b.slots.find(y=>y.at===at);if(statusOf(b)!=='pick'||!at||+new Date(at)<=NOW)return;x?choose(b,x,ui.redraw):propose(b,ui.redraw,{date:at.slice(0,10),time:at.slice(11,16)});});};
  const node=el('section',{class:'bookings-content rough-bookings'}),state={search:'',status:'',staff:'',pay:'',page:1,size:pageSize()};
  // An opened booking is its own step in the browser's history, so "back" returns to the list (or to what was shown before).
  const HIST='sukimakunBooking',ui={sel:window.history.state?.[HIST]||only,tab:'booking',plan:planOf()};
@@ -4173,7 +4340,7 @@ const onHistory=e=>{if(parseRoute(location.hash).path!=='/appointments/'){clearT
  node.append(links,filters,body,foot);
  render();
  const onVendor=()=>render();addEventListener('vendor-settings',onVendor);addEventListener('popstate',onHistory);
- return {node,add:async()=>(await import('./rough-new-booking.js')).newWindow({paint:()=>render()}),addLabel:'予約を作る',refresh:()=>render(),mount(){window.history.scrollRestoration='manual';document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);document.addEventListener('scroll',onScroll,true);if(ui.plan.startsWith('a')){const y=window.history.state?.[SCROLL]??null;if(ui.sel||y!=null)place(y);}},
+ return {node,add:async()=>(await import('./rough-new-booking.js')).newWindow({paint:()=>render()}),addLabel:'予約を作る',refresh:()=>render(),mount(){window.history.scrollRestoration='manual';document.querySelector('.sidebar-vendor:not(.sidebar-review)')?.after(tools);document.addEventListener('scroll',onScroll,true);if(ui.plan.startsWith('a')){const y=window.history.state?.[SCROLL]??null;if(ui.sel||y!=null)place(openWin?null:y);openAsked();}},
   dispose(){clearTimeout(saving);window.history.scrollRestoration='auto';tools.remove();removeEventListener('vendor-settings',onVendor);removeEventListener('popstate',onHistory);document.removeEventListener('scroll',onScroll,true);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }
 

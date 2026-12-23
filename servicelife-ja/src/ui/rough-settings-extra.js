@@ -1,6 +1,6 @@
 import {vendorSetting} from '../core/vendor-settings.js';
 import {el,button,icon} from './elements.js';
-import {toast,roughDialog,field,clipText,askDelete} from './rough-settings-view.js';
+import {toast,roughDialog,pageHead,field,clipText,askDelete} from './rough-settings-view.js';
 import {assets,keepAssets,nextId,licenceNames} from './rough-assets.js';
 
 // Two panels of 設定 made as rough drafts (叩き台):
@@ -28,7 +28,6 @@ export const quoteMarker=()=>quoteOn()?status.markers.find(m=>m.key==='quote')?.
 export const flags=()=>status.flags;
 export const flagName=key=>status.flags.find(f=>f.key===key)?.name||'';
 
-const head=(title,text,action)=>[el('h2',{text:title}),el('p',{class:'root-setting-description',text}),action?el('div',{class:'rough-sub-inline'},action):''];
 const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
 
 function ruleDialog(r,draw){
@@ -47,12 +46,12 @@ function ruleDialog(r,draw){
 }
 export function qualificationsPanel(licencesHref){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'qualifications'});
- const draw=()=>panel.replaceChildren(...head('資格による割り当て','サービスごとに必要な資格を決めます。予約一覧の割り当てと、資格・車両・書類の「サービスごとの、割り当てられるスタッフ」に使います。',
+ const draw=()=>panel.replaceChildren(...pageHead('資格による割り当て','サービスごとに必要な資格を決めます。\n\n次の所で使います。\n・予約一覧の割り当て\n・資格・車両の「サービスごとの、割り当てられるスタッフ」',
   button([icon('plus'),' 必要な資格を追加'],()=>ruleDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['サービス','必要な資格',''].map(t=>el('th',{text:t})))),
    el('tbody',{},assets.rules.map(r=>el('tr',{},el('td',{},clipText(r.service)),el('td',{},clipText(r.licence)),el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','必要な資格を編集',()=>ruleDialog(r,draw)),
     iconBtn('trash','必要な資格を削除',async()=>{if(!await askDelete(r.service+'：'+r.licence,'',null,'必要な資格'))return;assets.rules=assets.rules.filter(x=>x!==r);keepAssets();draw();toast('必要な資格を削除しました');},'rough-icon-delete')))))))),
-  el('p',{class:'root-setting-help'},'スタッフの資格と期限は ',el('a',{href:licencesHref,text:'資格・車両・書類'}),' で登録します。'));
+  el('p',{class:'root-setting-help'},'スタッフの資格と期限は ',el('a',{href:licencesHref,text:'資格・車両'}),' で登録します。'));
  draw();return panel;
 }
 
@@ -79,7 +78,7 @@ export function statusPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'status'});
  const move=(m,d)=>{const i=status.markers.indexOf(m),j=i+d;if(j<0||j>=status.markers.length)return;[status.markers[i],status.markers[j]]=[status.markers[j],status.markers[i]];keep();draw();};
  const why=m=>m.key==='quote'?'見積書を送った後、利用がまだのお客様に自動で付きます':'';
- const draw=()=>panel.replaceChildren(...head('ステータス管理','顧客名簿と予約に付けるフラグ・マーカーを整えます。顧客名簿の表示と絞り込みに使います。',null),
+ const draw=()=>panel.replaceChildren(...pageHead('ステータス管理','顧客名簿と予約に付ける、フラグとマーカーを整えます。\n顧客名簿の表示と絞り込みに使います。'),
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'フラグ'}),button([icon('plus'),' フラグを追加'],()=>flagDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['フラグ','付く条件',''].map(t=>el('th',{text:t})))),
    el('tbody',{},status.flags.map(f=>el('tr',{},el('td',{},clipText(f.name)),el('td',{},clipText(f.why?'自動：'+f.why:'顧客名簿で付けます')),

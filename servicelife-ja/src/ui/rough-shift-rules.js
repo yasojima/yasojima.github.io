@@ -1,3 +1,4 @@
+import {BELL} from './rough-bell-kinds.js';
 import {shiftState,keepShifts,STAFF,idOf,nameOf,soloStaff,inShift} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
 import {stillTold} from './rough-bell-read.js';
@@ -31,7 +32,7 @@ export const PATTERN_HREF=(role,who)=>routeHash(role,'/tech-team/',new URLSearch
 // The bell: the person, the answer (in grey once opened) (the changes waiting are 管理者's, rough-shift-submit.js askBellItems).
 export function patternBellItems(me,role){
  if(soloStaff())return [];
- const told=patternAsks().filter(a=>['ok','no'].includes(a.state)&&a.who===idOf(me)&&stillTold(a.at)).map(a=>({kind:a.state==='ok'?'シフトの初期設定の変更が承認されました':'シフトの初期設定の変更が取り消されました',text:a.why||(a.by||'管理者')+'さんが返事をしました',color:a.state==='ok'?'green':'grey',
+ const told=patternAsks().filter(a=>['ok','no'].includes(a.state)&&a.who===idOf(me)&&stillTold(a.at)).map(a=>({kind:a.state==='ok'?BELL.patternDone.ok:BELL.patternDone.no,text:a.why||(a.by||'管理者')+'さんが返事をしました',color:a.state==='ok'?'green':'grey',
   id:'told|'+a.id,t:a.at,own:{get:()=>!!a.seen,set:on=>{if(!!a.seen!==on){a.seen=on;keepShifts();}}},open:()=>{location.hash=PATTERN_HREF(role,a.who);}}));
  return told;
 }

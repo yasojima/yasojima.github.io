@@ -52,14 +52,14 @@ function detailDialog(v,admin,role,redraw){
  }
  paint();
  const goTo=apply=>{d.close();location.hash=routeHash(role,'/expenses/',new URLSearchParams({rough:'1',car:v.label,...(apply?{apply:'1'}:{})}));};
- const left=[button([icon('receipt'),' この車両の経費'],()=>goTo(false),{class:'rough-side'}),button([icon('plus'),' 経費を申請'],()=>goTo(true),{class:'rough-side'})];
+ const left=[button([icon('receipt'),' この車両の経費'],()=>goTo(false),{class:'rough-side'}),button([icon('plus'),' 経費を追加'],()=>goTo(true),{class:'rough-side'})];
  if(admin)left.push(button('車両を編集',()=>vehicleDialog(v,()=>{paint();redraw();}),{class:'rough-side'}),
   button('車両を削除',async()=>{if(sampleBookings().some(b=>b.car===v.label)){toast('予約に割り当てられているため削除できません');return;}if(!await askDelete(v.label,'この車両の期限の項目もすべて消えます。',null,'車両'))return;d.close();assets.vehicles=assets.vehicles.filter(x=>x!==v);CARS.splice(CARS.indexOf(v.label),1);keepAssets();redraw();toast('車両を削除しました');},{class:'rough-side'}));
  const d=roughDialog('車両の詳細：'+v.label,body,{width:760,left});
  d.querySelectorAll('.rough-veh-coming a').forEach(a=>a.addEventListener('click',()=>d.close()));
 }
 
-// The tab 車両 of 資格・車両・書類 (rough-due-view.js): one row for each due item of each vehicle (登録・保険・点検),
+// The tab 車両 of 資格・車両 (rough-due-view.js): one row for each due item of each vehicle (登録・保険・点検),
 // soonest first, as Fleetio's Vehicle Renewal Reminders list them ("most overdue" first, with Overdue・Due Soon counts,
 // https://help.fleetio.com/en_US/vehicle-renewal-reminders ). The vehicle's name opens its details (its items, its coming
 // bookings, its expenses, 車両を編集・削除). 管理者権限以上 registers and updates; everyone else only looks.

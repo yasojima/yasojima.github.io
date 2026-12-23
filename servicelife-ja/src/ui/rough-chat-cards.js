@@ -45,8 +45,8 @@ export function fileStrip(t){
  }));
 }
 export const CARDS={
- expense:{label:'経費',icon:'receipt',find:id=>expenseById(id),see:canSeeExpense,name:x=>x.kind+'（'+money(x.sum)+'）',state:x=>expenseState(x),
-  body:(x,me,role)=>[el('div',{class:'rough-chat-refmain',text:x.kind+'　'+money(x.sum)}),sub('申請：'+x.by+(x.memo?'　'+x.memo:'')),
+ expense:{label:'経費',icon:'receipt',find:id=>expenseById(id),see:canSeeExpense,name:x=>x.kind+'（'+money(x.sum)+'）',state:x=>x.state?expenseState(x):el('span',{text:x.pay}),
+  body:(x,me,role)=>[el('div',{class:'rough-chat-refmain',text:x.kind+'　'+money(x.sum)}),sub((x.state?'申請：':'入力：')+x.by+(x.memo?'　'+x.memo:'')),
    x.state==='fix'?sub('修正の理由：'+x.reason,' is-fix'):'',button('明細を開く',()=>openExpense(x.id,me,role),{class:'rough-side rough-chat-refopen'})]},
  // 予約: what still has to be done on it (the dashboard's 対応が必要), or that nothing is left.
  booking:{label:'予約',icon:'calendar-check',find:no=>sampleBookings().find(b=>b.no===no),see:(b,me,role)=>opensBookings(role)||involves(b,me),name:b=>b.no+'　'+b.name,

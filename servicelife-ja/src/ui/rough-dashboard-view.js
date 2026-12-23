@@ -2,8 +2,8 @@ import {el,button,icon} from './elements.js';
 import {sw} from './rough-switch.js';
 import {toast,roughDialog,field,clipText,askDelete,confirmPopup} from './rough-settings-view.js';
 import {bookingHref,when,sampleBookings,NOW,money,moneyDues,dueSpan,dueDot,seriesEnds,statusOf,teamOf,placeLink,staffBookingPage,staffOpens,memoCell,lengthOf} from './rough-bookings-view.js';
-import {soloStaff,staffInfo,inShift,shiftOf,punchOf,punch,runOf,partName} from './rough-staff.js';
-import {timerNow,timerControls,nowHM} from './rough-timers.js';
+import {soloStaff,staffInfo,inShift,shiftOf,punchOf,punch,runOf,partName,wall} from './rough-staff.js';
+import {timerNow,timerControls,workDay} from './rough-timers.js';
 import {chores,involves,isAdmin,opensBookings,workHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
 import {unreadToMe} from './rough-chat-store.js';
@@ -96,16 +96,17 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  const today=el('article',{class:'dashboard-card rough-dash-today'}),visitBody=el('tbody'),todayBody=el('tbody'),more=el('div',{class:'rough-dash-more'});
  let all=false;
  async function press(){
-  const date=ymd(new Date(NOW)),p=punchOf(me,date),hm2=nowHM(),run=runOf(me,date);
+  // The day the punch goes to, a night's the day it began: one place with 打刻くん (workDay).
+  const {day:date,at}=workDay(me),p=punchOf(me,date),hm2=wall(at),run=runOf(me,date);
   if(!p&&staffInfo(me)?.notify&&!await confirmPopup('スマホの通知がオフです',['このままでは、キャンセルや日時の変更の知らせが届きません。','通知をオンにしてから始めてください（アプリでは、ここから通知の設定を開きます）。'],{go:true}))return;
-  if(p&&!await confirmPopup('勤務を終了',['今日の勤務：'+p.from+' 〜 '+hm2,...(run?['動いている「'+partName(run)+'」のタイマーも止まります。']:[])],{go:true}))return;
-  punch(me,date,hm2);toast(p?'勤務を終了しました（'+hm2+'）':'勤務を開始しました（'+hm2+'）');
+  if(p&&!await confirmPopup('勤務を終了',['今日の勤務：'+wall(p.from)+' 〜 '+hm2,...(run?['動いている「'+partName(run)+'」のタイマーも止まります。']:[])],{go:true}))return;
+  punch(me,date,at);toast(p?'勤務を終了しました（'+hm2+'）':'勤務を開始しました（'+hm2+'）');
  }
  const workNode=()=>{
   if(!me)return null;
-  const date=ymd(new Date(NOW)),s=shiftOf(me,date),p=punchOf(me,date),open=p&&!p.to;
+  const {day:date}=workDay(me),s=shiftOf(me,date),p=punchOf(me,date),open=p&&!p.to;
   // While working: the timer running now (勤務, 作業 on a booking, 移動…), and the choice of the next one (Jobber's Track time).
-  return el('div',{class:'rough-dash-work'},el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+p.from+' 〜 '+p.to+'）':'勤務中（'+p.from+' から）'):'まだ始めていません'}),el('span',{text:open?'今：'+timerNow(me,date).text:'今日の勤務：'+(s?s.from+' 〜 '+s.to:inShift(me)?'休み':'シフトなし')})),
+  return el('div',{class:'rough-dash-work'},el('div',{class:'rough-dash-worknow'},el('strong',{text:p?(p.to?'勤務終了（'+wall(p.from)+' 〜 '+wall(p.to)+'）':'勤務中（'+wall(p.from)+' から）'):'まだ始めていません'}),el('span',{text:open?'今：'+timerNow(me,date).text:'今日の勤務：'+(s?s.from+' 〜 '+wall(s.to):inShift(me)?'休み':'シフトなし')})),
    open?timerControls(me,{date}):null,p&&p.to?null:button(p?'勤務終了':'勤務開始',press,{class:p?'rough-work-end':'primary'}));
  };
  const notice=el('div',{class:'rough-myday-noticeslot'});
@@ -153,13 +154,14 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  const tabs=el('div',{class:'rough-top-seg',role:'tablist','aria-label':'期間'}),dueBody=el('tbody'),remList=el('ul',{class:'rough-dash-rems'});
  function paint(){
   paintToday();
-  // 用事 (rough-chores.js): bookings, expenses, and the due dates of vehicles, licences and papers.
+  // 用事 (rough-chores.js): bookings, 勤怠, expenses, and the due dates of vehicles, licences and papers.
   // Each row opens the thing (「チャットで相談」 is only for talking with one person, as 勤怠 has it: 2026-12-13 本人).
-  const list=chores(me,role),money2=list.filter(x=>x.ref.type==='expense');
+  // 人員の不足・シフトの未提出・打刻の修正の申請・備品の不足 (first) stand on top: the bookings below are in 予約一覧's order, far longer than the screen.
+  const found=chores(me,role),list=[...found.filter(x=>x.first),...found.filter(x=>!x.first)],money2=list.filter(x=>x.ref?.type==='expense');
   // 担当の替えが必要 (rough-bookings-view.js awayBookings, the bell's too): its day is the time it is about. Any row opened here is read
   // on the bell as well, and stays here until it is put right.
   const atOf=x=>x.away?when(new Date(x.away.t)):x.b?(x.b.at?when(x.b.at):x.b.slots?.length?'候補 '+x.b.slots.length+'件':'日時未確定'):'—';
-  tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:atOf(x)}),el('td',{},clipText(x.text)),
+  tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:atOf(x)}),el('td',{},clipText((x.brief||x.text)+(x.sub?'　'+x.sub:''))),
    el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label,onclick:()=>setBellRead(me,role,x.id,true)}))))));
   // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).
   // 集計レポートの duesNow: 請求書 as the 請求書 tab counts them (late the day after the due day), 支払い (asked before the work) apart.
@@ -199,7 +201,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
  }
  node.append(...[today,kpis,
   el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('bell'),' 対応が必要'),
-   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳細',''].map(text=>el('th',{scope:'col',text})))),tbody))),
+   el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table is-needs'},el('thead',{},el('tr',{},['内容','受付番号','お客様','予約日時','詳細',''].map(text=>el('th',{scope:'col',text})))),tbody))),
   !admin?null:el('article',{class:'dashboard-card rough-todo-card'},el('h3',{},icon('credit-card'),' お金の期日'),
    el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-todo-table rough-dash-money'},el('thead',{},el('tr',{},['状態','内容','受付番号','お客様','金額','期日','期日まで'].map((text,i)=>el('th',{scope:'col',class:i===4?'is-num':'',text})))),moneyBody))),
   el('div',{class:'dashboard-two rough-dash-two'+(admin?'':' is-one')},
@@ -207,6 +209,6 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
     el('div',{class:'table-scroll rough-dash-scroll'},el('table',{class:'booking-table rough-dash-table'},el('thead',{},el('tr',{},['','日付','種類','内容'].map(text=>el('th',{scope:'col',text})))),dueBody))),
    !admin?null:el('article',{class:'dashboard-card'},el('div',{class:'rough-dash-head'},el('h3',{},icon('clock'),' リマインダー'),button([icon('plus'),' リマインダーを追加'],()=>reminderDialog(null),{class:'primary'})),remList))].filter(Boolean));
  paint();
- const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets','rough-chat','rough-staff-notices'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
+ const EVENTS=['vendor-settings','rough-tasks','rough-expenses','rough-shifts','rough-assets','rough-supplies','rough-chat','rough-staff-notices'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));
  return {title:'ダッシュボード',titleIcon:'tachometer-alt',node,refresh:onChange,mount(){},dispose(){EVENTS.forEach(e=>removeEventListener(e,onChange));document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

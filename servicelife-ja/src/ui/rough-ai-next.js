@@ -1,11 +1,14 @@
 // What スキマくんAI offers after an answer (2026-12-23 本人「アドバイスだけじゃなくて、一緒にあなたの事業を作ろうとしてる」):
 // one next step, from the app's own data. Nothing is judged here: a booking's state is 予約一覧's 対応状況 (stateOf) and its
 // 対応が必要 (needsAction); a licence's is 資格・許可証's (alerting). No word on how the business is run (prices, days off, people).
-import {stateOf,needsAction,bookingHref,when,AWAY_KIND} from './rough-bookings-view.js';
+import {NOW,stateOf,needsAction,bookingHref,when,AWAY_KIND,dateChoices} from './rough-bookings-view.js';
 import {opensBookings,isAdmin} from './rough-chores.js';
 import {assets,alerting,dueState,canEditLicence} from './rough-assets.js';
 import {solo} from './rough-tasks.js';
 import {shiftBook} from './rough-ai-shift-book.js';
+import {expenseAsk} from './rough-ai-core.js';
+import {rows as expenseRows,KINDS} from './rough-expenses-view.js';
+import {companyDay} from './rough-settings-view.js';
 
 // kind of needsAction: [what it is waiting on, what to do, the button, the card it opens on (予約一覧's ?step=), who assigns only].
 const LIST='予約一覧から、';
@@ -38,6 +41,7 @@ const TODO={
 // The other side's turn: only what is being waited for.
 const WAIT={'お客様の返事待ち':()=>'今は、お客様のお返事を待っています。','お客様の支払い待ち':()=>'今は、お客様のお支払いを待っています。',
  '決済の期日切れ':()=>'お客様のお支払いを待っています（期日を過ぎています）。','下見の予定':b=>'今は、下見（'+when(b.survey.at)+'）を待っています。'};
+// decide: the booking whose date can be decided here, by the customer's wished times (rough-ai-date.js); what: why it stands still.
 // {text, label, href} for the bookings of an answer: one line, of the most urgent one; null when nothing is to be done.
 export function bookingNext(list,role){
  const all=needsAction(),one=list.length===1;
@@ -46,12 +50,34 @@ export function bookingNext(list,role){
  const top=found.filter(f=>f.x).sort((p,q)=>p.rank-q.rank||(p.b.at||'9').localeCompare(q.b.at||'9')||(p.b.got||0)-(q.b.got||0))[0];
  if(!top)return one&&WAIT[found[0].label]?{text:WAIT[found[0].label](found[0].b)}:null;
  const [what,ask,label,step='',assigns]=TODO[top.x.kind],can=opensBookings(role)&&(!assigns||isAdmin(role));
- return {text:(one?'':top.b.name+' 様の予約（'+top.b.no+'）は、')+what+(can?ask:''),...(can?{label,href:bookingHref(top.b.no,top.x.step||step)}:{})};
+ const why=(one?'':top.b.name+' 様の予約（'+top.b.no+'）は、')+what;
+ return {kind:top.x.kind,text:why+(can?ask:''),...(can&&step==='date'&&dateChoices(top.b.no)?{decide:top.b.no,what:why}:{}),...(can?{label,href:bookingHref(top.b.no,top.x.step||step)}:{})};
 }
+// 経費 not entered for longer than usual (2026-12-24 本人「直近だといついつ更新した形になってますが、見落としはありませんか」):
+// each kind's own usual gap between payment days, from its last 12 days in the records this person sees. Spoken of only when
+// the wait is longer than every gap in them and clearly over the usual one (the middle gap, by a quarter), with 3 gaps or more
+// to know it by, and not when it has long stopped (6 usual gaps). The most overdue kind, or null.
+const GAPS_AT_LEAST=3,DAYS_READ=12,CLEARLY=1.25,STOPPED=6;
+const daysApart=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+export function overdueKind(list,today,skip=[]){
+ const by=new Map();for(const x of list)if(x.day<=today&&!skip.includes(x.kind))by.set(x.kind,(by.get(x.kind)||new Set()).add(x.day));
+ let top=null;
+ for(const [kind,set] of by){
+  const days=[...set].sort().slice(-DAYS_READ),gaps=days.slice(1).map((d,i)=>daysApart(days[i],d)).sort((a,b)=>a-b);
+  if(gaps.length<GAPS_AT_LEAST)continue;
+  const usual=gaps[gaps.length>>1],wait=daysApart(days.at(-1),today);
+  if(wait>gaps.at(-1)&&wait>=usual*CLEARLY&&wait<=usual*STOPPED&&(!top||wait/usual>top.over))top={kind,last:days.at(-1),usual,wait,over:wait/usual};
+ }
+ return top;
+}
+// The records of 経費 as its table shows them to this person (their own only, unless 管理者権限以上): the one place they are read.
+// Only the kind (of the list in 設定) and the 支払日 are taken: whose turn it is, and how it is paid, are the screen's.
+const paidDays=(me,role)=>expenseRows(me,role).filter(x=>KINDS.includes(x.kind)).map(x=>({kind:x.kind,day:companyDay(+new Date(x.t))}));
+const monthDay=s=>(s.slice(0,4)===companyDay(NOW).slice(0,4)?'':+s.slice(0,4)+'年')+ +s.slice(5,7)+'月'+ +s.slice(8)+'日';
 const day=s=>{const d=new Date(s+'T12:00');return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';};
 // What to ask once a thing is done or taken back: {text} or {text, label, say} (say: sent as if typed, on the button or 「はい」).
-// d: its draft (who, name …), undone: it was taken back.
-export function askNext(type,ref,d,me,role,undone){
+// d: its draft (who, name …), undone: it was taken back, told: the kinds of 経費 already spoken of in this talk.
+export function askNext(type,ref,d,me,role,undone,told=[]){
  if(type==='shift'){
   const left=d.who!==me&&isAdmin(role)&&!undone?shiftBook(me,role).missing.filter(n=>n!==d.who).length:0;
   if(left)return {text:'未提出のスタッフは、あと'+left+'人です。続けて一覧をお見せしましょうか？',label:'未提出のシフトを見る',say:'未提出のシフトを教えて'};
@@ -62,6 +88,9 @@ export function askNext(type,ref,d,me,role,undone){
   if(l)return {text:(l.who===me?'':l.who+'さんの')+'「'+l.name+'」は、'+day(l.due)+(dueState(l.due).key==='over'?'に期限が切れています。':'に期限が切れます。')+'こちらも更新しますか？',label:'こちらも更新する',say:(l.who===me?'':l.who+'の')+l.name+'を更新した'};
   return {text:'ほかに直したい資格・免許はございますか？'};}
  if(type==='task')return {text:undone?'内容を直して、もう一度'+(solo()||d.who===me?'追加しますか？':'頼みますか？'):solo()||d.who===me?'ほかに追加したいタスクはございますか？':'ほかに頼みたいことはございますか？'};
- if(type==='expense')return {text:solo()?'ほかに追加する経費はございますか？':'ほかに申請する経費はございますか？'};
+ if(type==='expense'){
+  const x=undone?null:overdueKind(paidDays(me,role),companyDay(NOW),[d.kind,...told]);
+  if(x)return {kind:x.kind,text:'ちなみに、「'+x.kind+'」は、'+(solo()||isAdmin(role)?'':'ご自身の分では、')+monthDay(x.last)+'のお支払いが最後です。入れ忘れはございませんか？',label:'この経費を入れる',say:expenseAsk(x.kind)};
+  return {text:'ほかに追加する経費はございますか？'};}
  return null;
 }

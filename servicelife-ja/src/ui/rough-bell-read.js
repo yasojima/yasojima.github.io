@@ -2,7 +2,7 @@ import {idOf} from './rough-staff.js';
 import {NOW,sampleKey} from './rough-bookings-view.js';
 
 // What each person has opened on the bell, and when each line came (2026-12-23 本人). One store for every kind of line, by person and
-// role: at {id: when it came}, read {id: the order it was opened in}, back {id: put back to unread by hand}, level {id: how short},
+// role: at {id: when it came}, read {id: the order it was opened in}, off {kind: not shown (設定 › 通知)}, back {id: put back to unread by hand}, level {id: how short},
 // from {sample: its lines were counted once}. A line's id says the thing and its reason, so a new reason is a new line, unread. In
 // production the server keeps these per person and stamps the time as it makes the notice, shown in the company's time zone.
 const STORE='sukimakun-preview-bell-1';
@@ -41,5 +41,9 @@ export function dropGone(me,role,list){
  for(const part of [b.at,b.read,b.back,b.level])for(const id of Object.keys(part))if(!here.has(id)&&!id.startsWith('r|')&&(!id.startsWith('c|')||id.startsWith(mine))){delete part[id];changed=true;}
  if(changed)save();
 }
+// The kinds a person's bell leaves out (設定 › 通知; Jobber's Customize Feed), all shown until they choose. The marks above are kept for these
+// lines too, so a kind shown again comes back as it was, opened or not.
+export const bellOff=(me,role)=>bucket(me,role).off||{};
+export function setBellOff(me,role,key,off){const b=bucket(me,role);b.off||={};if(off)b.off[key]=1;else delete b.off[key];save();dispatchEvent(new Event('rough-bell-off'));}
 // How long a line that only tells something stays after it was opened (HubSpot and Housecall Pro keep a month as well).
 export const stillTold=t=>NOW-t<30*864e5;

@@ -1,3 +1,4 @@
+import {BELL} from './rough-bell-kinds.js';
 import {el,button,icon} from './elements.js';
 import {toast,clipText,roughDialog,closedOn,withTip} from './rough-settings-view.js';
 import * as settings from './rough-settings-view.js';
@@ -71,6 +72,9 @@ const isWeekend=d=>[0,6].includes(d.getDay());
 // 営業時間 of 設定 › 会社情報, read through the module as 集計 does (whole hours; a half hour counts as the hour it starts).
 const hoursOf=()=>{const h=settings.businessHours?.()||{start:'09:00',end:'18:00'},at=t=>+String(t).slice(0,2)+(+String(t).slice(3,5)||0)/60;
  const open=Math.floor(at(h.start)),close=Math.ceil(at(h.end));return close>open&&open>=0?{open,close}:{open:9,close:18};};
+// For finding a time (rough-free-times.js): the business hours, and whether 満了 stops any hour of a job that day.
+export const openHours=hoursOf;
+export const fullIn=(date,from,to)=>{for(let h=Math.floor(from);h<to;h++)if(full.has(date+'|'+h))return true;return false;};
 const hourOf=v=>+v.at.slice(11,13)+(+v.at.slice(14,16))/60;
 const dayLabel=d=>(d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';
 const wishText=at=>{const d=new Date(at.slice(0,10)+'T12:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）'+at.slice(11,16).replace(/^0/,'');};
@@ -271,7 +275,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   const x=facts(v,need),b=x.b,clip=text=>el('span',{class:'rough-clip',text}),line=(cls,...c)=>el('div',{class:'rough-wk-line '+cls},...c);
   const height=across?ROW_H-4:Math.min(v.len,last-p.from)*row-2,solo=soloStaff(),slots=Math.floor((height-8-36)/17);
   const state=x.need.length?line('is-need',el('i',{'aria-hidden':'true',text:'!'}),clip(x.need[0].kind)):line('is-state',el('i',{'aria-hidden':'true',text:x.kind.includes('is-finished')?'✓':''}),clip(x.state.replace(/^お客様の/,'')));
-  const bare=!v.staff&&x.need[0]?.kind==='割り当てがまだ';
+  const bare=!v.staff&&x.need[0]?.kind===BELL.assign;
   const who=solo||bare||across?null:line('is-who'+(v.staff?'':' is-none'),v.staff?faces(v.staff,16,2):null,clip(v.staff||'割り当てなし')),car=x.car?line('is-sub',icon('truck'),clip(x.car)):null;
   // With something to do, the state gives its place up first.
   const more=x.need.length?line('is-state',el('i',{'aria-hidden':'true'}),clip(x.state.replace(/^お客様の/,''))):null;

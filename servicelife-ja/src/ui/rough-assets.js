@@ -110,10 +110,10 @@ addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);
 export const CARS=assets.vehicles.map(v=>v.label);
 export const vehicleOf=label=>assets.vehicles.find(v=>v.label===label);
 export const vehicleLabels=()=>assets.vehicles.map(v=>v.label);
-// 資格・許可証, 車両の整備 and 事業所の登録書類 are the tabs of one section (/licenses/?tab=…, rough-due-view.js); the old
-// addresses open the same section on their tab. The links of the dashboard, the bell, the chat and スキマくんAI come from here.
-export const DUE_TABS=[['licences','スタッフの資格'],['vehicles','車両'],['docs','会社の書類']];
-export const dueHref=(tab,extra={})=>'#/licenses/?'+new URLSearchParams({rough:'1',...(tab&&tab!=='licences'?{tab}:{}),...extra});
+// 資格・車両 is one section with two tabs (/licenses/?tab=vehicles) and 会社の書類 its own (/company-documents/), rough-due-view.js. The
+// links of the dashboard, the bell, the chat and スキマくんAI come from here.
+export const DUE_TABS=[['licences','スタッフの資格'],['vehicles','車両']];
+export const dueHref=(tab,extra={})=>(tab==='docs'?'#/company-documents/?':'#/licenses/?')+new URLSearchParams({rough:'1',...(tab==='vehicles'?{tab}:{}),...extra});
 export const vehicleHref=id=>dueHref('vehicles',{id});
 // The most urgent item of a vehicle (for the list).
 export const worstItem=v=>[...v.items].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];

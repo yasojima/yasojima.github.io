@@ -1,7 +1,7 @@
 // スキマくんAIの検査役 (2026-12-10 本人と決めた): every answer is checked here, by rules in code,
 // before the person sees it. No model is asked (one model watching another doubles the cost).
 // - What the answer names must exist: the bookings, the staff, the chat a task goes to, and the
-//   values the app keeps in lists (種類・支払方法・承認先・車両), in the form the screens keep them.
+//   values the app keeps in lists (種類・支払った人・承認先・車両), in the form the screens keep them.
 // - The screens' own save rules (c.rules.expense / c.rules.task, lent by the screens; not written
 //   again here). A rule broken because the request did not say it (金額, 承認先) is asked of the
 //   person; a value the answer got wrong goes back to the model once.
@@ -10,7 +10,7 @@
 import {actProblems} from './rough-ai-acts.js';
 import {shiftBad} from './rough-ai-shift.js';
 const realDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=new Date(s+'T12:00');return !isNaN(d)&&d.toISOString().slice(0,10)===s;};
-const FIELD={kind:'種類',other:'種類',ad:'広告の媒体',day:'支払日',sum:'金額',route:'承認先',pay:'支払方法',car:'車両'};
+const FIELD={kind:'種類',other:'種類',ad:'広告の媒体',day:'支払日',sum:'金額',route:'承認先',pay:'支払った人',car:'車両'};
 
 // a: the agent's answer; c: the context of the ask (getContext(me, role)); me: who asks.
 // Resolves to {answer (bookings this person may not see left out), retry:[what is wrong, for the
@@ -35,14 +35,15 @@ export function checkAnswer(a,c,me){
   out.answer={...a,nos:seen};
  }
  if(a.job==='expense'){const d=a.draft;
-  if(can.expense===false)out.denied='経費の申請は、今の権限ではできません。';
+  if(can.expense===false)out.denied='経費の追加は、今の権限ではできません。';
   if(d.kind&&!c.kinds.includes(d.kind))out.retry.push('種類「'+d.kind+'」は、設定の経費の種類にありません。');
   if(!realDay(d.day))out.retry.push('支払日「'+d.day+'」は日付ではありません。');
   if(typeof d.sum!=='number'||!Number.isFinite(d.sum)||d.sum<0)out.retry.push('金額「'+d.sum+'」は金額ではありません。');
-  if(!c.pays.includes(d.pay))out.retry.push('支払方法「'+d.pay+'」は、支払方法の一覧にありません。');
+  // Whose money it was is never guessed: asked when the words did not say it.
+  if(!d.pay)out.missing.push('支払った人');else if(!c.pays.includes(d.pay))out.retry.push('支払った人「'+d.pay+'」は、「'+c.pays.join('」「')+'」のどちらでもありません。');
   if(d.car&&!c.cars.includes(d.car))out.retry.push('車両「'+d.car+'」は、車両の一覧にありません。');
   if(!c.solo&&d.route&&!c.routes.includes(d.route))out.retry.push('承認先「'+d.route+'」は、承認先の一覧にありません。');
-  // The 申請 window's own rules: an empty field is the person's to fill.
+  // The window's own rules: an empty field is the person's to fill.
   const values={kind:d.kind,other:'',ad:'',day:d.day,sum:d.sum,route:c.solo?'':d.route};
   for(const [field,msg] of c.rules?.expense?.(values,c.solo)||[]){
    if(!values[field]||field==='ad')out.missing.push(FIELD[field]||field);else out.retry.push(msg);}

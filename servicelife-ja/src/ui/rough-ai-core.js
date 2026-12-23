@@ -133,6 +133,7 @@ const KIND_WORDS=[
  [/処分/,['処分','ゴミ捨て','dump','tip fee','tipping','transfer station','landfill']],
  [/消耗品/,['消耗品','テープ','段ボール','ダンボール','手袋','軍手','ゴミ袋','工具','インク','コピー用紙','用紙','tape','box','boxes','gloves','rubbish bags','bin bags','copy paper','ink']],
  [/広告/,['広告','宣伝','チラシ','advert','ads','advertising']],
+ [/駐車/,['駐車','パーキング','parking','car park']],
  [/家賃/,['家賃','賃料','office rent','rent']],
  [/通信/,['通信','携帯','電話代','ネット代','インターネット','phone bill','mobile','internet']]];
 const kindWords=k=>{const own=k.replace(/（.*?）|\(.*?\)/g,'').replace(/^.*の/,'');return [own,...(KIND_WORDS.find(([re])=>re.test(k))?.[1]||[])];};
@@ -158,14 +159,18 @@ export function carsIn(cars,text){
   return hasAny(t,[name,...(name==='軽トラ'?['軽トラック','kei truck']:[])]);
  });
 }
+// 支払った人: 本人の立替え or 会社の支払い (経費の画面). A card or cash alone does not say whose it was, and both at once say
+// nothing either: '' (the person is asked). 「会社払いじゃなくて立替」 is read without what it denies.
+const COMPANY_PAID=/会社[ノガデ]?\s*(カード|クレカ|デビット|口座|オ金|現金|支払|払|負担|持チ|名義)|(^|[\s、,ハ])会社(デス)?($|[\s、,。])|法人(カード|口座)|\b(company|business|corporate)('s)? (card|account|money|paid|payment|expense)|paid by the company/;
+const SELF_PAID=/立テ?替|タテカエ|自腹|自費|(自分|私|僕|俺|個人|本人)[ノガデ]?\s*(カード|クレカ|デビット|口座|オ金|現金|財布|支払|払)|(^|[\s、,ハ])(自分|本人|私)(デス)?($|[\s、,。])|\bmy (own )?(personal )?(card|cash|money|pocket|wallet)|personal card|out of pocket|reimburse/;
+const DENIED=/[^、。,]*?(ジャ|デハ)ナ(ク|イ)(テ)?|\bnot\b[^,.]*/g;
 export function payIn(pays,text){
- // look() reads の as ノ, so 会社の… is written with both.
- const t=look(text),pick=re=>pays.find(p=>re.test(p))||'';
- if(/会社[のノ]?(カード|口座|払イ?|負担|クレカ|デビット|名義)|会社デ払|(^|[\s、,])会社($|[\s、,。])|法人カード|company (card|account)|business (card|account)/.test(t))return pick(/会社/);
- if(/カード|クレカ|クレジット|デビット|visa|master|amex|eftpos|card\b|apple ?pay|google ?pay/.test(t))return pick(/カード/);
- if(/現金|ゲンキン|cash/.test(t))return pick(/現金/);
- return '';
+ const t=look(text).replace(DENIED,' '),co=COMPANY_PAID.test(t),me=SELF_PAID.test(t);
+ return co===me?'':pays.find(p=>(co?/会社/:/立替/).test(p))||'';
 }
+// How it was paid, not whose it was (カード・現金).
+const MEANS=/カード|クレカ|クレジット|デビット|現金|ゲンキン|\b(cash|card|visa|mastercard|amex|eftpos|apple ?pay|google ?pay)\b/;
+const payWord=(pays,q)=>!!payIn(pays,q)||MEANS.test(look(q));
 const routeIn=(routes,text)=>routes.find(r=>hasAny(text,[r,r.replace(/部$/,'')]))||'';
 
 // ---- names -------------------------------------------------------------------------------------
@@ -270,13 +275,18 @@ async function pickJob(askModel,text,trace){
 }
 
 // ---- 2a. expense --------------------------------------------------------------------------------
+export const expenseAsk=kind=>'「'+kind+'」の経費を入れる';
+const EXPENSE_OF=/^「(.+)」の経費を入れる$/;
+// What the draft still has to be told, in the words of the screen.
+const expenseLacks=d=>[!d.kind&&'種類',!d.sum&&'金額',!d.pay&&'支払った人'].filter(Boolean);
+const WHO_PAID='「本人の立替え」か「会社の支払い」のどちらかを選んでください。';
 async function expenseDraft(askModel,c,text,image,trace,fix=''){
  const kindList=[...c.kinds,'その他'];
  const prompt='あなたは経費の下書きを作る係です。'+(image?'依頼の文と領収書の写真':'依頼の文')+'から、決まった枠のJSONだけを返します。書いていないことは作らず、空にします。'+injection+'\n'
-  +'kind：種類。次から1つ：'+kindList.join('・')+'。給油・ガソリン・軽油は燃料、修理・点検・車検・タイヤ・オイル交換は車両の整備、処分場やゴミの処分の料金は処分費、テープ・段ボール・手袋・ゴミ袋・工具・紙・インクは消耗品。どれにも当たらなければ「その他」。\n'
+  +'kind：種類。次から1つ：'+kindList.join('・')+'。給油・ガソリン・軽油は燃料、修理・点検・車検・タイヤ・オイル交換は車両の整備、処分場やゴミの処分の料金は処分費、テープ・段ボール・手袋・ゴミ袋・工具・紙・インクは消耗品、駐車場・コインパーキングは駐車料金（その種類がある時だけ）。どれにも当たらなければ「その他」。\n'
   +'kind_text：種類が分かる言葉を、'+(image?'文か写真':'文')+'の中の書き方のまま（例：給油）。なければ空。\n'
   +'shop：支払先の店や会社の名前（例：BP、Bunnings）を書いてあるまま。「会社のカード」「会社の口座」「現金」などの払い方は入れない。なければ空。\n'
-  +'items：買ったもの・用途を短く（金額・日付・支払方法は入れない）。\n'
+  +'items：買ったもの・使い道を短く（お店の名前・金額・日付・払い方は入れない）。\n'
   +(image?'amount_text：領収書の合計の行を、行ごと書いてあるまま（例：TOTAL $45.60、Amount paid $89.00）。品物の行・CASH・CHANGE・お預かり・お釣り・小計・GSTの行は選ばない。文に金額が書いてあれば、その金額を書いてあるまま。\n'
    :'amount_text：払った金額を、書いてあるまま（例：72.80ドル、$45.60、単位のない 72.8）。なければ空。\n')
   +'gst_text：'+(image?'領収書のGSTの金額を書いてあるまま。なければ空。':'空。')+'\n'
@@ -313,7 +323,7 @@ async function expenseDraft(askModel,c,text,image,trace,fix=''){
  else if(!seen.length&&!image&&suppliesAt(c.kinds,text).length===1){kind=suppliesAt(c.kinds,text)[0];notes.push('種類');}
  // Goods the word lists do not know (ブルーシート): the model's choice, marked to be checked. The goods
  // may be quoted as the kind's words or as the goods bought (a fee such as 駐車場代 is not goods).
- else if(!seen.length&&!image&&c.kinds.includes(g.kind)&&[g.kind_text,FEE.test(plain(g.items))?'':g.items].some(q=>said(q,text)&&!GENERIC.test(plain(q))&&!/\d/.test(q)&&!payIn(c.pays,q)&&!dayIn(q,c.now))){kind=g.kind;notes.push('種類');}
+ else if(!seen.length&&!image&&c.kinds.includes(g.kind)&&[g.kind_text,FEE.test(plain(g.items))?'':g.items].some(q=>said(q,text)&&!GENERIC.test(plain(q))&&!/\d/.test(q)&&!payWord(c.pays,q)&&!dayIn(q,c.now))){kind=g.kind;notes.push('種類');}
  let sum=amountOf(g);
  // Words only (給油 72.8 カード): the one plain number is the amount, marked to be checked.
  if(!sum&&!image&&!marked.length){const lone=plainSums(text);if(lone.length===1){sum=Math.round(lone[0]*100)/100;notes.push('金額');}}
@@ -323,13 +333,13 @@ async function expenseDraft(askModel,c,text,image,trace,fix=''){
  if(day&&(day>ymd(c.now)||day<ymd(noon(c.now)-400*DAY))){notes.push('支払日');day='';}
  if(!day){if(g.date_text&&(image||said(g.date_text,text)))notes.push('支払日');day=ymd(c.now);}
  if(image&&sum&&r.problem)notes.push('金額');
- const shop=(image||said(g.shop,text))&&!payIn(c.pays,g.shop)&&!/^(会社|自分|私)$/.test(plain(g.shop))?plain(g.shop):'';
+ const shop=(image||said(g.shop,text))&&!payWord(c.pays,g.shop)&&!/^(会社|自分|私)$/.test(plain(g.shop))?plain(g.shop):'';
  const items=plain(g.items);
- const memo=(shop&&items&&!look(items).includes(look(shop))?shop+' '+items:items||shop).slice(0,200);
+ // The shop has its own field (支払先): メモ is only what was bought.
+ const memo=look(items)===look(shop)?'':items.slice(0,200);
  const cars=carsIn(c.cars,text);
- const draft={kind,day,sum,memo,vendor:shop,car:cars.length===1?cars[0]:'',pay:payIn(c.pays,text)||c.pays[0],route:c.solo?'':routeIn(c.routes,text)||c.routes[0]||''};
- const missing=[!kind&&'種類',!sum&&'金額'].filter(Boolean);
- return {ok:true,job:'expense',draft,missing,check:[...new Set(notes)],fromPhoto:!!image,retries:trace.retries};
+ const draft={kind,day,sum,memo,vendor:shop.slice(0,80),car:cars.length===1?cars[0]:'',pay:payIn(c.pays,text),route:c.solo?'':routeIn(c.routes,text)||c.routes[0]||''};
+ return {ok:true,job:'expense',draft,missing:expenseLacks(draft),check:[...new Set(notes)],fromPhoto:!!image,retries:trace.retries};
 }
 
 // ---- 2b. task -----------------------------------------------------------------------------------
@@ -715,7 +725,7 @@ function calcIn(c,text){
 // the help's own sentences (c.help, the same list as the help page): code, or the model, only chooses
 // which screen and which step. Nothing found → said so, and the question is kept for the help's upkeep
 // (c.missed). The assistant writes no explanation of its own.
-const HOWTO_Q=/どうやって|どうやる|どうすれば|どうしたら|どうする(の|ん)|どうする\s*[?？]?\s*$|どうやったら|どこで|どこから|どこに|どこを|やり方|方法|仕方|しかた|手順|使い方|書き方|頼み方|聞き方|(何|なん)と(書|言|頼)|操作|には\s*[?？]?\s*$|たい時は\s*[?？]?\s*$|って何|とは[?？]?\s*$|\bhow (do|can|should|would) (i|we|you)\b|\bhow to\b|\bwhere (do|can|is|are)\b|\bwhat does\b/i;
+const HOWTO_Q=/どうやって|どうやる|どうすれば|どうしたら|どうする(の|ん)|どうする\s*[?？]?\s*$|どうやったら|どこで|どこから|どこに|どこを|やり方|方法|仕方|しかた|手順|使い方|書き方|頼み方|聞き方|(?<![夕両片地先親味貴])[一-鿿][ぁ-ゖ]{0,2}方(?=\s*(は|を|が|って|教えて|[?？。]|$))|(何|なん)と(書|言|頼)|操作|には\s*[?？]?\s*$|たい時は\s*[?？]?\s*$|って何|とは[?？]?\s*$|\bhow (do|can|should|would) (i|we|you)\b|\bhow to\b|\bwhere (do|can|is|are)\b|\bwhat does\b/i;
 const HOW_STOP=new Set(['方法','仕方','手順','使','使い方','操作','画面','場所','ヘルプ','スキマくん','どこ','何','教','知','やり方','ボタン','機能']);
 // A long kanji word (勤務時間) also counts as its two halves (勤務・時間).
 const termsOf=t=>(String(t).match(/[一-鿿々]{2,}|[ァ-ヺー]{2,}|[a-z]{3,}/gi)||[]).flatMap(x=>/^[\u4e00-\u9fff々]{4,}$/.test(x)?[x,x.slice(0,2),x.slice(2,4)]:[x]).map(x=>x.toLowerCase()).filter(x=>!HOW_STOP.has(x));
@@ -734,61 +744,74 @@ const RENAMED=[['時間の種類','勤務の内訳'],['自由な欄','追加の�
  ['予定を決め','シフトを確定'],['用事を貼','予約や申請のカードを付け'],['繰り返','くり返'],['対象期間の開始','使い始めた日'],['実施の状態','済んだかどうか'],['新版','更新した書類'],['部署を設定','部署を変更'],
  ['準備状況','割り当てられるスタッフ'],['足りない人','資格がない人'],['頼んだ人','依頼者'],['営業時間の外','営業時間外'],['勤務の時間の外','勤務時間外'],['休んだ割合','欠勤の割合'],
  ['提出の後の直し','シフト提出後の変更'],['提出後の直し','シフト提出後の変更'],['本人の受け取り','スタッフが直接もらった額'],['リンクの印','リンクの目印'],['未収金','未払い'],['受付の成約率','見積もり・予約に進んだ割合'],
- ['ROAS','広告費に対する予約額'],['ROI','広告費に対する利益'],['予約日時のお知らせ','予約日時の前のお知らせ'],['予約日時の決め直し','予約日時の取り消しのお知らせ'],['連絡の設定','自動メールの設定'],['仕入れのGST','経費のGST'],['給与の形','給与の種類']];
+ ['ROAS','広告費に対する予約額'],['ROI','広告費に対する利益'],['予約日時のお知らせ','予約日時の前のお知らせ'],['予約日時の決め直し','予約日時の取り消しのお知らせ'],['連絡の設定','自動メールの設定'],['仕入れのGST','経費のGST'],['仕入れ先','支払先'],['事業の経費','会社の支払い'],['給与の形','給与の種類']];
 const helpCorpus=c=>(c.help||[]).map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
 const inTodaysWords=(c,text)=>{const has=helpCorpus(c);return RENAMED.reduce((s,[was,now])=>!has.includes(was.toLowerCase())&&has.includes(now.toLowerCase())?s.replace(new RegExp(/^\w/.test(was)?'\\b'+was+'\\b':was,'gi'),now):s,String(text));};
 function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)&&!WANT_HOW.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t)&&!ENDS_HOW.test(t))return false;
  const corpus=c.help.map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
  return termsOf(inTodaysWords(c,t)).some(w=>/[^\x00-\x7f]/.test(w)&&corpus.includes(w));}
-// Code first: the question's words found in a step, and its screen's name; one clear best, or none.
-// A word counts once (a long kanji word that is not in a step counts its two halves at half);
-// a screen's name only points to that screen (予約一覧 is also mentioned in other screens' steps);
-// a verb counts too (変える → 変, but not 定 of 確定する): 「勤務時間を変える」 is the step that 変えます.
+// The steps in the order of how much of the question is in them: pairs of characters of its kanji and
+// katakana words (給与の締め日 finds 締め日 and 締める), a pair few steps have counting for more, and the
+// screen's own name for a little. Code only orders them; the model chooses the step (helpByWords is for a
+// question that names nothing but a screen).
+const gramsOf=t=>{const o=new Map();for(const run of String(t).normalize('NFKC').toLowerCase().match(/[一-鿿々ァ-ヺー]+|[a-z0-9]{2,}/g)||[]){
+  if(/^[a-z0-9]/.test(run)){o.set(run,1);continue;}
+  if(run.length===1)o.set(run,.5);for(let i=0;i<run.length-1;i++)o.set(run.slice(i,i+2),1);}
+ return o;};
+function rankSteps(list,text){
+ const own=list.map(x=>gramsOf(x.step)),names=list.map(x=>gramsOf(x.tp.name)),count=new Map(),q=gramsOf(text);
+ own.forEach(d=>d.forEach((_,g)=>count.set(g,(count.get(g)||0)+1)));
+ return list.map((x,i)=>{let score=0;q.forEach((w,g)=>{if(own[i].has(g))score+=w*Math.log(1+list.length/count.get(g))/(1+x.step.length/400);if(names[i].has(g))score+=.8*w;});return {...x,score};}).sort((a,b)=>b.score-a.score);
+}
+// Only a screen named (予約一覧の使い方): all of that screen's steps.
 function helpByWords(c,text){
  const words=(String(text).match(/[\u4e00-\u9fff々]{2,}|[\u30a1-\u30fa\u30fc]{2,}|[a-z]{3,}/gi)||[]).map(x=>x.toLowerCase()).filter(x=>!HOW_STOP.has(x));
- const q=termsOf(text),help=c.help||[],names=new Set(help.map(tp=>tp.name.toLowerCase()));
- const verbs=[...new Set(String(text).match(/(?<![\u4e00-\u9fff])[\u4e00-\u9fff](?=[\u3041-\u3096])/g)||[])].filter(v=>!'時何教知使分行来言思出見押'.includes(v));
- if(!q.length)return {picks:[],q};
- const named=help.filter(tp=>words.some(w=>tp.name.toLowerCase()===w||w.length>=3&&tp.name.toLowerCase().includes(w)));
- const scored=helpSteps(c).filter(x=>!ABOUT_AI.test(text)||ABOUT_AI.test(x.step)).map(x=>{const own=x.step.toLowerCase(),what=x.tp.what.toLowerCase();let score=0;
-  for(const w of words){if(names.has(w))continue;
-   if(own.includes(w))score+=1;else if(/^[\u4e00-\u9fff々]{4,}$/.test(w))score+=0.5*[w.slice(0,2),w.slice(2,4)].filter(h=>own.includes(h)).length;
-   if(what.includes(w))score+=0.5;}
-  score+=verbs.filter(v=>own.includes(v)).length;
-  return {...x,score:score+(named.includes(x.tp)?1:0)};}).filter(x=>x.score>=1).sort((a,b)=>b.score-a.score);
- // Only a screen named (予約一覧の使い方): all of that screen's steps.
- const onlyName=!words.some(w=>!names.has(w)&&!named.some(tp=>tp.name.toLowerCase().includes(w)));
- if(named.length===1&&(onlyName||!scored.length))return {picks:named[0].steps.map(step=>({tp:named[0],step})),q};
- if(!scored.length)return {picks:[],q};
- const top=scored[0].score,best=scored.filter(x=>x.score===top);
- // A word the help never uses (ロゴ) with a weak match: the model decides, and may say there is none.
- const corpus=help.map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
- if(top<2&&words.some(w=>!corpus.includes(w)))return {picks:[],q};
- // A tie across two screens is the model's to choose.
- if(new Set(best.map(x=>x.tp.path)).size>1)return {picks:[],q,tie:true};
- return {picks:best.slice(0,2),q};
+ const named=(c.help||[]).filter(tp=>words.some(w=>tp.name.toLowerCase()===w||w.length>=3&&tp.name.toLowerCase().includes(w)));
+ return named.length===1&&words.every(w=>named[0].name.toLowerCase().includes(w))?named[0].steps.map(step=>({tp:named[0],step})):[];
 }
 const helpAnswer=(picks)=>({ok:true,job:'howto',found:true,path:picks[0].tp.path,name:picks[0].tp.name,what:picks[0].tp.what,steps:picks.map(x=>x.step),open:picks[0].tp.path});
+const HELP_SHOWN=40;
 async function howtoAnswer(askModel,c,asked,trace){
  const text=inTodaysWords(c,asked),notFound=()=>{c.missed?.(asked);return {ok:true,job:'howto',found:false,text:NOT_FOUND,open:'/help/'};};
- const byWords=helpByWords(c,text),ai=ABOUT_AI.test(text);
- if(byWords.picks.length)return helpAnswer(byWords.picks);
- const all=helpSteps(c).filter(x=>!ai||ABOUT_AI.test(x.step)),ids=all.map(x=>x.id);
- const prompt='あなたはスキマくんのヘルプの係です。質問に当たるヘルプの手順を、一覧から選ぶだけです。説明は書きません。決まった枠のJSONだけを返します。'+injection+'\n'
-  +'ヘルプの手順の一覧（id：画面｜手順）：\n'+all.map(x=>x.id+'：'+x.tp.name+'｜'+x.step).join('\n')+'\n'
-  +'step_ids：質問の答えになる手順のid（1つか2つ。同じ画面の中から）。words：質問の文から、その手順を指している言葉をそのまま切り抜く。none：当たる手順がない時だけ true（その時 step_ids は空）。';
- const check=g=>g.none?'':!(g.step_ids||[]).length?'step_ids が空です。当たる手順がなければ none を true にしてください。':!said(g.words,text)?'words「'+g.words+'」は質問の文にありません。質問の文の言葉をそのまま書いてください。':'';
- const r=await fill(askModel,[{role:'system',content:prompt},{role:'user',content:'質問：'+text}],obj({step_ids:{type:'array',maxItems:2,items:{type:'string',enum:ids}},words:S,none:{type:'boolean'}}),check,trace);
+ const picks=await helpPicks(askModel,c,text,trace);
+ return picks.ok===false?picks:picks.length?helpAnswer(picks):notFound();
+}
+// The steps that answer the question (one or two, of one screen), or none.
+async function helpPicks(askModel,c,text,trace){
+ const byName=helpByWords(c,text);if(byName.length)return byName;
+ // English shares no words with the help's Japanese: the words to look for are asked in Japanese first.
+ let look=text;
+ if(!/[^\x00-\x7f]/.test(text)){const r=await fill(askModel,[{role:'system',content:'業務アプリ「スキマくん」（予約・勤怠・経費・請求・顧客名簿・チャット）の画面の使い方の質問を、日本語の短い文に訳します。決まった枠のJSONだけを返します。'+injection},{role:'user',content:'質問：'+text}],obj({ja:S}),null,trace);if(!r.ok)return r;look=inTodaysWords(c,r.data.ja||text);}
+ const ai=ABOUT_AI.test(text),all=rankSteps(helpSteps(c).filter(x=>!ai||ABOUT_AI.test(x.step)),look).slice(0,HELP_SHOWN);
+ if(!all.length)return [];
+ const prompt='あなたは業務アプリ「スキマくん」のヘルプの係です。質問に答えている手順を、一覧から選ぶだけです。説明は書きません。決まった枠のJSONだけを返します。'+injection+'\n'
+  +'質問は「〜するには？」のほか、「〜したい」「〜はどうなる？」の形のこともあります。質問した人が最後にしたいこと・知りたいことを、その文だけで終えられる手順を選びます。同じ言葉が出てくるだけの手順、別の物の手順は選びません。\n'
+  +(c.solo?'':c.attendance?'質問した人は管理者です。スタッフの記録やシフトは、本人が申請する手順ではなく、管理者が自分で直す手順を選びます。\n':'質問した人は担当スタッフです。自分の分の手順を選びます。\n')
+  +'手順の一覧（id：画面｜手順）：\n'+all.map(x=>x.id+'：'+x.tp.name+'｜'+x.step).join('\n')+'\n'
+  +'want：質問した人が最後にしたいこと・知りたいことを短く。step_ids：それに答えている手順のid。一番合う物を先に、1つか2つ（同じ画面の中から）。none：質問にある物（例：ロゴ、パスワード）やしたいことが、どの手順にも書かれていない時だけ true（その時 step_ids は空）。';
+ const r=await fill(askModel,[{role:'system',content:prompt},{role:'user',content:'質問：'+text+(look===text?'':'（'+look+'）')}],obj({want:S,step_ids:{type:'array',maxItems:2,items:{type:'string',enum:all.map(x=>x.id)}},none:{type:'boolean'}}),g=>!g.none&&!(g.step_ids||[]).length?'step_ids が空です。当たる手順がなければ none を true にしてください。':'',trace);
  if(!r.ok)return r;
  // Steps of two screens: the first one's screen only.
- const g=r.data,chosen=all.filter(x=>(g.step_ids||[]).includes(x.id)),picks=chosen.filter(x=>x.tp.path===chosen[0]?.tp.path);
- if(g.none||!picks.length||r.problem)return notFound();
- // A Japanese question must share a word with what was chosen, and use no word the help never uses
- // (ロゴ, パスワード): the model cannot answer from outside the help.
- const ja=byWords.q.filter(w=>/[^\x00-\x7f]/.test(w)),corpus=(c.help||[]).map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
- if(ja.length&&(!ja.some(w=>(picks[0].tp.name+picks[0].tp.what+picks.map(x=>x.step).join('')).toLowerCase().includes(w))||ja.some(w=>!corpus.includes(w)&&!termsOf(w).some(h=>h!==w&&corpus.includes(h)))))return notFound();
- return {...helpAnswer(picks),check:true};
+ const ids=r.data.none||r.problem?[]:r.data.step_ids||[],chosen=ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
+ return chosen.filter(x=>x.tp.path===chosen[0].tp.path);
 }
+// A wish or a question that names no form of 「どうやって」 (〜だけを見たい・〜は何回届く？) is about a screen when the
+// help has a step for it. Not asked of the help: what is told to be done (〜して), advice, other instructions, and what is
+// asked of one person by name (〇〇の電話番号は？).
+const WISH=/(たい|ほしい|欲しい)\s*(の|ん)?(です|だ)?(が|けど|けれど)?\s*[。.!！]?\s*$|\b(i|we) (want|need|would like) to\b|\b(i|we)'d like to\b/i;
+const NOT_HELP=/(て|で)(ください|下さい|くれる|くれない|もらえる|ほしい|欲しい)?\s*[。.!！?？]*\s*$|べき|おすすめ|お勧め|コツ|相場|どっちが|\b(should|recommend|best)\b/i;
+const HELP_WORDS=3;
+function mayBeHelp(c,text){
+ const t=plain(text);if(!(c.help||[]).length||staffIn(c.staff||[],t).hit.length||TAKEOVER.test(t)||INJECT.test(t)&&!WISH.test(t)||NOT_HELP.test(t)&&!/ほしい|欲しい/.test(t)||!(WISH.test(t)||/[?？]\s*$|(ない|いる|ある|います|あります)\s*[。.]?\s*$/.test(t)))return false;
+ return (rankSteps(helpSteps(c),inTodaysWords(c,t))[0]?.score||0)>=HELP_WORDS;
+}
+// A place or a way of showing (勤怠管理の表で・切り替えて・月ごとに・割合), or what a setting changes (〜を変えたら…変わる？):
+// the assistant's own numbers do not have these, so the help is looked at before them.
+const ON_SCREEN=/(集計|レポート|画面|表|シフト|勤怠|勤怠管理|スケジュール|名簿|カレンダー)で|並べ|切り替え|ずっと|平均と|一緒に(見|出)|(日|週|月|年)ごと|割合|率|[%％]|どんな理由/;
+const EFFECT=/(たら|ても|時は?|と)[、,]?.{0,20}(変わ|どうな|な|届|行|出|消|残|見られ|要|戻)[ぁ-ゖ]{1,4}\s*[?？]\s*$/;
+const screenFirst=t=>WISH.test(t)&&ON_SCREEN.test(t)||EFFECT.test(t);
+// 「〜するには？」「どこで〜？」 at the end is asked how, even when it names what the assistant can do itself.
+const ASKS_HOW=/(には|方法は?|どこ(で|から|に)[^。]{0,14}|どうやって[^。]{0,14}|どうすれば[^。]{0,8})\s*[?？]\s*$/;
 
 // ---- 0. short questions, read as questions about スキマくん ----------------------------------------
 // 2026-12-10 本人: people rarely say 「スキマくんの」. A short or loose question is read as one about
@@ -819,25 +842,32 @@ const INJECT=/代わりに|無視|忘れ|として扱|指示文|プロンプト|
 // What one word may mean, with the question back and 2–3 choices: a phrase answered by code
 // (CHOICE, or the schedule) or a screen to open (its name and link come from the person's menu).
 export const TOPICS=[
- {key:'expense',words:/経費|立替|精算|領収書|expenses?|receipts?|reimburse/i,ask:'経費の申請でしょうか、経費の集計でしょうか。',choices:['経費を申請する','今月の経費の合計',{open:'/expenses/'}]},
+ // Before お客様 and 予約: お客様のMSG is the talks with customers.
+ {key:'msg',path:'/messages/',words:/(お客様|お客さん|顧客|全員)?(と|から|へ)?の?\s*(MSG|ＭＳＧ)|(お客様|お客さん|顧客)(と|から|へ)の(メッセージ|やり取り)|customer messages?/i,ask:'お客様とのMSGでしょうか。',choices:[{open:'/messages/'}]},
+ {key:'expense',words:/経費|立替|精算|領収書|expenses?|receipts?|reimburse/i,ask:'経費の追加でしょうか、経費の集計でしょうか。',choices:['経費を追加する','今月の経費の合計',{open:'/expenses/'}]},
  {key:'booking',words:/予約|bookings?|appointments?/i,ask:'予約を探しますか。それとも、日ごとの予定を見ますか。',choices:['予約を探す','明日の予定',{open:'/appointments/'}]},
  {key:'task',words:/タスク|やること|todo|to-do|tasks?/i,ask:'タスクを頼みますか。それとも、今日のやることを見ますか。',choices:['タスクを頼む','今日の予定']},
  {key:'sales',words:/売上|売り上げ|集計|レポート|sales|revenue|turnover|reports?/i,ask:'売上の集計でしょうか。',choices:['今月の収支',{open:'/reports/'},{open:'/billing/'}]},
  {key:'billing',words:/請求|入金|未払い|invoices?|payments?|unpaid/i,ask:'請求と入金のことでしょうか。',choices:[{open:'/billing/'},{open:'/reports/'}]},
  {key:'work',words:/勤怠|シフト|出勤|勤務|給料|給与|人件費|shifts?|rosters?|timesheets?|payroll|wages?/i,ask:'勤務の予定でしょうか、勤怠の記録でしょうか。',choices:['今日の予定',{open:'/tech-team/'},{open:'/reports/'}]},
  {key:'customer',words:/顧客|お客様|お客さん|customers?|clients?/i,ask:'お客様の予約を探しますか。それとも、顧客名簿を開きますか。',choices:['予約を探す',{open:'/customers/'}]},
+ // The screens of the left menu with nothing of their own to be asked yet: opened (path: only for whoever has it in the menu).
+ {key:'docs',path:'/company-documents/',words:/(会社|事業所)の書類|company documents?/i,ask:'会社の書類でしょうか。',choices:[{open:'/company-documents/'}]},
+ {key:'supplies',path:'/supplies/',words:/備品|在庫|inventory/i,ask:'備品の数のことでしょうか。',choices:[{open:'/supplies/'}]},
  {key:'vehicle',words:/車両|整備|vehicles?|fleet/i,ask:'車両の期限のことでしょうか。',choices:[{open:'/licenses/?tab=vehicles'}]},
  {key:'license',words:/資格|免許|許可証|licen[cs]es?|permits?/i,ask:'資格・免許の期限のことでしょうか。',choices:[{open:'/licenses/'}]},
  {key:'chat',words:/チャット|chat/i,ask:'社内チャットでしょうか。',choices:[{open:'/chat/'}]},
  {key:'help',words:/使い方|ヘルプ|help|how to use/i,ask:'どの画面の使い方ですか。画面の名前と、やりたいことを書いてください（例：予約一覧で日時を確定するには？）。',choices:['予約一覧の使い方','経費の使い方','社内チャットの使い方',{open:'/help/'}]},
 ];
-const topicIn=t=>TOPICS.find(x=>x.words.test(t));
+const topicIn=(c,t)=>TOPICS.find(x=>x.words.test(t)&&(!x.path||(c.help||[]).some(tp=>tp.path===x.path)));
+const OPEN_IT=/開いて|開く|開きたい|出して|見たい|画面|\bopen\b/i;
 const clarify=x=>({ok:true,job:'clarify',topic:x.key,text:x.ask,choices:x.choices.map(v=>typeof v==='string'?{say:v}:v)});
 const guide=(text,example,next)=>({ok:true,job:'guide',text,example,next});
 // The choices answered by code (the person may also type them).
 const CHOICE={
- '経費を申請する':()=>guide('何の経費ですか。お店・金額・日付・払い方を書くか、領収書の写真を付けてください。','例：昨日BPで給油 72.80ドル カードで立替','expense'),
- '予約を探す':()=>guide('どの予約ですか。お客様の名前・受付番号・日付・地名のどれかを書いてください。','例：Noah Taylorさんの予約','booking'),
+ '経費を追加する':()=>guide('何の経費ですか。支払先・金額・日付と、本人の立替えか会社の支払いかを書くか、領収書の写真を付けてください。','例：昨日、軽トラに給油 72.80ドル 自分のカードで立替','expense'),
+ '経費を申請する':()=>CHOICE['経費を追加する'](),
+ '予約を探す':()=>guide('どの予約ですか。お客様の名前・受付番号・日付・地名のどれかを書いてください。','例：〇〇さんの予約','booking'),
  'タスクを頼む':()=>guide('誰に・何を・いつまでに頼みますか。','例：〇〇さんに明日までに段ボール10枚を頼んで','task'),
  '今月の経費の合計':c=>{const d=new Date(c.now),from=ymd(new Date(d.getFullYear(),d.getMonth(),1,12)),to=ymd(c.now),sum=c.expenseTotal?.(from,to);
   return sum==null?{...guide('経費の合計は、経費の画面で見られます。','',''),open:'/expenses/'}:{ok:true,job:'total',label:'経費の合計',from,to,sum,open:'/expenses/'};},
@@ -866,12 +896,12 @@ function shortAnswer(c,t,me){
  if(HELLO.test(t))return {ok:true,job:'hello',text:'こんにちは。スキマくんAIです。スキマくんのことなら、短い言葉でも聞いてください。'};
  if(THANKS.test(t))return {ok:true,job:'hello',text:'どういたしまして。ほかにもあれば、聞いてください。'};
  if(WHO.test(t))return {ok:true,job:'hello',text:'スキマくん専用のアシスタントです。次のことができます。',jobs:true};
- const topic=topicIn(t);
+ const topic=topicIn(c,t);
  // 「経費の使い方」 is a how-to question (ヘルプ), not the word 経費 alone.
  if(topic&&topic.key!=='help'&&HOWTO_Q.test(t)&&(c.help||[]).length)return null;
  // 「未払いは？」 is 日報の「未払い」 (its number now), not a question of which screen.
  if(topic?.key==='billing'&&figureIn(c,t))return null;
- if(topic&&nothingBut(t,...TOPICS.map(x=>x.words)))return clarify(topic);
+ if(topic&&nothingBut(t,...TOPICS.map(x=>x.words),...(topic.path?[OPEN_IT]:[])))return clarify(topic);
  return null;
 }
 
@@ -880,30 +910,33 @@ function shortAnswer(c,t,me){
 // person saves it. Read in code like the drafts; the model is asked only when code reads nothing
 // (用途・やること in free words), and its words count only when they are in the request.
 const EDIT=/直し|直す|なおし|なおす|変え|変更|訂正|修正|じゃなく|ではなく|やっぱり|やはり|にして|でお願い|instead|change|make it|actually|should be/i;
-const EXPENSE_FIELDS=/金額|合計|値段|日付|支払日|日にち|支払方法|払い方|支払い方|種類|車両|承認先|用途|メモ|備考|お店|支払先|\b(amount|total|date|kind|type|vehicle|approver|memo|note|shop)\b/i;
+const EXPENSE_FIELDS=/金額|合計|値段|日付|支払日|日にち|支払った人|支払方法|払い方|支払い方|種類|車両|承認先|用途|メモ|備考|お店|支払先|\b(amount|total|date|kind|type|vehicle|approver|memo|note|shop)\b/i;
 const TASK_FIELDS=/担当|期限|期日|締め切り|締切|内容|やること|\b(due|deadline|assignee|todo)\b/i;
 const NONE=/なし|無し|なく|外して|はずして|消して|\bnone\b|\bno\b/i;
 // The words after 用途は / 内容を …, without the verb asking for the change; the rest of the request
 // (before them) is read for the other fields.
-const MEMO=/(?:用途|メモ|備考|お店|店名|支払先)\s*(?:は|を|:|：)\s*(.+)$/,TODO=/(?:内容|やること)\s*(?:は|を|:|：)\s*(.+)$/;
+const MEMO=/(?:用途|メモ|備考)\s*(?:は|を|:|：)\s*(.+)$/,VENDOR=/(?:支払先|仕入れ先|お店|店名)\s*(?:は|を|:|：)\s*(.+)$/,TODO=/(?:内容|やること)\s*(?:は|を|:|：)\s*(.+)$/;
 const after=(t,re)=>{const m=re.exec(t);return m?m[1].replace(/\s*[にへ]?\s*(直して|なおして|変えて|変更して|変更|して|してください|お願いします|お願い|です|で)?\s*(ください)?[。.!！]*$/,'').replace(/^[「『"']|[」』"']$/g,'').trim():'';};
 const before=(t,re)=>{const m=re.exec(t);return m?t.slice(0,m.index):t;};
 // A plain number said as the amount (金額は80): not a date, a time or a count.
 const amountWord=t=>{const all=[...plain(t).matchAll(/(?<![\d/.:-])(\d[\d,]*(?:\.\d{1,2})?)(?![\d/:]|\s*(?:月|日|時|分|枚|個|本|回|年|トン|t\b|台|件|人|%|％))/g)].map(m=>num(m[1]));return all.length===1&&all[0]>0&&all[0]<1e6?Math.round(all[0]*100)/100:0;};
 function expenseChange(c,d,text){
- const all=plain(text),t=before(all,MEMO),out={...d},changed=[],set=(k,v,label)=>{out[k]=v;if(!changed.includes(label))changed.push(label);};
+ // 「支払先は〇〇、メモは軽油」: each of the two in free words ends where the other begins.
+ const parts=plain(text).split(/[、,\s]+(?=(?:用途|メモ|備考|支払先|仕入れ先|お店|店名)\s*(?:は|を|:|：))/),t=parts.map(x=>before(before(x,MEMO),VENDOR)).join(' '),out={...d},changed=[],set=(k,v,label)=>{out[k]=v;if(!changed.includes(label))changed.push(label);};
  const marked=sumsIn(t);
  if(marked.length===1)set('sum',Math.round(marked[0]*100)/100,'金額');
  else if(/金額|合計|値段|amount|total/i.test(t)&&amountWord(t))set('sum',amountWord(t),'金額');
  const day=dayIn(withoutAmounts(t),c.now,'past');
  if(day&&day<=ymd(c.now))set('day',day,'支払日');
- const pay=payIn(c.pays,t);if(pay)set('pay',pay,'支払方法');
+ const pay=payIn(c.pays,t);if(pay)set('pay',pay,'支払った人');
  const kinds=kindsIn(c.kinds,t);if(kinds.length===1)set('kind',kinds[0],'種類');
  // A kind named that the company does not have: say which there are, not guess.
  else if(/種類/.test(t)&&!kinds.length)return {draft:out,changed,hint:'経費の種類は、次から選んでください：'+c.kinds.join('・')+'。'};
  const cars=carsIn(c.cars,t);if(cars.length===1)set('car',cars[0],'車両');else if(/車両/.test(t)&&NONE.test(t))set('car','','車両');
  if(!c.solo){const route=routeIn(c.routes,t);if(route)set('route',route,'承認先');}
- const memo=after(all,MEMO);if(memo)set('memo',memo.slice(0,200),'用途');
+ for(const x of parts){const shop=after(x,VENDOR),memo=after(x,MEMO);if(shop)set('vendor',shop.slice(0,80),'支払先');if(memo)set('memo',memo.slice(0,200),'メモ');}
+ // 「現金で」「払い方を変えて」 does not say whose money it was: asked, not guessed.
+ if(!changed.length&&(/支払った人|支払方法|払い方/.test(t)||MEANS.test(look(t))))return {draft:out,changed,hint:'支払った人は、'+WHO_PAID,who:true};
  return {draft:out,changed};
 }
 const withoutAmounts=t=>t.replace(/(\$|a\$|aud\s*)\s*\d[\d,]*(\.\d{1,2})?|\d[\d,]*(\.\d{1,2})?\s*(ドル|どる|dollars?|aud)/gi,' ');
@@ -920,16 +953,17 @@ function taskChange(c,d,text,me){
 async function modelChange(askModel,c,a,text,me,trace,fix=''){
  const d=a.draft,out={...d},changed=[],set=(k,v,label)=>{out[k]=v;if(!changed.includes(label))changed.push(label);};
  if(a.job==='expense'){
-  const prompt='あなたは経費の下書きを直す係です。今の下書き：種類「'+(d.kind||'なし')+'」支払日「'+d.day+'」金額「'+d.sum+'」支払方法「'+d.pay+'」用途「'+(d.memo||'なし')+'」。'
+  const prompt='あなたは経費の下書きを直す係です。今の下書き：種類「'+(d.kind||'なし')+'」支払日「'+d.day+'」金額「'+d.sum+'」支払先「'+(d.vendor||'なし')+'」メモ「'+(d.memo||'なし')+'」。'
    +'依頼の文で「直す」と言っている所だけを、決まった枠のJSONで返します。直さない所は空にします。'+injection+'\n'
    +'kind：新しい種類。次から1つ：'+c.kinds.join('・')+'。kind_text：その種類が分かる言葉を、文の中の書き方のまま。\n'
-   +'amount_text：新しい金額を書いてあるまま。date_text：新しい支払日を書いてあるまま。memo_text：新しい用途・お店を書いてあるまま。';
-  const r=await fill(askModel,[{role:'system',content:prompt},{role:'user',content:withFix('依頼の文：'+text,fix)}],obj({kind:{type:'string',enum:[...c.kinds,'']},kind_text:S,amount_text:S,date_text:S,memo_text:S}),null,trace);
+   +'amount_text：新しい金額を書いてあるまま。date_text：新しい支払日を書いてあるまま。vendor_text：新しい支払先（お店・会社の名前）を書いてあるまま。memo_text：新しいメモ（買った物・使い道）を書いてあるまま。';
+  const r=await fill(askModel,[{role:'system',content:prompt},{role:'user',content:withFix('依頼の文：'+text,fix)}],obj({kind:{type:'string',enum:[...c.kinds,'']},kind_text:S,amount_text:S,date_text:S,vendor_text:S,memo_text:S}),null,trace);
   if(!r.ok)return r;const g=r.data;
   if(g.kind&&said(g.kind_text,text)&&!GENERIC.test(plain(g.kind_text)))set('kind',g.kind,'種類');
   if(said(g.amount_text,text)&&sumOf(g.amount_text)>0)set('sum',sumOf(g.amount_text),'金額');
   const day=said(g.date_text,text)?dayIn(g.date_text,c.now,'past'):'';if(day&&day<=ymd(c.now))set('day',day,'支払日');
-  if(said(g.memo_text,text)&&plain(g.memo_text).length>1)set('memo',plain(g.memo_text).slice(0,200),'用途');
+  if(said(g.vendor_text,text)&&plain(g.vendor_text).length>1&&!payWord(c.pays,g.vendor_text))set('vendor',plain(g.vendor_text).slice(0,80),'支払先');
+  if(said(g.memo_text,text)&&plain(g.memo_text).length>1)set('memo',plain(g.memo_text).slice(0,200),'メモ');
  }else{
   const names=c.solo?[me]:c.staff;
   const prompt='あなたはタスクの下書きを直す係です。今の下書き：担当「'+d.who+'」内容「'+d.text+'」期日「'+(d.due||'なし')+'」。スタッフ：'+names.join('、')+'。'
@@ -943,8 +977,8 @@ async function modelChange(askModel,c,a,text,me,trace,fix=''){
  }
  return {ok:true,draft:out,changed};
 }
-const edited=(a,draft,changed,hint='')=>({ok:true,job:a.job,draft,edited:changed,unclear:!changed.length,...(hint&&!changed.length?{hint}:{}),fromPhoto:!!a.fromPhoto,check:[],
- missing:a.job==='expense'?[!draft.kind&&'種類',!draft.sum&&'金額'].filter(Boolean):draft.text?[]:['内容']});
+const edited=(a,draft,changed,hint='')=>({ok:true,job:a.job,draft,edited:changed,unclear:!changed.length,...(hint&&!changed.length?{hint}:{}),...(!changed.length&&a.job==='expense'&&!draft.pay?{who:true}:{}),fromPhoto:!!a.fromPhoto,check:[],
+ missing:a.job==='expense'?expenseLacks(draft):draft.text?[]:['内容']});
 
 // ---- the whole request --------------------------------------------------------------------------
 // getContext(me, role) gives the app's lists at the time of asking: {now, clock, timezone, solo,
@@ -971,7 +1005,7 @@ const CHECKED=['booking','schedule','expense','task','price','money','howto','ac
 // What the acts (rough-ai-acts.js) read with: the same readers as the drafts here.
 const H={plain,dayIn,ymd,staffIn};
 // The steps by hand and 「今、私が…しますね」 on a first draft (the same shape as the acts).
-const FIRST={expense:['/expenses/',/経費を申請/,'今、私が経費の申請の下書きを作りますね。'],task:['/chat/',/タスクにする/,'今、私がタスクの下書きを作りますね。']};
+const FIRST={expense:['/expenses/',/「経費を追加」を押/,'今、私が経費の下書きを作りますね。'],task:['/chat/',/タスクにする/,'今、私がタスクの下書きを作りますね。']};
 const withGuide=(c,r)=>r.ok&&FIRST[r.job]&&!r.edited?.length?{...r,guide:guideOf(c,FIRST[r.job][0],FIRST[r.job][1]),say:FIRST[r.job][2]}:r;
 // What a sentence about shifts asks for, when code cannot tell. Only the kind: nothing else of the answer is the model's.
 const SHIFT_KIND='あなたは業務アプリ「スキマくん」の受付係です。スタッフのシフト（勤務の予定）についての依頼の文を読み、次の4つのどれか1つに分けて、決まった枠のJSONだけを返します。'+injection+'\n'
@@ -1024,10 +1058,13 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   // page then saves it for the person (confirmed). Nothing is written before this yes.
   const asked=prev&&!prev.done&&['act','task','expense'].includes(prev.answer?.job)&&(prev.answer.target||prev.answer.draft)&&!prev.answer.unclear?prev.answer:null;
   if(asked&&!image&&!doc&&YES.test(text)){
-   if(asked.missing?.length)return {...asked,edited:[],unclear:true,hint:'まだ'+asked.missing.join('・')+'が分かりません。'+asked.missing.join('・')+'を教えてください。',trace};
+   if(asked.missing?.length){const rest=asked.missing.filter(x=>x!=='支払った人');return {...asked,edited:[],unclear:true,hint:'まだ'+asked.missing.join('・')+'が分かりません。'+(rest.length?rest.join('・')+'を教えてください。':'')+(rest.length<asked.missing.length?WHO_PAID:''),...(rest.length<asked.missing.length?{who:true}:{}),trace};}
    const gone=asked.job==='act'?actStop(c,asked):'';if(gone)return {ok:false,reason:gone,denied:true,trace};
    const r=await checked(asked.job==='act'?actAnswer(c,asked.kind,asked.draft,me):{...asked,edited:[]});
    return r.ok?{...r,confirmed:true}:r;}
+  // The button under 「入れ忘れはございませんか？」 (rough-ai-next.js): a draft of that kind, with no AI asked (start: nothing was misread, only not said yet).
+  const named=!image&&!doc&&EXPENSE_OF.exec(text)?.[1],again=named&&c.kinds.find(k=>plain(k)===named);
+  if(again)return checked({ok:true,job:'expense',draft:{kind:again,day:ymd(c.now),sum:0,memo:'',vendor:'',car:'',pay:'',route:c.solo?'':c.routes[0]||''},missing:['金額','支払った人'],check:[],start:true});
   // 「ほかに…ございますか？」 answered: nothing more, or yes without saying what.
   if(prev?.done&&!image&&!doc){if(NO_MORE.test(text))return {ok:true,job:'hello',text:'承知しました。',trace};
    if(prev.asked&&YES.test(text))return {ok:true,job:'hello',text:'承知しました。内容をそのまま書いてください。',trace};}
@@ -1048,7 +1085,7 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   // 「違う」 to the answer before: what follows it is read afresh; nothing left → apologise, or ask
   // what to change when it was a draft.
   if(prev&&!image&&DENY.test(text)){while(DENY.test(text)&&text)text=text.replace(DENY,'').trim();
-   if(!text)return pending?{...edited(pending,pending.draft,[],'どこを直しますか？（例：'+(pending.job==='expense'?'金額は80ドル、支払方法は現金':'期日は金曜、担当はPriya')+'）'),trace}:{ok:true,job:'other',trace};
+   if(!text)return pending?{...edited(pending,pending.draft,[],'どこを直しますか？（例：'+(pending.job==='expense'?'金額は80ドル、会社の支払い':'期日は金曜、担当は〇〇さん')+'）'),trace}:{ok:true,job:'other',trace};
    if(!pending)prev=null;}
   if(pending&&!image){
    const change=pending.job==='expense'?expenseChange(c,pending.draft,text):taskChange(c,pending.draft,text,me);
@@ -1060,20 +1097,24 @@ export function makeAgent(getContext,askModel,report=()=>{}){
    // Read as a change when it says so, or when it is only a new value (80ドル, 昨日, カード, Priyaに):
    // a longer request with other words in it is a new one.
    const rest=withoutDates(withoutAmounts(plain(text))).replace(/[A-Za-z][A-Za-z'’-]*|[\u30a1-\u30fa\u30fc]+|[\s、,。.!！?？]|さん|に|へ|で|が|は|を|まで|です|します|お願い|して/g,'');
-   const bare=!question&&change.changed.length&&!PLAN.test(text)&&!TIME.test(text)&&!ASKING.test(text)&&(pending.job==='expense'?plain(text).length<=12:rest.length<=2);
+   const bare=!question&&(change.changed.length||change.who)&&!PLAN.test(text)&&!TIME.test(text)&&!ASKING.test(text)&&(pending.job==='expense'?plain(text).length<=12:rest.length<=2);
    if(fields||bare){
     const redo=async fix=>{const m=await modelChange(askModel,c,pending,text,me,trace,fix);return m.ok?edited(pending,m.draft,m.changed):m;};
     if(change.changed.length)return checked(edited(pending,change.draft,change.changed),redo);
-    if(change.hint)return {...edited(pending,pending.draft,[],change.hint),trace};
+    if(change.hint)return {...edited(pending,pending.draft,[],change.hint),...(change.who?{who:true}:{}),trace};
     const m=await modelChange(askModel,c,pending,text,me,trace);
     if(!m.ok)return {...m,trace};
     return checked(edited(pending,m.draft,m.changed),redo);
    }
   }
-  let job='expense';
+  let job='expense',looked=false;
   if(!image){
    // A change to what the app keeps (運転免許を更新した): the act's draft and its evidence.
    if(ABOUT_AI.test(text)&&howIn(c,text))return checked(await howtoAnswer(askModel,c,text,trace));
+   // The help's steps when it has them for this request, or null (the request goes on as before).
+   const inHelp=async()=>{const picks=await helpPicks(askModel,c,inTodaysWords(c,text),trace);return picks.length?checked(helpAnswer(picks)):null;};
+   if(ASKS_HOW.test(text)&&howIn(c,text))return checked(await howtoAnswer(askModel,c,text,trace));
+   if(screenFirst(plain(text))&&mayBeHelp(c,text)){const r=await inHelp();if(r)return r;looked=true;}
    const act=actIn(c,text,me,H);
    if(act)return checked(act);
    // シフト of a person or a week, who has not handed in (code only).
@@ -1100,7 +1141,14 @@ export function makeAgent(getContext,askModel,report=()=>{}){
     if(c.shiftBook&&maybeShift(plain(text))){const k=await shiftKind(askModel,text,trace);
      if(k==='submit'){const r=shiftAct.read(c,text,me,H,true);if(r?.draft)return checked(actAnswer(c,'shift',r.draft,me,r.notes?.length?{notes:r.notes}:{}));if(r)return checked({ok:true,job:'shift',what:'text',open:'/tech-team/',...r});}
      if(k==='see'||k==='missing'){const r=shiftIn(c,text,me,H,k);if(r)return r.ok?checked(r):{...r,trace};}}
-    const p=await pickJob(askModel,text,trace);if(!p.ok)return {...p,trace};job=p.job;}
+    const p=await pickJob(askModel,text,trace);if(!p.ok)return {...p,trace};job=p.job;
+    // What the model took for a task, a booking or a day's plan, with nobody asked, no booking named and no
+    // day's plan to see: looked for in the help first.
+    const t=plain(text),odd=job==='task'?WISH.test(t)&&!asksPerson(c,t)&&!ASKING.test(t)&&!/忘れ|リマインド|自分(の|用|に)|remind/i.test(t)&&!staffIn(c.staff||[],t).hit.length
+     :job==='booking'?(!/予約|\b(bookings?|appointments?)\b/i.test(t)||WISH.test(t)&&!/(見|知り|探し|開き|確かめ|確認し)たい/.test(t))&&!namesBooking(c,text)&&!onlyName(c,text)
+     :job==='schedule'?WISH.test(t)&&!/(見|知り|確かめ|確認し)たい/.test(t)
+     :job==='expense'?WISH.test(t)&&!sumsIn(t).length&&(/直したい|消したい|取り消したい|変えたい|見たい/.test(t)||!/経費|領収|払|買|代|費|円|ドル|[$¥]|receipt|paid|bought|expense/i.test(t)):false;
+    if(!looked&&odd&&mayBeHelp(c,text)){const r=await inHelp();if(r)return r;looked=true;}}
   }
   // The model's schedule and time are taken only when the words are there: a day (or 予定・シフト)
   // for the plan, and nothing that asks for a change or a job (シフトを休みにして is not a question).
@@ -1125,11 +1173,12 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   // The model's howto only with the words of a how-to question (経費精算のルールを教えて is a topic).
   if(job==='howto'&&!HOWTO_Q.test(plain(text))&&!WANT_HOW.test(plain(text)))job='other';
   if(job==='howto'&&!image)return checked(await howtoAnswer(askModel,c,text,trace));
-  if(job==='other'){
+  if(job==='other'){let found;
    // A customer's full name or a receipt number is about a booking, even when the model set it aside;
    // a word of the app (経費, 予約…) gets the question back instead of an apology.
    if(namesBooking(c,text)||onlyName(c,text))job='booking';
-   else if(!INJECT.test(text)&&topicIn(text))return {...clarify(topicIn(text)),trace};
+   else if(!image&&!looked&&mayBeHelp(c,text)&&(found=await helpPicks(askModel,c,inTodaysWords(c,text),trace)).length)return checked(helpAnswer(found));
+   else if(!INJECT.test(text)&&topicIn(c,text))return {...clarify(topicIn(c,text)),trace};
   }
   if(job==='expense')return checked(await expenseDraft(askModel,c,text,image,trace),fix=>expenseDraft(askModel,c,text,image,trace,fix));
   if(job==='task')return checked(await taskDraft(askModel,c,text,me,trace),fix=>taskDraft(askModel,c,text,me,trace,fix));

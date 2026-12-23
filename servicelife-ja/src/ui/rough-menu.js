@@ -7,14 +7,18 @@ const MENU = [
     ['/calendar/', '予約スケジュール'],
     ['/appointments/', '予約一覧'],
     ['/customers/', '顧客名簿'],
+    // 全員のMSG, the same screen as 顧客名簿's switch 名簿・MSG (rough-customers-view.js).
+    ['/messages/', 'MSG'],
     ['/chat/', '社内チャット'],
   ]],
   ['現場管理', [
     ['/tech-team/', '勤怠管理'],
-    // 資格・車両・書類 holds the old 資格・許可証, 車両の整備 and 事業所の登録書類 as tabs; スタッフの成績 holds
+    // 資格・車両 holds the old 資格・許可証 and 車両の整備 as tabs (rough-due-view.js); スタッフの成績 holds
     // the old 実績順位, 業績コンテスト and 自分のコンテスト成績 (a 担当スタッフ sees only their own). 作業時間の記録 is
     // 勤怠管理 › 記録.
-    ['/licenses/', '資格・車両・書類'],
+    ['/licenses/', '資格・車両'],
+    ['/company-documents/', '会社の書類'],
+    ['/supplies/', '備品'],
     ['/tech-team/leaderboard/', 'スタッフの成績'],
   ]],
   ['営業・請求', [
@@ -42,11 +46,11 @@ const MENU = [
 
 // Screens every role opens in the new screens, even where the original menu had them only for
 // some roles: each screen limits by role what is shown and what can be changed.
-const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/help/'];
+const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/supplies/', '/help/'];
 // Screens added in the new screens only (no original screen), or opened by more roles than in the original menu, with
 // the roles added. 本日の予定 (/my-day/) is not in the menu: it is 今日やること on the dashboard, and an old link to it moves
 // there (rough-myday-view.js), for 会社管理者 too.
-const ADDED = { '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'], '/tech-team/leaderboard/': ['technician'] };
+const ADDED = { '/messages/': ['company_admin', 'csr'], '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'], '/tech-team/leaderboard/': ['technician'] };
 // The name of a screen whoever looks (a role that cannot open it is told which screen it was).
 export const roughLabel = path => MENU.flatMap(([, items]) => items).find(([route]) => route === path)?.[1] || '';
 export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);

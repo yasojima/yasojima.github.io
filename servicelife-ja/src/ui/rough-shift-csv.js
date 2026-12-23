@@ -1,5 +1,5 @@
 import {importDialog,downloadCsv,norm} from './rough-csv.js';
-import {STAFF,staffNo,shiftState,keepShifts,shiftOf,leaveIdOn,ownDay,punchOf,dayKey,idOf,nameOf,inShift,closedDay,markOf,markText,isOvernight,plus24,wall,cameAfterAll,setMark,MARK_NAME,
+import {STAFF,staffNo,shiftState,keepShifts,shiftOf,leaveIdOn,ownDay,punchOf,dayKey,idOf,nameOf,inShift,closedDay,markOf,markText,isOvernight,plus24,wall,nightOf,cameAfterAll,setMark,MARK_NAME,
  ymd,PART_KINDS,UNPAID_KIND,kindLabel,hourlyCostOn,piecesOf,WORK_KIND,JOB_KIND} from './rough-staff.js';
 import {plannedShift,wishedOff,notYet,askOn,todayNow,leaveKind,askDays,ASK_STATE,ASK_TYPES} from './rough-shift-submit.js';
 import {groupById,groupEver,groupIdOf,groupIdAt} from './rough-groups.js';
@@ -109,20 +109,21 @@ function judgeShifts(rows,map){
 const NO_WORK='勤務なし',LAPPED='休憩などの時間が重なっています。';
 // The day of its pieces ({kind, from, to}): from the first start to the last end of 勤務, and of the pieces that touch it (a day that ends on a
 // break has no 勤務 after it); why when they do not make one day.
-function dayFrom(all){
+// late: a start past midnight is that night's (someone late for a night shift, rough-staff.js nightOf), not a wrong date.
+function dayFrom(all,late=()=>false){
  const work=all.filter(x=>x.kind==='work'),parts=all.filter(x=>x.kind!=='work').sort((a,b)=>a.from.localeCompare(b.from)),base=work.length?work:all;
  let from=base.map(x=>x.from).sort()[0],to=base.map(x=>x.to).sort().at(-1);
  for(const x of parts)if(x.from<=to&&x.to>to&&x.from>=from)to=x.to;for(const x of [...parts].reverse())if(x.to>=from&&x.from<from&&x.to<=to)from=x.from;
- const why=from>='24:00'?DATE_OFF:toMin(to)-toMin(from)>=1440?'1日の勤務が24時間をこえています。':parts.some(x=>x.from<from||x.to>to)?'休憩などの時間が、勤務時間外にあります。':
+ const why=from>='24:00'&&!late(from)?DATE_OFF:toMin(to)-toMin(from)>=1440?'1日の勤務が24時間をこえています。':parts.some(x=>x.from<from||x.to>to)?'休憩などの時間が、勤務時間外にあります。':
   parts.some((x,i)=>i&&x.from<parts[i-1].to)?LAPPED:'';
  return {from,to,parts,why,len:toMin(to)-toMin(from)};
 }
 // Rows of times only (22:00, then 1:00): the early ones of a night are the next day's. Rows in time order that make a day stay as they are;
 // otherwise the day is the one starting at the row that makes it shortest. In time order but shorter as a night (1:30–6:00 before
 // 22:00–1:00) could be either, so the file has to say it with the date.
-function settle(all){
- const rows=all.map(({free,...x})=>x),plain=dayFrom(rows),free=all.filter(x=>x.free);if(!free.length)return plain;
- const tries=[...new Set(free.map(x=>x.from))].map(at=>dayFrom(all.map(({free,...x})=>free&&x.from<at?{...x,from:plus24(x.from),to:plus24(x.to)}:x)));
+function settle(all,late){
+ const rows=all.map(({free,...x})=>x),plain=dayFrom(rows,late),free=all.filter(x=>x.free);if(!free.length)return plain;
+ const tries=[...new Set(free.map(x=>x.from))].map(at=>dayFrom(all.map(({free,...x})=>free&&x.from<at?{...x,from:plus24(x.from),to:plus24(x.to)}:x),late));
  const best=[plain,...tries].filter(x=>!x.why).sort((a,b)=>a.len-b.len)[0];if(!best)return tries.find(x=>x.why===LAPPED)||plain;if(best===plain)return plain;
  if(plain.why||free.some((x,i)=>i&&x.from<free[i-1].from))return best;
  return plain.to>'24:00'?{...plain,why:'0時をまたぐ勤務の順番が分かりません。開始と終了を「2026-12-08 1:30」のように、日付を付けて書いてください。'}:plain;
@@ -151,7 +152,7 @@ function judgePunches(rows,map){
  for(const [key,list] of Object.entries(days)){
   const fail=why=>{for(const x of list)if(x.kind==='add')Object.assign(x,{kind:'bad',why});};
   const bad=judged.find(x=>x.kind==='bad'&&x.key===key);if(bad){fail('同じ日の '+(judged.indexOf(bad)+2)+'行目に直しが必要なため、この日は取り込みません。');continue;}
-  const {from,to,parts,why}=settle(list.map(x=>x.piece));if(why){fail(why);continue;}
+  const {from,to,parts,why}=settle(list.map(x=>x.piece),t=>nightOf(list[0].p.name,list[0].date,wall(t)));if(why){fail(why);continue;}
   if(notYet(list[0].date,to)){fail('まだ来ていない時刻です。');continue;}
   made[key]={who:list[0].p.name,date:list[0].date,from,to,parts};}
  const at=(who,d)=>made[dayKey(who,d)]||punchOf(who,d);

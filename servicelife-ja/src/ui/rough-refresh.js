@@ -4,10 +4,10 @@ import {toast} from './rough-settings-view.js';
 
 // 更新 (2026-12-16 本人「サーバーで詰まっちゃった時に、強制的に読み込むっていう手動で取り込む方法がないと…どのセクションにおいても」):
 // one part, just left of the bell on every screen that works numbers out of the records; the screens that only keep papers
-// (資格・車両・書類, 設定, ヘルプ) have none. ServiceTitan's dispatch board also refreshes by itself and has a Refresh icon at
+// (資格・車両, 会社の書類, 設定, ヘルプ) have none. ServiceTitan's dispatch board also refreshes by itself and has a Refresh icon at
 // the top that keeps the filters (https://help.servicetitan.com/docs/dispatch-board-faq-1 ). The time beside it is when the
 // page last read its records. In production it asks the server; the sample draws the screen again from this tab's records.
-const SCREENS=new Set(['/dashboard/','/calendar/','/appointments/','/customers/','/chat/','/tech-team/','/tech-team/leaderboard/','/contest/','/my-contest/','/billing/','/reports/','/expenses/']);
+const SCREENS=new Set(['/dashboard/','/calendar/','/appointments/','/customers/','/messages/','/chat/','/tech-team/','/tech-team/leaderboard/','/contest/','/my-contest/','/billing/','/reports/','/expenses/','/supplies/']);
 export const refreshes=path=>SCREENS.has(path);
 const TURN=600;
 let turning=0;

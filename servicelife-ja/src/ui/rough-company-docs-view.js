@@ -6,7 +6,7 @@ import {documentLink} from '../core/local-files.js';
 import {docLightbox} from './rough-bookings-view.js';
 import {dayText,dueNode,DUE_CHOICES,dueIn,dueOrder as dueFirst,dueSum,art} from './rough-due-parts.js';
 
-// The tab 会社の書類 of 資格・車両・書類 (rough-due-view.js; 事業所の登録書類 until then): the business's own papers (届出・許可証・保険の証書など), by department.
+// 会社の書類 (事業所の登録書類 until then): the business's own papers (届出・許可証・保険の証書など), by department.
 // A PDF is kept as it is; a photo is kept and also turned into an A4 PDF for submitting (in this browser).
 // 「新版を追加」 keeps the earlier versions. 会社管理者 only. Files chosen in the sample stay while the page is open.
 const input=(value,attrs={})=>{const x=el('input',{type:'text',...attrs});x.value=value||'';return x;};
@@ -114,5 +114,5 @@ export function roughCompanyDocsView(){
   el('div',{class:'rough-bk-foot'},count));
  paint();
  const onChange=()=>paint();addEventListener('rough-assets',onChange);
- return {title:'事業所の登録書類',titleIcon:'folder-open',node,add:()=>docDialog(null,paint),addLabel:'書類を登録',mount(){},dispose(){removeEventListener('rough-assets',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+ return {title:'会社の書類',titleIcon:'file-contract',node,add:()=>docDialog(null,paint),addLabel:'書類を登録',mount(){},dispose(){removeEventListener('rough-assets',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

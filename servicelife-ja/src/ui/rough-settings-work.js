@@ -1,6 +1,6 @@
 import {el,button,icon} from './elements.js';
 import {sw,asList} from './rough-switch.js';
-import {toast,roughDialog,field,clipText,tipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
+import {toast,roughDialog,pageHead,field,clipText,tipText,askDelete,confirmPopup,departmentNames,ROLE_NAMES} from './rough-settings-view.js';
 import {listFace} from './rough-face.js';
 import {STAFF,TEAMS,keepStaff,PAY_HOW,PAY_EXTRA,payExtra,payExtraNext,setPayExtra,soloStaff,staffAvatar,photoFromFile,PHOTO_ERRORS,removeStaff,KEEP_YEARS,newStaffId,idOf,nameOf,setPay,payNextOf,paidCostMoves,payNext,payCloseFrom,setPayClose,addStaff,staffColor,colorPicker,STAFF_COLORS,PART_KINDS,inShift,UNPAID_KIND,payClose,payPeriodOf,ADDED_KINDS_MAX,addedKinds,kindUses,WORK_KIND,JOB_KIND,shiftState,keepShifts} from './rough-staff.js';
 import {TODAY} from './rough-assets.js';
@@ -12,6 +12,8 @@ import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
 import {GAP_CHOICES,gapFrom,setGapFrom} from './rough-gap.js';
 import {goalState,goalGroups,weekGoals,closedWeekday} from './rough-goals.js';
 import {groups,groupById,groupIdOf,groupPeople,groupDot,siteGroup,visitsAhead,shiftGroupDialog,removeShiftGroup} from './rough-groups.js';
+import {supplies,goalNames,setGoals} from './rough-supplies.js';
+import {countBox} from './rough-count.js';
 import {goalWeekDialog,WEEK_ORDER,beforeText} from './rough-goal-dialog.js';
 
 // Panels of 設定 made as rough drafts (叩き台) for the screens added on 2026-12-09:
@@ -19,11 +21,11 @@ import {goalWeekDialog,WEEK_ORDER,beforeText} from './rough-goal-dialog.js';
 //   and the teams 予約一覧 assigns like one person.
 // - 経費の種類と承認先: the kinds (each with the 勘定科目 it starts with), the 勘定科目 and the approvers in 経費の申請.
 // - 社内チャットのグループ: the groups, their 概要 and members.
+// - 備品の目標の数: the number each consumable should have, at the office and on each vehicle (rough-supplies.js).
 // - 広告の媒体: the media and their tagged booking links (集計レポートの広告の媒体).
 // Each list is kept in one place (rough-staff.js, rough-work-store.js, rough-ads.js) and the work
 // screens read it from there.
 
-const head=(title,text,action)=>[el('h2',{text:title}),el('p',{class:'root-setting-description',text}),action?el('div',{class:'rough-sub-inline'},action):''];
 // col: the heading as wide as the table under it, so its 追加 button ends at the table's right edge (a 600px column).
 const subHead=(title,action,col=false)=>el('div',{class:'rough-sub-inline'+(col?' rough-column':'')},el('h3',{class:'rough-sub-title',text:title}),action||null);
 const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
@@ -240,7 +242,7 @@ export function staffPanel(me,permsHref){
    el('td',{},actions(iconBtn('edit',p.name+'を編集',()=>personDialog(p,draw,me)),iconBtn('trash',p.name+'を削除',()=>removePerson(p,draw,me),'rough-icon-delete')))));
   const teams=Object.keys(TEAMS).map(t=>el('tr',{},el('td',{text:TEAMS[t].length+'人'}),el('td',{},el('strong',{class:'rough-strong'},clipText(t))),el('td',{},clipText(TEAMS[t].join('・'))),
    el('td',{},actions(iconBtn('edit',t+'を編集',()=>teamDialog(t,draw)),iconBtn('trash',t+'を削除',()=>removeTeam(t,draw),'rough-icon-delete')))));
-  panel.replaceChildren(...head('スタッフとチーム','スタッフの分類（現場・事務など）、一人ひとりの役割・部署・給与と、一緒に現場へ出るチームを登録します。勤怠管理・予約一覧の割り当て・社内チャット・経費・集計レポートの人件費に使います。',null),
+  panel.replaceChildren(...pageHead('スタッフとチーム',soloStaff()?'役割・部署・給与を登録します。\n勤怠管理・経費・集計レポートの人件費などに使います。':'次の内容を登録します。\n・スタッフの分類（現場・事務など）\n・一人ひとりの役割・部署・給与\n・一緒に現場へ出るチーム\n\n次の所で使います。\n・勤怠管理\n・予約一覧の割り当て\n・社内チャット\n・経費\n・集計レポートの人件費'),
    ...(soloStaff()?[]:[subHead('分類',addBtn('分類を追加',e=>shiftGroupDialog(null,draw,e.currentTarget)),true),
     table(['色','スタッフ','勤怠管理のシフト','名前',''],groups().map(g=>el('tr',{},el('td',{},groupDot(g)),el('td',{text:groupPeople(g.id).length+'人'}),el('td',{text:g.shift===false?'追加しない':'追加する'}),el('td',{},el('strong',{class:'rough-strong'},clipText(g.name))),
      el('td',{},actions(iconBtn('edit',g.name+'を編集',e=>shiftGroupDialog(g,draw,e.currentTarget)),g===siteGroup()?null:iconBtn('trash',g.name+'を削除',()=>removeShiftGroup(g,draw),'rough-icon-delete'))))),'',[56,88,136,0,72]),
@@ -262,7 +264,7 @@ export function attendancePanel(staffHref){
  // The people who hand in no shifts, by name.
  const quiet=()=>STAFF.filter(p=>inShift(p.id)&&!submits(p.id)).map(p=>p.name);
  const draw=()=>{
-  panel.replaceChildren(...head('勤怠管理','勤怠管理の画面の、事業所全体の決まりです。一人ひとりのシフトの形（曜日・時間・毎月休む日）は、勤怠管理の表の右の「操作」の「…」から決めます。',null),
+  panel.replaceChildren(...pageHead('勤怠管理','勤怠管理の画面の、事業所全体の決まりです。\n\n一人ひとりのシフトの形（曜日・時間・毎月休む日）は、別です。\n勤怠管理の表の右の「操作」の「…」から決めます。'),
    subHead('給与の締め日'),line('締め日',payCloseText()+closeFromText(),iconBtn('edit','給与の締め日を編集',()=>payCloseDialog(draw))),
    note('給料を締める日です。勤怠管理で、この期間ごとの出勤日数と稼働時間を見ます。'),
    subHead('早出・残業・早退'),line('何分から数えるか',gapFrom()+'分',iconBtn('edit','早出・残業・早退の数え方を編集',()=>gapDialog(draw))),
@@ -280,6 +282,27 @@ export function attendancePanel(staffHref){
     el('td',{},k[0]===UNPAID_KIND?actions(null,null):actions(iconBtn('edit',k[1]+'を編集',()=>timeKindDialog(k,draw)),iconBtn('trash',k[1]+'を削除',()=>removeTimeKind(k,draw),'rough-icon-delete'))))),'勤務の内訳は未登録です。',[96,0,72]),
    note('勤務の中の時間（移動・休憩など）を分ける種類です。ダッシュボードのタイマーと、勤怠管理の勤務の記録で選びます。どれにも入らない時間は「勤務」、予約のタイマーの時間は「作業」です。休憩は払わない時間で、変えられません。足せるのは'+ADDED_KINDS_MAX+'つまでです。'));
  };
+ draw();return panel;
+}
+
+// 備品の目標の数 (2026-12-24 本人), made as 目標人数 is: the table shows it, one window sets every line.
+const GOAL_AT=[['office','事務所'],['car','車両1台']];
+function supplyGoalDialog(draw){
+ const rows=goalNames().map(n=>[n,GOAL_AT.map(([k,t])=>countBox(supplies.goals[n]?.[k]??'',n+'の'+t,{unit:'',max:9999}))]);
+ const line=(head,cells,cls)=>el('div',{class:'rough-goal-line '+cls},el('span',{class:'rough-goal-day'},head),cells);
+ roughDialog('備品の目標の数を設定',el('div',{class:'rough-form rough-goal-form rough-sup-goals',style:'--goal-cols:'+GOAL_AT.length},
+  line('',GOAL_AT.map(([,t])=>el('span',{class:'rough-goal-head',text:t})),'is-head'),rows.map(([n,boxes])=>line(clipText(n),boxes.map(b=>b.node),'is-week'))),
+  {width:480,saveLabel:'保存',tip:'いつも置いておきたい数を、消耗品ごとに決めます。\n現在の数がこれより少なくなると、「不足」と出ます。\n\n・事務所：事務所に置く数です。\n・車両1台：どの車両にも、同じ数を使います。\n\n空けた所は、目標なしになります。\n「備品を編集」で個別に決めた数は、ここを変えても残ります。',onSave(){
+   setGoals(Object.fromEntries(rows.map(([n,boxes])=>[n,Object.fromEntries(GOAL_AT.map(([k],i)=>[k,Number(boxes[i].value)||null]))])));draw();toast('備品の目標の数を保存しました');}});
+}
+export function suppliesPanel(listHref){
+ const panel=panelOf('supplies');
+ const draw=()=>{const names=goalNames();
+  panel.replaceChildren(...pageHead('備品の目標の数','いつも置いておきたい消耗品の数を、事務所と車両1台で決めます。'),
+   subHead('目標の数',names.length?iconBtn('edit','備品の目標の数を設定',()=>supplyGoalDialog(draw)):null,true),
+   table(['品名',...GOAL_AT.map(([,t])=>t)],names.map(n=>el('tr',{},el('td',{},el('strong',{class:'rough-strong'},clipText(n))),...GOAL_AT.map(([k])=>el('td',{text:supplies.goals[n]?.[k]??'—'})))),'消耗品は未登録です。',[0,120,120]),
+   note('現在の数がこの数より少なくなると、備品の画面に「不足」と出て、管理者の通知（ベル）とダッシュボードでも知らせます。1つの置き場所だけ変える時は、備品の画面の「備品を編集」で個別に決めます。'),
+   el('p',{class:'root-setting-help'},'品名の追加と、数の確認は ',el('a',{href:listHref,text:'備品'}),' で行います。'));};
  draw();return panel;
 }
 
@@ -301,13 +324,13 @@ function wordRows(list,label,draw,placeholder,canDelete=()=>true){
 // A kind and the 勘定科目 its expenses start with. Renaming a kind keeps its code; expenses already entered keep
 // the kind and code they were saved with.
 function kindDialog(item,draw){
- const box=text(item||'',{maxlength:'30',placeholder:'例：駐車場代'}),code=pick([['','なし'],...work.codes.map(c=>[c.code,codeLabel(c.code)])],item?codeFor(item):'');
+ const box=text(item||'',{maxlength:'30',placeholder:'例：保険料'}),code=pick([['','なし'],...work.codes.map(c=>[c.code,codeLabel(c.code)])],item?codeFor(item):'');
  const f=field('種類',box,600),fCode=field('自動で入る勘定科目',code,600,null,'この種類の経費を入れる時に、この勘定科目が自動で入ります。\n経費を入れる人が、その経費だけ変えられます。');
  roughDialog(item?'種類を編集':'種類を追加',el('div',{class:'rough-form'},f,fCode),{width:440,saveLabel:item?'保存':'追加',onSave(){
   f.setError('');const v=box.value.trim();
   if(!v){f.setError('種類を入れてください。');box.focus();return '入力を確認してください。';}
   if(work.kinds.some(x=>x!==item&&x===v)){f.setError('同じ種類があります。');box.focus();return '入力を確認してください。';}
-  if(item){work.kinds[work.kinds.indexOf(item)]=v;delete work.kindCodes[item];}else work.kinds.push(v);
+  if(item){work.kinds[work.kinds.indexOf(item)]=v;delete work.kindCodes[item];work.carKinds=work.carKinds.map(x=>x===item?v:x);}else work.kinds.push(v);
   if(code.value)work.kindCodes[v]=code.value;else delete work.kindCodes[v];
   keepWork();draw();toast(item?'種類を保存しました':'種類を追加しました');}});
 }
@@ -328,21 +351,21 @@ export function expenseKindsPanel(){
  const move=(list,x,d)=>{const i=list.indexOf(x),j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];keepWork();draw();};
  const kindRows=()=>work.kinds.map(x=>el('tr',{},el('td',{},actions(iconBtn('arrow-up','上へ',()=>move(work.kinds,x,-1)),iconBtn('arrow-down','下へ',()=>move(work.kinds,x,1)))),el('td',{},clipText(x)),el('td',{},clipText(codeLabel(codeFor(x))||'—')),
   el('td',{},actions(iconBtn('edit',x+'を編集',()=>kindDialog(x,draw)),
-   iconBtn('trash',x+'を削除',async()=>{if(!await askDelete(x,'登録済みの経費の種類は、そのまま残ります。',null,'経費の種類'))return;work.kinds.splice(work.kinds.indexOf(x),1);delete work.kindCodes[x];keepWork();draw();toast('種類を削除しました');},'rough-icon-delete')))));
+   iconBtn('trash',x+'を削除',async()=>{if(!await askDelete(x,'登録済みの経費の種類は、そのまま残ります。',null,'経費の種類'))return;work.kinds.splice(work.kinds.indexOf(x),1);delete work.kindCodes[x];work.carKinds=work.carKinds.filter(k=>k!==x);keepWork();draw();toast('種類を削除しました');},'rough-icon-delete')))));
  const codeRows=()=>work.codes.map(c=>el('tr',{},el('td',{text:c.code}),el('td',{},clipText(c.name)),
   el('td',{},actions(iconBtn('edit',c.code+'を編集',()=>codeDialog(c,draw)),
    iconBtn('trash',c.code+'を削除',async()=>{if(!await askDelete(c.code+' '+c.name,'登録済みの経費の勘定科目は、そのまま残ります。この勘定科目が自動で入る種類は「なし」になります。',null,'勘定科目'))return;
     work.codes.splice(work.codes.indexOf(c),1);for(const k of Object.keys(work.kindCodes))if(work.kindCodes[k]===c.code)delete work.kindCodes[k];keepWork();draw();toast('勘定科目を削除しました');},'rough-icon-delete')))));
- const draw=()=>panel.replaceChildren(...head('経費の種類と承認先','経費を入れる時に選ぶ種類と勘定科目、申請を確かめる承認先を決めます。',null),
+ const draw=()=>panel.replaceChildren(...pageHead('経費の種類と承認先','経費を入れる時に選ぶ、種類と勘定科目を決めます。\n申請を確かめる承認先も、ここで決めます。'),
   subHead('種類',addBtn('種類を追加',()=>kindDialog(null,draw))),
   table(['並び','種類','自動で入る勘定科目',''],kindRows(),'種類は未登録です。',[80,0,240,72]),
-  note('並びの順に、経費の申請の「種類」に出ます。ここにない種類は、申請する人が「自分で入力」で書けます。「広告」は、集計レポートの広告費に数えます。'),
+  note('並びの順に、「経費を追加」の「種類」に出ます。ここにない種類は、入れる人が「自分で入力」で書けます。「広告」は、集計レポートの広告費に数えます。'),
   subHead('勘定科目',addBtn('勘定科目を追加',()=>codeDialog(null,draw))),
   table(['番号','名前',''],codeRows(),'勘定科目は未登録です。',[96,0,72]),
   note('会計ソフト（Xero・MYOB）で使っている勘定科目を入れます。経費の画面のCSVに番号が出て、会計ソフトへそのまま渡せます。見本の番号は例です。'),
   soloStaff()?note('1人の事業所なので、承認先はありません（入れた経費がそのまま記録になります）。'):subHead('承認先',addBtn('承認先を追加',()=>wordDialog('承認先を追加','承認先',work.routes,null,draw,'例：現場責任者'))),
   soloStaff()?'':table(['並び','承認先',''],wordRows(work.routes,'承認先',draw,'例：現場責任者',()=>work.routes.length>1),'承認先は未登録です。',[80,0,72]),
-  soloStaff()?'':note('申請する人が承認先を選びます。確かめるのは管理者権限以上のスタッフです。承認先は最低1つ必要です。'));
+  soloStaff()?'':note('本人の立替えの申請に、一番上の承認先が自動で入ります。変える時は、経費の明細の「編集」で選びます。確かめるのは管理者権限以上のスタッフです。承認先は最低1つ必要です。'));
  draw();return panel;
 }
 
@@ -368,7 +391,7 @@ export function chatGroupsPanel(){
  const draw=()=>{
   const rows=work.groups.map(g=>el('tr',{},el('td',{text:g.members?g.members.length+'人':'全員'}),el('td',{},el('strong',{class:'rough-strong'},clipText(g.label))),el('td',{},clipText(g.about||'—')),
    el('td',{},actions(iconBtn('edit',g.label+'を編集',()=>groupDialog(g,draw)),g.fixed?null:iconBtn('trash',g.label+'を削除',async()=>{if(!await askDelete(g.label,'このグループのメッセージも見られなくなります。',null,'グループ'))return;work.groups.splice(work.groups.indexOf(g),1);keepWork();draw();toast('グループを削除しました');},'rough-icon-delete')))));
-  panel.replaceChildren(...head('社内チャットのグループ','社内チャットのグループと、その概要・メンバーを決めます。1対1のチャットは、スタッフごとに自動でできます。',soloStaff()?null:addBtn('グループを追加',()=>groupDialog(null,draw))),
+  panel.replaceChildren(...pageHead('社内チャットのグループ','社内チャットのグループと、その概要・メンバーを決めます。\n1対1のチャットは、スタッフごとに自動でできます。',soloStaff()?null:addBtn('グループを追加',()=>groupDialog(null,draw))),
    soloStaff()?note('1人の事業所なので、社内チャットは「マイチャット」（自分用のメモとタスク）だけです。'):table(['メンバー','グループ','概要',''],rows,'グループは未登録です。',[72,150,0,72]),
    soloStaff()?'':note('メンバーでない人には、そのグループは出ません。「全体のお知らせ」は全員が入り、削除できません。'));
  };
@@ -390,7 +413,7 @@ function mediumDialog(draw){
 }
 export function adsPanel(reportsHref){
  const panel=panelOf('ads');
- const draw=()=>panel.replaceChildren(...head('広告の媒体','予約フォームへのリンクを置く媒体（広告・チラシ・Googleマップなど）を登録します。媒体ごとに別のリンクができ、どの媒体から来た予約かが分かります。集計レポートで、媒体ごとの予約と売上を数えます。',addBtn('媒体を追加',()=>mediumDialog(draw))),
+ const draw=()=>panel.replaceChildren(...pageHead('広告の媒体','予約フォームへのリンクを置く媒体を登録します。\n広告・チラシ・Googleマップなどです。\n\n媒体ごとに別のリンクができます。\nどの媒体から来た予約かが分かります。\n集計レポートで、媒体ごとの予約と売上を数えます。',addBtn('媒体を追加',()=>mediumDialog(draw))),
   table(['リンクの目印','媒体',''],media().map(m=>el('tr',{},el('td',{},el('code',{text:'?via='+m.key})),el('td',{},el('strong',{class:'rough-strong'},clipText(m.name))),
    el('td',{},actions(iconBtn('copy',m.name+'のリンクをコピー',()=>copyLink(m)),iconBtn('trash',m.name+'を削除',async()=>{if(!await askDelete(m.name,'これまでの予約に残った媒体の名前は、そのまま残ります。',null,'媒体'))return;removeMedium(m);draw();toast('媒体を削除しました');},'rough-icon-delete'))))),'媒体は未登録です。',[160,0,72]),
   el('p',{class:'root-setting-help'},'予約フォームの元のリンクは ',el('code',{text:FORM_URL}),'（見本）。リンクから来なかった予約は「不明（直接）」になります。数字は ',el('a',{href:reportsHref,text:'集計レポート'}),' で見ます。'));

@@ -1,10 +1,12 @@
+import {BELL} from './rough-bell-kinds.js';
 import {needsAction,openedNotices,bookingHref,teamOf} from './rough-bookings-view.js';
 import {expenseAlerts,expenseHref,expenseById} from './rough-expenses-view.js';
 import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,dueHref,assets,dueState,dueSince,latest} from './rough-assets.js';
 import {soloStaff,idOf,ymd,markEdits,leaveIdOn} from './rough-staff.js';
 import {dmId,BK} from './rough-chat-store.js';
 import {routeHash} from '../core/router.js';
-import {askOther,askById} from './rough-shift-submit.js';
+import {askOther,askById,shiftChores} from './rough-shift-submit.js';
+import {lowList,lowRise,placeName} from './rough-supplies.js';
 import {choreId} from './rough-bell-read.js';
 
 // 用事: what someone has to do, gathered in one place for the dashboard's 対応が必要 and
@@ -25,6 +27,14 @@ const lastEvent=b=>Math.max(b.got||0,...(b.events||[]).map(e=>e.t));
 const bookingLine=(role,{b,kind,text,step,away,since,key})=>({ref:{type:'booking',id:b.no},kind,text,b,away,href:workHref(role,b.no,step),label:opensBookings(role)?'予約一覧で開く':'開く',
  id:choreId(kind,b.no,away?away.id:(since??'')+'|'+(key||'')),since:away?null:since,guess:(away&&awaySince(away))??lastEvent(b)});
 const dueLine=(x,item,due)=>({...x,id:choreId(x.ref.type,x.ref.id,item,due,dueState(due).key),since:dueSince(due)});
+// 備品の不足 (管理者権限以上, red; 2026-12-24 本人「下回った場合は補充が必要だよ…鈴の通知を出してあげたら」): one line for all of them. level:
+// one more line short, and it comes again, unread (rough-bell-read.js). No card for a chat (no ref), so it stands with 勤怠's lines.
+function supplyChores(role){
+ const low=isAdmin(role)?lowList():[];if(!low.length)return [];
+ const [s]=low,names=new Set(low.map(x=>x.name)).size;
+ return [{kind:BELL.supplies,text:s.name+(low.length===1?'（'+(placeName(s)||'置き場所なし')+'）':(names>1?'など':' ')+low.length+'件')+'。補充が必要です',late:true,first:true,again:true,
+  href:routeHash(role,'/supplies/',new URLSearchParams({rough:'1',show:'low'})),label:'備品を開く',id:'supplies|low',level:lowRise(),guess:Math.max(...low.map(x=>+new Date(x.log.at(-1).at)))}];
+}
 // Told once, and off 対応が必要 since someone opened them: only the bell still shows them.
 export const openedChores=(me,role)=>openedNotices().filter(({b})=>isAdmin(role)||involves(b,me)).map(x=>bookingLine(role,x));
 export function chores(me,role){
@@ -33,10 +43,13 @@ export function chores(me,role){
   // 担当の替えが必要 (a person off or late on an assigned booking): 管理者権限以上 only, who change the assignment; it opens on 割り当て.
   // The dashboard's 対応が必要 and the bell read this one list, so a line goes from both at once when it is put right.
   ...needsAction().filter(({b,away})=>away?admin:admin||involves(b,me)).map(x=>bookingLine(role,x)),
+  // 人員の不足・シフトの未提出・打刻の修正の申請. They have no card for a chat (no ref).
+  ...shiftChores(me,role),
+  ...supplyChores(role),
   ...expenseAlerts(me,role).map(x=>({ref:{type:'expense',id:x.id},kind:x.kind,text:x.text,by:x.by,href:expenseHref(x.id),label:'経費を開く',id:choreId('expense',x.id,x.kind,x.t),since:x.t})),
-  ...(admin?vehicleAlerts().map(a=>dueLine({ref:{type:'vehicle',id:a.v.id},kind:'車両の期限',text:a.text,href:vehicleHref(a.v.id),label:'車両を開く'},a.it.name,a.it.due)):[]),
-  ...licenceAlerts(admin?null:me).map(a=>dueLine({ref:{type:'licence',id:a.l.id},kind:'資格の期限',text:a.text,by:a.l.who,href:dueHref('licences',{id:a.l.id}),label:'スタッフの資格を開く'},'',a.l.due)),
-  ...(role==='company_admin'?docAlerts().map(a=>dueLine({ref:{type:'doc',id:a.d.id},kind:'書類の期限',text:a.text,href:dueHref('docs'),label:'会社の書類を開く'},'',latest(a.d).due)):[]),
+  ...(admin?vehicleAlerts().map(a=>dueLine({ref:{type:'vehicle',id:a.v.id},kind:BELL.vehicle,text:a.text,href:vehicleHref(a.v.id),label:'車両を開く'},a.it.name,a.it.due)):[]),
+  ...licenceAlerts(admin?null:me).map(a=>dueLine({ref:{type:'licence',id:a.l.id},kind:BELL.licence,text:a.text,by:a.l.who,href:dueHref('licences',{id:a.l.id}),label:'スタッフの資格を開く'},'',a.l.due)),
+  ...(role==='company_admin'?docAlerts().map(a=>dueLine({ref:{type:'doc',id:a.d.id},kind:BELL.doc,text:a.text,href:dueHref('docs'),label:'会社の書類を開く'},'',latest(a.d).due)):[]),
  ];
 }
 // Where to ask about it in 社内チャット: a booking in its own conversation (ServiceTitan: the talk

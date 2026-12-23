@@ -78,8 +78,8 @@ export function bookingEditor(data, record = null) {
   return node;
 }
 
-export function bookingsView(data, query) {
-  if (roughMode(query)) return roughBookingsView(query);
+export function bookingsView(data, query, accountName) {
+  if (roughMode(query)) return roughBookingsView(query, accountName);
   const state = initialBookingState(query);
   const section = el('section', { class: 'bookings-content' });
   const filters = el('div', { class: 'filters', role: 'search', 'aria-label': '予約を絞り込む' });

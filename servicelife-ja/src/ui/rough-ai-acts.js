@@ -58,7 +58,7 @@ export const ACTS={
    // No kind said: the one that needs it (期限切れ・近い), when there is only one.
    if(!type&&pick.length>1){const due=pick.filter(l=>c.dueState?.(l.due)&&['over','m1','m3'].includes(c.dueState(l.due).key));if(due.length===1)pick=due;}
    const whose=who===me?'':who+'さんの';
-   if(!pick.length)return {text:whose+(type?'「'+type[1]+'」の':'')+'資格・免許は、まだ登録されていません。資格・車両・書類の「スタッフの資格」の「資格・免許を登録」から登録します。'};
+   if(!pick.length)return {text:whose+(type?'「'+type[1]+'」の':'')+'資格・免許は、まだ登録されていません。資格・車両の「スタッフの資格」の「資格・免許を登録」から登録します。'};
    if(pick.length>1)return {text:'どの資格・免許ですか。',choices:pick.map(l=>({label:l.name,say:(who===me?'':who+'の')+l.name+'を更新した'}))};
    const l=pick[0];
    return {draft:{id:l.id,who:l.who,name:l.name,number:newNumber(t)||l.number||'',due:newDue(c,t,h,false),file:''}};

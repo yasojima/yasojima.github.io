@@ -1,3 +1,4 @@
+import {BELL} from './rough-bell-kinds.js';
 import {el,button} from './elements.js';
 import {shiftState,keepShifts,dayKey,idOf,nameOf,staffInfo,soloStaff} from './rough-staff.js';
 import {askById,askOn,askDates,shiftText,plannedShift,WEEK_HREF} from './rough-shift-submit.js';
@@ -53,5 +54,5 @@ export function adjustDialog(key,me,role){
   tip:'管理者から、この日の調整の依頼が届いています。\nシフトは今のままです。\n\n「チャットで相談」を押すと、依頼した人との個別のチャットが開くので、返事を送ります。\n\n管理者がシフトを直すか、調整を終えると、「調整中」の表示は消えます。'});
 }
 export const adjustBellItems=(me,role)=>soloStaff()?[]:Object.entries(adjusts()).filter(([k])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return ask?ask.state==='wait'&&ask.who===idOf(me):k.split('|')[0]===idOf(me);})
- .map(([k,a])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return {kind:'シフトの調整の依頼',text:(ask?askDates(ask):dayText(k.split('|')[1]))+'　'+a.text,color:'orange',id:'adjust|'+k+'|'+a.at,t:a.at,own:{get:()=>!!a.seen,set:on=>{if(!!a.seen!==on){a.seen=on;keepShifts();}}},open:()=>adjustDialog(k,me,role)};});
+ .map(([k,a])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return {kind:BELL.adjust,text:(ask?askDates(ask):dayText(k.split('|')[1]))+'　'+a.text,color:'orange',id:'adjust|'+k+'|'+a.at,t:a.at,own:{get:()=>!!a.seen,set:on=>{if(!!a.seen!==on){a.seen=on;keepShifts();}}},open:()=>adjustDialog(k,me,role)};});
 export const adjustKey=(who,date)=>adjusts()[dayKey(who,date)]?dayKey(who,date):'leave:'+askOn(who,date)?.id;

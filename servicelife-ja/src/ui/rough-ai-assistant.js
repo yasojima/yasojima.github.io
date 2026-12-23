@@ -2,7 +2,7 @@ import {el,button,icon} from './elements.js';
 import {ask,maySee,jobsFor,OUT_OF_SCOPE,roomFor,ACT_SAVE,ACT_UNDO,canUndo} from './rough-ai-agent.js';
 import {dueState,DUE_TABS} from './rough-assets.js';
 import {aiTestAvailable} from '../core/test-ai.js';
-import {openExpenseDraft} from './rough-expenses-view.js';
+import {openExpenseDraft,PAYS} from './rough-expenses-view.js';
 import {giveTasks,solo,taskById} from './rough-tasks.js';
 import {bookingHref,money,sampleBookings,when} from './rough-bookings-view.js';
 import {opensBookings} from './rough-chores.js';
@@ -12,6 +12,7 @@ import {bars} from './rough-reports-view.js';
 import {trendRows,pct} from './rough-attendance.js';
 import {bookingNext,askNext} from './rough-ai-next.js';
 import {YES} from './rough-ai-acts.js';
+import {startDate,moveDate,readDate,againDate,dateParts} from './rough-ai-date.js';
 import {mediaStrip} from './rough-media.js';
 import {mediaOf,mediaWord,countText} from './rough-ai-media.js';
 import {dayShort,timeText,hoursText} from './rough-ai-shift.js';
@@ -237,7 +238,9 @@ export function roughAssistant(){
  function setOpen(v,force){if(!v&&docked&&!force)return;if(!v&&docked){setDock(false,()=>setOpen(false,true));return;}open=v;panel.hidden=!v;launcher.hidden=v;if(v&&!sessionStorage.getItem(BOX_KEY))nearHim();if(v)requestAnimationFrame(roomForPeek);launcher.classList.toggle('is-open',v);launcher.setAttribute('aria-expanded',String(v));launcher.setAttribute('aria-label',v?'スキマくんAIを閉じる':'スキマくんAIを開く');if(v){paint();fit();box.focus();}}
 
  const bubble=(from,...body)=>el('div',{class:'rough-ai-msg is-'+from},...body);
- const card=m=>{const a=m.answer;return a?answer(a,m):'';};
+ // drawing: the turn being drawn, for the wished times under its bookings (nextStep).
+ let drawing=null;
+ const card=m=>{const a=m.answer;drawing=m;return !a?'':a.job==='date'?bubble('ai',...dateBody(m)):answer(a,m);};
  // A screen of the person's own menu (only the ones they can open): its link and name.
  // A route may name a tab (/licenses/?tab=vehicles): the menu's link with that tab, called by the tab's name.
  const screen=route=>{const [path,q]=route.split('?'),a=[...document.querySelectorAll('nav.menu a')].find(x=>(x.getAttribute('href')||'').replace(/^#[a-z_]*/,'')===path);if(!a)return null;
@@ -251,17 +254,25 @@ export function roughAssistant(){
  // drawn from the app's data by their numbers.
  const bookingRef=no=>refCard({type:'booking',id:no},who.me,who.role);
  // One next step under the bookings shown: why they stand still, and the button that opens that place (rough-ai-next.js).
- const nextStep=nos=>{const list=nos.map(no=>sampleBookings().find(b=>b.no===no)).filter(b=>b&&maySee(b,who.me,who.role)),n=list.length?bookingNext(list,who.role):null;
+ const dateLink=(href,text)=>el('a',{class:'rough-side rough-chat-refopen',href,text,onclick:()=>setOpen(false)});
+ const dateBody=m=>dateParts(m.date,{go:(act,at,said)=>dateGo(m,act,at,said),link:dateLink,busy:!!busy,role:who.role});
+ const shownOf=nos=>nos.map(no=>sampleBookings().find(b=>b.no===no)).filter(b=>b&&maySee(b,who.me,who.role));
+ const nextStep=nos=>{if(drawing?.date)return [el('div',{class:'rough-ai-next'},...dateBody(drawing))];const list=shownOf(nos),n=list.length?bookingNext(list,who.role):null;
   return n?[el('p',{style:'margin-top:10px',text:n.text}),...(n.href?[el('div',{class:'rough-ai-acts',style:'justify-content:flex-start'},el('a',{class:'rough-side rough-chat-refopen',href:n.href,text:n.label,onclick:()=>setOpen(false)}))]:[])]:[];};
  const expenseRef=id=>refCard({type:'expense',id},who.me,who.role);
  const taskRef=id=>refCard({type:'task',id},who.me,who.role);
  // A line of a draft; the fields just changed in the talk are marked.
- const field=(k,v,a,label=k)=>el('div',{class:'rough-ai-line'},el('span',{text:k}),el('strong',{text:v}),a.edited?.includes(label)?el('small',{class:'rough-ai-sub',text:'直しました',style:'margin-left:6px;color:#2e7d32'}):'');
+ const field=(k,v,a,label=k)=>el('div',{class:'rough-ai-line'},el('span',{text:k,style:k==='支払った人'?'white-space:nowrap':''}),el('strong',{text:v}),a.edited?.includes(label)?el('small',{class:'rough-ai-sub',text:'直しました',style:'margin-left:6px;color:#2e7d32'}):'');
  // What the draft asks next: the fields it could not read, or what to change.
  // What the draft asks next: the fields it could not read, or 「こちらでよろしいですか」 (2026-12-12 本人: the
  // person says yes, and the AI does it). doing: what the AI will do on yes.
- const nextAsk=(a,doing)=>a.missing?.length?a.missing.join('・')+'が分かりませんでした。'+a.missing.join('・')+'を書いてください（例：'+(a.missing.includes('金額')?'金額は72.80ドル':a.missing.includes('種類')?'種類は燃料':'内容は段ボールを届ける')+'）。'
-  :'こちらでよろしいですか？「はい」と答えると、私が'+doing+'。直す所があれば書いてください。';
+ // 支払った人 is asked by itself, with its two answers as buttons (whoPaid): it is a question, not something misread.
+ const nextAsk=(a,doing)=>{const words=(a.missing||[]).filter(x=>x!=='支払った人');
+  return words.length?(a.start?'':words.join('・')+'が分かりませんでした。')+words.join('・')+'を書いてください（例：'+(words.includes('金額')?'金額は72.80ドル':words.includes('種類')?'種類は燃料':'内容は段ボールを届ける')+'）。'
+  :a.missing?.length?'':'こちらでよろしいですか？「はい」と答えると、私が'+doing+'。直す所があれば書いてください。';};
+ const whoPaid=m=>el('div',{class:'rough-ai-acts',style:'flex-wrap:wrap;justify-content:flex-start'},PAYS.map(p=>button(p,()=>submit(p),{disabled:!!busy||m!==talk().at(-1)})));
+ // The button of 経費を追加: 申請 for 本人の立替え, 追加 for 会社の支払い and in a business of one person.
+ const sendWord=pay=>!solo()&&pay===PAYS[0]?'申請':'追加';
  const yesButtons=(m,ready=true)=>el('div',{class:'rough-ai-acts'},button('やめる',()=>{m.done='cancel';keep();paint();}),button('はい',()=>submit('はい',m),{class:'primary',disabled:!ready||busy}));
  function answer(a,m){
   if(!a.ok)return bubble('ai',el('p',{class:a.denied?'rough-ai-warn':'',text:a.reason}));
@@ -282,18 +293,19 @@ export function roughAssistant(){
   // Done for the person (yes said): what it is now, its page, and 取り消す.
   if(a.confirmed||a.job==='undo')return resultCard(a,m);
   if(a.job==='act')return actCard(a,m);
-  if(a.job==='expense'){const d=a.draft,doing=solo()?'追加の画面に入れて開きます（最後の「追加」はあなたが押します）':'申請の画面に入れて開きます（最後の「申請」はあなたが押します）';
+  if(a.job==='expense'){const d=a.draft,doing='「経費を追加」に入れて開きます（最後の「'+sendWord(d.pay)+'」はあなたが押します）';
    // Nothing changed: only the question; the draft above stays as it is.
-   if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：金額は80ドル、支払方法は現金）。'}));
-   const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.fromPhoto?'今、私が領収書の写真から経費の申請の下書きを作りますね。':a.say||'経費の下書きを作りました。';
+   if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：金額は80ドル、会社の支払い）。'}),a.who?whoPaid(m):'');
+   const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.fromPhoto?'今、私が領収書の写真から経費の下書きを作りますね。':a.say||'経費の下書きを作りました。';
    return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:said}),
-    el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},field('種類',d.kind||'（まだ）',a),field('支払日',dayText(d.day),a),field('金額',d.sum?money(d.sum):'（まだ）',a),field('支払方法',d.pay,a),d.route?field('承認先',d.route,a):'',d.car?field('車両',d.car,a):'',d.memo?field('用途',d.memo,a):'',
+    el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},field('支払った人',d.pay||'（まだ）',a),field('支払日',dayText(d.day),a),field('種類',d.kind||'（まだ）',a),field('金額',d.sum?money(d.sum):'（まだ）',a),d.vendor?field('支払先',d.vendor,a):'',d.car?field('車両',d.car,a):'',d.memo?field('メモ',d.memo,a):'',d.route&&d.pay===PAYS[0]?field('承認先',d.route,a):'',
      a.check?.length?el('p',{class:'rough-ai-warn',text:a.check.join('・')+'は読み取りがあいまいです。確かめてください。'}):'',
      a.fromPhoto&&!m.done?el('p',{class:'rough-ai-sub',text:'写真から読んだ金額・日付は、領収書と見比べてください。開いた画面の「領収書」にも同じ写真を付けてください。'}):'',
      m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):m.done?'':yesButtons(m,!a.missing?.length)),
-    m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,doing)}));}
+    m.done||!nextAsk(a,doing)?'':el('p',{class:a.missing?.length&&!a.start?'rough-ai-warn':'',text:nextAsk(a,doing)}),
+    ...(m.done||!a.missing?.includes('支払った人')?[]:[el('p',{text:'お支払いは、本人の立替えと会社の支払いのどちらですか？'}),whoPaid(m)]));}
   if(a.job==='task'){const d=a.draft,doing=solo()||d.who===who.me?'タスクにします':d.who+'さんに頼みます';
-   if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：期日は金曜、担当はPriya）。'}));
+   if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：期日は金曜、担当は〇〇さん）。'}));
    const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.say||'タスクの下書きです。';
    return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:said}),
     el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},solo()?'':field('担当',d.who,a),field('内容',d.text||'（まだ）',a),field('期日',dayText(d.due),a),
@@ -324,10 +336,10 @@ export function roughAssistant(){
  // One line of a price: the service on its own line (the names are long), then unit price × count and the sum.
  const sumLine=(left,right,strong)=>el('div',{style:'display:flex;justify-content:space-between;gap:8px;font-size:13px;font-variant-numeric:tabular-nums'},el('span',{class:strong?'':'rough-ai-sub',text:left,style:strong?'font-weight:600':''}),el('strong',{text:right,style:'white-space:nowrap'}));
  // A table wider than the card scrolls sideways inside it, the first column (who・what) kept on the left (CLAUDE.md 6項).
- const keep=c=>{if(c?.style){c.style.position='sticky';c.style.left='0';c.style.background='#fbfcfb';}return c;};
+ const stick=c=>{if(c?.style){c.style.position='sticky';c.style.left='0';c.style.background='#fbfcfb';}return c;};
  const grid=(heads,rows)=>el('div',{style:'overflow-x:auto;max-width:100%'},el('table',{style:'width:100%;border-collapse:collapse;font-size:13px'},
-  el('thead',{},el('tr',{},heads.map((h,i)=>{const c=el('th',{scope:'col',text:h,style:'padding:4px 6px;border-bottom:1px solid var(--border);color:#5b6b62;font-weight:400;white-space:pre;vertical-align:bottom;'+(i?'text-align:right':'text-align:left')});return i?c:keep(c);}))),
-  el('tbody',{},rows.map(r=>el('tr',{},r.map((c,i)=>i?c:keep(c)))))));
+  el('thead',{},el('tr',{},heads.map((h,i)=>{const c=el('th',{scope:'col',text:h,style:'padding:4px 6px;border-bottom:1px solid var(--border);color:#5b6b62;font-weight:400;white-space:pre;vertical-align:bottom;'+(i?'text-align:right':'text-align:left')});return i?c:stick(c);}))),
+  el('tbody',{},rows.map(r=>el('tr',{},r.map((c,i)=>i?c:stick(c)))))));
  // How to use a screen (2026-12-11 本人): the help's own sentences in the chat's evidence card — the
  // screen, what it is for, the steps — with the screen and the help to open. Nothing of the AI's own.
  const go=(route,text)=>{const s=screen(route);return s?el('a',{class:'rough-side rough-chat-refopen',href:s.href,text,onclick:()=>setOpen(false)}):'';};
@@ -513,7 +525,7 @@ export function roughAssistant(){
  // Acting for the person (2026-12-12 本人、議事録50項「基本の動き方」; the shape is rough-ai-acts.js):
  // the steps by hand from the help, 「今、私が…しますね」, the evidence (the thing, each value now and
  // after, the papers) and the person's press. Only the press writes, through the screen's own save.
- const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・車両・書類を開く'}};
+ const ACT_LOOK={licence:{icon:'id-card',label:'資格',open:'資格・車両を開く'}};
  function guideLine(g){
   if(!g?.steps?.length)return '';
   return el('div',{style:'margin:0 0 6px;padding:6px 8px;border-radius:6px;background:#f3f6f4;font-size:12px;line-height:18px'},
@@ -547,11 +559,11 @@ export function roughAssistant(){
    m.done?'':el('p',{class:ready?'':'rough-ai-warn',text:next}));
  }
  // The yes (「いいよ」 or はい) came back checked once more: the AI does it with the screen's own save
- // (ACT_SAVE; a task as 社内チャット gives it; an expense into the screen's 申請 window, whose last press
+ // (ACT_SAVE; a task as 社内チャット gives it; an expense into the screen's 経費を追加 window, whose last press
  // stays the person's). Nothing is written before this. Afterwards (2026-12-12 本人 手順5): 「今こう
  // なりました」, the thing as it is now (drawn from the data, not the draft), the link to its row, and 取り消す.
  const LINK={licence:['/licenses/',r=>'id='+encodeURIComponent(r.id),'スタッフの資格でこの行を開く'],task:['/chat/',r=>{const t=taskById(r.id);return t?'room='+encodeURIComponent(t.room)+'&board=tasks':'';},'社内チャットで開く'],
-  expense:['/expenses/',r=>'id='+encodeURIComponent(r.id),'経費でこの申請を開く']};
+  expense:['/expenses/',r=>'id='+encodeURIComponent(r.id),'経費の画面で開く']};
  const pageLink=ref=>{const l=LINK[ref.type],s=l&&screen(l[0]);return s?el('a',{class:'rough-side rough-chat-refopen',href:s.href+(s.href.includes('?')?'&':'?rough=1&')+l[1](ref),text:l[2],onclick:()=>setOpen(false)}):'';};
  function doIt(d,m){
   const a=d.answer,me=who.me;
@@ -563,12 +575,12 @@ export function roughAssistant(){
    const made=giveTasks({text:t.text,due:t.due,people:[solo()?'':t.who],room:t.room||roomFor(me,t.who),by:solo()?'':me});
    m.result={ref:{type:'task',id:made[0].id},said:self?'タスクの追加が完了しました。今の内容はこちらです。':'依頼が完了しました。社内チャットにも届いています。'};asks(m,'task',t);toast(self?'タスクにしました':t.who+'さんに頼みました');}
   else if(a.job==='expense'){m.result={waiting:true};
-   openExpenseDraft(m.answer.draft,me,x=>{m.result={ref:{type:'expense',id:x.id},said:(solo()?'追加':'申請')+'が完了しました。今の内容はこちらです。'};asks(m,'expense',m.answer.draft);keep();paint();});}
+   openExpenseDraft(m.answer.draft,me,x=>{m.result={ref:{type:'expense',id:x.id},said:sendWord(x.pay)+'が完了しました。今の内容はこちらです。'};asks(m,'expense',{...m.answer.draft,kind:x.kind});keep();paint();});}
   d.done=true;m.done=true;
  }
  // The next thing asked under a result; the same words are not asked twice running.
  function asks(m,type,draft,undone=false){
-  const q=askNext(type,m.result.ref,draft,who.me,who.role,undone),was=talk().filter(x=>x!==m&&x.result?.ref).at(-1);
+  const q=askNext(type,m.result.ref,draft,who.me,who.role,undone,talk().map(x=>x.result?.ask?.kind).filter(Boolean)),was=talk().filter(x=>x!==m&&x.result?.ref).at(-1);
   if(q&&q.text!==was?.result.ask?.text)m.result.ask=q;
  }
  function undo(m){
@@ -584,7 +596,7 @@ export function roughAssistant(){
  function resultCard(a,m){
   const r=m.result;
   if(!r)return bubble('ai',el('p',{text:'少し待ってください…'}));
-  if(r.waiting)return bubble('ai',el('p',{text:'申請の画面に入れて開きました。内容を確かめて、最後の「'+(solo()?'追加':'申請')+'」を押してください。'}));
+  if(r.waiting)return bubble('ai',el('p',{text:'「経費を追加」に入れて開きました。内容を確かめて、最後の「'+sendWord(m.answer.draft?.pay)+'」を押してください。'}));
   const gone=r.undone&&r.ref.type==='task';
   return bubble('ai',el('p',{text:r.said}),gone?'':r.ref.type==='shift'?shiftNow(r.ref):refCard(r.ref,who.me,who.role),
    gone?'':el('p',{class:'rough-ai-sub',text:'念のため、リンクを開いて内容をご確認ください。'}),
@@ -606,6 +618,28 @@ export function roughAssistant(){
   // With an act's draft open, the photo is its paper (証書), not a receipt.
   const doc=acting()?.takesDoc||'領収書';attach.title=doc+'の写真を付ける';attach.setAttribute('aria-label',doc+'の写真を付ける');
  }
+ // 日時を決める in the talk (rough-ai-date.js): a press on that turn, or a message read as its answer. No AI is asked.
+ // The turn moved on from is closed (its buttons go), as is any other turn still open on the same booking.
+ const repaint=()=>document.querySelector('.rough-refresh')?.click();
+ function dateTurn(m,said,next){
+  const no=m.date.no;for(const x of talk())if(x.date&&x.date.no===no&&!x.date.closed)x.date.closed=true;
+  talk().push({text:said,answer:{ok:true,job:'date',nos:[no]},date:next,done:true});keep();paint();
+ }
+ function dateGo(m,act,at,said){
+  if(busy||m.date.closed||!who)return;
+  if(act==='keep')return dateTurn(m,said,{no:m.date.no,step:'stop',say:'承知しました。日時は確定したままです。'});
+  const next=moveDate(m.date,act,who.role,repaint,at);if(!next)return;
+  dateTurn(m,said,next);if(act==='pick')m.date.closed=at;if((act==='undo'||act==='undoAll')&&next.step==='pick')for(const x of talk())if(x.date?.step==='done'&&x.date.no===next.no)x.date.closed='undone';
+  keep();paint();
+ }
+ // A message typed while such a turn is the last one: true when it was its answer.
+ function dateSaid(m,text){
+  const r=readDate(m.date,text);if(!r)return false;
+  if(r.act)dateGo(m,r.act,r.at||'',text);
+  else if(r.again)dateTurn(m,text,againDate(m.date,r.say));
+  else{dateTurn(m,text,{no:m.date.no,step:'stop',say:r.say});if(r.open){setOpen(false);location.hash=r.open;}}
+  return true;
+ }
  // said: a choice pressed in an answer (sent as if typed); otherwise what is in the box.
  // on: the draft whose はい was pressed (two drafts may both be open).
  async function submit(said='',on=null){
@@ -613,6 +647,7 @@ export function roughAssistant(){
   // The turn before goes with the request, so 「違う」 and the details after a choice are read with it.
   // (A question back about a draft is not a turn of its own: the draft it asked about is.)
   const before=on||talk().filter(x=>x.answer?.ok&&!x.answer.unclear).at(-1),prev=before?{text:before.text,answer:before.answer,done:!!before.done,asked:!!before.result?.ask}:null;
+  if(!on&&!file&&before?.date&&!before.date.closed&&dateSaid(before,text)){if(!said){box.value='';fit();}box.focus();return;}
   // 「はい」 to 「こちらも更新しますか？」 is that request.
   const say=!on&&!file&&before?.result?.ask?.say&&YES.test(text)?before.result.ask.say:text;
   // A photo with an act's draft open is its paper: kept here, not read by the AI.
@@ -625,6 +660,9 @@ export function roughAssistant(){
   else if(m.answer.ok&&m.answer.job==='undo')undo(m);
   // A changed draft takes the place of the one before it (that one keeps no buttons).
   if(m.answer.ok&&m.answer.edited?.length&&before&&!before.done)before.done='replaced';
+  // The bookings shown stand still for a date the customer has wished for: it can be decided here.
+  const nos=m.answer.ok&&(m.answer.job==='booking'||m.answer.job==='media')?m.answer.nos?.length?m.answer.nos:m.answer.none?[m.answer.none]:[]:[];
+  if(nos.length){const d=startDate(shownOf(nos),who.role);if(d)m.date=d;}
   busy=false;keep();paint();box.focus();
  }
  // Called on every page: shown on the new screens only, for the signed-in person.
