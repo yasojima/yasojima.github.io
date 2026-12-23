@@ -16,6 +16,8 @@ export function dueState(due,today=TODAY){
  if(due<=addMonths(today,6))return {key:'m6',label:'6か月以内',cls:'is-near'};
  return {key:'ok',label:'期限内',cls:'is-ok'};
 }
+// When the reminder of a due date came: 3 months and 1 month before, and the day after it (9:00).
+export const dueSince=due=>{const k=dueState(due).key,d=new Date(k==='over'?due+'T09:00':addMonths(due,k==='m1'?-1:-3)+'T09:00');if(k==='over')d.setDate(d.getDate()+1);return +d;};
 export const alerting=due=>['over','m1','m3'].includes(dueState(due).key);
 
 // 車両の整備. Each vehicle has items with a due date (登録・保険・点検など). The item's work state is
@@ -121,8 +123,8 @@ export function vehicleAlerts(){
  const out=[];
  for(const v of assets.vehicles)for(const it of v.items){
   const s=dueState(it.due);
-  if(s.key==='over')out.push({v,it,text:v.label+'：'+it.name+(it.state==='todo'?' の期限が切れています':' は「完了」ですが、期限が過ぎています。次の期限を入れてください。'),late:true});
-  else if(alerting(it.due)&&it.state==='todo')out.push({v,it,text:v.label+'：'+it.name+' の期限まで'+s.label.replace('以内','を切りました'),late:false});
+  if(s.key==='over')out.push({v,it,text:v.label+'：'+it.name+(it.state==='todo'?'の期限が切れています':'は「完了」ですが、期限が過ぎています。次の期限を入れてください。'),late:true});
+  else if(alerting(it.due)&&it.state==='todo')out.push({v,it,text:v.label+'：'+it.name+'の期限まで'+s.label.replace('以内','を切りました'),late:false});
  }
  return out;
 }
@@ -143,7 +145,7 @@ export function saveLicence(l,next,file=null){
  keepAssets();return l;
 }
 export function licenceAlerts(who=null){
- return assets.licences.filter(l=>(!who||l.who===who)&&alerting(l.due)).map(l=>({l,text:l.who+'：'+l.name+(dueState(l.due).key==='over'?' の期限が切れています':' の期限まで'+dueState(l.due).label.replace('以内','を切りました')),late:dueState(l.due).key==='over'}));
+ return assets.licences.filter(l=>(!who||l.who===who)&&alerting(l.due)).map(l=>({l,text:l.who+'：'+l.name+(dueState(l.due).key==='over'?'の期限が切れています':'の期限まで'+dueState(l.due).label.replace('以内','を切りました')),late:dueState(l.due).key==='over'}));
 }
 // What a person lacks for a service on a date: [] when fine. Used by 予約一覧's assignment choices.
 export function lacksFor(who,service,date){
@@ -160,7 +162,7 @@ export const licenceNames=()=>[...new Set([...assets.licences.map(l=>l.name),...
 export const latest=d=>d.versions[d.versions.length-1];
 export const deptOf=d=>d.dept||'部署未設定';
 export function docAlerts(){
- return assets.docs.filter(d=>alerting(latest(d).due)).map(d=>({d,text:d.name+(dueState(latest(d).due).key==='over'?' の期限が切れています':' の期限まで'+dueState(latest(d).due).label.replace('以内','を切りました')),late:dueState(latest(d).due).key==='over'}));
+ return assets.docs.filter(d=>alerting(latest(d).due)).map(d=>({d,text:d.name+(dueState(latest(d).due).key==='over'?'の期限が切れています':'の期限まで'+dueState(latest(d).due).label.replace('以内','を切りました')),late:dueState(latest(d).due).key==='over'}));
 }
 
 // A photo becomes an A4 PDF for submitting, keeping its orientation and proportions; the original stays.

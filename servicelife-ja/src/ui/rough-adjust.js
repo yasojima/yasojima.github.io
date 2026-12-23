@@ -9,7 +9,7 @@ import {routeHash} from '../core/router.js';
 // 調整中 (2026-12-16 本人「基本的にはシフトを出します。それに対して管理者権限以上のあるスタッフから…調整してくれないみたいなのが
 // あったら、そこが調整中に表示が切り替わる」): a shift needs no answer; when 管理者 asks the person to move a day, the day shows
 // 調整中 to both until the shift is changed, the ask answered, or 管理者 ends it. The request is a message in their 1:1 chat with
-// the day's card, so the talk goes on there, and a line on the person's bell until opened.
+// the day's card, so the talk goes on there, and a line on the person's bell until it ends.
 // Every request asked stays in shiftState.adjustLog ([{key, text, by, byId, at}]) after it is ended (勤怠の履歴).
 // shiftState.adjusts = {key: {text, by, byId, at, seen}}; key: a person's day (dayKey), or 'leave:K-2' for a 休暇の申請 waiting.
 const ADJUST_TEXT='シフトの調整をお願いします。';
@@ -39,7 +39,7 @@ export const adjustHref=(ref,who,me,role,say='')=>routeHash(role,'/chat/',new UR
 
 const stampOf=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
 export const adjustBy=a=>a.by+'（'+stampOf(a.at)+'）';
-// What the open request is on (a day, or a 休暇の申請), for the link into the chat; and read, so it leaves the bell.
+// What the open request is on (a day, or a 休暇の申請), for the link into the chat; and read, as on the bell.
 export const adjustRef=(who,date)=>{const k=adjustKey(who,date);return k.startsWith('leave:')?{type:'leave',id:k.slice(6)}:{type:'shift',id:k};};
 export const seeAdjust=(who,date)=>{const a=adjustOn(who,date);if(a&&!a.seen){a.seen=true;keepShifts();}};
 // The person's own: what is asked of them, from the bell or from their day on the table; they answer in the chat.
@@ -52,6 +52,6 @@ export function adjustDialog(key,me,role){
  roughDialog('シフトの調整の依頼',body,{width:520,left:[button('チャットで相談',()=>go(adjustHref(ask?{type:'leave',id:ask.id}:{type:'shift',id:key},a.byId,me,role).replace('&adjust=1','')),{class:'rough-side'}),button('シフトを見る',()=>go(WEEK_HREF(role,idOf(who),date)),{class:'rough-side'})],
   tip:'管理者から、この日の調整の依頼が届いています。\nシフトは今のままです。\n\n「チャットで相談」を押すと、依頼した人との個別のチャットが開くので、返事を送ります。\n\n管理者がシフトを直すか、調整を終えると、「調整中」の表示は消えます。'});
 }
-export const adjustBellItems=(me,role)=>soloStaff()?[]:Object.entries(adjusts()).filter(([k,a])=>{if(a.seen)return false;const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return ask?ask.state==='wait'&&ask.who===idOf(me):k.split('|')[0]===idOf(me);})
- .map(([k,a])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return {kind:'シフトの調整の依頼',text:(ask?askDates(ask):dayText(k.split('|')[1]))+'　'+a.text,color:'orange',open:()=>adjustDialog(k,me,role)};});
+export const adjustBellItems=(me,role)=>soloStaff()?[]:Object.entries(adjusts()).filter(([k])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return ask?ask.state==='wait'&&ask.who===idOf(me):k.split('|')[0]===idOf(me);})
+ .map(([k,a])=>{const ask=k.startsWith('leave:')?askById(k.slice(6)):null;return {kind:'シフトの調整の依頼',text:(ask?askDates(ask):dayText(k.split('|')[1]))+'　'+a.text,color:'orange',id:'adjust|'+k+'|'+a.at,t:a.at,own:{get:()=>!!a.seen,set:on=>{if(!!a.seen!==on){a.seen=on;keepShifts();}}},open:()=>adjustDialog(k,me,role)};});
 export const adjustKey=(who,date)=>adjusts()[dayKey(who,date)]?dayKey(who,date):'leave:'+askOn(who,date)?.id;

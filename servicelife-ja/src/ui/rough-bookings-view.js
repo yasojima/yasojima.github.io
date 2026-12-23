@@ -737,35 +737,37 @@ const surveyLate=b=>{const d=new Date(b.survey.at);d.setDate(d.getDate()+1);d.se
 export const AWAY_KIND='担当の替えが必要';
 // A one-person business has no one to change to: the booking's date is what changes.
 const awayKind=()=>soloStaff()?'予約日時の変更が必要':AWAY_KIND;
+// since: when the item came up (the bell's time), null where the sample does not keep it; key: tells two items of one kind apart.
+const nextMorning=t=>{const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(MAIL_FROM,0,0,0);return +d;};
 export function needsAction(){
- const out=[],add=(b,kind,text)=>out.push({b,kind,text}),away=awayBookings();
+ const out=[],add=(b,kind,text,since=null,key='')=>out.push({b,kind,text,since,key}),away=awayBookings();
  for(const b of visible()){
   const s=statusOf(b);
   // The customer's cancel stays until the vendor checks it (one item, the money with it); an automatic one until opened.
-  if(asked(b))add(b,'お客様がキャンセル','お客様が予約をキャンセルしました。「キャンセルを確かめる」で、キャンセル料'+(refundable(b)>0.004?'と、受け取ったお金（'+money(refundable(b))+'）の扱い':'')+'を決めてください。');
+  if(asked(b))add(b,'お客様がキャンセル','お客様が予約をキャンセルしました。「キャンセルを確かめる」で、キャンセル料'+(refundable(b)>0.004?'と、受け取ったお金（'+money(refundable(b))+'）の扱い':'')+'を決めてください。',b.cancelAt);
   else if(b.status==='cancelled'&&!b.seen&&b.cancelBy!=='customer')add(b,'自動でキャンセル','催促の後も決済がなく、予約が自動でキャンセルされました。'+(refundable(b)>0.004?'受け取ったお金を返すかどうかを決めてください。':''));
   // A reply the customer mailed back (本番: the server receives it by the 受付番号 in the subject), until the vendor answers it in MSG or marks it read.
   // A request to change the quote is its own item below, until the quote is sent again.
   const said=openInbox(b).filter(m=>m.kind!=='change'||!asking(b));
-  if(said.length){const m=said.at(-1);add(b,'お客様からの返信','「'+m.text+'」（'+when(new Date(m.t))+'）。MSGで返事をするか、「確認済み」にしてください。');}
-  if((b.mails||[]).some(m=>m.failed))add(b,'メールの送信失敗','お客様へのメールを送れませんでした。予約の流れから、もう一度送ってください。');
+  if(said.length){const m=said.at(-1);add(b,'お客様からの返信','「'+m.text+'」（'+when(new Date(m.t))+'）。MSGで返事をするか、「確認済み」にしてください。',m.t);}
+  if((b.mails||[]).some(m=>m.failed))add(b,'メールの送信失敗','お客様へのメールを送れませんでした。予約の流れから、もう一度送ってください。',Math.max(...b.mails.filter(m=>m.failed).map(m=>m.t)));
   // An archived request waits for nothing (it comes back with 戻す).
   if(isArchived(b)){/* nothing to do */}
-  else if(s==='pick'&&surveyOpen(b)){if(surveyLate(b))add(b,'下見の終了がまだ','下見の日時（'+md(b.survey.at)+'）を過ぎましたが、下見の終了になっていません。下見が済んでいたら、下見の「終了」を押してください。');}
-  else if(wishGone(b))add(b,'希望の日時が過ぎた','お客様の希望の日時（'+b.slots.length+'件）が、全部過ぎました。「他の日時を提案」で、新しい日時を提案してください。');
-  else if(s==='pick')add(b,b.declined?'お客様の返事':'日時を決める',b.declined?'お客様から、提案した日時は都合が悪いと返事がありました'+(b.declined.words?'（「'+b.declined.words+'」）':'')+'。他の日時を決めてください。':b.survey?'下見が終わりました。見積書を付けて、予約日時を決めてください。':b.slots?.length?'お客様が希望した日時から、予約日時を決めてください。':'お客様と日時を相談して、予約日時を決めてください。');
-  if(s==='offered'&&asking(b))add(b,'変更の依頼','お客様から、見積書の変更の依頼がありました（「'+b.changeAsk.words+'」）。見積書を直して、送り直してください。');
-  if(s==='offered'&&replyLate(b)&&!isArchived(b))add(b,'返事の期日切れ','提案した日時へのお客様の返事が、期日までにありませんでした。');
+  else if(s==='pick'&&surveyOpen(b)){if(surveyLate(b))add(b,'下見の終了がまだ','下見の日時（'+md(b.survey.at)+'）を過ぎましたが、下見の終了になっていません。下見が済んでいたら、下見の「終了」を押してください。',nextMorning(b.survey.at));}
+  else if(wishGone(b))add(b,'希望の日時が過ぎた','お客様の希望の日時（'+b.slots.length+'件）が、全部過ぎました。「他の日時を提案」で、新しい日時を提案してください。',Math.max(...b.slots.map(x=>+new Date(x.at))));
+  else if(s==='pick')add(b,b.declined?'お客様の返事':'日時を決める',b.declined?'お客様から、提案した日時は都合が悪いと返事がありました'+(b.declined.words?'（「'+b.declined.words+'」）':'')+'。他の日時を決めてください。':b.survey?'下見が終わりました。見積書を付けて、予約日時を決めてください。':b.slots?.length?'お客様が希望した日時から、予約日時を決めてください。':'お客様と日時を相談して、予約日時を決めてください。',b.declined?.t??b.survey?.done?.t??b.got);
+  if(s==='offered'&&asking(b))add(b,'変更の依頼','お客様から、見積書の変更の依頼がありました（「'+b.changeAsk.words+'」）。見積書を直して、送り直してください。',b.changeAsk.t);
+  if(s==='offered'&&replyLate(b)&&!isArchived(b))add(b,'返事の期日切れ','提案した日時へのお客様の返事が、期日までにありませんでした。',b.late?null:toldDue(b,'reply'));
   if(s==='unpaid'&&b.failed&&!monthly(b))add(b,'引き落としの失敗','定期の自動引き落としに失敗しました。お金を受け取るまで訪問しません。');
-  else if(s==='unpaid'&&payLate(b)&&(unpaidRule()==='keep'||b.noChase))add(b,'決済の期日切れ',b.noChase?'決済の期日を過ぎました。この予約は自動の催促を止めているため、待つか取り消すかを決めてください。':'催促の後も決済がありません。自動でキャンセルしない設定のため、待つか取り消すかを決めてください。');
+  else if(s==='unpaid'&&payLate(b)&&(unpaidRule()==='keep'||b.noChase))add(b,'決済の期日切れ',b.noChase?'決済の期日を過ぎました。この予約は自動の催促を止めているため、待つか取り消すかを決めてください。':'催促の後も決済がありません。自動でキャンセルしない設定のため、待つか取り消すかを決めてください。',b.overdue?null:toldDue(b,'pay'));
   // A one-person business does every job itself, so there is nothing to assign.
   if(!soloStaff()&&['unpaid','fixed'].includes(s)&&!b.staff)add(b,'割り当てがまだ','割り当て（個人またはチーム）が決まっていません。');
-  if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。');
+  if(!soloStaff()&&s==='fixed')for(const x of (b.extra||[]).filter(y=>y.ok&&!y.staff))add(b,'割り当てがまだ','追加の日時（'+when(x.at)+'）の割り当てが決まっていません。',null,x.at);
   for(const x of away.filter(y=>y.b===b))out.push({b,kind:awayKind(),text:x.text,step:x.step,away:x});
-  if(s==='fixed'&&b.fieldDone)add(b,'作業終了の確認',b.fieldDone.by+' が、現場で作業を終了しました（'+fmt(b.fieldDone.t)+'）。金額を確かめて、作業終了のカードの「終了」を押してください。');
-  else if(s==='fixed'&&workLate(b))add(b,'作業終了がまだ','予約日時（'+md(lastWork(b))+'）を過ぎましたが、作業終了になっていません。作業が済んでいたら、作業終了のカードの「終了」を押してください。');
+  if(s==='fixed'&&b.fieldDone)add(b,'作業終了の確認',b.fieldDone.by+' が、現場で作業を終了しました（'+fmt(b.fieldDone.t)+'）。金額を確かめて、作業終了のカードの「終了」を押してください。',b.fieldDone.t);
+  else if(s==='fixed'&&workLate(b))add(b,'作業終了がまだ','予約日時（'+md(lastWork(b))+'）を過ぎましたが、作業終了になっていません。作業が済んでいたら、作業終了のカードの「終了」を押してください。',nextMorning(lastWork(b)));
   if(s==='done'&&!b.paid&&!b.bad&&b.failed&&!b.overdue&&!monthly(b))add(b,'引き落としの失敗','ご登録のカードから引き落とせませんでした。お客様に請求書と決済リンクを送りました。');
-  if(invoiceOwed(b)&&b.overdue)add(b,'請求書の期日切れ','請求書の支払いの期日（'+md(invDue(b))+'）を過ぎました。支払われない時は、「回収不能として閉じる」で閉じられます。');
+  if(invoiceOwed(b)&&b.overdue)add(b,'請求書の期日切れ','請求書の支払いの期日（'+md(invDue(b))+'）を過ぎました。支払われない時は、「回収不能として閉じる」で閉じられます。',dayEnd(invDue(b))<NOW?dayEnd(invDue(b))+1:null);
   if(s==='done'&&!b.paid&&!b.bad&&!b.voided&&!b.docs?.invoice&&!monthAfter(b))add(b,'受け取りの記録がまだ','作業は完了していますが、支払いの受け取りが記録されていません。');
   if(s==='done'&&ownBack(b)>0.004)add(b,'差額の返金','受け取った金額が確定金額より多いため、差額を返金してください。');
   // A booking taken off with money still held, until it is given back (a visit taken off when the customer ended the 定期 too:
@@ -776,11 +778,19 @@ export function needsAction(){
  // 1か月ごと: one item per month that is late or whose automatic payment failed, on the 定期's latest booking.
  for(const [id,s] of Object.entries(SERIES)){const last=seriesLast(id);if(!last||!visible().includes(last))continue;
   // The notice that the customer ended it goes once it is opened; money to give back stays an item of its own until it is.
-  if(s.ended?.by==='customer'&&!s.ended.seen)add(last,'お客様が定期をやめた','お客様が、メールから定期をやめました（'+md(s.ended.t)+'）。'+(s.ended.off.length?'予約日時が来ていない予約（'+s.ended.off.length+'件）を取り消しました。':''));
+  if(s.ended?.by==='customer'&&!s.ended.seen)add(last,'お客様が定期をやめた','お客様が、メールから定期をやめました（'+md(s.ended.t)+'）。'+(s.ended.off.length?'予約日時が来ていない予約（'+s.ended.off.length+'件）を取り消しました。':''),s.ended.t);
   // 全額前払い・1か月ごと: a month paid ahead whose visits will not all happen (定期を終えた, or its end day in that month).
-  for(const k of Object.keys(s.bills||{})){const v=unusedOf(s,k);if(v>0.004)add(last,'定期の返金',monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を、まだ返していません。定期のカードの「返金」から返してください。');}
+  for(const k of Object.keys(s.bills||{})){const v=unusedOf(s,k);if(v>0.004)add(last,'定期の返金',monthName(k)+'分で先に受け取ったお金のうち、行わない予約の分（'+money(v)+'）を、まだ返していません。定期のカードの「返金」から返してください。',null,k);}
   for(const [k,x] of Object.entries(s.bills||{}))if(!x.paid&&!x.bad&&(x.failed||x.overdue))add(last,x.overdue?'1か月分の期日切れ':'引き落としの失敗',
-   monthName(k)+'分の'+(x.overdue?'支払いの期日（'+md(x.due)+'）を過ぎました。':'自動の引き落としに失敗しました。お客様に決済リンクを送りました。')+(monthAhead(last)?'お金を受け取るまで、その月の予約は確定しません。':''));}
+   monthName(k)+'分の'+(x.overdue?'支払いの期日（'+md(x.due)+'）を過ぎました。':'自動の引き落としに失敗しました。お客様に決済リンクを送りました。')+(monthAhead(last)?'お金を受け取るまで、その月の予約は確定しません。':''),null,k);}
+ return out;
+}
+// The notices that leave 対応が必要 once the booking is opened (自動でキャンセル・お客様が定期をやめた), kept on the bell a month: each person's own mark says
+// whether they opened it (rough-bell-read.js).
+export function openedNotices(){
+ const out=[];
+ for(const b of visible())if(b.status==='cancelled'&&b.seen&&!b.cancelBy)out.push({b,kind:'自動でキャンセル',text:'催促の後も決済がなく、予約が自動でキャンセルされました。',since:null,key:''});
+ for(const [id,s] of Object.entries(SERIES)){const last=seriesLast(id);if(last&&visible().includes(last)&&s.ended?.by==='customer'&&s.ended.seen)out.push({b:last,kind:'お客様が定期をやめた',text:'お客様が、メールから定期をやめました。',since:s.ended.t,key:''});}
  return out;
 }
 // Links keep the role being looked at (顧客対応 stays 顧客対応), as the sidebar's links do.
@@ -2647,7 +2657,7 @@ function sampleSteps(b,redraw){
   if(keepable)step('お客様が請求書から決済する（カードを保存する）',()=>{keepCard(b);pay(false);});
   if(tipRule().on)own('お客様が請求書から決済する（チップを添える）',()=>tipPay(b,left(b),(tip,kept)=>{if(kept)keepCard(b);pay(false,tip);redraw();toast('見本：お客様が決済しました'+(tip>0.004?'（チップ '+money(tip)+'）':'')+(kept?'（カードを保存）':''));},keepable));}
  if(s==='unpaid'&&!payLate(b)&&!b.failed)step('決済の期日を過ぎる',()=>{note(b,'決済の期日を過ぎました','warn','pay');b.overdue=true;if(!b.noChase)log(b,+(bookingDates(baseOf(b)).chase||later(b)),'payment-remind');});
- if(s==='unpaid'&&payLate(b)&&unpaidRule()==='cancel'&&!b.noChase)step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');Object.assign(b,{status:'cancelled',staff:'',car:''});log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
+ if(s==='unpaid'&&payLate(b)&&unpaidRule()==='cancel'&&!b.noChase)step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');Object.assign(b,{status:'cancelled',seen:false,staff:'',car:''});log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
  if(b.status==='cancelled'&&b.docs?.invoice&&left(b)>0.004&&!b.bad)step('お客様がキャンセル料を決済する',()=>{const sum=left(b);note(b,'お客様のキャンセル料の決済（'+money(sum)+'）が完了しました','paid','cancel');settle(b,'決済リンク',sum,'キャンセル料');sendReceipt(b);});
  if(companyWaits(b).length)step('決済会社から返金の完了の知らせが届く',()=>refundsDone(b));
  if(isRec(b)&&b.status!=='cancelled')seriesSteps(b,step);
@@ -4123,7 +4133,7 @@ const onHistory=e=>{if(parseRoute(location.hash).path!=='/appointments/'){clearT
   // Opening a cancelled booking takes it off 対応が必要.
   const opened=rows.find(b=>b.no===ui.sel);if(opened&&opened.status==='cancelled'&&!opened.seen){opened.seen=true;keep();}
   // A 定期 the customer ended comes off 対応が必要 once one of its bookings is opened (not while one stays open as it ends).
-  if(ui.seenSel!==ui.sel){ui.seenSel=ui.sel;const ended=opened&&seriesOf(opened)?.ended;if(ended?.by==='customer'&&!ended.seen){ended.seen=true;keep();}}
+  if(ui.seenSel!==ui.sel){ui.seenSel=ui.sel;if(opened)dispatchEvent(new CustomEvent('rough-booking-opened',{detail:opened.no}));const ended=opened&&seriesOf(opened)?.ended;if(ended?.by==='customer'&&!ended.seen){ended.seen=true;keep();}}
   filters.hidden=page;foot.hidden=page;
   links.hidden=!only;links.replaceChildren(...(only?[el('a',{href:listLink(),text:'すべての予約を表示'})]:[]));
   const panes='.rough-bk-pane,.rough-bk-drawer',kept=ui.shown===ui.sel?[...body.querySelectorAll(panes)].map(n=>n.scrollTop):[];

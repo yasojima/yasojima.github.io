@@ -209,3 +209,29 @@
 .is-rough .rough-shift.rough-tool.is-board .table-scroll{scrollbar-color:#c1c1c1 #fff}
 /* 担当スタッフ's period under the table: not bold (v3: bold is dates and names only), 12px below the table, ⓘ just after the words. */
 .is-rough .rough-shift.is-board .rough-shift-foot .rough-shift-paysum.is-own{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;font-weight:400}
+/* シフトの提出 (2026-12-23 本人): 「提出済み 3/20人」 (a white box as 今週) and シフトを確定, left of the length and as tall as the row's boxes. */
+.is-board .rough-shift-bar .rough-shift-subs{display:inline-flex;flex:none;align-items:center;gap:8px;height:32px;margin-left:16px}.is-board .rough-shift-bar .rough-shift-subs[hidden]{display:none}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-subbtn{display:inline-flex;flex:none;align-items:center;gap:8px;height:32px;min-height:0;margin:0;padding:0 12px;border:1px solid #ddd;border-radius:var(--box-r);background:#fff;color:var(--ink);font-size:13px;line-height:1;white-space:nowrap;box-shadow:none}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-subbtn:is(:hover,[aria-expanded=true]){background:#f6f6f4}
+.is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-decide{flex:none;height:32px;min-height:0;margin:0;padding:0 14px;border-radius:var(--act-r);font-size:13px;white-space:nowrap}
+.is-board .rough-shift-bar .rough-shift-decided{white-space:nowrap}
+/* 提出の一覧 (rough-shift-submits.js), hanging from the button. */
+.rough-submits{position:fixed;z-index:50;display:flex;flex-direction:column;box-sizing:border-box;border-radius:12px;background:#fff;box-shadow:0 10px 34px rgba(20,30,40,.24),0 0 0 1px rgba(20,30,40,.07);overflow:hidden;color:#263238;font:400 13px/1.4 Inter,system-ui,sans-serif;outline:0}
+.rough-submits>header{display:flex;flex:none;align-items:center;gap:16px;height:56px;padding:0 12px 0 20px}
+.rough-submits>header strong{font-size:14px;font-weight:700}.rough-submits>header span{color:#546066}.rough-submits>header span.is-over{color:#c62828}
+.rough-submits .rough-submits-x{width:32px;height:32px;min-height:0;margin-left:auto;padding:0;border:0;background:none;color:#546066;font-size:18px;line-height:1;cursor:pointer}
+.rough-submits-list{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.rough-submits table{width:100%;min-width:744px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.rough-submits thead th{position:sticky;top:0;z-index:1;height:39px;padding:0 8px 0 0;background:#f1f3f4;color:#546066;font-size:11px;font-weight:400;text-align:left;white-space:nowrap;box-sizing:border-box}
+.rough-submits tbody :is(td,th){height:44px;padding:0 8px 0 0;border-top:1px solid #edf0f1;font-weight:400;text-align:left;white-space:nowrap;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.rough-submits tbody tr:first-child>*{border-top:0}.rough-submits tbody tr:hover>*{background:#f7f8fa}
+.rough-submits tr>:first-child{padding-left:20px}.rough-submits tr>:last-child{padding-right:20px;text-align:right}
+.rough-submits .is-no{width:50px}.rough-submits .is-who{width:172px}.rough-submits .is-state{width:108px}.rough-submits .is-when{width:98px}.rough-submits .is-changed{width:70px}.rough-submits thead .is-act{width:122px}
+.rough-submits .rough-bk-dot{font-weight:400}
+.rough-submits-who{display:flex;align-items:center;gap:8px;min-width:0}.rough-submits-who .rough-clip{font-weight:600}
+.rough-submits .rough-submits-act{min-height:32px;margin:0;padding:0;border:0;background:none;color:#263238;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rough-submits .rough-submits-act:hover{color:#000}
+.rough-submits :focus-visible{outline:none}.rough-submits :is(.rough-submits-act,.rough-submits-x):focus-visible{background:#eceff1}
+/* 休み希望 (handed in, not decided yet): a small orange dot and the words, no frame nor ground. */
+.is-board .rough-board-cell.is-off.is-wish,.is-board button.rough-board-cell.is-off.is-wish:hover{color:#37474f}
+.is-board .rough-board-cell.is-wish>.rough-board-top{display:inline-flex;align-items:center;gap:5px}
+.is-board .rough-board-cell.is-wish>.rough-board-top::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#ef6c00}

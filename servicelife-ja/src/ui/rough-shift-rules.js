@@ -1,5 +1,6 @@
 import {shiftState,keepShifts,STAFF,idOf,nameOf,soloStaff,inShift} from './rough-staff.js';
 import {routeHash} from '../core/router.js';
+import {stillTold} from './rough-bell-read.js';
 
 // Two rules around a person's シフトの初期設定 (2026-12-16 本人「手順が変わるかどうかで、スイッチがいるかいらないか」: not a label on the
 // person, シフト制 or 固定, only where the steps differ):
@@ -27,10 +28,10 @@ export function askPattern(who,next,was,t){
  list.push({id:'S-'+(Math.max(0,...list.map(a=>+a.id.slice(2)||0))+1),who:idOf(who),...structuredClone(next),was:structuredClone(was),t,state:'wait'});keepShifts();
 }
 export const PATTERN_HREF=(role,who)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'pattern',who}));
-// The bell: the person, the answer until they open it (the changes waiting are 管理者's, rough-shift-submit.js askBellItems).
+// The bell: the person, the answer (in grey once opened) (the changes waiting are 管理者's, rough-shift-submit.js askBellItems).
 export function patternBellItems(me,role){
  if(soloStaff())return [];
- const told=patternAsks().filter(a=>['ok','no'].includes(a.state)&&a.who===idOf(me)&&!a.seen).map(a=>({kind:a.state==='ok'?'シフトの初期設定の変更が承認されました':'シフトの初期設定の変更が取り消されました',text:a.why||(a.by||'管理者')+'さんが返事をしました',color:a.state==='ok'?'green':'grey',
-  open:()=>{a.seen=true;keepShifts();location.hash=PATTERN_HREF(role,a.who);}}));
+ const told=patternAsks().filter(a=>['ok','no'].includes(a.state)&&a.who===idOf(me)&&stillTold(a.at)).map(a=>({kind:a.state==='ok'?'シフトの初期設定の変更が承認されました':'シフトの初期設定の変更が取り消されました',text:a.why||(a.by||'管理者')+'さんが返事をしました',color:a.state==='ok'?'green':'grey',
+  id:'told|'+a.id,t:a.at,own:{get:()=>!!a.seen,set:on=>{if(!!a.seen!==on){a.seen=on;keepShifts();}}},open:()=>{location.hash=PATTERN_HREF(role,a.who);}}));
  return told;
 }

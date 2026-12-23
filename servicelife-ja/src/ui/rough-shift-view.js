@@ -12,7 +12,7 @@ import {shiftState,keepShifts,people,staffInfo,shiftOf,punchOf,ymd,fixPunch,work
 import {bookingsOf,timerNow,timerControls,nowHM,todayOf} from './rough-timers.js';
 import {listFace} from './rough-face.js';
 import {closedDay,inShift,ownDay,leaveIdOn,leavesOver,defaultShift,baseShift,patternOf,planOn,decidedOn,STAFF,markOf,markText,setMark,MARK_NAME} from './rough-staff.js';
-import {submitOn,openPeriod,inOpen,undecided,wishOf,wishSub,wishedOff,notYet,subOf,stateOf,STATE,handIn,decide,datesIn,deadlineOf,isLate,missing,periodShort,
+import {submitOn,openPeriod,inOpen,undecided,wishOf,wishSub,wishedOff,notYet,subOf,stateOf,STATE,handIn,decide,datesIn,isLate,closeText,missing,askedToSubmit,submittedCount,periodShort,
  asks,askOn,askDates,askWork,askById,LEAVE_KINDS,leaveKind,fixAsks,fixAskOn,plannedShift,cameShift,groupOn,waitingAsks,ASK_TYPES,ASK_STATE} from './rough-shift-submit.js';
 import {groups,groupById,groupEver,groupsEver,groupOffOn,groupIdAt,onShifts} from './rough-groups.js';
 import {countBox} from './rough-count.js';
@@ -28,6 +28,7 @@ import {beforeMin,overMin,gapFrom,lengthText} from './rough-gap.js';
 import {switchGroup,stepButtons,periodHeading} from './rough-topbar.js';
 import {boardDay,dayLine,besideCell} from './rough-shift-board.js';
 import {shiftCell} from './rough-shift-cell.js';
+import {submitsPanel} from './rough-shift-submits.js';
 import {logRows,logOn,logTable} from './rough-attendance-log.js';
 import {csvButton} from './rough-csv.js';
 import {csvItems} from './rough-shift-csv.js';
@@ -387,7 +388,7 @@ function submitDialog(who,o,me,today,redraw){
  const value=r=>r.work.value==='off'?null:{from:r.from.value,to:overnightTo(r.from.value,r.to.value)};
  const asDefault=()=>rows.every(r=>JSON.stringify(value(r))===JSON.stringify(r.def?{from:r.def.from,to:r.def.to}:null));
  const lines=[el('p',{class:'rough-shift-who'},el('strong',{text:nameOf(who)}),'　'+dayText(o.from)+' 〜 '+dayText(o.to)),
-  el('p',{class:'rough-shift-note'},'締め切り：'+dayText(deadlineOf(o.from))+(sub?'　提出：'+stamp(sub.t):'')),
+  el('p',{class:'rough-shift-note'},'締め切り：'+closeText(o.from)+(sub?'　提出：'+stamp(sub.t):'')),
   // The pay period(s) the days fall in, counted with the days as the form has them now.
   (pay=payLine(who,today,dates,()=>Object.fromEntries(rows.map(r=>[r.d,value(r)])),!self)).node,
   late&&self&&!sub?el('p',{class:'rough-shift-alert',role:'alert'},'！ 提出期限を過ぎています。遅れて提出として届きます。'):null];
@@ -411,7 +412,7 @@ function submitDialog(who,o,me,today,redraw){
 }
 async function decidePeriod(o,me,today,redraw){
  const left=missing(o.from,today).length,before=!isLate(o.from,today);
- if(!await confirmPopup('シフトを確定',[dayText(o.from)+'〜'+dayText(o.to)+'のシフトを確定します。',left?'まだ提出していない'+left+'人は、初期設定の形で確定します。':'全員の提出した形で確定します。',...(before?['！ まだ締め切り（'+dayText(deadlineOf(o.from))+'）の前です。']:[])],
+ if(!await confirmPopup('シフトを確定',[dayText(o.from)+'〜'+dayText(o.to)+'のシフトを確定します。',left?'まだ提出していない'+left+'人は、初期設定の形で確定します。':'全員の提出した形で確定します。',...(before?['！ まだ締め切り（'+closeText(o.from)+'）の前です。']:[])],
   {go:true,tip:'この期間のシフトを、次の形で確定します。\n\n・提出した人：提出した形\n・まだの人・提出しない人：初期設定の形\n\n確定したシフトが、予約の担当を選ぶ時の候補になります。\n確定した後に1日だけ変える時は、表のその日を押します。\n後で初期設定を変えても、この期間は変わりません。'}))return;
  decide(o.from,o.to,me,NOW);redraw();toast(dayText(o.from)+'〜'+dayText(o.to)+'のシフトを確定しました');
 }
@@ -661,7 +662,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // What a card's short word stands for (its title).
  const CARD_FULL={late:'遅刻',absent:'当日欠勤',noshow:'無断欠勤',missing:'シフトが未提出',leave:'休暇の申請',fix:'打刻の修正の申請',pattern:'初期設定の変更の申請'};
  const OWN_COUNT_TIP='表示している期間の、遅刻・欠勤の回数'+(submitOn()&&submits(name)?'とシフトの未提出':'')+'です。\n休暇と「病欠」は、欠勤に数えません。';
- const COUNT_TIP='見たいスタッフだけを並べる手順：\n1. 左の「全員」で、日勤・夜勤・分類を選びます。\n2. 「＋」で、遅刻・当欠・無欠'+(submitOn()?'・未提出':'')+'の札を足します。\n3. 元に戻す時は、札の×を押します。\n\n・札の数字：選んだスタッフのうち、当てはまる人数\n・夜勤：0時をまたぐか、18時以降に始まるシフト'+(submitOn()?'\n・未提出：シフトの提出を受け付けている期間だけ数えます。':'')+'\n\n休暇と「病欠」は、欠勤に数えません。\n選んだ形は、次に開いた時も残ります。\n1人ずつの回数は、集計レポートの「スタッフ」で見ます。';
+ const COUNT_TIP='見たいスタッフだけを並べる手順：\n1. 左の「全員」で、日勤・夜勤・分類を選びます。\n2. 「＋」で、遅刻・当欠・無欠'+(submitOn()?'・未提出':'')+'の札を足します。\n3. 元に戻す時は、札の×を押します。\n\n・札の数字：選んだスタッフのうち、当てはまる人数\n・夜勤：0時をまたぐか、18時以降に始まるシフト'+(submitOn()?'\n・未提出：シフトの提出を受け付けている期間だけ数えます。\n\nシフトを確定する手順（提出を受け付けている期間）：\n1. 右上の「提出済み」で、誰がまだかを見ます。\n2. まだの人は「代わりに入力」で入れられます。\n3. 右上の「シフトを確定」を押します。':'')+'\n\n休暇と「病欠」は、欠勤に数えません。\n選んだ形は、次に開いた時も残ります。\n1人ずつの回数は、集計レポートの「スタッフ」で見ます。';
  // Beside the page's name, so the three cards under it stay side by side with no gap (2026-12-16 本人).
  // The ⓘ beside the page's name says how the tab shown is read: シフト's counts, or 出退勤's records (2026-12-21 案2: off the row of tools, so the row
  // fits); on the other tabs its place is kept, empty, so the switch beside it stands still.
@@ -702,12 +703,12 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // One row (2026-12-21 本人 案2「日付のやつが起点になっちゃってる」): on the left the period as the row's heading, ‹ › and the way back to now;
  // on the right, quiet boxes of one look: what to see (the pulldown and its labels, 出退勤's lists), 表示 (the length), the search. The table
  // starts right under it. The section's switch stands in the page's head, beside its name.
- const findBox=searchBox(search),[before,today0,after]=stepButtons(n=>move(n)),viewSlot=el('span',{class:'rough-shift-spans'});
+ const findBox=searchBox(search),[before,today0,after]=stepButtons(n=>move(n)),viewSlot=el('span',{class:'rough-shift-spans'}),subSlot=el('span',{class:'rough-shift-subs',hidden:''});
  // Two rows (2026-12-22 本人 v3, Jobber's timesheets): the period, ← → and the way back to now, the length at the right end; under them what to
  // see (the round labels, 札, ＋) and at the right end the search.
  const row1=el('div',{class:'rough-shift-row1'}),row2=el('div',{class:'rough-shift-row2'}),askAdd=el('span',{class:'rough-shift-askadd',hidden:''});
  rangeBtn.querySelector('.fa-chevron-down')?.replaceWith(shiftMark('dn'));before.replaceChildren(shiftMark('l'));after.replaceChildren(shiftMark('r'));
- today0.classList.add('rough-shift-now');ctl.append(rangeBtn,before,after,today0);row1.append(ctl,viewSlot,askAdd);row2.append(kpis,filters,findBox);bar.append(row1,row2);
+ today0.classList.add('rough-shift-now');ctl.append(rangeBtn,before,after,today0);row1.append(ctl,subSlot,viewSlot,askAdd);row2.append(kpis,filters,findBox);bar.append(row1,row2);
  // 日・3か月 今日, 週 今週, 月度 今月度: the same words as the month's own button.
  const nowWord=()=>daily()||quarter()?'今日':long()?'今月度':'今週';
  // All three words stand in the box, one shown: it keeps the widest one's width in any language, so ‹ › after it stand still.
@@ -786,6 +787,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   const adding=admin&&mode==='asks'&&!solo;askAdd.hidden=!adding;askAdd.replaceChildren(...(adding?[button([icon('plus'),' 休暇を追加'],()=>leaveDialog('',name,today,paint),{class:'primary rough-shift-addleave'})]:[]));
   kpis.hidden=listing||!kpis.childElementCount;headTip.replaceChildren(listing?doneTip(days.at(-1)):countTip);headTip.style.visibility=listing||!kpis.hidden&&mode!=='asks'?'':'hidden';
   findBox.hidden=!admin||solo;
+  paintSubs(days,today,o);
   filters.hidden=!listing&&!log;logSel.hidden=!log;
   logSel.replaceChildren(...(log?labelRow({id:'log',set:logPicks,labels:LOG_LABELS,count:k=>log.filter(r=>r.k===k).length+'件',paused:focusNow()}):[]));kindSel.hidden=checkSel.hidden=!listing;
   // 対応が必要's pulldown stands first in whichever second row is shown (承認: the labels; 履歴: the item box).
@@ -896,12 +898,23 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
    return [...ATT.map(([k,l])=>chip(k,l,mine[k]+'回',{hot:mine[k]>0})),...(o?[chip('missing','未提出',open+'件',{hot:open>0})]:[])];}
   const list=basePeople(days,today);
   const row=labelRow({set:picks,labels:labelsNow(o),count:k=>pickedOf(k,days,today,o,list).size+'人'});
-  // シフト未提出's list waits for its own place (PM); meanwhile シフトを確定 stands at the row's end while 未提出 is added. Only the period
-  // on the screen is decided (named on the button where other days are shown too); a period decided already says so.
-  const here=o&&o.from<=to&&from<=o.to,decided=(shiftState.decided||[]).some(d=>d.from<=to&&from<=d.to);
-  const decideBtn=!picks.has('missing')?null:here?button('シフトを確定'+(from<o.from||o.to<to?'（'+periodShort(o)+'）':''),()=>decidePeriod(o,name,today,paint),{class:'primary rough-shift-addleave'})
-   :decided?withTip(el('span',{class:'rough-bk-dot is-green rough-shift-decided',text:'確定済み'}),'この期間のシフトは、確定しています。'+(o?'\n次の期間（'+periodShort(o)+'）は、その期間を開くと確定できます。':'')):null;
-  return [whoPick(days,today),...row,decideBtn].filter(Boolean);
+  return [whoPick(days,today),...row].filter(Boolean);
+ }
+ // シフトの提出 at the first row's right, left of the length (2026-12-23 本人; 管理者権限以上): 「提出済み 3/20人」 opening its list, and シフトを確定.
+ // Only while the period handed in now is on the screen (named on the button where other days are shown too), so none out of sight is decided;
+ // a period decided already says so in their place.
+ let subsOpen=false,subBtn=null;
+ const subsPanel=submitsPanel({people:()=>groupsEver().flatMap(g=>askedToSubmit().filter(w=>teamOf(w)===g.id)),edit:who=>{const t=ymd(new Date(NOW)),o=openPeriod(t);if(o)submitDialog(who,o,name,t,paint);},
+  under:()=>subBtn,right:()=>viewSlot,onShut:()=>{subsOpen=false;subBtn?.setAttribute('aria-expanded','false');}});
+ const drawSubs=()=>{const t=ymd(new Date(NOW)),o=openPeriod(t);if(o&&subBtn){subsPanel.draw(o,t);subBtn.setAttribute('aria-expanded','true');}};
+ function paintSubs(days,today,o){
+  const from=days[0],to=days.at(-1),on=admin&&mode==='plan'&&submitOn(),here=on&&o&&o.from<=to&&from<=o.to,decided=on&&!here&&(shiftState.decided||[]).some(d=>d.from<=to&&from<=d.to);
+  subBtn=here?button([el('span',{text:'提出済み'}),el('span',{text:submittedCount(o.from,today)+'/'+askedToSubmit().length+'人'}),shiftMark('dn')],()=>{if(subsPanel.isOpen())return subsPanel.shut();subsOpen=true;drawSubs();},{class:'rough-shift-subbtn','aria-haspopup':'dialog','aria-expanded':'false'}):null;
+  subSlot.hidden=!here&&!decided;
+  subSlot.replaceChildren(...(here?[subBtn,button('シフトを確定'+(from<o.from||o.to<to?'（'+periodShort(o)+'）':''),()=>decidePeriod(o,name,today,paint),{class:'primary rough-shift-decide'})]
+   :decided?[withTip(el('span',{class:'rough-bk-dot is-green rough-shift-decided',text:'確定済み'}),'この期間のシフトは、確定しています。'+(o?'\n次の期間（'+periodShort(o)+'）は、その期間を開くと確定できます。':''))]:[]));
+  if(!subsOpen)return;
+  if(!here)subsPanel.shut();else if(node.isConnected)drawSubs();
  }
  // 対応が必要's labels: 休暇・打刻の修正・初期設定の変更, each the asks of its kind (0 keeps its place), chosen as シフト's are.
  const askChips=list=>labelRow({set:kinds,labels:ASK_TYPES,count:k=>list.filter(x=>x.type===k).length+'件'});
@@ -926,7 +939,7 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
   // Under the shift, in small words: how late, or what is waited for (the shift stays in sight, 2026-12-16 本人「もともとシフトが何時から
   // 何時に入っていて、それに対して遅刻が何分なのか」).
   const under=state==='late'?markText(mk):state==='ask'?'調整中':'';
-  return {who,date,state,text,under,plain:s?time(s.from)+'–'+time(s.to):'',from:lateFrom||s?.from,to:s?.to,books,changed:!!own||onLeave,draft,closed:!!shut,
+  return {who,date,state,text,under,plain:s?time(s.from)+'–'+time(s.to):'',from:lateFrom||s?.from,to:s?.to,books,wish:state==='off'&&asked,changed:!!own||onLeave,draft,closed:!!shut,
    aria:nameOf(who)+' '+dayText(date)+'：'+(s?time(s.from)+'–'+time(s.to)+(mk?'（'+(mk.kind==='late'?'遅刻'+mk.min+'分':MARK_NAME[mk.kind])+'）':'')+(adj||ask?'（調整中）':''):onLeave?'休暇':asked?'休み希望':'休み')+(draft?(wish===undefined?'（まだ確定していません）':'（提出した希望）'):''),add:admin&&here,open:admin?here?()=>dayDialog(who,date,paint,today,name,role):null:idOf(who)===idOf(name)&&(state!=='off'||books.length||ask)?()=>ownDayDialog(who,date,role,(s?time(s.from)+'–'+time(s.to):text)+(s&&mk?'　'+markText(mk):'')):null};
  }
  // 予定 of a day not decided yet (シフトの提出): what the person handed in, else their 初期設定 (shiftOf). The day's own change first.
@@ -1314,8 +1327,8 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  // the 申請 page on its list, in its week, its row marked.
  const today1=ymd(new Date(NOW)),show=query.get('show');
  const fromBell=show==='submit'&&submitOn()&&!soloStaff()&&(admin||submits(name))?openPeriod(today1):null;
- // From the bell (シフトの未提出): シフト on the period handed in now, the people not handed in (管理者権限以上), the form open (one's own).
- if(fromBell){mode='plan';planSpan='week';monday=mondayOf(new Date(fromBell.from+'T12:00'));if(admin){picks.clear();picks.add('missing');}}
+ // From the bell (シフトの未提出): シフト on the period handed in now, 提出の一覧 open (管理者権限以上), or the form (one's own).
+ if(fromBell){mode='plan';planSpan='week';monday=mondayOf(new Date(fromBell.from+'T12:00'));subsOpen=admin&&query.get('open')!=='1';}
  // From an ask's card (社内チャット) or the bell: 対応が必要 (担当スタッフ: 申請) on its row, marked. One answered already is in 履歴 (管理者権限以上),
  // that person's lines of its month; the person's own stays on 申請 in its week.
  if(show==='asks'&&!soloStaff()){mode='asks';const id=query.get('id')||'',kind=id[0];
@@ -1356,6 +1369,6 @@ export function roughShiftView(name='',role='company_admin',query=new URLSearchP
  return {title:'勤怠管理',titleIcon:'calendar-alt',headTip,node,refresh:onChange,headerExtra:admin?[rowEnd,csvBtn,dakokuLink(DAKOKU,{class:'rough-dakoku-open'})]:[rowEnd,ownRow],
   // The name's width (its font loading) moves the switch without resizing it, so the name is watched too, and the fonts awaited: else a width
   // taken half drawn pushes DAKOKUKUN a few px off its place on one tab (2026-12-22 PM: 681 on every tab and length).
-  mount(){placeMid();const head=rowEnd.parentElement;if(head){clearWatch.observe(head);for(const x of head.children)clearWatch.observe(x);}document.fonts?.ready.then(placeMid);},
-  dispose(){clearWatch.disconnect();removeEventListener('rough-attendance-log',onLog);removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
+  mount(){if(subsOpen)drawSubs();placeMid();const head=rowEnd.parentElement;if(head){clearWatch.observe(head);for(const x of head.children)clearWatch.observe(x);}document.fonts?.ready.then(placeMid);},
+  dispose(){subsPanel.shut();clearWatch.disconnect();removeEventListener('rough-attendance-log',onLog);removeEventListener('vendor-settings',onChange);removeEventListener('rough-shifts',onChange);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

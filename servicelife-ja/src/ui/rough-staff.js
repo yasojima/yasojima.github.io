@@ -201,17 +201,18 @@ const PUNCHES=(()=>{
 })();
 // シフトの提出 (rough-shift-submit.js): the business's setting, the wishes handed in per period (subs[from][id]) and the periods
 // decided (decided: [{from, to, at, by, days:{id:{date: shift|null}}}]; days null = to be filled from the defaults once, the
-// sample's week decided before). The sample: every week from Monday, handed in by the Tuesday before; the week of the sample's
+// sample's week decided before). The sample: every week from Monday, handed in by 17:00 on the Monday before (the sample's
+// today); the week of the sample's
 // today was decided on 4 December; for the next one Alex, Priya and Jordan have handed in, Kevin and Marcus not yet.
 const SAMPLE_ID=Object.fromEntries(STAFF_SAMPLE.map(p=>[p.name,p.id]));
-const SUBMIT={on:true,every:'week',weekday:1,first:null,before:6};
+const SUBMIT={on:true,every:'week',weekday:1,first:null,before:7,at:'17:00'};
 const DECIDED=[{from:'2026-12-07',to:'2026-12-13',at:+new Date(2026,11,4,17,0),by:'Alex Morgan',days:null}];
 // The weekly periods handed in before (2026-09-07 to 11-30), kept only for the people 勤怠の傾向 counts something for: handed in
 // late (late) and corrected after handing in (fixes, before the deadline). The days of those weeks are not kept (days: null).
 const SUBS_PAST=(()=>{
  const out={},late={'Jordan Rivera':[0,2,4,7,10],'Lucas Reid':[3,9],'Mia Thompson':[6],'Noah Patel':[11]},fix={'Ava Nguyen':[[1,1],[4,2],[8,1],[11,1]],'Mia Thompson':[[2,1],[6,1],[9,1]]};
- const put=(n,w)=>{const from=ymdOf(new Date(2026,8,7+7*w,12));return ((out[from]||={})[SAMPLE_ID[n]]||={t:+new Date(2026,8,7+7*w-7,20),by:SAMPLE_ID[n],late:false,days:null,note:''});};
- for(const [n,ws] of Object.entries(late))for(const w of ws){const x=put(n,w);x.late=true;x.t+=36e5*24*2;}
+ const put=(n,w)=>{const from=ymdOf(new Date(2026,8,7+7*w,12));return ((out[from]||={})[SAMPLE_ID[n]]||={t:+new Date(2026,8,7+7*w-9,20),by:SAMPLE_ID[n],late:false,days:null,note:''});};
+ for(const [n,ws] of Object.entries(late))for(const w of ws){const x=put(n,w);x.late=true;x.t+=36e5*24*3;}
  for(const [n,ws] of Object.entries(fix))for(const [w,k] of ws){const x=put(n,w);x.fixes=[...Array(k)].map((_,i)=>({t:x.t+36e5*(5+i*20),by:SAMPLE_ID[n]}));}
  return out;
 })();

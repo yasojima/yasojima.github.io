@@ -1310,12 +1310,30 @@ select.is-warn{color:#c62828;font-weight:600}
 /* お金の期日 (dashboard): the time past the deadline in red, like the list's 期日切れ. */
 .rough-dash-over{color:#c62828;font-weight:600}
 .rough-dash-money td.is-num,.rough-dash-money th.is-num{text-align:right}
-/* The bell's list on the new screens: one line each, the kind as the list's dot and words, then whose it is. */
-.rough-bell-list{list-style:none;margin:0;padding:4px 0;max-height:360px;overflow:auto}
-.rough-bell-list a{display:flex;align-items:center;gap:10px;padding:9px 14px;color:inherit;text-decoration:none}
-.rough-bell-list a:hover{background:#f6f7f8}
-.rough-bell-list .rough-bk-dot{flex:none}
-.rough-bell-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#444}
+/* The bell on the new screens (rough-bell.js): what it is and when it came (the time at the right edge), the words under it from the left.
+   The whole line opens it (the link's ::after covers the line); 「未読にする」 stands above that, on the ones opened. */
+.rough-bell-list{list-style:none;margin:0;padding:4px 0}
+.rough-bell-list li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;column-gap:10px;row-gap:3px;padding:10px 14px;text-align:left}
+.rough-bell-list li:hover,.rough-bell-list li:has(.rough-bell-open:focus-visible){background:#f6f7f8}
+.notification-popover .rough-bell-open{display:block;min-width:0;min-height:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;outline:0}
+.rough-bell-open::after{content:'';position:absolute;inset:0}
+.rough-bell-open .rough-bk-dot{align-items:baseline;white-space:normal}
+.rough-bell-open .rough-bk-dot::before{position:relative;top:-1px}
+.notification-popover .rough-bell-unread{position:relative;z-index:1;min-height:28px;margin:-5px 0;padding:4px 8px;border:0;background:none;font:inherit;font-size:12px;line-height:18px;font-weight:600;color:#37474f;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;cursor:pointer}
+.notification-popover .rough-bell-unread:is(:hover,:focus-visible){color:#111;outline:0}
+.notification-popover :is(.rough-bell-unread,.rough-bell-readall,footer a):focus-visible{background:#e8eaec;border-radius:4px;outline:0}
+.rough-bell-list li:not(.is-read) .rough-bell-unread{visibility:hidden}
+.rough-bell-time{font-size:11px;color:#6b7378;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rough-bell-text{grid-column:1/-1;min-width:0;padding-left:13px;line-height:19px;color:#333;overflow-wrap:anywhere}
+.rough-bell-text small{display:block;margin-top:2px;font-size:12px;color:var(--subtle)}
+.rough-bell-list li.is-read :is(.rough-bk-dot,.rough-bell-text,small){color:#6f767e;font-weight:400}
+.rough-bell-list li:not(.is-read) .rough-bk-dot.is-grey{color:#212121}
+.rough-bell-list li:not(.is-read) .rough-bk-dot.is-grey::before{background:#6b7280}
+.rough-bell-list li.is-read .rough-bk-dot::before{background:currentColor;opacity:.4}
+.rough-bell-notices{border-top:1px solid var(--border)}
+.rough-bell-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 2px}
+.rough-bell-subhead strong{font-size:12px}
+.notification-popover .rough-bell-readall{border:0;background:none;padding:4px 6px;min-height:24px;font-size:12px;color:var(--sidebar);font-weight:600;cursor:pointer}
 /* The customer's reply in 受付's fixed row: one line (red dot, then the words cut short), opening the reply. */
 .rough-bk-inboxbtn{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;padding:0;border:0;background:none;cursor:pointer;font:inherit;text-align:left}
 .rough-bk-inboxbtn .rough-bk-dot{flex:none}
@@ -1332,18 +1350,6 @@ select.is-warn{color:#c62828;font-weight:600}
 .rough-live .rough-remind-table td:last-child,.rough-live .rough-remind-table th:last-child{width:92px}
 
 /* 予約スケジュール：週・日（担当別）の切り替え、日時を決める予約の横の一覧、ドラッグの影。 */
-/* あなたの予定の変更 (rough-staff-notices.js) under the bell's list: the unread in bold, the read in grey; the time at the right. */
-.rough-bell-notices{border-top:1px solid var(--border)}
-.rough-bell-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 2px}
-.rough-bell-subhead strong{font-size:12px}
-.notification-popover .rough-bell-readall{border:0;background:none;padding:4px 6px;min-height:24px;font-size:12px;color:var(--sidebar);font-weight:600;cursor:pointer}
-.rough-bell-list.is-notices{max-height:168px}
-.rough-bell-list.is-notices button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
-.rough-bell-list.is-notices button:hover{background:#f6f7f8}
-.notification-popover .rough-bell-list.is-notices a{font-weight:400}
-.rough-bell-list li.is-unread .rough-bell-text{font-weight:700;color:#212121}
-.rough-bell-list li.is-read .rough-bell-text,.rough-bell-list li.is-read .rough-bk-dot{color:#8a8f98;font-weight:400}
-.rough-bell-time{flex:none;margin-left:auto;font-size:11px;color:var(--subtle)}
 /* 今日の予定が変わりました in the dashboard's 今日やること: a plain box, the kind as the list's dot and words. */
 .rough-myday-notice{border:1px solid var(--border);border-left:3px solid #c25700;border-radius:6px;background:#fff;padding:10px 14px;margin:0 0 12px;font-size:13px}
 .rough-myday-noticehead{display:flex;align-items:center;justify-content:space-between;gap:12px}

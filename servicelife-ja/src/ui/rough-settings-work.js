@@ -7,7 +7,7 @@ import {TODAY} from './rough-assets.js';
 import {work,keepWork,newGroupId,codeFor,codeLabel} from './rough-work-store.js';
 import {media,addMedium,removeMedium,tagLink,FORM_URL} from './rough-ads.js';
 import {sampleBookings,money,NOW,whoOn} from './rough-bookings-view.js';
-import {EVERY,BEFORE_MAX,submitSetting,submitOn,openPeriod,nextWith,formFrom,changeForm,setSubmit,REMIND_AT,waitingAsks} from './rough-shift-submit.js';
+import {EVERY,BEFORE_MAX,submitSetting,submitOn,openPeriod,nextWith,formFrom,changeForm,setSubmit,REMIND_AT,REMIND_AGAIN,CLOSE_AT,CLOSE_TIMES,waitingAsks} from './rough-shift-submit.js';
 import {patternNeedsOk,setPatternNeedsOk,submits} from './rough-shift-rules.js';
 import {GAP_CHOICES,gapFrom,setGapFrom} from './rough-gap.js';
 import {goalState,goalGroups,weekGoals,closedWeekday} from './rough-goals.js';
@@ -169,12 +169,13 @@ const WEEKDAYS='日月火水木金土';
 const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymdOf(d);};
 const jp=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEKDAYS[d.getDay()]+'）';};
-const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+'ずつ'+(x.every==='month'?'（給与の締めの期間・'+(payClose()+1)+'日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは、期間が始まる'+x.before+'日前';
+const clockOf=t=>(t||CLOSE_AT).replace(/^0/,'');
+const submitText=x=>!x.on?'なし':EVERY.find(([k])=>k===x.every)[1]+'ずつ'+(x.every==='month'?'（給与の締めの期間・'+(payClose()+1)+'日から）':'（'+WEEKDAYS[x.weekday]+'曜日から）')+'・締め切りは、期間が始まる'+x.before+'日前の'+clockOf(x.at);
 // The day a form changed begins, while the period before it is still handed in.
 const fromText=()=>{const s=submitSetting(),from=s.on&&s.past?.at(-1)?.until;return from>TODAY?'（'+jp(from)+'の分から）':'';};
-// The period handed in next, its deadline and the reminder, as the setting x would make them.
+// The period handed in next, its deadline and the two reminders of that day, as the setting x would make them.
 function submitNext(x){
- const {from:f,to:t,due=plus(f,-x.before)}=nextWith(x);return '次の期間：'+jp(f)+'〜'+jp(t)+'\n締め切り：'+jp(due)+'\n未提出の通知：'+jp(plus(due,-1))+' '+REMIND_AT.replace(/^0/,'');
+ const {from:f,to:t,due=plus(f,-x.before),at=x.at}=nextWith(x);return '次の期間：'+jp(f)+'〜'+jp(t)+'\n締め切り：'+jp(due)+clockOf(at)+'\n未提出の通知：'+jp(due)+clockOf(REMIND_AT)+'・'+clockOf(REMIND_AGAIN);
 }
 // From which day a change begins (rough-shift-submit.js changeForm): the period being handed in and the days decided stay as they are.
 function formTip(what){
@@ -184,15 +185,16 @@ function formTip(what){
 function submitDialog(draw){
  const now=submitSetting(),on=pick([['off','なし'],['on','あり']],now.on?'on':'off'),every=pick(EVERY.map(([k,l])=>[k,l]),now.every);
  const weekday=pick([1,2,3,4,5,6,0].map(i=>[String(i),WEEKDAYS[i]+'曜日']),String(now.weekday)),first=el('input',{type:'date'});first.value=now.first||'';
- const before=pick([...Array(BEFORE_MAX)].map((_,i)=>[String(i+1),'期間が始まる'+(i+1)+'日前']),String(now.before));
- const fOn=field('シフトの提出',on,600,null,'「あり」にすると、スタッフが期間ごとに、働ける日と時間を出します。\n最初は、その人のシフトの初期設定の形で埋まっています。\n\n締め切りの前の日の朝9時に、まだ出していない人と管理者の通知（ベル）に出ます。\nメールでは送りません。\n\n「なし」の時は、シフトの初期設定の形が、そのままシフトになります。\nもう提出した希望は、「なし」にしても残ります。');
- const fEvery=field('何週間分ずつ出すか',every,600),fDay=field('期間が始まる曜日',weekday,600),fFirst=field('最初の期間が始まる日',first,600,null,'2週間分・3週間分の時に、どの週から数えるかを決めます。\n「期間が始まる曜日」と同じ曜日の日を選びます。'),fBefore=field('締め切り',before,600,null,'期間が始まる何日前までに出すかです。\nその日の終わりまでに出します。\n締め切りを過ぎても出せますが、「遅れて提出」の印が付きます。');
+ const before=pick([...Array(BEFORE_MAX)].map((_,i)=>[String(i+1),'期間が始まる'+(i+1)+'日前']),String(now.before)),at=pick(CLOSE_TIMES.map(t=>[t,clockOf(t)]),now.at||CLOSE_AT);
+ const fOn=field('シフトの提出',on,600,null,'「あり」にすると、スタッフが期間ごとに、働ける日と時間を出します。\n最初は、その人のシフトの初期設定の形で埋まっています。\n\n締め切りの日の9:00と15:00に、まだ出していない人の通知（ベル）に出ます。\n締め切りを過ぎると、まだの人の名前が管理者の通知（ベル）に出ます。\nメールでは送りません。\n\n「なし」の時は、シフトの初期設定の形が、そのままシフトになります。\nもう提出した希望は、「なし」にしても残ります。');
+ const fEvery=field('何週間分ずつ出すか',every,600),fDay=field('期間が始まる曜日',weekday,600),fFirst=field('最初の期間が始まる日',first,600,null,'2週間分・3週間分の時に、どの週から数えるかを決めます。\n「期間が始まる曜日」と同じ曜日の日を選びます。'),fBefore=field('締め切り',before,600,null,'期間が始まる何日前までに出すかです。');
+ const fAt=field('締め切りの時刻',at,600,null,'締め切りの日の、この時刻までに出します。\n15:00の2回目の通知より後の時刻から選びます。\n\n締め切りを過ぎても、シフトを確定するまでは出せます。\nその時は「遅れて提出」の印が付きます。');
  const next=el('p',{class:'root-setting-help',style:'white-space:pre-line'});
- const read=()=>({on:on.value==='on',every:every.value,weekday:Number(weekday.value),first:['2week','3week'].includes(every.value)?first.value||null:null,before:Number(before.value)});
- const sync=()=>{const x=read();[fEvery,fDay,fFirst,fBefore].forEach(f=>f.hidden=!x.on);fDay.hidden||=x.every==='month';fFirst.hidden||=!['2week','3week'].includes(x.every);
+ const read=()=>({on:on.value==='on',every:every.value,weekday:Number(weekday.value),first:['2week','3week'].includes(every.value)?first.value||null:null,before:Number(before.value),at:at.value});
+ const sync=()=>{const x=read();[fEvery,fDay,fFirst,fBefore,fAt].forEach(f=>f.hidden=!x.on);fDay.hidden||=x.every==='month';fFirst.hidden||=!['2week','3week'].includes(x.every);
   before.querySelectorAll('option').forEach(o=>{o.textContent='期間が始まる'+o.value+'日前'+(x.every==='month'?'':'（'+WEEKDAYS[(x.weekday-Number(o.value)%7+7)%7]+'曜日）');});
   next.textContent=x.on?submitNext(x):'';};
- const body=el('div',{class:'rough-form'},fOn,fEvery,fDay,fFirst,fBefore,next);body.addEventListener('change',sync);sync();
+ const body=el('div',{class:'rough-form'},fOn,fEvery,fDay,fFirst,fBefore,fAt,next);body.addEventListener('change',sync);sync();
  roughDialog('シフトの提出',body,{width:440,saveLabel:'保存',tip:formTip('期間・曜日・締め切り')||undefined,onSave(){
   fFirst.setError('');const x=read();
   if(x.on&&x.first&&new Date(x.first+'T12:00').getDay()!==x.weekday){fFirst.setError('期間が始まる曜日（'+WEEKDAYS[x.weekday]+'曜日）の日を選んでください。');first.focus();return '入力を確認してください。';}

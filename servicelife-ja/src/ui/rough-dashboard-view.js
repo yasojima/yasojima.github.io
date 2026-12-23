@@ -10,7 +10,7 @@ import {unreadToMe} from './rough-chat-store.js';
 import {figures,rangeOf,duesNow} from './rough-reports-view.js';
 import {staffNotices,markRead} from './rough-staff-notices.js';
 import {routeHash} from '../core/router.js';
-import {markAwayRead} from './rough-bell.js';
+import {setBellRead,moneyId} from './rough-bell-read.js';
 
 // Dashboard rough. At the top, 今日やること: today's work, with 勤務開始・勤務終了 in its head (Housecall Pro's clock in above
 // Open Work), today's visits in time order (Jobber's Home "Up next"), and the tasks and reminders of today and past their day.
@@ -156,15 +156,17 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   // 用事 (rough-chores.js): bookings, expenses, and the due dates of vehicles, licences and papers.
   // Each row opens the thing (「チャットで相談」 is only for talking with one person, as 勤怠 has it: 2026-12-13 本人).
   const list=chores(me,role),money2=list.filter(x=>x.ref.type==='expense');
-  // 担当の替えが必要 (rough-bookings-view.js awayBookings, the bell's too): its day is the time it is about; opened here, it is read on
-  // the bell as well, and stays here until it is put right.
+  // 担当の替えが必要 (rough-bookings-view.js awayBookings, the bell's too): its day is the time it is about. Any row opened here is read
+  // on the bell as well, and stays here until it is put right.
   const atOf=x=>x.away?when(new Date(x.away.t)):x.b?(x.b.at?when(x.b.at):x.b.slots?.length?'候補 '+x.b.slots.length+'件':'日時未選択'):'—';
   tbody.replaceChildren(...list.map(x=>el('tr',{},el('td',{},el('span',{class:'rough-todo-kind',text:x.kind})),el('td',{text:x.b?.no||'—'}),el('td',{},x.b?clipText(x.b.name):'—'),el('td',{text:atOf(x)}),el('td',{},clipText(x.text)),
-   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label,...(x.away?{onclick:()=>markAwayRead(x.away.id)}:{})}))))));
+   el('td',{},el('span',{class:'rough-todo-acts'},el('a',{class:'rough-todo-open',href:x.href,text:x.label,onclick:()=>setBellRead(me,role,x.id,true)}))))));
   // お金の期日: what customers still owe with a deadline, past it first, then the nearest (Jobber: Past due・Awaiting payment).
   // 集計レポートの duesNow: 請求書 as the 請求書 tab counts them (late the day after the due day), 支払い (asked before the work) apart.
+  // Opened here, its lines about money are read on the bell too.
+  const openedMoney=no=>{for(const id of [...list.filter(x=>x.b?.no===no&&/期日切れ/.test(x.kind)).map(x=>x.id),...moneyDues().filter(d=>d.b.no===no).map(moneyId)])setBellRead(me,role,id,true);};
   const due=admin?duesNow():{all:[],late:[],payLate:[]},dues=due.all;
-  moneyBody.replaceChildren(...[...dues.filter(d=>d.late),...dues.filter(d=>!d.late)].map(d=>el('tr',{},el('td',{},dueDot(d)),el('td',{text:d.kind}),el('td',{},el('a',{href:bookingHref(d.b.no),text:d.b.no})),el('td',{},clipText(d.b.name)),
+  moneyBody.replaceChildren(...[...dues.filter(d=>d.late),...dues.filter(d=>!d.late)].map(d=>el('tr',{},el('td',{},dueDot(d)),el('td',{text:d.kind}),el('td',{},el('a',{href:bookingHref(d.b.no),text:d.b.no,onclick:()=>openedMoney(d.b.no)})),el('td',{},clipText(d.b.name)),
    el('td',{class:'is-num',text:money(d.sum)}),el('td',{text:when(new Date(d.due))}),el('td',{class:d.late?'rough-dash-over':'',text:!d.late&&d.due<=NOW?'今日まで':dueSpan(d)}))));
   if(!dues.length)moneyBody.append(el('tr',{},el('td',{colspan:7,class:'empty',text:'期日のある未払いはありません。'})));
   // The numbers of each section, each opening that screen.

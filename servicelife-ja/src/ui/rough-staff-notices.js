@@ -79,10 +79,11 @@ export function staffNotices(me){
   const newer=latest.has(n.no);latest.add(n.no);
   const b=byNo.get(n.no),[label,color]=KIND[n.kind],tag=n.what==='作業'?'':'（'+n.what+'）';
   const text=(n.kind==='move'?when(n.old,false)+' → '+when(n.at,false):when(n.at||n.old))+tag+'　'+b.name+'　'+b.no;
-  return {...n,label,color,text,read:newer||!!bucket.read[n.id],today:[n.at,n.old].some(x=>x?.slice(0,10)===TODAY)};
+  return {...n,label,color,text,read:bucket.read[n.id]==null?newer:!!bucket.read[n.id],today:[n.at,n.old].some(x=>x?.slice(0,10)===TODAY)};
  });
 }
-export function markRead(ids){const bucket=state[sampleKey()];if(!bucket)return;for(const id of ids)bucket.read[id]=1;save();dispatchEvent(new Event('rough-staff-notices'));}
+// on false: back to unread (0, kept apart from never opened, as an older notice about a booking counts as read on its own).
+export function markRead(ids,on=true){const bucket=state[sampleKey()];if(!bucket)return;for(const id of ids)bucket.read[id]=on?1:0;save();dispatchEvent(new Event('rough-staff-notices'));}
 // Where a notice opens: the booking in 予約一覧; for 担当スタッフ (who has no 予約一覧), the dashboard (今日やること) when it
 // is about today, else the booking's own talk in 社内チャット while they still go to it. null: nothing more to open.
 export function noticeHref(n,me,role){
@@ -91,5 +92,5 @@ export function noticeHref(n,me,role){
  const b=sampleBookings().find(x=>x.no===n.no);
  return b&&(plan(b)[me]||[]).length?routeHash(role,'/chat/',new URLSearchParams({rough:'1',room:BK+n.no})):null;
 }
-// The time a notice was made, as the bell shows it: the time today, else the date.
-export const noticeTime=t=>{const d=new Date(t);return dayOf(t)===TODAY?d.getHours()+':'+pad(d.getMinutes()):(d.getMonth()+1)+'/'+d.getDate();};
+// When a notice came, as the bell shows it: the time today, else the date before it (the year too, when another).
+export const noticeTime=t=>{const d=new Date(t),hm=d.getHours()+':'+pad(d.getMinutes());return dayOf(t)===TODAY?hm:(d.getFullYear()===new Date(NOW).getFullYear()?'':d.getFullYear()+'/')+(d.getMonth()+1)+'/'+d.getDate()+' '+hm;};

@@ -82,8 +82,8 @@ function rows(me,role){
 // For the dashboard and the menu: what needs this person's action.
 export function expenseAlerts(me,role){
  if(soloStaff())return [];
- if(isAdmin(role))return state.own.filter(x=>x.state==='wait').map(x=>({id:x.id,by:byName(x),kind:'経費の確認',text:byName(x)+'：'+x.kind+'（'+money(x.sum)+'）',t:x.t}));
- return state.own.filter(x=>mine(x,me)&&x.state==='fix').map(x=>({id:x.id,by:byName(x),kind:'経費の修正',text:x.kind+'（'+money(x.sum)+'）：'+x.reason,t:x.t}));
+ if(isAdmin(role))return state.own.filter(x=>x.state==='wait').map(x=>({id:x.id,by:byName(x),kind:'経費の確認',text:byName(x)+'：'+x.kind+'（'+money(x.sum)+'）',t:x.changed||x.t}));
+ return state.own.filter(x=>mine(x,me)&&x.state==='fix').map(x=>({id:x.id,by:byName(x),kind:'経費の修正',text:x.kind+'（'+money(x.sum)+'）：'+x.reason,t:x.changed||x.t}));
 }
 // For 社内チャット: the expense's card, who may see it, and the way to ask about it there.
 // For the other screens (社内チャット・ダッシュボード), which keep people by name: a copy with the applicant's name.

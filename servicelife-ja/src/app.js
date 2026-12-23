@@ -59,7 +59,7 @@ import { roughShiftView } from './ui/rough-shift-view.js';
 import { roughExpensesView } from './ui/rough-expenses-view.js';
 import { roughChatView } from './ui/rough-chat-view.js';
 import { roughTodoView } from './ui/rough-dashboard-view.js';
-import { roughBellCount, roughBellPopover } from './ui/rough-bell.js';
+import { roughBellCount, roughBellPopover, showBellCount } from './ui/rough-bell.js';
 import { roughReportsView } from './ui/rough-reports-view.js';
 import { roughBillingView } from './ui/rough-billing-view.js';
 import { refreshButton, refreshes } from './ui/rough-refresh.js';
@@ -253,7 +253,7 @@ async function render() {
       else closePopover = roughBell ? roughBellPopover(bell, accountName, place.role) : notificationPopover(bell, place.role);
     }, { class: 'bell', 'aria-label': roughBell ? '通知（' + bellCount + '件）' : '通知', 'aria-expanded':'false', disabled: !roughBell && !data });
     // Work done on the page (作業終了, 受け取りを記録…) changes the count without a move to another page, so it is read again now and then.
-    const countBell = () => { const n = roughBellCount(accountName, place.role), badge = bell.querySelector('.notification-count'); badge.hidden = !n; badge.textContent = n > 99 ? '99+' : String(n); bell.setAttribute('aria-label', '通知（' + n + '件）'); };
+    const countBell = () => showBellCount(bell, accountName, place.role);
     const recount = roughBell ? setInterval(countBell, 2000) : null;
     // A screen without its own way to draw itself again (an opened customer…) is opened again in its place.
     const refresh = roughBell && view && refreshes(place.path) ? refreshButton(view.refresh || render, countBell) : null;

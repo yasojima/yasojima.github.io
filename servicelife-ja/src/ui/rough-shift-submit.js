@@ -1,4 +1,4 @@
-import {shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,usualShift,setWishRule,setLeaveRule,ownDay,leaveIdOn,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf,payClose,pastCloses,wall} from './rough-staff.js';
+import {markEdits,shiftState,keepShifts,STAFF,idOf,nameOf,defaultShift,usualShift,setWishRule,setLeaveRule,ownDay,leaveIdOn,ymd,soloStaff,decidedOn,dayKey,shiftOf,markOf,closedDay,payPeriodOf,payClose,pastCloses,wall} from './rough-staff.js';
 import {goalGroups,goalState,goalOn,anyGoal} from './rough-goals.js';
 import {groupPeople,siteGroup} from './rough-groups.js';
 import {submits,patternAsks} from './rough-shift-rules.js';
@@ -19,9 +19,13 @@ import {routeHash} from '../core/router.js';
 export const EVERY=[['week','1週間分',1],['2week','2週間分',2],['3week','3週間分',3],['month','1か月分',0]];
 const WEEK='日月火水木金土';
 export const BEFORE_MAX=14;
+// The time of the deadline (2026-12-23 本人): after the second reminder (15:00), every 30 minutes. A setting kept without one is 17:00.
+export const CLOSE_AT='17:00';
+export const CLOSE_TIMES=[...Array(16)].map((_,i)=>String(16+Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'));
+const timeOf=s=>s.at||CLOSE_AT;
 const dayAdd=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d);};
 const gap=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
-export const submitSetting=()=>shiftState.submit||(shiftState.submit={on:false,every:'week',weekday:1,first:null,before:3});
+export const submitSetting=()=>shiftState.submit||(shiftState.submit={on:false,every:'week',weekday:1,first:null,before:3,at:CLOSE_AT});
 export const submitOn=()=>!soloStaff()&&!!submitSetting().on;
 export const todayNow=()=>ymd(new Date(NOW));
 // Periods of 2 or 3 weeks count from a first day (chosen in 設定; until then the Monday 2026-01-05 moved to the weekday chosen).
@@ -34,11 +38,11 @@ const plainPeriod=(date,s)=>{
  if(weeks>1){const n=Math.floor(gap(anchorOf(s),from)/7),off=((n%weeks)+weeks)%weeks;from=dayAdd(from,-7*off);}
  return [from,dayAdd(from,weeks*7-1)];
 };
-// The form of the periods (every・weekday・first・before, and 給与の締め日 for a month) changed in 設定 begins after the period being handed in, so what
+// The form of the periods (every・weekday・first・before・at, and 給与の締め日 for a month) changed in 設定 begins after the period being handed in, so what
 // is handed in and what is decided keep their days: past = [{until, …the form before}], oldest first, each for the days before its until.
 // The first period of a new form starts on its until, so it may be a short one. closes: the cutoffs before that one as they stood (pastClose), since a
 // cutoff changed again before it begins takes the place of the one in pastClose, and the period handed in would be cut by days it never had.
-const formOf=(s,close=payClose())=>({every:s.every,weekday:s.every==='month'?1:s.weekday,first:['2week','3week'].includes(s.every)?s.first||null:null,before:s.before,close:s.every==='month'?close:0,closes:s.every==='month'?pastCloses():undefined});
+const formOf=(s,close=payClose())=>({every:s.every,weekday:s.every==='month'?1:s.weekday,first:['2week','3week'].includes(s.every)?s.first||null:null,before:s.before,at:timeOf(s),close:s.every==='month'?close:0,closes:s.every==='month'?pastCloses():undefined});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const formAt=date=>{const s=submitSetting(),list=s.past||[],i=list.findIndex(x=>date<x.until);
  return i<0?{...formOf(s),start:list.at(-1)?.until}:{...list[i],start:list[i-1]?.until,end:dayAdd(list[i].until,-1)};};
@@ -62,12 +66,12 @@ export function changeForm(change){
 function keepForm(was,from){
  const s=submitSetting(),now=formOf(s);
  if(from&&!same(was,now)){const list=s.past||=[],last=list.at(-1);
-  if(last?.until!==from)list.push({until:from,...was});else{const {until,...x}=last;if(same(x,now))list.pop();}}
+  if(last?.until!==from)list.push({until:from,...was});else{const {until,...x}=last;if(same({...now,...x,at:timeOf(x)},now))list.pop();}}
 }
-// due: its deadline, when the setting is being turned on (the period may still be of the form before).
+// due, at: its deadline, when the setting is being turned on (the period may still be of the form before).
 // The period handed in next with the setting x: the one now when its form is the same, else the first of the new form.
 export function nextWith(x,today=todayNow()){
- if(x.on&&!submitSetting().on){const keep=JSON.stringify(submitSetting());putSubmit(x,today);const o=openPeriod(today),due=o&&deadlineOf(o.from);shiftState.submit=JSON.parse(keep);return o&&{...o,due};}
+ if(x.on&&!submitSetting().on){const keep=JSON.stringify(submitSetting());putSubmit(x,today);const o=openPeriod(today),due=o&&deadlineOf(o.from),at=o&&closeAt(o.from);shiftState.submit=JSON.parse(keep);return o&&{...o,due,at};}
  const from=formFrom(today);
  if(same(formOf(x),formOf(submitSetting())))return openPeriod(today);
  if(from)return {from,to:plainPeriod(from,{...x,start:from})[1]};
@@ -78,15 +82,17 @@ export function nextWith(x,today=todayNow()){
 function putSubmit(x,today){
  const s=submitSetting(),was=formOf(s),from=formFrom(today),on=x.on&&!s.on;Object.assign(s,x);keepForm(was,from);
  if(!on)return;
- delete s.begin;let o=openPeriod(today);for(let i=0;i<60&&o&&deadlineOf(o.from)<today;i++){s.begin=dayAdd(o.to,1);o=openPeriod(today);}
+ delete s.begin;let o=openPeriod(today);for(let i=0;i<60&&o&&late(o.from,today);i++){s.begin=dayAdd(o.to,1);o=openPeriod(today);}
 }
 export function setSubmit(x,today=todayNow()){putSubmit(x,today);keepShifts();}
 export const datesIn=(from,to)=>{const out=[];for(let d=from;d<=to;d=dayAdd(d,1))out.push(d);return out;};
-// The deadline: the end of the day so many days before the period starts. The reminder: the day before it, at 9:00 (ダイニー:
-// the morning of the day before; Quinyx: 9:00).
+// The deadline: a time (closeAt) of the day so many days before the period starts. Those who have not handed in are reminded twice on that
+// day, at 9:00 and at 15:00 (2026-12-23 本人); 管理者 is told who is left once the deadline has passed.
 export const deadlineOf=(from,s=formAt(from))=>dayAdd(from,-s.before);
-export const remindOf=from=>dayAdd(deadlineOf(from),-1);
-export const REMIND_AT='09:00';
+export const closeAt=(from,s=formAt(from))=>timeOf(s);
+export const REMIND_AT='09:00',REMIND_AGAIN='15:00';
+// 「12月7日（月）17:00」 for the windows; the bell says 本日 with the time alone.
+export const closeText=from=>dayText(deadlineOf(from))+closeAt(from).replace(/^0/,'');
 export const decidedPeriod=from=>(shiftState.decided||[]).find(d=>d.from===from)||null;
 const begins=()=>submitSetting().begin||'';
 // The period handed in now: the first one starting after today that is not decided yet (late ones stay until decided).
@@ -109,7 +115,8 @@ export const wishOf=(who,date)=>closedDay(date)?undefined:wishSub(who,date)?.day
 setWishRule(wishOf);
 // 休み希望: a day off handed in where the 初期設定 has a shift (a day off anyway is only 休み).
 export const wishedOff=(who,date)=>!ownDay(who,date)&&!leaveIdOn(who,date)&&wishOf(who,date)===null&&!!defaultShift(who,date);
-const late=(from,today)=>today>deadlineOf(from);
+// Past the deadline: its day and its time (at 17:00, handed in is late).
+const late=(from,today,clock=nowHM())=>{const d=deadlineOf(from);return today>d||today===d&&clock>=closeAt(from);};
 export const isLate=(from,today=todayNow())=>late(from,today);
 // The state of a person's period: done (handed in), late (handed in after the deadline), proxy (put in by 管理者), wait (not yet,
 // before the deadline), over (not yet, the deadline gone).
@@ -133,23 +140,31 @@ export function decide(from,to,by,t){
 export const people=()=>STAFF.map(p=>p.id);
 // Those to hand in and not yet (the ones who hand in none, rough-shift-rules.js, are not waited for).
 export const missing=(from,today=todayNow())=>people().filter(submits).filter(id=>['wait','over'].includes(stateOf(id,from,today)));
-// The reminder is on from 9:00 the day before the deadline until the period is decided.
-export const reminding=(from,today=todayNow(),clock=nowHM())=>today>remindOf(from)||today===remindOf(from)&&clock>=REMIND_AT;
+// Those asked to hand in, and how many of them have (the ones 管理者 put in for counted too): 勤怠管理's 「提出済み 3/20人」 and its list.
+export const askedToSubmit=()=>people().filter(submits);
+export const submittedCount=(from,today=todayNow())=>askedToSubmit().length-missing(from,today).length;
+// The days handed in that are not as the 初期設定 (its days off and 休暇 are not asked for, so not counted).
+export const changedDays=(who,from)=>{const s=subOf(who,from);if(!s?.days)return 0;const form=x=>x?x.from+x.to:'';
+ return Object.keys(s.days).filter(d=>!closedDay(d)&&!leaveIdOn(who,d)&&form(s.days[d])!==form(defaultShift(who,d))).length;};
+// Which of the two reminders of the deadline's day is on now: 0 none, 1 from 9:00, 2 from 15:00.
+const reminderNow=(from,today=todayNow(),clock=nowHM())=>today!==deadlineOf(from)||clock<REMIND_AT?0:clock<REMIND_AGAIN?1:2;
 const md=s=>{const d=new Date(s+'T12:00');return (d.getMonth()+1)+'/'+d.getDate();};
 export const mdw=s=>md(s)+'（'+WEEK[new Date(s+'T12:00').getDay()]+'）';
 export const periodShort=o=>md(o.from)+'〜'+md(o.to);
 export const SUBMIT_HREF=(role,open)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',show:'submit',...(open?{open:'1'}:{})}));
-// The bell's lines (no mail: the bell only; the phone app's notifications later). For the person who has not handed in: the
-// owner's words. For 管理者権限以上: who has not, one line each up to 3, else one line with the count. Orange until the
-// deadline, red after it (the bell's rule: late in red first).
+// The bell's lines (no mail: the bell only; the phone app's notifications later). To the person who has not handed in, 管理者 too: on the
+// deadline's day from 9:00, again from 15:00 (another line, so unread again though the first was opened), and in red once it has passed.
+// To 管理者権限以上, once it has passed: who is left, until all have handed in or the period is decided. id: the line's mark once opened
+// (rough-bell-read.js: read, it stands in grey and is not counted); t: when it came.
 export function shiftBellItems(me,role){
  if(!submitOn())return [];
- const today=todayNow(),o=openPeriod(today);if(!o||!reminding(o.from,today))return [];
- const over=late(o.from,today),out=[],meId=idOf(me);
- if(STAFF.some(p=>p.id===meId)&&submits(meId)&&!subOf(meId,o.from))out.push({kind:over?'シフトの提出期限切れ':'シフトが未提出です',text:over?'提出期限（'+dayText(deadlineOf(o.from))+'）を過ぎています。早めにご提出ください。':'提出期限間近となっているため、期日（'+dayText(deadlineOf(o.from))+'）までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),late:over});
- if(role==='company_admin'){const list=missing(o.from,today).filter(id=>id!==meId);
-  if(list.length>3)out.push({kind:'シフトの未提出',text:list.length+'人（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});
-  else for(const id of list)out.push({kind:'シフトの未提出',text:nameOf(id)+'さんがシフトをまだ提出していません（'+periodShort(o)+'）',href:SUBMIT_HREF(role),late:over});}
+ const today=todayNow(),o=openPeriod(today);if(!o)return [];
+ const over=late(o.from,today),nth=over?0:reminderNow(o.from,today),out=[],meId=idOf(me),close=closeAt(o.from).replace(/^0/,''),closed=+new Date(deadlineOf(o.from)+'T'+closeAt(o.from));
+ if((over||nth)&&STAFF.some(p=>p.id===meId)&&submits(meId)&&!subOf(meId,o.from))out.push(over
+  ?{kind:'シフトの提出期限切れ',text:'提出期限（'+closeText(o.from)+'）を過ぎています。早めにご提出ください。',href:SUBMIT_HREF(role,true),late:true,id:'submit|'+o.from+'|'+meId+'|over',t:closed}
+  :{kind:'シフトが未提出です',text:'提出期限は本日'+close+'です。期限までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),id:'submit|'+o.from+'|'+meId+'|'+nth,t:+new Date(deadlineOf(o.from)+'T'+(nth===1?REMIND_AT:REMIND_AGAIN))});
+ if(over&&role==='company_admin'){const list=missing(o.from,today),rest=list.length-3;
+  if(list.length)out.push({kind:'シフトの未提出',text:'シフトの提出期限を過ぎましたが、以下のスタッフが未提出のままです。',sub:list.slice(0,3).map(nameOf).join('、')+(rest>0?' ほか'+rest+'人':''),href:SUBMIT_HREF(role),late:true,id:'submit|'+o.from+'|'+meId+'|left',t:closed});}
  return out;
 }
 // 打刻の修正の申請 (2026-12-13 本人「打刻忘れの場合に関しては、申請できるようにした方がいい」「管理者権限以上の人がして、で、
@@ -177,12 +192,14 @@ export function waitingAsks(){
 export const FIX_HREF=(role,who,date)=>routeHash(role,'/tech-team/',new URLSearchParams({rough:'1',day:date,who,view:'done'}));
 export const fixBellItems=()=>[];
 // The bell (管理者権限以上): 打刻の修正 and 初期設定の変更 waiting, each opening its row on 対応が必要 (休暇の申請 is told on 社内チャット's card).
-export const askBellItems=role=>role==='company_admin'&&!soloStaff()?waitingAsks().filter(x=>x.type!=='leave').map(({type,id,who,item})=>type==='fix'
- ?{kind:'打刻の修正の申請',text:nameOf(who)+'さん：'+dayText(item.date)+' '+hm(item.from)+'–'+hm(item.to),href:ASKS_HREF(role,'',id)}
- :{kind:'シフトの初期設定の変更の申請',text:nameOf(who)+'さんが、シフトの初期設定の変更を申請しています',href:ASKS_HREF(role,'',id)}):[];
+// id: with what is asked, so an ask sent again or put right comes as a new line, unread.
+const askLine=(id,t,...what)=>({id:['ask',id,t,JSON.stringify(what)].join('|'),t});
+export const askBellItems=role=>role==='company_admin'&&!soloStaff()?waitingAsks().filter(x=>x.type!=='leave').map(({type,id,who,t,item})=>type==='fix'
+ ?{kind:'打刻の修正の申請',text:nameOf(who)+'さん：'+dayText(item.date)+' '+hm(item.from)+'–'+hm(item.to),href:ASKS_HREF(role,'',id),...askLine(id,t,item.date,item.from,item.to,item.note)}
+ :{kind:'シフトの初期設定の変更の申請',text:nameOf(who)+'さんが、シフトの初期設定の変更を申請しています',href:ASKS_HREF(role,'',id),...askLine(id,t,item)}):[];
 // 人員の不足 (管理者権限以上, red): each day short within the days set, opening its week; in the words of the table's foot
 // (目標・出勤・−○人).
-export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:dayText(x.date)+'：'+x.label+' 目標 '+x.min+'人・出勤 '+x.count+'人（−'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true})):[];
+export const shortBellItems=(role)=>role==='company_admin'?shortDays().map(x=>({kind:'人員の不足',text:dayText(x.date)+'：'+x.label+' 目標 '+x.min+'人・出勤 '+x.count+'人（−'+(x.min-x.count)+'人）',href:WEEK_HREF(role,'',x.date),late:true,id:'short|'+x.date+'|'+x.g,level:x.min-x.count,guess:shortSince(x)})):[];
 
 // 人員の不足 (2026-12-13 本人「絶対に何人は必要だよっていうのが、各事業所によって…それを下回った場合…右上の鈴で通知」): the days
 // short of their 目標人数 (rough-goals.js), from today to the days set ahead. Counted: the staff with a shift that day, 遅刻 counted,
@@ -201,6 +218,8 @@ export const fieldOn=date=>groupOn(date,siteGroup().id);
 // The groups short on a day: [{date, g, label, count, min}] ([] when none is short, the day is closed, or nothing is set).
 export const shortOn=date=>{if(soloStaff()||closedDay(date))return [];
  return goalGroups().map(([g,label])=>({date,g,label,count:groupOn(date,g),min:goalOn(date,g)})).filter(x=>x.count<x.min);};
+// When a day came to be short: the day came within the days watched (9:00), or a person was marked off it after that.
+const shortSince=x=>Math.max(+new Date(dayAdd(x.date,-goalState().before)+'T'+REMIND_AT),...groupPeople(x.g,x.date).map(p=>markEdits(p.id,x.date).at(-1)?.t||0));
 export const shortDays=(today=todayNow())=>soloStaff()||!anyGoal()?[]:[...Array(goalState().before+1)].flatMap((_,i)=>shortOn(dayAdd(today,i)));
 // 休暇の申請 (time off asked for): {id, who (staff ID), from, to ('YYYY-MM-DD'), note, t, state: wait・ok・no・drop, by (name),
 // byId, at, why (取り消しの理由, may be ''), seen (the person has opened the line about it on the bell)}. Kept with the shifts.
@@ -240,9 +259,9 @@ export const listOf=a=>['wait','ok','no'].includes(a.state)?a.state:'wait';
 // 「チャットで相談」 (rough-chores.js leaveChatHref) talks with the other person: 管理者, the person who asked; the person who
 // asked, whoever answered it.
 export const askOther=(a,me)=>idOf(me)===a.who?a.byId||(a.by?idOf(a.by):''):a.who;
-// The person's asks declined and not opened yet: a line each on their bell (お知らせ) until opened.
-export const declinedFor=me=>soloStaff()?[]:asks().filter(a=>a.state==='no'&&a.who===idOf(me)&&!a.seen);
-export const markSeen=a=>{a.seen=true;keepShifts();};
+// The person's asks declined: a line each on their bell (お知らせ), in grey once opened (seen), a month long.
+export const declinedFor=me=>soloStaff()?[]:asks().filter(a=>a.state==='no'&&a.who===idOf(me));
+export const markSeen=(a,on=true)=>{if(!!a.seen===on)return;a.seen=on;keepShifts();};
 
 // 社内チャット's cards of 勤怠 (rough-chat-cards.js), so the one reading knows which thing is meant without asking (2026-12-13 本人
 // 「受け手が聞き直さなくても、なるほどね、この件ね」): a day of a person (id 'U-0003|2026-12-08': their shift that day) or a period
