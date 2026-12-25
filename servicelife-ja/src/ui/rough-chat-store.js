@@ -1,5 +1,5 @@
 import {NOW,sampleBookings,teamOf} from './rough-bookings-view.js';
-import {STAFF,idOf,nameOf} from './rough-staff.js';
+import {STAFF,idOf,nameOf,soloStaff} from './rough-staff.js';
 import {work,keepWork} from './rough-work-store.js';
 import {roughOn} from './rough-mode.js';
 
@@ -15,7 +15,7 @@ import {roughOn} from './rough-mode.js';
 // another person's messages or chats; the screen shows the name the number has now (nameOf). The
 // samples, and a tab kept before the numbers, name the person: they move to the number when read.
 // Every function here takes a person by name or by number.
-const STORE='sukimakun-preview-chat-7';
+const STORE='sukimakun-preview-chat-9';
 export const T=s=>+new Date('2026-'+s.replace(' ','T'));
 const pid=x=>x?idOf(x):'';
 // A direct chat between two people has one id, whichever of the two opens it: their two numbers.
@@ -39,7 +39,7 @@ const MESSAGES=[
  {room:'genba',who:'Marcus Bell',t:T('12-07 16:20'),text:'@Alex Morgan 明日のHenry Wrightさんの不用品回収、2トン車の鍵は事務所に置いておきます。'},
  {room:'genba',who:'Alex Morgan',t:T('12-07 16:32'),text:'ありがとう。7:30に取りに行きます。'},
  {room:'genba',who:'Priya Nair',t:T('12-07 17:05'),text:'段ボール10枚、明日の朝に届ける件をタスクに入れました。@Marcus Bell お願いします。'},
- {room:'genba',who:'Kevin Doyle',t:T('12-07 17:20'),text:'@Alex Morgan 下見の写真です。玄関の階段が狭いので、冷蔵庫は2人で運ぶ必要があります。',ref:{type:'booking',id:'R-0000001019'},media:[{kind:'photo',subject:'stairs'}]},
+ {room:'genba',who:'Kevin Doyle',t:T('12-07 17:20'),text:'@Alex Morgan 今日の現場の写真です。玄関の階段が狭いので、冷蔵庫は2人で運ぶ必要があります。',ref:{type:'booking',id:'R-0000001029'},media:[{kind:'photo',subject:'stairs'}]},
  {room:'bk:R-0000001009',who:'Priya Nair',t:T('12-07 17:40'),text:'@担当 お客様から連絡がありました。車は建物の裏の搬入口に止めてほしいそうです。',ref:{type:'booking',id:'R-0000001009'}},
  {room:'bk:R-0000001009',who:'Marcus Bell',t:T('12-07 18:05'),text:'了解です。台車も2台持っていきます。'},
  {room:'office',who:'Priya Nair',t:T('12-06 10:00'),text:'Grace Kingさんの処分費の領収書、経費に入れました。'},
@@ -54,6 +54,16 @@ const MESSAGES=[
  {room:'office',who:'Jordan Rivera',t:T('09-30 16:00'),text:'9月分の請求書、全部送り終わりました。'},
  {room:'office',who:'Priya Nair',t:T('12-04 15:10'),text:'倉庫の写真です。年末に棚を整理します。',media:[{kind:'photo',subject:'room'}]},
  {room:'all',who:'Jordan Rivera',t:T('11-28 09:00'),text:'マットレスを運ぶ時のカバーを、倉庫の入口に置きました。',media:[{kind:'photo',subject:'mattress'}]},
+ // What was said about a task: each keeps the task it is about (replyRef), so it stands in the chat and beside the task alike.
+ {room:'genba',who:'Marcus Bell',t:T('12-05 15:10'),text:'いつもの店は売り切れでした。月曜日に、別の店で買います。',replyRef:{type:'task',id:'t5'}},
+ {room:'genba',who:'Alex Morgan',t:T('12-05 15:22'),text:'お願いします。長さは10mの物を2本です。',replyRef:{type:'task',id:'t5'}},
+ {room:'genba',who:'Marcus Bell',t:T('12-07 08:05'),text:'今日の帰りに寄ります。',replyRef:{type:'task',id:'t5'}},
+ {room:'genba',who:'Marcus Bell',t:T('12-06 09:10'),text:'@Alex Morgan タスクをお願いします。',ref:{type:'task',id:'t2'}},
+ {room:'genba',who:'Marcus Bell',t:T('12-06 09:12'),text:'右の後ろのタイヤが減っています。前の2本はまだ大丈夫です。',replyRef:{type:'task',id:'t2'}},
+ {room:'genba',who:'Alex Morgan',t:T('12-06 11:40'),text:'分かりました。木曜日の午後なら、車を出せますか？',replyRef:{type:'task',id:'t2'}},
+ {room:'genba',who:'Marcus Bell',t:T('12-06 12:02'),text:'午後は空いています。14:00より後でお願いします。',replyRef:{type:'task',id:'t2'}},
+ {room:'office',who:'Priya Nair',t:T('12-04 15:20'),text:'@Jordan Rivera タスクをお願いします。',ref:{type:'task',id:'t7'}},
+ {room:'office',who:'Jordan Rivera',t:T('12-04 16:05'),text:'8枚のうち、5枚を確かめました。',replyRef:{type:'task',id:'t7'}},
 ].map((m,i)=>({id:'m'+(i+1),...m}));
 // Where the others had read to, so 既読 shows both read and unread people.
 const SEEN={'Marcus Bell':{genba:T('12-07 16:40'),all:T('12-06 08:00'),'bk:R-0000001009':T('12-07 18:05')},'Priya Nair':{genba:T('12-07 17:25'),all:T('12-06 08:00'),office:T('12-06 10:00')},'Kevin Doyle':{all:T('12-06 07:30')},'Jordan Rivera':{all:T('12-06 09:00')}};
@@ -113,6 +123,17 @@ addEventListener('rough-sample-reset',()=>{
  try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}photos.clear();
  const first=byIds(fresh());for(const k of Object.keys(chat))delete chat[k];Object.assign(chat,first);prune();keepMoved();dispatchEvent(new Event('rough-chat'));
 });
+// 「チャット」か「一覧」 (2026-12-25 本人 18番: 使いやすい形は人によって違う): the look each person chose last, kept on this device by their number.
+const LOOK='sukimakun-chat-look';
+const looks=()=>{try{return JSON.parse(localStorage.getItem(LOOK))||{};}catch{return {};}};
+export const lookOf=who=>looks()[pid(who)]==='list'?'list':'chat';
+export const keepLook=(who,look)=>{try{localStorage.setItem(LOOK,JSON.stringify({...looks(),[pid(who)]:look}));}catch{/* kept until reload */}};
+// The messages about one task, in the order they were sent: the one it was made from, the one that gave it, what was said about it, and
+// the answers to any of these. The same messages stand in the task's chat.
+export function taskTalk(t){
+ const ids=new Set(t.msg?[t.msg]:[]),of=r=>r?.type==='task'&&r.id===t.id;
+ return chat.messages.filter(m=>m.room===t.room).sort((a,b)=>a.t-b.t).filter(m=>{if(!ids.has(m.id)&&!of(m.ref)&&!of(m.replyRef)&&!ids.has(m.reply))return false;ids.add(m.id);return true;});
+}
 // Pinned chats, per person, in the order they were pinned (Chatwork's pins, without its limit of 5:
 // 本人「無制限でいい」「ピン止めした順番から上に並んでいく」).
 export const pinsOf=who=>chat.pins?.[pid(who)]||[];
@@ -221,6 +242,14 @@ export function canSeeRoom(id,me,role){
  if(id==='me')return true;
  if(bookingOfRoom(id))return role!=='technician'||roomMembers(id).includes(me);
  return roomMembers(id).includes(me);
+}
+// The chats a person opens, and each one's name as they see it: the groups they are in, then a 1:1 chat with everyone; and the
+// conversations of bookings with a message in them (and now, the one that is open).
+export const plainRooms=(me,role)=>soloStaff()?['me']:[...work.groups.map(g=>g.id).filter(id=>canSeeRoom(id,me,role)),...staffIds().filter(n=>n!==pid(me)).map(n=>dmId(me,n)).filter(id=>roomMembers(id).includes(pid(me)))];
+export const bookingRooms=(me,role,now='')=>soloStaff()?[]:[...new Set([...chat.messages.map(m=>m.room),now].filter(id=>id?.startsWith(BK)))].filter(id=>bookingOfRoom(id)&&canSeeRoom(id,me,role));
+export function roomLabel(id,me){
+ if(id==='me')return 'マイチャット';if(id.startsWith('dm:'))return nameOf(roomMembers(id).find(n=>n!==pid(me))||'');
+ const b=bookingOfRoom(id);return b?b.no+'　'+b.name+' 様':work.groups.find(g=>g.id===id)?.label||'';
 }
 // Messages that call this person and are not read yet (自分宛て; the dashboard shows the count).
 export const toMe=(m,me)=>!!m.who&&m.who!==pid(me)&&calledIn(m,roomMembers(m.room)).includes(pid(me));

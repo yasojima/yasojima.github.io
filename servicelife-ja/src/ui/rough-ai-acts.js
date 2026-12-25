@@ -43,10 +43,10 @@ const newNumber=t=>{const m=NUMBER.exec(t);return m?m[1].trim().replace(/\s+/g,'
 
 export const ACTS={
  licence:{
-  title:'資格・免許の期限を直す',commit:'保存',open:'/licenses/',example:'期限は2031年11月30日',takesDoc:'証書',
+  title:'資格・免許の期限を直す',commit:'保存',open:'/licenses/',example:'期限は2031年11月30日',takesDoc:'資格・免許',
   denied:'ほかの人の資格・免許を直すことは、今の権限ではできません（自分の資格は直せます）。',
   find:(c,id)=>(c.licences||[]).find(l=>l.id===id),
-  guide:c=>guideOf(c,'/licenses/',/鉛筆/),
+  guide:c=>guideOf(c,'/licenses/',/「資格・免許を更新」/),
   // Resolves to null (not this kind), or {draft} / {text, choices} / {text} (nothing to change).
   read(c,text,me,h){
    const t=h.plain(text);
@@ -58,7 +58,7 @@ export const ACTS={
    // No kind said: the one that needs it (期限切れ・近い), when there is only one.
    if(!type&&pick.length>1){const due=pick.filter(l=>c.dueState?.(l.due)&&['over','m1','m3'].includes(c.dueState(l.due).key));if(due.length===1)pick=due;}
    const whose=who===me?'':who+'さんの';
-   if(!pick.length)return {text:whose+(type?'「'+type[1]+'」の':'')+'資格・免許は、まだ登録されていません。資格・車両の「スタッフの資格」の「資格・免許を登録」から登録します。'};
+   if(!pick.length)return {text:whose+(type?'「'+type[1]+'」の':'')+'資格・免許は、まだ登録されていません。資格・車両の「スタッフの資格」の「新規登録」から登録します。'};
    if(pick.length>1)return {text:'どの資格・免許ですか。',choices:pick.map(l=>({label:l.name,say:(who===me?'':who+'の')+l.name+'を更新した'}))};
    const l=pick[0];
    return {draft:{id:l.id,who:l.who,name:l.name,number:newNumber(t)||l.number||'',due:newDue(c,t,h,false),file:''}};
@@ -71,7 +71,7 @@ export const ACTS={
    return {draft:out,changed};
   },
   rows:(l,d)=>[{label:'期限',before:l.due||'',after:d.due||'',type:'day'},{label:'番号',before:l.number||'',after:d.number||''}],
-  docs:(l,d)=>d.file?[{label:'証書',before:l.file||'',after:d.file}]:[],
+  docs:(l,d)=>d.file?[{label:'写真・PDF',before:l.file||'',after:d.file}]:[],
   // The fields of the screen's save (licenceProblems): who and name stay the licence's own.
   // A date not said keeps the one kept (only the number changed).
   values:(l,d)=>({who:l.who,name:l.name,number:d.number,due:d.due||l.due}),

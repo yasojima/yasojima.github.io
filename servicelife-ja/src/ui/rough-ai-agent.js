@@ -15,7 +15,7 @@ import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
 import {work} from './rough-work-store.js';
 import {companySnapshot,servicePrices,companyDay,gstIncluded} from './rough-settings-view.js';
-import {profitOf,rangeOf,before,periodNumbers,owedNow,nextDayOf,spentByKind,duesNow,payDaysOf} from './rough-reports-view.js';
+import {profitOf,rangeOf,before,periodNumbers,owedNow,nextDayOf,spentByKind,duesNow,payDaysOf,saleDay} from './rough-reports-view.js';
 import {mediumName} from './rough-ads.js';
 import {dmId,canSeeRoom} from './rough-chat-store.js';
 import {involves,opensBookings,isAdmin} from './rough-chores.js';
@@ -44,7 +44,7 @@ function reportOf(from,to,role){
  const cancels=n.cancels.map(x=>({no:x.no,name:x.name,day:ymd(x.t),sum:x.sum})),tips=n.tips.map(x=>({no:x.no,name:x.name,day:ymd(x.t),how:x.how,sum:x.sum}));
  return {from,to,sales:n.sales,collected:n.collected,booked:n.booked,done:n.done,avg:n.avg,cancelN:n.cancelN,cancelSum:n.cancelSum,refundN:n.refundN,refundSum:n.refundSum,
   tipN:n.tipN,tipSum:n.tipSum,adAsked:n.adAsked,adJobs:n.adJobs,adRevenue:n.adRevenue,adCost:n.adCost,spent:n.spent,staff:n.staff,fees:n.fees,profit:n.profit,payDays:n.payDays,payDaysN:payDaysOf(from,to).n,
-  lists:{collected:pays,refund:pays.filter(x=>x.how==='返金').map(x=>({...x,sum:-x.sum})),booked:F.booked.map(b=>({...bk(b),day:ymd(b.at||b.got)})),done:F.done.map(b=>({...bk(b),day:ymd(b.at)})),cancel:cancels,tip:tips,
+  lists:{collected:pays,refund:pays.filter(x=>x.how==='返金').map(x=>({...x,sum:-x.sum})),booked:F.booked.map(b=>({...bk(b),day:ymd(b.at||b.got)})),done:F.done.map(b=>({...bk(b),day:saleDay(b)})),cancel:cancels,tip:tips,
    ad:n.media.filter(r=>r.k).map(r=>({medium:mediumName(r.k),asked:r.list.length,jobs:r.jobs.length,revenue:r.revenue,cost:r.cost}))},
   // チップの人ごと: only for 管理者権限以上, as the チップ tab of 集計レポート.
   tipBy:isAdmin(role)?n.tipBy.map(x=>({who:x.who,company:x.company,own:x.own,sum:x.sum})):null};
@@ -86,7 +86,7 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  // only to them. Approved leave is not in it (Fair Work Act, 国別の別紙 AU 8).
  attendance:isAdmin(role)?{months:TREND_SPAN,span:m=>spanOf(m,staffDay(new Date(NOW))),all:trendAll,one:trendOf,submit:submitOn()}:null,
  // ヘルプ (the same list as the help page), and the how-to questions it did not answer, kept for its upkeep.
- help:helpTopics(inMenu,isAdmin(role)),missed:logMissed,
+ help:helpTopics(inMenu,isAdmin(role),role!=='technician'),missed:logMissed,
  // 資格・許可証 (the acts read and check them: rough-ai-acts.js).
  licences:assets.licences.map(l=>({id:l.id,who:l.who,name:l.name,number:l.number||'',due:l.due||'',file:l.file||''})),dueState,
  can:{seeBooking:no=>{const b=sampleBookings().find(x=>x.no===no);return !!b&&maySee(b,me,role);},

@@ -114,6 +114,13 @@ export const wishSub=(who,date)=>{if(decidedOn(date))return null;const id=idOf(w
 // What they wished for the day: a shift, null (休み希望), or undefined (nothing handed in, or the company's day off).
 export const wishOf=(who,date)=>closedDay(date)?undefined:wishSub(who,date)?.days[date];
 setWishRule(wishOf);
+// What a person handed in for a day, still said once the period is decided or the day changed: {day: the shift or null, off: 休み希望, note};
+// null when nothing was. Their own words (mine) stand before what 管理者 put in for them.
+export function handedOn(who,date){
+ if(closedDay(date))return null;
+ const id=idOf(who),done=decidedOn(date),has=s=>done&&s?.mine||s?.days||{},sub=Object.values(shiftState.subs||{}).map(l=>l[id]).find(s=>date in has(s));if(!sub)return null;
+ const day=has(sub)[date];return {day,off:day===null&&(done?.off?.[id]?done.off[id].includes(date):!!defaultShift(who,date)),note:sub.note||''};
+}
 // 休み希望: a day off handed in where the 初期設定 has a shift (a day off anyway is only 休み).
 export const wishedOff=(who,date)=>!ownDay(who,date)&&!leaveIdOn(who,date)&&wishOf(who,date)===null&&!!defaultShift(who,date);
 // Past the deadline: its day and its time (at 17:00, handed in is late).
@@ -176,8 +183,8 @@ export function shiftBellItems(me,role){
  const today=todayNow(),o=openPeriod(today);if(!o)return [];
  const over=late(o.from,today),nth=over?0:reminderNow(o.from,today),out=[],meId=idOf(me),close=closeAt(o.from).replace(/^0/,''),closed=+new Date(deadlineOf(o.from)+'T'+closeAt(o.from));
  if((over||nth)&&STAFF.some(p=>p.id===meId)&&submits(meId)&&!subOf(meId,o.from))out.push(over
-  ?{kind:BELL.submit.over,text:'提出期限（'+closeText(o.from)+'）を過ぎています。早めにご提出ください。',href:SUBMIT_HREF(role,true),late:true,id:'submit|'+o.from+'|'+meId+'|over',t:closed}
-  :{kind:BELL.submit.due,text:'提出期限は本日'+close+'です。期限までにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),id:'submit|'+o.from+'|'+meId+'|'+nth,t:+new Date(deadlineOf(o.from)+'T'+(nth===1?REMIND_AT:REMIND_AGAIN))});
+  ?{kind:BELL.submit.over,text:'締め切り（'+closeText(o.from)+'）を過ぎています。早めにご提出ください。',href:SUBMIT_HREF(role,true),late:true,id:'submit|'+o.from+'|'+meId+'|over',t:closed}
+  :{kind:BELL.submit.due,text:'締め切りは本日'+close+'です。それまでにご提出をお願いいたします。',href:SUBMIT_HREF(role,true),id:'submit|'+o.from+'|'+meId+'|'+nth,t:+new Date(deadlineOf(o.from)+'T'+(nth===1?REMIND_AT:REMIND_AGAIN))});
  return out;
 }
 // To 管理者権限以上, once the deadline has passed: who is left, until all have handed in or the period is decided.
@@ -185,7 +192,7 @@ function leftItems(me,role){
  if(role!=='company_admin'||!submitOn())return [];
  const today=todayNow(),o=openPeriod(today);if(!o||!late(o.from,today))return [];
  const list=missing(o.from,today),rest=list.length-3;
- return !list.length?[]:[{kind:BELL.unsubmitted,text:'シフトの提出期限を過ぎましたが、以下のスタッフが未提出のままです。',sub:list.slice(0,3).map(nameOf).join('、')+(rest>0?' ほか'+rest+'人':''),href:SUBMIT_HREF(role),late:true,again:true,id:'submit|'+o.from+'|'+idOf(me)+'|left',t:+new Date(deadlineOf(o.from)+'T'+closeAt(o.from))}];
+ return !list.length?[]:[{kind:BELL.unsubmitted,text:'シフトの提出の締め切りを過ぎましたが、以下のスタッフが未提出のままです。',sub:list.slice(0,3).map(nameOf).join('、')+(rest>0?' ほか'+rest+'人':''),href:SUBMIT_HREF(role),late:true,again:true,id:'submit|'+o.from+'|'+idOf(me)+'|left',t:+new Date(deadlineOf(o.from)+'T'+closeAt(o.from))}];
 }
 // What 管理者権限以上 has to put right on 勤怠管理 (2026-12-23 本人): the days short of people, those who have not handed in and 打刻の修正
 // asked for. In 対応が必要 (rough-chores.js), so on the dashboard and the bell alike until it is put right.
@@ -254,7 +261,7 @@ export const shortDays=(today=todayNow())=>soloStaff()||!anyGoal()?[]:[...Array(
 // (https://www.fairwork.gov.au/leave ): a day off of the shift is not asked for (シフトの提出・初期設定・定休日, 2026-12-13 本人).
 export const LEAVE_KINDS=[['annual','有給休暇'],['personal','病気・介護の休暇'],['compassionate','忌引きの休暇'],['long','長期勤続休暇'],['unpaid','無給の休暇']];
 export const leaveKind=a=>(LEAVE_KINDS.find(([k])=>k===a?.kind)||LEAVE_KINDS[0])[1];
-export const ASK_STATE={wait:['調整中','orange'],ok:['承認','green'],no:['取り消し','grey'],drop:['取り下げ','grey']};
+export const ASK_STATE={wait:['調整中','orange'],ok:['承認済み','green'],no:['取り消し','grey'],drop:['取り下げ','grey']};
 // The samples (made again after 「見本を最初に戻す」): asks only for the week decided, as the next week is handed in (シフトの提出).
 function seedAsks(){
  const alex=idOf('Alex Morgan');

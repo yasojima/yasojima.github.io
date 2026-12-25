@@ -8,6 +8,8 @@ export function listPager(store,draw){
  const pager=el('div',{class:'pagination'}),count=el('div',{class:'count',role:'status'}),node=el('div',{class:'rough-bk-foot'},pager,count);
  const go=n=>{page=n;draw();};
  return {node,first(){page=1;},
+  // The page now shown, and the one to show at the next drawing (coming back to a list).
+  page:()=>page,to(n){page=n;},
   // The rows of the page now shown, out of all of them.
   cut(rows){
    const pages=Math.max(1,Math.ceil(rows.length/size));page=Math.min(Math.max(1,Number(page)||1),pages);

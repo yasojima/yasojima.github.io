@@ -1,4 +1,4 @@
-// Small parts shared by 社内チャット and its windows (タスク管理・ファイル管理) and the task form.
+// Small parts shared by 社内チャット and its windows (タスクのカレンダー・ファイル管理) and the task form.
 import {el,button} from './elements.js';
 
 // Icons as Chatwork draws them: one colour, outline only (the bundled icon font has filled shapes only).
@@ -45,7 +45,7 @@ export const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
 export const WEEK='日月火水木金土';
 // The days of a month as whole weeks, starting on Sunday (0) or Monday (1); the days of the months
 // before and after fill the first and last weeks. One table for the small calendar of 期限 and the
-// big one of タスク管理.
+// big one of タスクのカレンダー.
 export function monthDays(year,month,weekStart=0){
  const first=new Date(year,month,1,12),back=(first.getDay()-weekStart+7)%7,days=[];
  const d=new Date(year,month,1-back,12);

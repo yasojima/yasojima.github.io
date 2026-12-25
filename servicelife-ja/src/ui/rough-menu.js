@@ -5,9 +5,10 @@ const MENU = [
   ['メインメニュー', [
     ['/dashboard/', 'ダッシュボード'],
     ['/calendar/', '予約スケジュール'],
+    ['/map/', '地図'],
     ['/appointments/', '予約一覧'],
     ['/customers/', '顧客名簿'],
-    // 全員のMSG, the same screen as 顧客名簿's switch 名簿・MSG (rough-customers-view.js).
+    // 全員のMSG (rough-customers-view.js). The number of customers waiting is beside its name (rough-customers-msg.js).
     ['/messages/', 'MSG'],
     ['/chat/', '社内チャット'],
   ]],
@@ -24,6 +25,7 @@ const MENU = [
   ['営業・請求', [
     ['/billing/', '請求・入金管理'],
     ['/reports/', '集計レポート'],
+    ['/ads/', '広告媒体'],
     ['/expenses/', '経費'],
     ['/satisfaction/', '顧客満足度'],
   ]],
@@ -46,13 +48,15 @@ const MENU = [
 
 // Screens every role opens in the new screens, even where the original menu had them only for
 // some roles: each screen limits by role what is shown and what can be changed.
-const EVERYONE = ['/dashboard/', '/calendar/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/supplies/', '/help/'];
+const EVERYONE = ['/dashboard/', '/calendar/', '/map/', '/chat/', '/tech-team/', '/expenses/', '/licenses/', '/vehicles/', '/supplies/', '/help/'];
 // Screens added in the new screens only (no original screen), or opened by more roles than in the original menu, with
 // the roles added. 本日の予定 (/my-day/) is not in the menu: it is 今日やること on the dashboard, and an old link to it moves
 // there (rough-myday-view.js), for 会社管理者 too.
-const ADDED = { '/messages/': ['company_admin', 'csr'], '/company-documents/': ['company_admin'], '/my-day/': ['company_admin'], '/tech-team/leaderboard/': ['technician'] };
+const ADDED = { '/messages/': ['company_admin', 'csr'], '/company-documents/': ['company_admin'], '/ads/': ['company_admin'], '/my-day/': ['company_admin'], '/tech-team/leaderboard/': ['technician'] };
 // The name of a screen whoever looks (a role that cannot open it is told which screen it was).
 export const roughLabel = path => MENU.flatMap(([, items]) => items).find(([route]) => route === path)?.[1] || '';
+// The screens in the menu of the person looking now (app.js, before the screen is made).
+export const menuNow = { paths: [] };
 export const roughOpens = (role, path) => EVERYONE.includes(path) || !!ADDED[path]?.includes(role);
 // Only the screens this role could open in the original menu (and the shared ones) are shown.
 export function roughMenu(catalog, role) {

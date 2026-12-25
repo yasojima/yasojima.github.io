@@ -7,10 +7,11 @@
 //   person; a value the answer got wrong goes back to the model once.
 // - What this person may do (c.can, lent by the screens' permission rules).
 // No page and no network here, like rough-ai-core.js.
+import {round2,gstIn} from './rough-cents.js';
 import {actProblems} from './rough-ai-acts.js';
 import {shiftBad} from './rough-ai-shift.js';
 const realDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=new Date(s+'T12:00');return !isNaN(d)&&d.toISOString().slice(0,10)===s;};
-const FIELD={kind:'種類',other:'種類',ad:'広告の媒体',day:'支払日',sum:'金額',route:'承認先',pay:'支払った人',car:'車両'};
+const FIELD={kind:'種類',other:'種類',ad:'広告媒体',day:'支払日',sum:'金額',route:'承認先',pay:'支払った人',car:'車両'};
 
 // a: the agent's answer; c: the context of the ask (getContext(me, role)); me: who asks.
 // Resolves to {answer (bookings this person may not see left out), retry:[what is wrong, for the
@@ -38,7 +39,7 @@ export function checkAnswer(a,c,me){
   if(can.expense===false)out.denied='経費の追加は、今の権限ではできません。';
   if(d.kind&&!c.kinds.includes(d.kind))out.retry.push('種類「'+d.kind+'」は、設定の経費の種類にありません。');
   if(!realDay(d.day))out.retry.push('支払日「'+d.day+'」は日付ではありません。');
-  if(typeof d.sum!=='number'||!Number.isFinite(d.sum)||d.sum<0)out.retry.push('金額「'+d.sum+'」は金額ではありません。');
+  if(typeof d.sum!=='number'||!Number.isFinite(d.sum))out.retry.push('金額「'+d.sum+'」は金額ではありません。');
   // Whose money it was is never guessed: asked when the words did not say it.
   if(!d.pay)out.missing.push('支払った人');else if(!c.pays.includes(d.pay))out.retry.push('支払った人「'+d.pay+'」は、「'+c.pays.join('」「')+'」のどちらでもありません。');
   if(d.car&&!c.cars.includes(d.car))out.retry.push('車両「'+d.car+'」は、車両の一覧にありません。');
@@ -59,7 +60,7 @@ export function checkAnswer(a,c,me){
  }
  // Calculations: computed again here from the same lists, and stopped when any figure differs.
  const near=(x,y)=>x==null&&y==null||typeof x==='number'&&typeof y==='number'&&Math.abs(x-y)<0.005;
- const r2=n=>Math.round(n*100)/100;
+ const r2=round2;
  if(a.job==='price'){
   let total=0;
   for(const l of a.lines||[]){const s=(c.prices||[]).find(x=>x.name===l.name);
@@ -68,7 +69,7 @@ export function checkAnswer(a,c,me){
    const sum=s.price==null?null:r2(s.price*l.count);
    if(!near(l.price,s.price)||!near(l.sum,sum))out.retry.push('「'+l.name+'」の金額が、設定の単価から計算した値と合いません。');
    if(sum!=null)total+=sum;}
-  if(!a.which&&(!near(a.total,r2(total))||!near(a.gst,r2(r2(total)/11))))out.retry.push('合計の金額が、行の金額を足した値と合いません。');
+  if(!a.which&&(!near(a.total,r2(total))||!near(a.gst,gstIn(total))))out.retry.push('合計の金額が、行の金額を足した値と合いません。');
  }
  // How to use a screen: only the help's own sentences, word for word.
  if(a.job==='howto'&&a.found){const tp=(c.help||[]).find(x=>x.path===a.path);

@@ -1,43 +1,71 @@
 /* 経費 (rough-expenses-view.js; 2026-12-24, the pictures the owner chose): the top row and the tables of 集計レポート (rough-report.css), as one
    sheet with corners of 8px: the period, the numbers, the list. */
 .is-rough .rough-expenses.rough-rx:has(>.rough-rep-body>.rx-box:first-child)>.rx-bar.rx-bar{border-radius:8px 8px 0 0;gap:0}
-.rough-expenses .rough-exp-sheet{border-radius:0 0 8px 8px;overflow:hidden}
-/* The words of the period keep one width, so ← → stay where they are. */
-.is-rough .rough-expenses.rough-rx .rx-bar .rough-top-heading.rough-top-heading{width:254px;min-width:0;gap:5px;margin-right:6px}
-.is-rough .rough-expenses.rough-rx .rough-top-heading>.rough-top-range{overflow:hidden;text-overflow:ellipsis}
+.rough-expenses .rough-exp-sheet{border-radius:0 0 8px 8px;overflow:clip}
 .is-rough .rough-expenses.rough-rx .rough-top-seg.is-part{grid-auto-columns:minmax(52px,auto)}
 /* Six words and the button back to now fit in English too, with the window's scroll bar showing. */
-.is-rough .rough-expenses.rough-rx .rough-top-seg.is-part>.rough-top-segbtn{padding:0 6px}
+.is-rough .rough-expenses.rough-rx .rough-top-seg.is-part>.rough-top-segbtn{padding:0 5px}
 .is-rough .rough-expenses.rough-rx .rx-ctl>button:last-child{padding:0 9px}
 .rough-expenses .rx-bar>.rx-ends{margin-left:8px}
 .rough-expenses .rx-strip>.rx-cell{height:64px;padding:9px 18px;background:#fff}
 .rough-expenses .rx-cell>b{margin:2px 0 0}.rough-expenses .rx-cell>b.is-hot{color:#c62828}
-.rough-expenses .rx-table td a,.rough-expenses .rx-table .rx-link{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
 .rough-expenses .rx-table td>.rough-clip{display:block}
+.rough-expenses .rx-table .rough-exp-item{cursor:pointer}
 .rough-expenses .rx-table td.is-need{color:#c62828;font-weight:600}
-.rough-expenses .rx-table tr>.rough-exp-act{padding:0 18px 0 0;text-align:right}
-.rough-exp-act>.rough-side{height:30px;min-height:0;padding:0 10px;border-radius:7px}
-.rough-exp-act>.rough-icon-button{width:48px;height:32px}
-.rough-exp-none{color:#90a4ae}
+.rough-expenses .rx-table tr>.c-more{padding:0 4px;text-align:center}
+.rough-exp-none{color:#90a4ae;white-space:nowrap}
+/* 支払い待ち・支払い済み: the ticks, a person's own row, and the row of what can be done in the place of the numbers. */
+.rough-expenses .rx-table tr>.rough-exp-tickcell{padding:0}.rough-exp-tick{display:grid;place-items:center;width:48px;height:39px;margin:0;cursor:pointer}td>.rough-exp-tick{height:44px}.rough-exp-tick>input{margin:0}
+.rough-expenses .rough-exp-pickbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:18px;box-sizing:border-box;height:65px;padding:0 10px 0 16px;background:#fff}
+.rough-exp-pickbar>button:first-child{height:36px;min-height:0}.rough-exp-pickbar>b{display:flex;gap:14px;font-size:14px}.rough-expenses .rough-exp-pickbar.rx-strip>.rough-icon-button{width:40px;height:40px;margin:0 0 0 auto}
+.rough-exp-people{border:1px solid var(--rx-line);border-radius:8px;overflow:hidden}.rough-exp-people>.rx-scroll{max-height:calc(100vh - 330px);overflow-y:auto}
+/* However many people, the sum to pay stays in sight. */
+.rough-exp-people thead th{position:sticky;top:0;z-index:1}.rough-exp-people tfoot td{position:sticky;bottom:0;z-index:1}.rough-exp-pay>.rough-exp-pair{margin-top:16px}
 /* The windows */
 .rough-exp-window .rough-press>button{flex-basis:0!important}
 .rough-exp-window>footer>.primary{min-width:80px}
-.rough-exp-attach>.rough-side{height:40px;min-height:0;padding:0 14px;border-radius:8px}
-.rough-exp-attach>.rough-chat-fileitem{height:40px;box-sizing:border-box;border-radius:8px}
+/* 経費を追加・編集 (Zoho Expense's Add Expense): the two uses across the top, the receipt on the left, the fields in one column on the
+   right. Only the column scrolls, so the receipt stays beside the field being written. */
+.rough-exp-window.rough-exp-window{max-height:calc(100vh - 32px)}
+.rough-exp-window .rough-exp-form{width:auto}
+.rough-exp-window .rough-exp-form>[data-field='支払った人']{width:auto;max-width:none;margin-bottom:10px}.rough-exp-window [data-field='支払った人']>label{display:none}
+.rough-exp-window .rough-exp-form>[data-field='支払った人'] .rough-press{max-width:none}
+.rough-exp-sides{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:stretch}
+.rough-exp-window .rough-exp-sides>[data-field='領収書']{display:flex;flex-direction:column;width:auto;max-width:none;margin:0}
+.rough-exp-fields{display:grid;align-content:start;gap:7px;max-height:calc(100vh - 254px);margin:0 -12px 0 0;padding:0 12px 0 0;overflow-y:auto}
+.rough-exp-window .rough-exp-fields .root-setting-field{margin:0}.rough-exp-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.rough-exp-pair>.root-setting-field{width:auto;min-width:0}.rough-dialog.rough-exp-window .rough-exp-fields :is(input:not([type=checkbox]),select,.rough-press,.rough-date){height:36px;min-height:0;padding-top:0;padding-bottom:0}.rough-dialog.rough-exp-window .rough-exp-fields .rough-press{padding:3px}.rough-exp-form>.rough-ai-note{padding:0 0 8px;text-align:left}
+/* More fields than the window shows (編集): the last one in sight is cut, so it is seen that the column goes on. */
+.rough-exp-fields.is-long{max-height:calc(100vh - 262px)}.rough-exp-form:has(>.rough-ai-note) .rough-exp-fields{max-height:calc(100vh - 270px)}.rough-exp-form:has(>.rough-exp-reason) .rough-exp-fields{max-height:calc(100vh - 318px)}
+.rough-exp-attach{flex:1;display:grid;place-content:center;min-height:300px;box-sizing:border-box;border:1px dashed #b0bec5;border-radius:8px;cursor:pointer}
+.rough-exp-attach.is-over{border-color:#455a64;background:#fafafa}
+.rough-exp-attach.is-filled{display:flex;flex-direction:column;gap:10px;border:0;cursor:auto}
+.rough-exp-shown{flex:1;display:grid;place-items:center;min-height:0;border-radius:8px;background:#f1f3f5}.rough-exp-shown>.rough-exp-noreceipt{width:100%;height:100%;margin:0;box-sizing:border-box;border:0;background:none}
+.rough-exp-attach>.rough-side{height:32px;min-height:0;padding:0 14px;border-radius:7px}
+/* The window never grows past the screen: the column of fields scrolls and the picture of the receipt gets smaller, so its name stays in sight. */
+.rough-exp-shown.is-page{flex:1 1 max(var(--page-h),250px);container-type:size}
+@media(min-width:769px){.rough-exp-window>.dialog-body,.rough-exp-window .rough-exp-form{display:flex;flex-direction:column}.rough-exp-window .rough-exp-form{min-height:0}.rough-exp-window .rough-exp-form>:not(.rough-exp-sides){flex:none!important;width:100%;box-sizing:border-box}
+.rough-exp-window .rough-exp-form>.rough-exp-sides{flex:0 1 auto;min-height:240px;grid-template-rows:minmax(0,1fr)}.rough-exp-sides>*{min-height:0}
+.rough-exp-attach.is-filled{flex:1 1 300px;min-height:0}.rough-exp-attach.is-filled:has(>.is-page){flex-basis:auto}}
+@media(max-width:768px){.rough-exp-sides{grid-template-columns:minmax(0,1fr)}.rough-exp-fields{max-height:none;margin:0;padding:0}}
+.rough-exp-attach>.rough-chat-fileitem{flex:none;height:40px;box-sizing:border-box;border-radius:8px}
 .rough-chat-fileitem>:is(.rough-chat-fileopen,a){flex:1;min-width:0;min-height:0;padding:0;border:0;overflow:hidden;background:none;color:#1565c0;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:2px;text-overflow:ellipsis;white-space:nowrap}
 .rough-exp-detail .rough-docsplit-doc>h3{display:flex;align-items:center;gap:6px;min-height:20px;margin-bottom:0}.rough-exp-detail .rough-docsplit-doc>h3>.rough-icon-button{margin:-6px 0 -6px auto}
 .rough-exp-noreceipt{display:grid;place-content:center;justify-items:center;gap:10px;height:200px;margin-top:8px;padding:0 16px;border:1px solid var(--border);border-radius:8px;background:#fafbfc;color:var(--subtle);font-size:13px}
-.rough-exp-noreceipt.is-need{color:#c62828;font-weight:600}.rough-exp-noreceipt.is-file>*{max-width:100%;overflow-wrap:anywhere;text-align:center}.rough-exp-noreceipt a{color:#1565c0;text-decoration:underline}
+.rough-dialog .rough-exp-noreceipt.rough-doc-zoom{display:grid;place-content:center}.rough-exp-noreceipt.is-need{color:#c62828;font-weight:600}.rough-exp-noreceipt.is-file>*{max-width:100%;overflow-wrap:anywhere;text-align:center}.rough-exp-noreceipt>.rough-exp-open{min-height:0;padding:0;border:0;background:none;color:#1565c0;font:inherit;text-decoration:underline;text-underline-offset:2px}
 /* A receipt as a page of the viewer: a photo fills it, whatever its shape. */
 .rough-doc-a4.rough-exp-photo{display:block;padding:0;aspect-ratio:auto}.rough-exp-photo>img{display:block;width:100%;height:auto}
 .rough-exp-bill>h2{margin:0 0 32px;font-size:26px;line-height:34px;font-weight:700;letter-spacing:.04em}.rough-exp-bill>h3{margin:0 0 20px;font-size:18px;line-height:24px}
 .rough-exp-bill th{padding:4px 24px 4px 0;font-weight:400;text-align:left;color:#666}.rough-exp-bill td{padding:4px 0}.rough-exp-bill table{align-self:flex-start;width:auto;border-collapse:collapse;font-size:14px}
 .rough-exp-billsum{margin-top:40px;border-top:1px solid #1a1a1a;font-size:15px}.rough-exp-billsum>div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e5e5}.rough-exp-billsum>.is-total{border:0;font-size:22px;font-weight:700}
 .rough-dialog .rough-exp-reason{margin:0 0 14px}
-/* The expenses of a booking (予約一覧 › 作業終了) */
+/* The expenses of a booking (予約一覧 › 作業完了) */
 .rough-bk-costs .rough-bk-lines{table-layout:fixed;min-width:860px}
 .rough-bk-costs .rough-bk-lines th{white-space:nowrap}
+/* The words of an empty table stand in the middle of what is seen, as the other cards', not of the wider table. */
+.rough-bk-costs .rough-bk-linescroll{container-type:inline-size}
+.rough-bk-costs .rough-bk-linesempty>span{position:sticky;left:0;display:block;width:100cqw;text-align:center}
 .rough-bk-costs .rough-bk-lines :is(th,td):nth-child(3){width:84px}
 .rough-bk-costs .rough-bk-lines :is(th,td).is-num{width:88px}
 .rough-bk-costs .rough-bk-lines :is(th,td):nth-last-child(2){width:140px}
 .rough-bk-costs .rough-bk-lines :is(th,td):last-child{width:52px;padding-top:0;padding-bottom:0;text-align:right}
+.rough-dialog:not(.is-beside) .rough-exp-fix.rough-exp-fix>.root-setting-help:first-child{text-align:left}

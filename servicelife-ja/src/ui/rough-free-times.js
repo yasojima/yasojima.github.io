@@ -4,7 +4,7 @@
 // working hours that holds the job and the drives either side of it. The same data gives the same answer every time; no AI is asked.
 // Every rule is another screen's own: the people, licences, vehicles and drives of 割り当て (roomAt), 満了 and 営業時間 of
 // 予約スケジュール, the days off of 設定.
-import {roomAt,dateChoices,sampleBookings,NOW_AT} from './rough-bookings-view.js';
+import {roomAt,driveAt,canWork,dateChoices,sampleBookings,isAnytime,NOW_AT} from './rough-bookings-view.js';
 import {openHours,fullIn} from './rough-calendar-view.js';
 import {closedDay,soloStaff,ymd} from './rough-staff.js';
 
@@ -20,6 +20,17 @@ function stopOf(no,at,hours){
  const date=at.slice(0,10),h=mins(at)/60;
  if(+new Date(at)<=NOW_AT)return 'past';if(closedDay(date))return 'closed';if(fullIn(date,h,h+hours))return 'full';
  const r=roomAt(no,at);return !r?'gone':r.able.length<=r.open?'people':r.car==='none'?'car':null;
+}
+// What to say of a time someone picks, all of it and not only the first (nothing here stops them). 時間未定 has only its day.
+const clock=h=>Math.floor(h)+':'+pad(Math.round(h%1*60));
+export function notesAt(no,at,only=0){
+ const date=at.slice(0,10),shut=closedDay(date)?['お休みの日です。']:[],r=isAnytime(at)?null:only?{hours:only}:roomAt(no,at);if(!r)return shut;
+ const h=mins(at)/60,end=h+r.hours,{open,close}=openHours(),out=[...shut];
+ if(h<open||h>=close)out.push('営業時間（'+clock(open)+'〜'+clock(close)+'）の外です。');else if(end>close)out.push('終わりが、営業時間（'+clock(close)+'まで）を過ぎます。');
+ if(fullIn(date,h,end))out.push('満了にしている時間です。');
+ // With no one working at all on such a day or hour, that nobody can go says nothing more.
+ if(!only&&!out.length&&r.able.length<=r.open)out.push(soloStaff()&&r.over?'ほかの予約と重なります。':'行ける人がいません。');
+ return out;
 }
 export const stillFree=(no,at)=>{const r=roomAt(no,at);return !!r&&!stopOf(no,at,r.hours);};
 // The facts of a time, a wished one or a found one: how many can go, the bookings it runs into, the drive in.
@@ -52,6 +63,23 @@ export function freeTimes(no,range={}){
  while(rows.length<3&&wished.some(open2))put(wished.find(open2),'wish2');
  rows.forEach((x,i)=>{x.order=i+1;});
  return {rows,from,to,range,none:rows.length?'':Object.entries(why).sort((p,q)=>q[1]-p[1])[0]?.[0]||'hours'};
+}
+// 空いている日時を探す (rough-open-times.js): of each day from..to, the open time of the morning and of the afternoon with the shortest
+// drive in (then the nearest to the hour the customer wished for). By the date, but for the one shortest drive (near), which comes
+// first. part: am・pm; who: a person or team that has to be free; before: only times ahead of it.
+export function openTimes(no,{from,to,part='',who='',before=''}){
+ const b=sampleBookings().find(x=>x.no===no);if(!b)return [];
+ const {open,close}=openHours(),wishes=(b.slots||[]).map(x=>x.at),hours=roomAt(no,b.at||wishes[0]||from+'T12:00').hours,taken=[...wishes,b.at],want=mins(wishes[0]||b.at||from+'T12:00'),out=[];
+ for(let date=from;date<=to;date=add(date,1))for(const half of part?[part]:['am','pm']){
+  const found=[];
+  for(let m=open*60;m+hours*60<=close*60;m+=STEP){
+   const at=date+'T'+pad(Math.floor(m/60))+':'+pad(m%60);if((m<720)!==(half==='am')||taken.includes(at)||before&&at>=before||stopOf(no,at,hours)||who&&!canWork(who,roomAt(no,at).able))continue;
+   found.push({at,text:text(at),drive:driveAt(no,at,who),off:Math.abs(m-want)});}
+  found.sort((p,q)=>(p.drive??999)-(q.drive??999)||p.off-q.off||p.at.localeCompare(q.at));if(found[0])out.push(found[0]);
+ }
+ const least=Math.min(...out.map(x=>x.drive??Infinity)),best=out.filter(x=>x.drive===least);
+ if(best.length===1&&out.length>1){best[0].near=true;out.sort((p,q)=>!!q.near-!!p.near||p.at.localeCompare(q.at));}
+ return out;
 }
 export const ROLES={drive:'移動が一番短い',wish:'ご希望に一番近い',early:'一番早い日',drive2:'次に移動が短い',wish2:'ご希望に近い'};
 const NONE={closed:'休みの日',full:'満了の日',people:'行ける人がいない日',car:'使える車両がない日',beside:'ご希望の日時に近い時刻しか空いていない日',hours:'営業時間の中に、所要時間が入らない日',past:'過ぎた日',gone:'選べない日'};

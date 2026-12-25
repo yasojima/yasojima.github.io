@@ -7,18 +7,18 @@
 .rough-cal-grid:is(.is-week,.is-day){display:grid;grid-template-rows:auto;align-content:start;min-width:0}
 .rough-wk-day{min-width:0;border-left:1px solid var(--cal-line)}
 .rough-wk-day.is-closed{background:var(--cal-off)}
-.rough-wk-head{position:sticky;top:0;z-index:5;height:var(--wk-head);padding:6px 8px 0;border-bottom:1px solid #cfd4d8;background:#fff}
+.rough-wk-head{position:sticky;top:0;z-index:5;height:var(--wk-head);padding:2px 4px 0 8px;border-bottom:1px solid #cfd4d8;background:#fff}
 .rough-wk-day.is-closed>.rough-wk-head{background:var(--cal-off)}
-.rough-wk-date{display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px}
-.rough-wk-date>button{display:flex;align-items:center;gap:5px;height:24px;min-height:0;padding:0;border:0;background:none;color:var(--subtle);font-size:12px}
+.rough-wk-date{display:flex;align-items:center;justify-content:space-between;gap:3px;height:24px}
+.rough-wk-date>button:not(.rough-wk-state){display:flex;align-items:center;gap:4px;height:24px;min-height:0;padding:0;border:0;background:none;color:var(--subtle);font-size:12px}
 .rough-wk-date>button>strong{font-size:18px;line-height:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .rough-wk-date>button:hover>strong{text-decoration:underline}
-.rough-wk-day.is-today .rough-wk-date>button>strong{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--today-bg);color:var(--today-ink);font-size:14px}
-.rough-wk-date>b{flex:none;font-size:12px;font-weight:600;white-space:nowrap}
-.rough-wk-head.is-who .rough-wk-date>strong{flex:1;min-width:0;font-size:13px;font-weight:600}
-.rough-wk-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;height:24px;margin-top:2px;font-size:11px;line-height:16px;color:var(--subtle);white-space:nowrap}
-.rough-wk-meta .is-off{min-width:0;color:#c62828;font-weight:600}
-.rough-wk-set{flex:none;font-size:11px;line-height:16px;color:#1a56b0}
+.rough-wk-day.is-today .rough-wk-date>button>strong{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--today-bg);color:var(--today-ink);font-size:14px}
+.rough-wk-head.is-who .rough-wk-date{justify-content:flex-start}.rough-wk-head.is-who .rough-wk-date>strong{flex:1;min-width:0;font-size:13px;font-weight:600}
+.rough-wk-meta{display:flex;align-items:center;gap:8px;height:15px;font-size:11px;line-height:15px;color:var(--subtle);white-space:nowrap}
+.rough-wk-meta>b{flex:none;font-weight:600;color:var(--ink)}.rough-wk-meta>.rough-clip{min-width:0}
+.rough-wk-date>.is-off{min-width:0;font-size:11px;line-height:16px;color:#c62828;font-weight:600;white-space:nowrap}
+.rough-wk-set{flex:none;font-size:11px;line-height:16px;color:#1565c0}
 .rough-wk-times{position:sticky;left:0;z-index:6;background:#fff}
 .rough-wk-times+.rough-wk-day{border-left-color:#cfd4d8}
 .rough-wk-hourlist{display:grid}
@@ -28,19 +28,19 @@
 .rough-wk-body>.rough-cal-cell{border-top:1px solid var(--cal-line)}.rough-wk-body>.rough-cal-cell:first-child{border-top-color:transparent}
 .rough-wk-body>.rough-cal-cell:is(.is-off,.is-closed){background:var(--cal-off)}
 .rough-wk-body>.rough-cal-cell.is-full{background:var(--cal-hatch)}
-.rough-wk-meta button.rough-wk-state,.rough-wk-state.is-word{display:inline-flex;align-items:center;gap:5px;height:24px;min-height:0;padding:0 8px;border:1px solid #d3d9de;border-radius:7px;background:#fff;color:#37424a;font-size:11px;font-weight:400;white-space:nowrap}
+.rough-wk-date button.rough-wk-state,.rough-wk-state.is-word{display:inline-flex;flex:none;align-items:center;gap:3px;height:22px;min-height:0;padding:0 5px;border:1px solid #d3d9de;border-radius:7px;background:#fff;color:#37424a;font-size:11px;font-weight:400;white-space:nowrap}
 button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translateY(-1px) rotate(45deg);opacity:.7}
-.rough-wk-meta button.rough-wk-state:hover,.rough-wk-meta button.rough-wk-state.is-opened{border-color:#8a959d}
-.rough-wk-meta .rough-wk-state.is-full.is-full{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
-.rough-wk-meta .rough-wk-state.is-part.is-part{gap:3px;padding:0 6px;border-color:#4b5358;font-weight:600}
+.rough-wk-date button.rough-wk-state:hover,.rough-wk-date button.rough-wk-state.is-opened{border-color:#8a959d}
+.rough-wk-date .rough-wk-state.is-full.is-full{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
+.rough-wk-date .rough-wk-state.is-part.is-part{padding:0 3px;border-color:#4b5358;letter-spacing:-.2px}.rough-wk-state.is-part::after{display:none}
 /* A booking: the ground and the left edge are the colour of who goes; white with an amber frame waits for the customer (the same
    as 日時を決める予約); grey is done; a dashed frame is a 下見. */
-.rough-wk-card,.rough-cal-grid.is-month .rough-cal-mitem{--tint:color-mix(in srgb,var(--who,#9aa5ad) 15%,#fff);border:1px solid color-mix(in srgb,var(--who,#9aa5ad) 38%,#fff);border-left:3px solid var(--who,#9aa5ad);background:var(--tint);cursor:pointer}
-.rough-wk-card{position:absolute;z-index:2;box-sizing:border-box;overflow:hidden;padding:3px 5px 3px 7px;border-radius:7px}
+.rough-wk-card,.rough-cal-grid.is-month .rough-cal-mitem{--tint:color-mix(in srgb,var(--who,#9aa5ad) 15%,#fff);border:1px solid transparent;border-left:3px solid var(--who,#9aa5ad);background:var(--tint);background-clip:padding-box;cursor:pointer}
+.rough-wk-card{position:absolute;z-index:2;box-sizing:border-box;overflow:hidden;padding:4px 4px 4px 6px;border-radius:7px}
 /* Confirmed with nobody yet: no colour of a person, so it is not taken for a finished one (grey). */
 :is(.rough-wk-card,.rough-cal-grid.is-month .rough-cal-mitem).is-fixed-open{--tint:#fff;border-color:#8a949b;border-left-color:#59636b}
 .rough-wk-card.is-waiting,.rough-cal-grid.is-month .rough-cal-mitem.is-waiting{border-color:#e6a23a;border-left-color:var(--who,#e6a23a);background:#fff}
-.rough-wk-card.is-finished,.rough-cal-grid.is-month .rough-cal-mitem.is-finished{border-color:#d6dadd;border-left-color:#a9b1b7;background:#f1f2f3}
+.rough-wk-card.is-finished,.rough-cal-grid.is-month .rough-cal-mitem.is-finished{border-color:transparent;border-left-color:#a9b1b7;background:#eff0f1}
 .rough-wk-card.is-survey,.rough-cal-grid.is-month .rough-cal-mitem.is-survey{border-top-style:dashed;border-right-style:dashed;border-bottom-style:dashed;border-top-color:#7d8890;border-right-color:#7d8890;border-bottom-color:#7d8890;background:#fff}
 .rough-wk-card.is-drag:active{cursor:grabbing}
 .rough-wk-card:is(:hover,.is-opened){z-index:3;box-shadow:0 3px 10px rgba(20,30,40,.2)}
@@ -48,26 +48,44 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-wk-edge{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize;touch-action:none}
 .rough-wk-edge::after{content:'';position:absolute;left:50%;bottom:2px;width:22px;height:3px;margin-left:-11px;border-radius:2px;background:#6f7a82;opacity:0}
 .rough-wk-card:is(:hover,.is-pulled)>.rough-wk-edge::after{opacity:.6}
-.rough-wk-line{display:flex;align-items:center;gap:5px;min-width:0;height:17px;font-size:12px;white-space:nowrap;color:#46515a}
+/* Two lines are strong, the time and the customer; the rest is smaller and quiet, in three groups with air between: where, who and the vehicle, its state. */
+.rough-wk-line{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:15px;white-space:nowrap;color:#56616a}
 .rough-wk-line>.rough-clip{min-width:0}
-.rough-wk-line.is-time{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-.rough-wk-line.is-name{height:19px}
-.rough-wk-name.rough-wk-name{display:block;min-width:0;max-width:100%;height:auto;min-height:0;padding:0;border:0;background:none;font-size:13px;line-height:18px;font-weight:600;text-align:left;color:#1a56b0;text-decoration:underline;text-underline-offset:2px}
-.rough-wk-name>.rough-clip{display:block}
-.rough-wk-line.is-who{color:var(--ink)}.rough-wk-line.is-who.is-none{color:#9a5b00;font-weight:600}
+.rough-wk-line.is-time{gap:5px;font-size:12px;line-height:16px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.rough-wk-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#2e9e4f;font-style:normal}
+.is-waiting>.is-time>.rough-wk-dot{background:#e08a00}.is-finished>.is-time>.rough-wk-dot{width:9px;height:auto;background:none;font-size:11px;line-height:16px}
+.rough-wk-flag{flex:none;width:13px;height:13px;margin-left:auto;border-radius:50%;background:#c62828;color:#fff;font:700 10px/13px Inter,Arial;text-align:center}
+.rough-wk-line.is-long{align-items:flex-start;white-space:normal;word-break:keep-all}.rough-wk-line.is-long>.rough-wk-dot{margin-top:4px}.rough-wk-line.is-full{gap:2px}.rough-wk-line.is-full>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.rough-wk-card:not(.is-picked)>.is-full:has(.rough-wk-flag)>.rough-wk-dot{display:none}
+.rough-wk-name.rough-wk-name{display:block;min-width:0;max-width:100%;height:auto;min-height:0;padding:0;border:0;background:none;font-size:13px;line-height:17px;font-weight:700;text-align:left;color:var(--ink)}
+.rough-wk-name>.rough-clip{display:block}.rough-wk-card:hover .rough-wk-name{text-decoration:underline;text-underline-offset:2px}
+.rough-wk-card .rough-wk-name>.rough-clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+.rough-wk-card.is-short .rough-wk-name>.rough-clip{-webkit-line-clamp:1}
+.rough-wk-line.is-site{align-items:flex-start;white-space:normal}
+.rough-wk-line.is-place{flex-wrap:wrap;gap:0 5px;margin-top:4px;white-space:normal}
+.rough-wk-line.is-crew{flex-wrap:wrap;gap:0 8px;margin-top:5px}.rough-wk-line.is-who{white-space:normal}.rough-wk-line.is-who.is-none{color:#9a5b00;font-weight:600}
 .rough-wk-line>:is(.fa-phone,.fa-truck){flex:none;width:12px;font-size:10px;text-align:center}
-.rough-wk-line.is-state{font-weight:600;color:var(--ink)}.rough-wk-line.is-state>i{flex:none;width:8px;height:8px;border-radius:50%;background:#2e9e4f;font-style:normal}
-.is-waiting>.is-state{color:#9a5b00}.is-waiting>.is-state>i{background:#e08a00}
-.is-finished>.rough-wk-line{color:#6f7a82}.is-finished>.is-state>i{width:10px;height:auto;background:none;font-size:11px;line-height:17px}
-.rough-wk-line.is-need{gap:4px;font-size:11px;font-weight:600;color:#c62828}.rough-wk-line.is-need>i{flex:none;width:13px;height:13px;border-radius:50%;background:#c62828;color:#fff;font:700 10px/13px Inter,Arial;text-align:center}
+.rough-wk-line:is(.is-state,.is-need){margin-top:5px}.is-waiting>.rough-wk-line.is-state{color:#9a5b00}
+.is-finished>.rough-wk-line,.is-finished .rough-wk-line .rough-wk-name,.is-finished .rough-wk-line{color:#616c74}
+.rough-wk-line:is(.is-state,.is-need)>span{word-break:auto-phrase}.rough-wk-line.is-state{white-space:normal}.rough-wk-line.is-need{align-items:flex-start;gap:4px;font-weight:600;color:#c62828;white-space:normal}.rough-wk-line.is-need>i{flex:none;width:13px;height:13px;margin-top:1px;border-radius:50%;background:#c62828;color:#fff;font:700 10px/13px Inter,Arial;text-align:center}
+.rough-wk-card.is-snug{padding-top:2px;padding-bottom:1px}.rough-wk-card.is-snug>.rough-wk-line:is(.is-place,.is-crew){margin-top:2px}.rough-wk-card.is-snug>.rough-wk-line:is(.is-state,.is-need){margin-top:1px}
+.rough-wk-card:is(.is-short,.is-tight){padding-top:2px;padding-bottom:1px}.rough-wk-card:is(.is-short,.is-tight)>.rough-wk-line.rough-wk-line.rough-wk-line{margin-top:0}
 /* Who goes: one face, or the team's side by side. */
 .rough-faces{display:inline-flex;flex:none}.rough-faces>.rough-avatar+.rough-avatar{margin-left:-5px;box-shadow:0 0 0 1.5px #fff}
 /* 日時を決める予約, at the side: its heading in the top row, the list scrolls on its own. */
 .rough-cal .rough-cal-sidebtn.rough-cal-sidebtn{width:200px;margin:0;border-color:#dfe2e6;background:#fff;font-size:13px;cursor:default}
-.rough-cal .rough-cal-side{width:200px;padding:0;border:0;border-radius:9px;background:none;overflow:hidden auto}
-.rough-cal .rough-cal-waititem{gap:2px;padding:9px 10px 9px 11px;font-size:12px;border:1px solid #e6a23a;border-radius:9px;background:#fff;line-height:16px;box-shadow:0 1px 2px rgba(20,30,40,.08);cursor:pointer}
+.rough-cal .rough-cal-side{width:var(--cal-side,200px);padding:0;border:0;border-radius:9px;background:none;overflow:hidden auto}
+.rough-cal .rough-cal-waititem{gap:2px;padding:9px 10px 9px 11px;font-size:12px;border:1px solid #e3e6e8;border-radius:9px;background:#fff;line-height:16px;box-shadow:0 1px 2px rgba(20,30,40,.08);cursor:grab}
+/* 狭くした時は「希望」を1行にして、日時を切らない */
+.rough-cal-body.is-slim .rough-cal-line.is-wish{flex-wrap:wrap;row-gap:0}.rough-cal-body.is-slim .rough-cal-wishhead{flex-basis:100%}.rough-cal-body.is-slim .rough-cal-wishhead.is-rest{display:none}
 .rough-cal .rough-cal-waititem:is(:hover,.is-opened){box-shadow:0 3px 10px rgba(20,30,40,.16)}
 .rough-cal .rough-cal-side.is-target{outline:2px dashed #9aa5ad;outline-offset:-2px}.rough-cal .rough-cal-side.is-over{outline-color:var(--primary);background:#e9f4ea}
+/* 上に次のカードが重なり、名前が2行だと隠れる物は1行にする */
+.rough-wk-card.is-one .rough-wk-name>.rough-clip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 列の境目（rough-edge.js）：一覧と表の間のすき間の真ん中 */
+.rough-cal-body>.rough-edge.is-right{right:auto;left:calc(var(--cal-side,200px) + .5px)}
+.rough-cal-sideinfo{display:inline-flex;margin-right:auto}.rough-cal-sideinfo>.rough-info{margin:0}
+/* More to the right than the screen shows. */
+.rough-cal-body::after{content:'';position:absolute;top:1px;right:1px;bottom:1px;width:16px;border-radius:0 11px 11px 0;background:linear-gradient(90deg,rgba(20,30,40,0),rgba(20,30,40,.13));opacity:0;transition:opacity .15s;pointer-events:none}.rough-cal-body.has-more::after{opacity:1}
 /* The keys under it: each a small card. */
 .rough-cal .rough-cal-legend .rough-cal-key:not(.is-full) i{width:12px;height:12px;border:1px solid #e6a23a;border-radius:3px;background:#fff}
 .rough-cal .rough-cal-legend .rough-cal-key.is-done i{border-color:#b5c7e4;border-left:3px solid #4a77c4;background:#e4ebf7}
@@ -85,15 +103,20 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 /* A long name goes on to a second line, as in Jobber's month. */
 .rough-cal-grid.is-month .rough-cal-mlist{grid-template-columns:minmax(0,1fr)}
 .rough-cal-grid.is-month .rough-cal-mitem.rough-cal-mitem{display:block;padding:1px 4px 2px 5px;border-radius:5px;font-size:12px;line-height:16px;white-space:normal}
+/* A day off with bookings says both: the count goes under when there is no room beside. */
+.rough-cal-grid.is-month .is-closed>.rough-cal-mhead{flex-wrap:wrap;height:auto}.rough-cal-grid.is-month .rough-cal-mhead>.rough-cal-closed{flex:none;max-width:100%}
 .rough-cal-grid.is-month .rough-cal-mitem>.rough-cal-mneed{float:right;margin:1px 0 0 3px}
 .rough-cal-grid.is-month .rough-cal-mtime{margin-right:5px;font-size:11px;font-weight:600}
 .rough-cal-grid.is-month .rough-wk-name.rough-wk-name{display:inline;font-size:12px;font-weight:400;line-height:16px;text-decoration:none}
 .rough-cal-grid.is-month .rough-wk-name>.rough-clip{display:inline;white-space:normal}
 /* The filters at the end of the top row (rough-filter-chip.js), for every section. */
-.rough-cal .rough-cal-bar{flex-wrap:nowrap}.rough-cal-filters{display:inline-flex;flex:1;justify-content:flex-end;gap:6px;min-width:0;margin-left:auto}.rough-chip-filter.is-on>span{display:none}
+.rough-cal .rough-cal-bar{flex-wrap:nowrap}.rough-cal-when{display:inline-flex;flex:none}.rough-cal-filters{display:inline-flex;flex:1;justify-content:flex-end;gap:6px;min-width:0;margin-left:auto}.rough-chip-filter.is-on:not(.is-many)>span{display:none}
 .rough-chip-filter.rough-chip-filter{display:inline-flex;align-items:center;gap:6px;min-width:0;height:var(--top-h);min-height:0;max-width:170px;padding:0 11px;border:1px solid var(--box-line);border-radius:var(--box-r);background:#fff;font-size:13px;font-weight:400;color:var(--subtle);white-space:nowrap}
-.rough-chip-filter>strong{overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}.rough-chip-filter>.fa-chevron-down{font-size:10px}
+.rough-chip-filter>span{overflow:hidden;text-overflow:ellipsis}.rough-chip-filter>strong{flex:none;font-weight:600;color:var(--ink)}.rough-chip-filter.is-on>strong{flex:0 1 auto;min-width:32px;overflow:hidden;text-overflow:ellipsis}.rough-chip-filter>.fa-chevron-down{font-size:10px}
 .rough-chip-filter.rough-chip-filter:hover{border-color:#9aa5ad}.rough-chip-filter.is-on.is-on{border-color:#4b5358;box-shadow:inset 0 0 0 1px #4b5358}
+/* With one chosen, the row has no room to spare: its words come before the air around them. */
+.rough-cal-filters:has(>.is-on)>.rough-chip-filter:not(.rough-cal-more2){gap:4px;padding:0 7px}.rough-cal-filters>.rough-chip-filter:not(.is-on),.rough-cal-filters>.rough-chip-filter.is-many{flex:none}
+.rough-cal-filters.is-tight.is-tight>.rough-chip-filter:not(.rough-cal-more2){padding:0 6px}.rough-cal-filters.is-tight>.rough-chip-filter>.fa-chevron-down{display:none}
 .rough-chip-panel{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;width:230px;padding:8px;border:1px solid #d9dde0;border-radius:12px;background:#fff;box-shadow:0 12px 34px rgba(20,30,40,.2)}
 .rough-chip-panel>input{flex:none;height:34px;padding:0 12px;border:1px solid #d3d9de;border-radius:var(--box-r)}
 .rough-chip-list{display:grid;gap:1px;overflow:auto}.rough-chip-list>p{margin:8px;font-size:12px;color:var(--subtle)}
@@ -101,35 +124,41 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-chip-panel button:hover{background:#f0f1f3}.rough-chip-panel button>i{margin-left:auto;font-style:normal;font-weight:700;color:#2e7d32;opacity:0}.rough-chip-panel button[aria-pressed=true]>i{opacity:1}
 .rough-chip-panel>.rough-chip-all{flex:none}.rough-chip-panel>.rough-chip-all[aria-pressed=true]{font-weight:600}
 .rough-chip-filter.rough-cal-more2{flex:none;width:var(--top-h);padding:0;justify-content:center}
-.rough-cal-ends.rough-cal-ends{height:20px;min-height:0;padding:0;border:0;background:none;font-size:12px;color:#1a56b0;text-decoration:underline}
+.rough-cal-ends.rough-cal-ends{height:20px;min-height:0;padding:0;border:0;background:none;font-size:12px;color:#1565c0;text-decoration:underline}
 /* まとめて変更: the bookings chosen, what to change in the line under the calendar, and the window's list of them. */
 .rough-cal>.rough-cal-legend.is-picking{flex-wrap:nowrap;min-height:34px;font-size:13px}.rough-cal-pickacts{display:inline-flex;gap:6px;margin-left:auto;padding-right:56px}.rough-cal-pickacts>button.rough-side{height:34px;min-height:0;padding:0 14px}
 .rough-cal-grid.is-picking :is(.rough-wk-card,.rough-cal-mitem){cursor:pointer}.rough-cal-grid.is-picking :is(.rough-wk-card,.rough-cal-mitem).is-fixed{opacity:.45}
-.rough-cal-grid :is(.rough-wk-card,.rough-cal-mitem).is-picked{box-shadow:0 0 0 2px #1f2937}.rough-wk-card.is-picked::after{content:'✓';position:absolute;top:3px;right:3px;width:17px;height:17px;border-radius:50%;background:#1f2937;color:#fff;font-size:11px;line-height:17px;text-align:center}
+.rough-cal-grid :is(.rough-wk-card,.rough-cal-mitem).is-picked{box-shadow:0 0 0 2px #1f2937}
+/* The ✓ of a chosen one stands where its dot was, taking no more room, so the time stays whole; what is said at the lower right stands above the buttons. */
+.rough-wk-card.is-picked>.is-time>.rough-wk-dot{width:14px;height:14px;margin:0 -3px;background:#1f2937;color:#fff;font-size:9px;line-height:14px;text-align:center}.rough-wk-card.is-picked>.is-time>.rough-wk-dot::before{content:'✓'}
+:root:has(.rough-cal-legend.is-picking) .local-toast{bottom:68px}:root:has(.rough-cal-legend.is-picking) .has-undo .local-toast:not(.is-undo){bottom:124px}
 .rough-many-list{display:grid;gap:0;margin:4px 0 12px;padding:0;border-top:1px solid var(--border);list-style:none;font-size:13px}
-.rough-many-list>li{display:grid;grid-template-columns:150px 130px minmax(0,1fr);gap:10px;align-items:center;min-height:38px;border-bottom:1px solid var(--border)}.rough-many-list>li.is-ng{color:var(--subtle)}.rough-many-list>li.is-ng>.rough-many-said{color:#c62828}
+.rough-many-list>li{display:grid;grid-template-columns:150px 130px minmax(0,1fr);gap:10px;align-items:center;min-height:38px;padding:5px 0;border-bottom:1px solid var(--border)}.rough-many-said{white-space:pre-line}.rough-many-list>li.is-ng{color:var(--subtle)}.rough-many-list>li.is-ng>.rough-many-said{color:#c62828}
 .rough-cal-grid.is-month.is-five.is-five{grid-template-columns:repeat(5,minmax(0,1fr))}.rough-cal-grid.is-month.is-five>*{border-left:1px solid var(--cal-line)}.rough-cal-grid.is-month.is-five>:nth-child(5n+1){border-left:0}
-/* The summary of a booking (rough-visit-card.js). */
+/* The summary of a booking (rough-visit-card.js). A long name (a task) takes the lines it needs. */
+.rough-dialog.is-visit>header{height:auto;min-height:56px}.rough-dialog.is-visit.is-visit>.dialog-body{padding-top:10px;padding-bottom:10px}
 .rough-visit-state{display:flex;align-items:center;gap:7px;font-size:13px}.rough-visit-state>i{width:9px;height:9px;border-radius:50%;background:#2e9e4f}
 .rough-visit-state.is-waiting>i{background:#e08a00}.rough-visit-state.is-finished>i{background:#9aa3a9}
-.rough-visit-need{display:grid;gap:6px;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fdf0ef;list-style:none;font-size:12px;line-height:17px}.rough-visit-need b{display:block;color:#c62828}
-.rough-visit dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:7px 10px;margin:12px 0 0;font-size:13px;line-height:20px}
+.rough-visit-need{display:grid;gap:2px;margin:4px 0 0;padding:0 0 0 16px;list-style:none;font-size:13px;line-height:18px;font-weight:600;color:#c62828}
+.rough-visit dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:3px 10px;margin:8px 0 0;font-size:13px;line-height:19px}
 .rough-visit dt{font-size:12px;color:var(--subtle)}.rough-visit dd{min-width:0;margin:0;overflow-wrap:anywhere}.rough-visit .is-sub{margin-left:8px;font-size:12px;color:var(--subtle)}.rough-visit div.is-sub{margin-left:0}
-.rough-visit dd a{color:#1a56b0}.rough-visit .rough-bk-placelink{text-align:left;white-space:normal}
-.rough-visit dd>strong{white-space:nowrap}
+.rough-visit dd a{color:#1565c0}.rough-visit .rough-bk-placelink{text-align:left;white-space:normal}
+.rough-visit dd>strong{white-space:nowrap}.rough-visit dd:has(>.is-len){display:flex;flex-wrap:wrap;column-gap:8px}.rough-visit .is-len{margin-left:0;white-space:nowrap}
 .rough-visit-who{display:flex;align-items:center;gap:7px}.rough-visit .is-none{color:#9a5b00}
 .rough-visit-note{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.rough-visit-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}.rough-visit-acts>button.rough-side{height:34px;min-height:0;padding:0 6px;font-size:12px}
+.rough-visit-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.rough-visit-acts>button.rough-side{height:32px;min-height:0;padding:0 6px;font-size:12px}
 .rough-dialog a.primary.rough-visit-open{display:inline-flex;align-items:center;height:38px;padding:0 18px;border-radius:8px;background:var(--primary);font-size:13px;font-weight:600;color:#08280c;text-decoration:none}
 /* 終日: what has no time that day, at the top of the day (a タスク, a 社内の予定, a リマインダー, a booking whose time is not set). */
-.rough-wk-any{display:grid;align-content:start;gap:2px;height:var(--wk-any);margin:4px -5px 0;overflow:hidden auto;border-radius:6px}.rough-wk-any.is-over{outline:2px dashed var(--primary);outline-offset:-2px}
-.rough-wk-anyname{display:none}.has-any .rough-wk-anyname{display:block;position:absolute;left:0;right:6px;top:62px;font-size:11px;line-height:20px;text-align:right;color:#56616a}
-.rough-wk-chip.rough-wk-chip{display:flex;align-items:center;gap:5px;width:100%;min-width:0;height:21px;min-height:0;padding:0 6px;border:1px solid #d6dadd;border-radius:5px;background:#fff;font-size:12px;font-weight:400;line-height:19px;color:var(--ink);text-align:left;cursor:pointer}
+.rough-wk-any{display:grid;align-content:start;gap:2px;height:var(--wk-any);margin:1px -1px 0 -5px;overflow:hidden auto;border-radius:6px}.rough-wk-any.is-over{outline:2px dashed var(--primary);outline-offset:-2px}
+.rough-wk-anyname{display:none}.has-any .rough-wk-anyname{display:block;position:absolute;left:0;right:6px;top:42px;font-size:11px;line-height:20px;text-align:right;color:#56616a}
+.has-any button.rough-wk-anyname{height:42px;min-height:0;padding:0;border:0;background:none;font-weight:400;white-space:nowrap}.rough-wk-anyname>.fas{display:block;width:100%;font-size:10px;line-height:20px;text-align:right}.rough-wk-anyname[aria-expanded=true]>.fas{transform:scaleY(-1)}
+.rough-wk-more.rough-wk-more{justify-self:start;height:20px;min-height:0;padding:0 6px;border:0;background:none;font-size:11px;font-weight:400;line-height:20px;color:#1565c0}.rough-wk-more:hover{text-decoration:underline}.rough-wk-more.is-late{color:#c62828}
+.rough-wk-chip.rough-wk-chip{display:flex;align-items:center;gap:5px;width:100%;min-width:0;height:20px;min-height:0;padding:0 6px;border:1px solid #d6dadd;border-radius:5px;background:#fff;font-size:12px;font-weight:400;line-height:18px;color:var(--ink);text-align:left;cursor:pointer}
 .rough-wk-chip>.rough-clip,.rough-wk-chip>.rough-wk-name{min-width:0;flex:1}.rough-wk-chip>.fas{flex:none;font-size:11px}.rough-wk-chip>b{flex:none;width:13px;height:13px;border-radius:50%;background:#c62828;color:#fff;font:700 10px/13px Inter,Arial;text-align:center}
-.rough-wk-chip .rough-wk-name.rough-wk-name{font-size:12px;line-height:19px}.rough-wk-chip.is-visit{border-left:3px solid var(--who,#9aa5ad)}.rough-wk-chip:is(:hover,.is-opened){border-color:#7d8890}
+.rough-wk-chip .rough-wk-name.rough-wk-name{font-size:12px;line-height:19px;font-weight:600}.rough-wk-chip.is-visit{border-left:3px solid var(--who,#9aa5ad)}.rough-wk-chip:is(:hover,.is-opened){border-color:#7d8890}
 :is(.rough-wk-chip,.rough-wk-card).is-task.is-item{border-color:#9fb6dc;background:#eef3fb}:is(.rough-wk-chip,.rough-wk-card).is-event.is-item{border-color:#dcc27a;background:#fcf6e3}:is(.rough-wk-chip,.rough-wk-card).is-reminder.is-item{border-color:#cfb5da;background:#f7f0fa}
 :is(.rough-wk-chip,.rough-wk-card).is-item.is-late{border-color:#dc8c8c;color:#b71c1c}:is(.rough-wk-chip,.rough-wk-card).is-item.is-past{border-color:#d6dadd;background:#f1f2f3;color:#6f7a82}.rough-item-done{flex:none;font-style:normal;font-size:11px;font-weight:700}
-.rough-wk-card.is-item{border-left-width:1px;padding-left:6px}.rough-wk-card.is-item .rough-wk-line.is-name{height:17px;font-size:12px;color:inherit}.rough-wk-card.is-item .fas{font-size:11px}
+.rough-wk-card.is-item{border-left-width:1px;padding:3px 4px 3px 6px}.rough-wk-card.is-item .rough-wk-line.is-name{align-items:flex-start;font-size:12px;font-weight:600;color:inherit}.rough-wk-card.is-item .is-name>:is(.fas,.rough-item-done){line-height:15px}.rough-wk-card.is-item .is-name>.rough-clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:15px;white-space:normal;word-break:auto-phrase}.rough-wk-card.is-item .fas{font-size:11px}
 /* An empty time under the pointer, and while 新しく作る is open. */
 .rough-wk-hint{position:absolute;z-index:1;left:3px;right:3px;box-sizing:border-box;padding:0 7px;border:1.5px dashed #7d8890;border-radius:7px;background:rgba(255,255,255,.92);font-size:12px;line-height:32px;font-weight:600;color:#37424a;pointer-events:none}.rough-wk-hint.is-opened{border-style:solid;border-color:var(--primary);z-index:4}
 .rough-cal-grid:not(.is-staff) .rough-wk-body>.rough-cal-cell:not(.is-closed){cursor:pointer}
@@ -143,13 +172,13 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-wk-body.is-across{border-bottom:1px solid var(--cal-line)}.rough-wk-body.is-across>.rough-cal-cell.rough-cal-cell{border-top:0;border-left:1px solid var(--cal-line)}
 /* 新しく作る・予約を作る・お客様を追加. */
 .rough-new-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.rough-new .root-setting-field{width:100%;max-width:none}.rough-new>.rough-press{margin-bottom:12px}.rough-dialog.is-new textarea{min-height:0;width:100%}
-.rough-new-place{display:grid;gap:6px}.rough-new-who{display:grid;gap:6px}.rough-new-found{display:grid;gap:1px}
+.rough-new-place{display:grid;gap:6px}.rough-new-who{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.rough-new-found{display:grid;gap:1px}
 .rough-dialog .rough-new-found>button{display:flex;align-items:center;gap:8px;min-height:0;height:32px;padding:0 8px;border:0;border-radius:7px;background:none;font-size:13px;font-weight:400;text-align:left;color:var(--ink)}.rough-new-found>button:hover{background:#f0f1f3}.rough-new-found>button>strong{flex:0 1 auto;font-weight:600}.rough-new-found>button>span{flex:1;min-width:0;font-size:12px;color:var(--subtle)}
-.rough-dialog .rough-new-found>.rough-new-add{color:#1a56b0}
-.rough-new-chosen{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid #d3d9de;border-radius:9px;font-size:13px}.rough-new-chosen>strong{min-width:0}.rough-new-chosen>span{font-size:12px;color:var(--subtle);white-space:nowrap}.rough-dialog .rough-new-chosen>button{flex:none;height:auto;min-height:0;margin-left:auto;padding:0;border:0;background:none;font-size:12px;color:#1a56b0}
+.rough-dialog .rough-new-found>.rough-new-add{color:#1565c0}
+.rough-new-chosen{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid #d3d9de;border-radius:9px;font-size:13px}.rough-new-chosen>strong{min-width:0}.rough-new-chosen>span{min-width:0;font-size:12px;color:var(--subtle)}.rough-dialog .rough-new-chosen>button{flex:none;height:auto;min-height:0;margin-left:auto;padding:0;border:0;background:none;font-size:12px;color:#1565c0}
 .rough-dialog.is-new .rough-new :is(select,input):not([type=checkbox]){height:36px;min-height:0}
 .rough-slots.is-none{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:13px}
-.rough-item .rough-visit-state>:is(.fas,i.rough-item-done){width:auto;height:auto;border-radius:0;font-size:13px}.rough-item .rough-visit-state>i.rough-item-done{background:none}
+.rough-item .rough-visit-state>:is(.fas,i.rough-item-done){width:auto;height:auto;border-radius:0;background:none;font-size:13px;color:#455a64}
 /* The window of 満了. */
 .rough-wk-quick,.rough-wk-hours{display:grid;gap:6px}
 .rough-wk-quick{grid-template-columns:repeat(3,1fr);margin-bottom:10px}.rough-wk-hours{grid-template-columns:repeat(5,1fr)}
@@ -167,3 +196,7 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-who-pick-panel>.rough-who-pick-head{margin:6px 8px 2px;font-size:11px;font-weight:600;color:#78858c}.rough-who-pick-panel>.rough-who-pick-head:first-child{margin-top:2px}
 .rough-who-pick-panel>button{justify-content:space-between}.rough-who-pick-panel>button>b{flex:none;margin-left:16px;white-space:nowrap;font-weight:600;color:#5b6870;font-variant-numeric:tabular-nums}
 .rough-who-pick-panel>button.is-on{background:#eef6ee;font-weight:600}
+/* 予約を作る（rough-new-booking.js）：まとまりの名前と同じ欄の名前は出さない。現場の連絡先は1人だけなので、下の線を引かない */
+.root-setting-field.is-named>label{display:none}
+.rough-dialog .rough-new-site{border-bottom:0;padding-bottom:0;margin-top:2px}
+:is(.rough-wk-flag,.rough-wk-line.is-need>i,.rough-wk-chip>b,.rough-cal-mneed).is-many{width:auto;padding:0 4px;border-radius:7px}

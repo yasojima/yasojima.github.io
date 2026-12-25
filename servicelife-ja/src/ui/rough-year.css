@@ -15,7 +15,7 @@
 .rough-pick-days>button:not(.is-today):hover>span{background:#dfe4e8}.rough-pick .rough-pick-days>.is-other{color:#b5bac0}
 .rough-pick .rough-pick-days>.is-shown{background:#e3f2e4;font-weight:700}.rough-pick .rough-pick-days>.is-from{border-radius:16px 0 0 16px}.rough-pick .rough-pick-days>.is-to{border-radius:0 16px 16px 0}.rough-pick .rough-pick-days>.is-from.is-to{border-radius:0;background:none}.rough-pick-days>.is-from.is-to>span{background:#cfe8d1}
 .rough-pick-days>.is-today.is-today>span{background:var(--today-bg);color:var(--today-ink);font-weight:700}
-.rough-pick-months{grid-template-columns:repeat(3,1fr);gap:8px;padding-top:8px}.rough-pick .rough-pick-months>button{border-radius:10px;background:#f4f6f7}.rough-pick .rough-pick-months>button:hover{background:#e6e9ee}.rough-pick .rough-pick-months>.is-shown{background:#e3f2e4;font-weight:700}.rough-pick .rough-pick-months>.is-today{background:var(--today-bg);color:#08280c;font-weight:700}
+.rough-pick-months{grid-template-columns:repeat(3,1fr);gap:8px;padding-top:8px}.rough-pick .rough-pick-months>button{border-radius:8px;background:#f4f6f7}.rough-pick .rough-pick-months>button:hover{background:#e6e9ee}.rough-pick .rough-pick-months>.is-shown{background:#e3f2e4;font-weight:700}.rough-pick .rough-pick-months>.is-today{background:var(--today-bg);color:#08280c;font-weight:700}
 .dialog.rough-day-picker{width:320px;max-width:calc(100vw - 32px)}
 .dialog.rough-day-picker>header{padding:10px 16px}
 .rough-day-title{font-size:14px}

@@ -2,7 +2,7 @@
 // The draft has no real media, so each one is a small drawing; a "video" is
 // the same drawing slowly panning, with a play bar. Nothing is loaded from outside.
 import {el,button,icon,tileIcon} from './elements.js';
-import {roughDialog} from './rough-settings-view.js';
+import {openViewer,dataBlob} from './rough-viewer.js';
 
 // The SVG namespace, read from a parsed element (no address written in the code).
 const NS=Object.assign(document.createElement('div'),{innerHTML:'<svg></svg>'}).firstChild.namespaceURI;
@@ -25,10 +25,12 @@ const LABELS={sofa:'ソファ',boxes:'段ボール',fridge:'冷蔵庫',mattress:
 
 // One picture. A video pans across the same kind of picture.
 function picture(m,moving){
+ // One added by the business (予約を作る): the photo itself, whole. A video is kept by its name in this sample, as the page plays no files.
+ if(!m.subject)return s('svg',{viewBox:'0 0 160 120',role:'img','aria-label':(m.kind==='video'?'動画':'写真')+'：'+m.name},R(0,0,160,120,m.src?'#eceff1':'#455a64'),m.src?s('image',{href:m.src,width:160,height:120,preserveAspectRatio:'xMidYMid meet'}):null);
  const scene=s('g',moving?{class:'rough-media-pan'}:{},R(0,0,160,92,'#ece6db'),R(0,92,160,28,'#c8b494'),line(0,92,160,92,'#a8946f',2),R(118,10,30,26,'#cfe3f0',{stroke:'#b8a98f'}),...OBJECTS[m.subject]());
  return s('svg',{viewBox:'0 0 160 120',role:'img','aria-label':(m.kind==='video'?'動画':'写真')+'：'+LABELS[m.subject]},scene);
 }
-const name=(m,i)=>(m.kind==='video'?'動画':'写真')+(i+1)+'：'+LABELS[m.subject];
+export const mediaName=(m,i)=>(m.kind==='video'?'動画':'写真')+(i+1)+'：'+(LABELS[m.subject]||m.name);
 // The photo and video marks: small green tiles (local PNG files next to the other icons).
 const kindIcon=k=>tileIcon(k,28);
 // Photos and videos as an icon and a count each; a press opens the viewer at the first of that kind.
@@ -39,67 +41,80 @@ export function mediaCounts(list,open){
 export const mediaText=list=>{const p=list.filter(m=>m.kind==='photo').length,v=list.length-p;return [p?'写真 '+p+'枚':'',v?'動画 '+v+'本':''].filter(Boolean).join('・')||'なし';};
 
 function thumb(m,i,open,on=false){
- return el('button',{type:'button',class:'rough-media-thumb'+(on?' is-on':''),'aria-label':name(m,i)+'を開く',title:name(m,i),onclick:()=>open(i)},picture(m,false),
+ return el('button',{type:'button',class:'rough-media-thumb'+(on?' is-on':''),'aria-label':mediaName(m,i)+'を開く',title:mediaName(m,i),onclick:()=>open(i)},picture(m,false),
   m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,
-  el('span',{class:'rough-media-badge',text:m.kind==='video'?'動画 '+m.length:'写真'}));
+  el('span',{class:'rough-media-badge',text:m.kind==='video'?['動画',m.length].filter(Boolean).join(' '):'写真'}));
 }
 // The customer's photos and videos as a row of thumbnails; each opens a viewer.
 export function mediaStrip(list,title){
  if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
- return el('div',{class:'rough-media'},list.map((m,i)=>thumb(m,i,x=>mediaDialog(list,x,title))));
+ return el('div',{class:'rough-media',role:'group','aria-label':title},list.map((m,i)=>thumb(m,i,x=>mediaDialog(list,x))));
 }
-// The viewer: one big picture with arrows to the next and previous ones,
-// a swipe on touch screens, the ← → keys, and the thumbnails.
-// In a dialog the thumbnails sit below; beside a form (rail) they stand in a column on the left,
-// and a press on the big picture opens it in the dialog.
-function mediaViewer(list,start,{rail=false,title=''}={}){
- let at=start;
- const many=list.length>1,stage=el('div',{class:'rough-media-stage'}),count=el('span',{class:'rough-media-kind','aria-live':'polite'});
- const controls=el('div'),caption=el('p',{class:'root-setting-help'}),strip=el('div',{class:'rough-media'+(rail?' is-rail':'')});
+// The big picture beside a form (mediaPanel): arrows to the next and previous ones, a swipe on touch screens, the ← → keys,
+// and the thumbnails in a column on the left. A press on it opens the viewer of every screen (rough-viewer.js).
+function mediaViewer(list){
+ let at=0;
+ const many=list.length>1,stage=el('div',{class:'rough-media-stage is-open',title:'押すと大きく見られます'}),count=el('span',{class:'rough-media-count','aria-live':'polite'});
+ const controls=el('div'),strip=el('div',{class:'rough-media is-rail'});
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
  const arrow=(d,label,ic)=>button(icon(ic),()=>go(d),{class:'rough-media-arrow is-'+(d<0?'prev':'next'),'aria-label':label,title:label});
  // The play controls sit on the picture, so a video keeps the same frame size as a photo.
  const big=el('div',{class:'rough-media-big'},stage,controls,...(many?[arrow(-1,'前へ','chevron-left'),arrow(1,'次へ','chevron-right'),count]:[]));
- const view=el('div',{class:'rough-media-view'},big,rail?null:caption);
+ const view=el('div',{class:'rough-media-view'},big);
  let x0=null,swiped=false;
  big.addEventListener('pointerdown',e=>{swiped=false;x0=e.target.closest('button')?null:e.clientX;});
  big.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(many&&Math.abs(dx)>40){swiped=true;go(dx<0?1:-1);}});
  big.addEventListener('pointercancel',()=>{x0=null;});
- if(rail){Object.assign(stage,{title:'押すと大きく見られます'});stage.classList.add('is-open');stage.addEventListener('click',()=>{if(!swiped)mediaDialog(list,at,title);});}
+ stage.addEventListener('click',()=>{if(!swiped)mediaDialog(list,at);});
  function paint(){
-  const m=list[at],moving=m.kind==='video',inStrip=strip.contains(document.activeElement);
+  const m=list[at],inStrip=strip.contains(document.activeElement);
   view.classList.remove('is-paused');
-  stage.replaceChildren(picture(m,moving));
+  stage.replaceChildren(picture(m,m.kind==='video'));
   count.textContent=(at+1)+' / '+list.length;
-  controls.replaceChildren(...(moving?[el('div',{class:'rough-media-controls'},button([icon('pause'),' 一時停止'],e=>{const p=view.classList.toggle('is-paused');e.currentTarget.replaceChildren(icon(p?'play':'pause'),p?' 再生':' 一時停止');}),el('div',{class:'rough-media-bar'},el('i')),el('span',{text:m.length}))]:[]));
-  caption.textContent=name(m,at);
+  controls.replaceChildren(...(m.kind==='video'?[playBar(m,view)]:[]));
   strip.replaceChildren(...list.map((x,i)=>thumb(x,i,j=>{at=j;paint();},i===at)));
   if(inStrip)strip.children[at].focus();
  }
  paint();
- const root=rail?el('div',{class:'rough-media-inline'},strip,view):el('div',{},view,strip);
- root.keys=e=>{if(many&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){e.preventDefault();e.stopPropagation();go(e.key==='ArrowLeft'?-1:1);}};
- if(rail)root.addEventListener('keydown',root.keys);
+ const root=el('div',{class:'rough-media-inline'},strip,view);
+ root.addEventListener('keydown',e=>{if(many&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){e.preventDefault();e.stopPropagation();go(e.key==='ArrowLeft'?-1:1);}});
  return root;
 }
-export function mediaDialog(list,start,title){
- const v=mediaViewer(list,start);
- roughDialog(title+'（'+mediaText(list)+'）',v,{width:720,tip:'見本の写真・動画です。\nお客様が送った写真・動画の代わりに、絵（動画は動く絵）を表示しています。'}).addEventListener('keydown',v.keys);
+// 一時停止 and the bar of a sample video; view is the node it stops (is-paused).
+const playBar=(m,view)=>el('div',{class:'rough-media-controls'},button([icon('pause'),' 一時停止'],e=>{const p=view.classList.toggle('is-paused');e.currentTarget.replaceChildren(icon(p?'play':'pause'),p?' 再生':' 一時停止');}),el('div',{class:'rough-media-bar'},el('i')),el('span',{text:m.length||''}));
+// The file of a photo: what was added here, or the drawing of a sample made into a JPEG.
+async function photoFile(m){
+ if(m.src)return dataBlob(m.src);
+ const pic=picture(m,false);pic.setAttribute('width','1280');pic.setAttribute('height','960');
+ const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(pic));});
+ const c=document.createElement('canvas');c.width=1280;c.height=960;c.getContext('2d').drawImage(img,0,0,1280,960);
+ return new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));
 }
+// One page of the viewer, also among the files of a customer (rough-customers-detail.js).
+export const mediaPage=(m,title)=>{const film=m.kind==='video';return {name:title,type:film?'動画':'写真',page:()=>el('div',{class:'rough-doc-page rough-doc-a4 rough-viewer-pic'},picture(m,film)),
+ ...(film?{print:false}:{file:()=>photoFile(m)}),
+ ready:film&&m.subject?main=>{main.classList.add('rough-media-view');main.append(playBar(m,main));}:null};};
+// Photos and videos in the viewer of every screen (rough-viewer.js). label: its name, side: what is said beside it.
+// A video is only its name in this sample, so there is no file to keep or to print.
+export function openMedia(list,start,{label=mediaName,side=null}={}){
+ openViewer(list.map((m,i)=>mediaPage(m,label(m,i))),
+ {at:start,side,tip:list.some(m=>m.subject)?'見本の写真・動画です。\nお客様が送った写真・動画の代わりに、絵（動画は動く絵）を表示しています。':''});
+}
+export const mediaDialog=(list,start)=>openMedia(list,start);
 // The photos in one small slider and the videos in another, so ten of them still take two places.
 // The ones behind show as a stack, the arrows look through them in place, and a press on the picture
 // opens the big viewer of that kind at that one.
 export function mediaStack(list,title){
  if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
  const kinds=[list.filter(m=>m.kind==='photo'),list.filter(m=>m.kind==='video')].filter(x=>x.length);
- return el('div',{class:'rough-media-bundles'},kinds.map(x=>oneStack(x,title)));
+ return el('div',{class:'rough-media-bundles',role:'group','aria-label':title},kinds.map(x=>oneStack(x)));
 }
-function oneStack(list,title){
+function oneStack(list){
  let at=0;
- const frame=el('button',{type:'button',class:'rough-media-stackpic',onclick:()=>mediaDialog(list,at,title)}),count=el('span',{class:'rough-media-stackcount','aria-live':'polite'});
+ const frame=el('button',{type:'button',class:'rough-media-stackpic',onclick:()=>mediaDialog(list,at)}),count=el('span',{class:'rough-media-stackcount','aria-live':'polite'});
  const paint=()=>{const m=list[at];
-  frame.replaceChildren(...[picture(m,false),m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,m.kind==='video'?el('span',{class:'rough-media-badge',text:m.length}):null].filter(Boolean));
-  frame.setAttribute('aria-label',name(m,at)+'を大きく見る');frame.title=name(m,at)+'（押すと大きく見られます）';count.textContent=(at+1)+' / '+list.length;};
+  frame.replaceChildren(...[picture(m,false),m.kind==='video'?el('span',{class:'rough-media-play','aria-hidden':'true'},el('span',{},icon('play'))):null,m.kind==='video'?el('span',{class:'rough-media-badge',text:m.length||'動画'}):null].filter(Boolean));
+  frame.setAttribute('aria-label',mediaName(m,at)+'を大きく見る');frame.title=mediaName(m,at)+'（押すと大きく見られます）';count.textContent=(at+1)+' / '+list.length;};
  const go=d=>{at=(at+d+list.length)%list.length;paint();};
  const many=list.length>1,what=list[0].kind==='video'?'動画':'写真';paint();
  return el('div',{class:'rough-media-bundle'},
@@ -109,5 +124,5 @@ function oneStack(list,title){
 // The photos and videos beside a form: one big picture to look at while filling it in.
 export function mediaPanel(list,title){
  if(!list.length)return el('p',{class:'rough-bk-later',text:'写真・動画は送られていません。'});
- return mediaViewer(list,0,{rail:true,title});
+ const node=mediaViewer(list);node.setAttribute('role','group');node.setAttribute('aria-label',title);return node;
 }

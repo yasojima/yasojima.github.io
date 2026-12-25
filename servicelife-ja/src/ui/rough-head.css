@@ -1,0 +1,40 @@
+/* The page's head in two rows (rough-head.js), one part for every new screen. The row above, 4–36px: the bell, 更新 and the cog, one every
+   40px, each 36×32px to press with a picture of 20px, the cog's picture ending where the page ends (the room of 更新 or the cog stays empty where there is none, so the bell keeps its place and is never at the end); a page opened to enter something has
+   its way back at the left. The row under it, 36–72px, in columns that keep their room when a screen leaves one empty: the name with
+   the one ⓘ (232px: the longest in English ends at 499), the button that adds from 512px, the tabs from 640px, and at the right end
+   DAKOKUKUN (or a person's own buttons) and CSV. Narrower than 13 inches the name and the button's room give way first. The page itself starts at 84px. */
+@media(min-width:769px){
+.is-rough .page-header.is-tworow{position:relative;display:grid;grid-template:36px/minmax(min-content,232px) minmax(0,116px) minmax(min-content,max-content) minmax(0,1fr) auto auto;align-items:center;gap:0 12px;height:84px;padding:36px 28px 12px;border:0;background:var(--page);box-sizing:border-box}
+.is-rough .page-header.is-tworow~section:not(.is-page){padding-top:0!important}
+.is-rough .page-header.is-tworow>:not(.rough-refresh,.bell,.rough-gear,.rough-head-back){grid-row:1}
+.is-rough .page-header.is-tworow>h1{grid-column:1;height:26px;white-space:nowrap}
+.is-rough .page-header.is-tworow>.add-booking{grid-column:2;justify-self:start;white-space:nowrap}
+.is-rough .page-header.is-tworow>:is(.rough-rep-headtabs,.rough-shift-end){grid-column:3;display:flex;align-items:center;height:36px;margin:0}
+.is-rough .page-header.is-tworow>.rough-dakoku-open{grid-column:5}
+.is-rough .page-header.is-tworow>:is(.rough-shift-ownrow,small){grid-column:4/-1;justify-self:end}
+.is-rough .page-header.is-tworow>.rough-head-csv{grid-column:6}
+.page-header.is-tworow>:is(.rough-refresh,.bell,.rough-gear){position:absolute;top:4px;margin:0}
+.is-rough .page-header.is-tworow>:is(.rough-refresh,.bell),.is-rough .page-header.is-tworow>.rough-gear>.rough-gear-cog{display:grid;place-items:center;width:36px;height:32px;min-height:0;padding:0;border:0;border-radius:7px;background:none;color:#455a64}
+.is-rough .page-header.is-tworow>:is(.rough-refresh,.bell):is(:hover,:focus-visible,[aria-expanded=true]),.is-rough .page-header.is-tworow>.rough-gear>.rough-gear-cog:is(:hover,:focus-visible,[aria-expanded=true]){background:#e6e9ee;color:#263238;outline:0}
+.is-rough .page-header.is-tworow>.bell{right:100px}
+.is-rough .page-header.is-tworow>.rough-refresh{right:60px}
+.is-rough .page-header.is-tworow>.rough-gear{right:20px}
+.page-header.is-tworow>.rough-refresh svg{width:25px;height:25px;stroke-width:1.9}
+.page-header.is-tworow>h1>i.fa-users{font-size:15px}
+.is-rough .page-header.is-tworow>.add-booking{display:inline-flex;align-items:center;gap:6px;padding-inline:10px}
+.page-header.is-tworow .rough-gear-cog .fa-cog{font-size:19px}
+.page-header.is-tworow>.bell>.tile-icon{display:none}
+.page-header.is-tworow>.bell::before{content:'';width:19px;height:19px;background:currentColor;-webkit-mask:url(icons/bell.png) center/contain no-repeat;mask:url(icons/bell.png) center/contain no-repeat}
+.is-rough .page-header.is-tworow>.bell>.notification-count{top:2px;right:0;left:19px;width:max-content;min-width:16px;height:16px;padding:0 4px;border-radius:8px;font-size:10px;line-height:16px;box-sizing:border-box}
+.page-header.is-tworow>.rough-gear>.rough-gear-menu{right:8px;top:36px}
+.page-header.is-tworow>.rough-head-back{position:absolute;top:4px;left:28px;display:inline-flex;align-items:center;gap:7px;max-width:420px;height:32px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;font-weight:400}
+body:has(.page-header.is-tworow)>.notification-popover,body:has(.page-header.is-tworow) .notification-popover.rough-bell{top:40px;right:28px}
+.page-header.is-tworow~.rough-dialog.rough-dialog.is-page{margin-top:0;padding-top:24px}
+/* The way back over an opened booking starts under the head, and stands over the band the pinned name keeps clear above itself. */
+.page-header.is-tworow~section>.rough-bk-links{position:relative;z-index:4;margin-top:0}
+}
+.rough-head-back{flex:none;padding:0 4px;border:0;background:none;color:#1565c0;font-size:13px;font-weight:400;text-decoration:none;white-space:nowrap}
+.rough-head-back>i{font-size:11px}.rough-head-back:hover>.rough-clip{text-decoration:underline}
+@media(min-width:769px) and (max-width:1120px){.is-rough .page-header.is-tworow{column-gap:8px;grid-template-columns:minmax(min-content,232px) minmax(min-content,116px) minmax(min-content,max-content) minmax(0,1fr) auto auto}.is-rough .page-header.is-tworow>:is(.rough-rep-headtabs,.rough-shift-end) .rough-top-segbtn{padding-inline:6px}}
+/* On a phone the head is still one row; the tabs slide in the room left. */
+@media(max-width:768px){.is-rough .page-header>:is(.rough-rep-headtabs,.rough-shift-end){flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}}

@@ -1,12 +1,15 @@
 import {el,button,icon,select} from './elements.js';
 import {roughOn} from './rough-mode.js';
 import {countCards} from './rough-cards.js';
+import {searchBox} from './rough-search.js';
+import {infoTip} from './rough-settings-view.js';
 import {localPreviewEditor} from './local-preview-editor.js';
 export const engagementRoutes=['/marketing/','/satisfaction/','/reputation/','/analytics/dashboard/'];
 const titles={'/marketing/':'販促施策','/satisfaction/':'顧客満足度','/reputation/':'口コミ管理ダッシュボード','/analytics/dashboard/':'販促効果の分析'};
 const table=(data,empty='',style='')=>el('div',{class:'engagement-table '+style},el('table',{},el('thead',{},el('tr',{},data.columns.map(text=>el('th',{text})))),el('tbody',{},data.rows.length?data.rows.map(row=>el('tr',{},row.map(parts=>el('td',{},parts.map((text,i)=>el(i?'small':'span',{text})))))):el('tr',{},el('td',{colspan:data.columns.length,class:'engagement-empty',text:empty})))));
 const kpis=(rows,cl='')=>el('div',{class:'engagement-kpis '+cl},rows.map(([label,value,sub])=>el('article',{},el('small',{text:label}),el('strong',{text:value}),sub?el('p',{text:sub}):null)));
 const control=f=>el(f.tag,{id:f.id,...(f.tag==='input'?{type:f.type}:{}),...(f.tag!=='select'?{value:f.value,placeholder:f.placeholder}:{}),...(f.min?{min:f.min}:{}),...(f.max?{max:f.max}:{})},f.options.map(o=>el('option',{value:o.value,label:o.label,text:o.text})));
+const HEAD_TIP='作業の後のアンケートで、お客様が答えた内容を見る画面です。\n\n評価の平均と、お客様ごとの評価やコメントが分かります。\nふだんは、低い評価やコメントを読んで、次の対応に生かします。\n\n・顧客推奨度（NPS）：勧めたい人の割合から、勧めたくない人の割合を引いた数';
 // 顧客満足度 on the new screens: the same numbers and columns in their one frame (ui/rough-frame.css), the answers searched by
 // word and narrowed by rating, as the other lists.
 function roughSatisfaction(d){
@@ -21,11 +24,11 @@ function roughSatisfaction(d){
  countCards(cards,[['回答',d.total_responses+'件'],['平均評価',Number(d.avg_rating).toFixed(1)+'/5'],['顧客推奨度（NPS）',d.nps],['他の人にも勧めたい',d.would_recommend_pct+'%'],['星5の口コミ',d.five_star_count+'件']].map(([label,value])=>({label,value:String(value)})));
  paint();
  return el('section',{class:'bookings-content rough-tool rough-satisfaction is-cards','data-engagement':'/satisfaction/'},
-  el('div',{class:'filters rough-frame-row',role:'search','aria-label':'回答を絞り込む'},search,select('評価',[{value:'',label:'すべての評価'},...[5,4,3,2,1].map(n=>({value:String(n),label:'星'+n}))],'',v=>{view.rate=v;paint();})),cards,
+  el('div',{class:'filters rough-frame-row',role:'search','aria-label':'回答を絞り込む'},searchBox(search),select('評価',[{value:'',label:'すべての評価'},...[5,4,3,2,1].map(n=>({value:String(n),label:'星'+n}))],'',v=>{view.rate=v;paint();})),cards,
   el('div',{class:'table-scroll'},el('table',{class:'booking-table'},el('thead',{},el('tr',{},COLS.map(text=>el('th',{scope:'col',text})))),tbody)));
 }
 export function engagementView(data,path){
- if(path==='/satisfaction/'&&roughOn())return {title:titles[path],titleIcon:'smile',node:roughSatisfaction(data.satisfaction),mount(){},dispose(){}};
+ if(path==='/satisfaction/'&&roughOn())return {headTip:infoTip(HEAD_TIP,'顧客満足度の説明'),title:titles[path],titleIcon:'smile',node:roughSatisfaction(data.satisfaction),mount(){},dispose(){}};
  const node=el('section',{class:'engagement-content engagement-'+path.split('/')[1],'data-engagement':path}),charts=[];let add=null,mount=()=>{},headerExtra=null;
  if(path==='/marketing/'){
   const d=data.marketing;node.append(kpis(['キャンペーン一覧','送信したメール','開封済み','紹介','成約済み','顧客に付与したクレジット'].map((x,i)=>[x,(i===5?'$':'')+d.stats[i]]),'marketing-kpis'));

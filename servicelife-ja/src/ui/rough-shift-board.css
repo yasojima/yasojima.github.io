@@ -47,9 +47,6 @@
 .is-rough .rough-shift.is-board .rough-shift-bar .rough-shift-kpis>.rough-shift-addleave{flex:none;margin:0;height:32px;min-height:0;padding:0 12px;border-radius:var(--act-r);font-size:13px}
 /* The section's switch, in the page's head 24px from the name's ⓘ (ServiceLife's head). The ⓘ keeps its place on the tabs that have none, so the
    switch stands still; the count of asks waiting is a small blue round after its word. */
-.is-rough .page-header:has(>.rough-shift-end)>h1{flex:none}
-.is-rough .page-header>.rough-shift-end{display:flex;flex:1 1 auto;min-width:0;margin:0 0 0 16px}
-.is-rough .page-header>.rough-shift-end>.rough-top-seg{height:36px}
 .is-rough .page-header>.rough-shift-end .rough-top-segbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:76px;padding:0 12px;box-sizing:border-box;font-weight:500}
 .is-rough .page-header>.rough-shift-end .rough-top-segbtn.is-on{font-weight:700}
 /* The labels: the number, the colour's meaning and the filter in one. */
@@ -135,7 +132,7 @@
    of them. From five on, three and the top of the fourth stand there and the list alone scrolls. */
 .rough-dialog .rough-away-list{margin:14px auto 0;width:fit-content;max-width:100%}.rough-dialog .rough-away-list ul{display:grid;grid-template-columns:max-content fit-content(180px);justify-content:center;gap:10px 12px;margin:0;padding:0;list-style:none}
 .rough-dialog .rough-away-list ul.is-long{max-height:212px;padding:0 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;outline:0}
-.rough-dialog .rough-away-list li.is-booking.is-booking{grid-column:1/-1;grid-template-columns:subgrid;row-gap:0;margin:0}.rough-dialog .rough-away-list li.is-booking.is-booking>a{justify-self:center;padding:4px 0}
+.rough-dialog .rough-away-list li.is-booking.is-booking{grid-column:1/-1;grid-template-columns:subgrid;row-gap:0;margin:0}.rough-dialog .rough-away-list li.is-booking.is-booking>:is(a,.rough-away-no){grid-column:1/-1;justify-self:start;padding:4px 0}
 .rough-shift.is-board .rough-shift-asks{margin-bottom:0}
 /* The person's own day, only to read: each part's words a size up from its heading; a booking they can no longer open is plain text. */
 .rough-dialog .rough-shift-own .rough-shift-day h4{margin:0 0 2px;font-size:12px;font-weight:500;color:#6b7a80}.rough-dialog .rough-shift-own .rough-shift-day p{color:#263238;line-height:20px}.rough-dialog .rough-shift-own .rough-shift-day p.is-by{color:#6b7a80;font-size:12px}.rough-dialog .rough-shift-own .rough-shift-day li>.is-no{grid-column:1/-1;color:#546e7a;font-variant-numeric:tabular-nums}
@@ -174,7 +171,7 @@
 .is-board .rough-board .rough-shift-added.is-paused{opacity:.45}
 .is-board .rough-board .rough-shift-added.is-paused>.rough-shift-addedx{cursor:default}
 /* 勤怠管理のCSV (rough-shift-csv.js): the import window's check, its date and time columns kept to their length. */
-.rough-cs-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.rough-att-csv .rough-cs-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .rough-cs-template{height:32px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .rough-att-csv .rough-cs-importtable th:nth-child(n+3){width:110px}.rough-att-csv .rough-cs-importtable th:nth-child(3){width:136px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(3){width:124px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(4){width:84px}.rough-att-csv.is-done .rough-cs-importtable th:nth-child(5),.rough-att-csv.is-done .rough-cs-importtable th:nth-child(6){width:148px}.rough-att-csv.is-done .rough-cs-importtable th:last-child{width:142px}.rough-att-csv .rough-cs-importtable th:last-child{width:150px}.rough-att-csv .rough-cs-importtable th:nth-child(2){width:auto}
 
@@ -235,3 +232,5 @@
 .is-board .rough-board-cell.is-off.is-wish,.is-board button.rough-board-cell.is-off.is-wish:hover{color:#37474f}
 .is-board .rough-board-cell.is-wish>.rough-board-top{display:inline-flex;align-items:center;gap:5px}
 .is-board .rough-board-cell.is-wish>.rough-board-top::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#ef6c00}
+/* The note of an ⓘ inside the two hanging windows (札を選ぶ・提出の一覧) stands over them. */
+body:has(.rough-pickpanel,.rough-submits) .rough-clip-full{z-index:70}

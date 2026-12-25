@@ -28,7 +28,10 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-dialog:not(.is-beside) .rough-form>:is(.rough-bk-nowdate,.root-setting-help:first-child){text-align:center}
 .rough-dialog:not(.is-beside) .rough-form>:is(.rough-bk-changeopts,.rough-bk-stats){justify-content:center}
 /* The scroll bar's place is kept, so a switch does not step aside when the window's content gets shorter; on both sides, so the middle stays the middle. */
-.rough-dialog:not(.is-beside)>.dialog-body:has(.rough-press){scrollbar-gutter:stable both-edges}
+/* Every window in the middle of the screen has one edge, 20px, for its name, its fields and its buttons: 12px and the 8px of the bar, kept on both sides on every Mac (with a mouse or without). */
+.rough-dialog:not(.is-beside)>.dialog-body{padding:16px 12px;scrollbar-gutter:stable both-edges}
+.rough-dialog:not(.is-beside)>.dialog-body::-webkit-scrollbar{width:8px}
+.rough-dialog:not(.is-beside)>.dialog-body::-webkit-scrollbar-thumb{border-radius:4px;background:#c3cacd}
 /* Only the window's name stands in the middle; what is inside starts at the left edge, as it is read (2026-12-20 本人). The × is as wide as the room kept on the left. */
 .rough-dialog>header{position:relative}.rough-dialog>header>.close{position:absolute;right:20px}.rough-dialog.is-beside>header>.close{right:16px}
 .rough-dialog>header>h2{text-align:center;padding:0 36px}
@@ -47,6 +50,8 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-date:is(:focus-within,.is-open){border-color:#2e7d32}.rough-date:is(.is-invalid,:has(>.is-invalid)){border-color:#c62828}.rough-date[hidden]{display:none}
 .rough-date.rough-date.rough-date>.rough-date-part{flex:none;width:24px;height:26px;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;outline:none;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer}
 .rough-date.rough-date.rough-date>.rough-date-part.is-year{width:42px}
+/* An empty part is as wide as its word (Month), never narrower than its numbers. */
+.rough-date.rough-date.rough-date>.rough-date-part:placeholder-shown{field-sizing:content;width:auto;min-width:24px}.rough-date.rough-date.rough-date>.rough-date-part.is-year:placeholder-shown{min-width:42px}
 .rough-date.rough-date.rough-date>.rough-date-part:focus{background:#e3e7ea}
 .rough-date>.rough-date-part::selection{background:transparent;color:inherit}
 .rough-date-part::placeholder{color:#9aa7ae}.rough-date-slash{color:#78858c}
@@ -61,8 +66,8 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rx-dates>.rough-date{flex:1;min-width:0;border-radius:8px}
 .rough-exp-period>.rough-date{width:126px;height:38px;border-radius:var(--box-r)}
 .rough-shift-usual>.rough-date,.rough-shift-part>.rough-date{width:120px;flex:1 1 120px;min-width:0}.rough-shift-subrow>.rough-date{width:100%;min-width:0}
-.rough-chat-when>.rough-date{width:180px}.rough-rep-timerow>.rough-date,.rough-rep-mailpick>.rough-date{width:160px}
-.rough-cs-range>.rough-date{flex:1 1 0;min-width:0;padding-left:4px}.rough-cs-range>.rough-date>.rough-date-part.rough-date-part{flex:none;font-size:13px}
+.rough-rep-timerow>.rough-date,.rough-rep-mailpick>.rough-date{width:160px}
+.rough-find-pair>.rough-date{flex:1 1 0;min-width:0;padding-left:4px}.rough-find-pair>.rough-date>.rough-date-part.rough-date-part{flex:none;font-size:13px}
 .rough-pick.rough-pick .rough-pick-act{height:30px;padding:0 8px;border-radius:8px;color:#37474f;font-size:12px;font-weight:600;white-space:nowrap}
 .rough-pick.rough-pick .rough-pick-act:hover:not(:disabled){background:#eef0f3}
 .rough-pick.rough-pick button:disabled{color:#c3cbd0;cursor:default}.rough-pick.rough-pick .rough-pick-days>button:disabled>span{background:none}
@@ -72,3 +77,29 @@ html.vp-sim dialog.rough-dialog.is-beside:modal{inset:auto;margin:0;transform-or
 .rough-count.rough-count.rough-count>input:not([type=checkbox]){flex:1;min-width:0;width:100%;height:100%;min-height:0;padding:0 6px 0 12px;border:0;background:none;box-shadow:none;outline:none;font-family:inherit;font-size:inherit;font-variant-numeric:tabular-nums}
 .rough-count>input::placeholder{color:#78858c}.rough-count-unit{flex:none;color:#55636c}.rough-count:has(>input:placeholder-shown)>.rough-count-unit{visibility:hidden}
 .rough-goal-line>.rough-count{height:32px;font-size:13px}
+/* The files chosen in a window (rough-files.js). */
+.rough-filebox{display:grid;gap:6px;justify-items:start}.rough-filebox>.rough-side{height:32px;min-height:0;padding:0 14px;border-radius:7px}
+.rough-filebox>.rough-chat-fileitem{width:100%;height:40px;box-sizing:border-box;border-radius:8px}
+/* A check that is the field itself: the box and its words in one line, as in a list of checks. */
+.root-setting-field>label.rough-check.rough-check{display:flex;margin:4px 0 0;font-weight:400}
+/* What is listed in a yes/no window reads from the left, in a list that itself stands in the middle. */
+.rough-confirm-list{width:fit-content;max-width:100%;margin:4px auto 8px;padding:0 0 0 18px;font-size:13px;line-height:22px;text-align:left}
+.rough-confirm .rough-bk-mailhead{margin:14px 0 6px;font-size:14px;text-align:left}
+.rough-confirm-list.is-warn{color:#c62828}
+.rough-dialog .rough-mail-case{width:min(100%,292px);margin:0 0 12px}
+/* The green head of a table placed straight in a window (書類の履歴・車両の詳細): the same 10px corners as one in .table-scroll (内訳). */
+.rough-dialog .rough-form>.booking-table{border-radius:10px 10px 0 0;overflow:hidden}
+/* 予約の取り消し・キャンセルを確定: one column from the left; the money at the end, names left and amounts right. It opens high
+   enough for the fee and the money to come in below without a scroll (rough-steady.js keeps its top). */
+.rough-dialog:has(.rough-cancel){margin-top:max(24px,calc(50vh - 313px))}
+.rough-dialog:not(.is-beside) .rough-form.rough-cancel>.rough-bk-nowdate{text-align:left;font-size:14px}
+.rough-dialog:has(.rough-cancel)>footer{gap:6px}
+/* A word on the buttons at the foot is as wide in every window; the green one keeps its width where its word changes (追加・申請). */
+:is(.rough-dialog.rough-dialog>footer,.rough-page-col>footer) button{padding-inline:12px}
+:is(.rough-dialog.rough-dialog>footer,.rough-page-col>footer,.rough-page-col>footer>.rough-page-go)>button.primary{min-width:80px}
+.rough-cancel>.rough-check{margin:0 0 16px}
+.rough-dialog .rough-cancel-sum{width:100%;margin:0;border-top:1px solid #dfe2e6;padding-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.rough-cancel-sum[hidden]{display:none}
+.rough-dialog .rough-cancel-sum>div{border-bottom:0;padding:4px 0}
+.rough-cancel-sum>.rough-doc-grand{font-size:14px}
+.rough-dialog:not(.is-beside) .rough-form.rough-cancel-mails>.root-setting-field{margin-left:0}

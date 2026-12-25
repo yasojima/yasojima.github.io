@@ -43,7 +43,7 @@ export function logRows(){
  return out.sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
 }
 export const logOn=(who,date)=>logRows().filter(r=>r.who===idOf(who)&&r.date<=date&&date<=r.to);
-const LOG_TIP='遅刻・欠勤・打刻の修正・休暇などの記録と理由です。\n新しい日から順に並びます。\n\n・その人の記録だけ見る：スタッフの名前を押します。\n・種類を絞る：上の「＋」を押します。\n・理由の全文を見る：理由にカーソルを当てます。書いた人と日時も出ます。\n\n後から直した時は、直した記録も1件増えます。\n回数は、集計レポートの「スタッフ」で見ます。';
+const LOG_TIP='遅刻・欠勤・打刻の修正・休暇などの記録と理由です。\n新しい日から順に並びます。\n\n・1人の記録だけ見る：スタッフの名前を押します。\n・種類を絞る：上の「＋」を押します。\n・理由の全文を見る：理由にカーソルを当てます。書いた人と日時も出ます。\n\n後から直した時は、前の記録を残して、1件増えます。\n回数は、集計レポートの「スタッフ」で見ます。';
 const num=v=>el('span',{class:'rough-bk-num',text:String(v)});
 const dateOf=d=>{const x=new Date(d+'T12:00');return el('span',{class:'rough-bk-listwhen','aria-label':mdw(d)},num(x.getMonth()+1),'/',num(x.getDate()),' '+WEEK[x.getDay()]);};
 // More than one day (休暇): the first and the last, each with its day of the week as on 承認.

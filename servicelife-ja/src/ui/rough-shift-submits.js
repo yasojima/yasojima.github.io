@@ -1,5 +1,5 @@
 import {el,button} from './elements.js';
-import {clipText,popupFrame} from './rough-settings-view.js';
+import {clipText,infoTip,popupFrame} from './rough-settings-view.js';
 import {listFace} from './rough-face.js';
 import {nameOf,staffNo} from './rough-staff.js';
 import {md,WEEK} from './rough-shift-days.js';
@@ -12,6 +12,7 @@ import {subOf,stateOf,STATE,changedDays,deadlineOf,closeAt,isLate,periodShort} f
 const PANEL=760,GAP=10;
 const day=s=>md(s)+' '+WEEK[new Date(s+'T12:00').getDay()];
 const stamp=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+const tipOf=left=>'今は、'+(left?'まだ提出していない人が'+left+'人います。\n\n① まだの人の分は、「代わりに入力」で入れられます。\n② そろったら、上の「シフトを確定」を押します。\n\n確定した時にまだの人は、初期設定の形になります。':'全員が提出しています。\n\n上の「シフトを確定」を押すと、提出した形で確定します。')+'\n出した形を変える時は、「直す」を押します。\n\n「変えた日」は、初期設定と違う形で出した日の数です。';
 const HEADS=[['No.','is-no'],['スタッフ','is-who'],['状態','is-state'],['提出した日時','is-when'],['変えた日','is-changed'],['メモ','is-note'],['操作','is-act']];
 export function submitsPanel({people,edit,under,right,onShut}){
  let panel=null;
@@ -30,7 +31,7 @@ export function submitsPanel({people,edit,under,right,onShut}){
  function draw(o,today){
   const top=panel?.querySelector('.rough-submits-list')?.scrollTop||0,first=!panel,old=panel;
   panel=el('section',{class:'rough-submits',role:'dialog','aria-label':periodShort(o)+' の提出',tabindex:'-1'},
-   el('header',{},el('strong',{text:periodShort(o)+' の提出'}),el('span',{class:isLate(o.from,today)?'is-over':'',text:'締め切り '+day(deadlineOf(o.from))+' '+closeAt(o.from).replace(/^0/,'')}),
+   el('header',{},el('strong',{},periodShort(o)+' の提出',infoTip(tipOf(people().filter(w=>!subOf(w,o.from)).length),'シフトの提出の説明')),el('span',{class:isLate(o.from,today)?'is-over':'',text:'締め切り '+day(deadlineOf(o.from))+' '+closeAt(o.from).replace(/^0/,'')}),
     button('×',()=>{shut();under()?.focus();},{class:'rough-submits-x','aria-label':'閉じる'})),
    el('div',{class:'rough-submits-list'},el('table',{},el('thead',{},el('tr',{},HEADS.map(([t,c])=>el('th',{scope:'col',class:c,text:t})))),el('tbody',{},people().map(w=>row(w,o,today))))));
   if(old)old.replaceWith(panel);else document.body.append(panel);

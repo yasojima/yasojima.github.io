@@ -2,9 +2,10 @@
 // the wished times → the quote's amount → what will change → saved, with the evidence and the link. Only code moves it, for a
 // press and for what is typed (「14日で」「第2希望」「はい」): the AI is not asked. What may be decided, the words, the save and
 // the undo are 予約一覧's own (rough-bookings-view.js); nothing is written before the yes.
+import {BELL} from './rough-bell-kinds.js';
 import {el,button,icon} from './elements.js';
 import {dateChoices,settleDate,dateNow,canUndoDate,undoDate,settleOffer,bookingHref,money,sampleBookings} from './rough-bookings-view.js';
-import {factsAt,freeTimes,stillFree,noneText,later,rangeIn,ROLES} from './rough-free-times.js';
+import {factsAt,notesAt,freeTimes,stillFree,noneText,later,rangeIn,ROLES} from './rough-free-times.js';
 import {opensBookings} from './rough-chores.js';
 import {soloStaff} from './rough-staff.js';
 import {bookingNext} from './rough-ai-next.js';
@@ -23,7 +24,7 @@ export const startDate=(list,role)=>{const n=list.length?bookingNext(list,role):
 
 export function moveDate(d,act,role,paint,at=''){
  const no=d.no,b=sampleBookings().find(x=>x.no===no);
- if(!opensBookings(role)||!b)return {no,step:'now',say:'日時は、予約一覧を開ける人だけが決められます。'};
+ if(!opensBookings(role)||!b)return {no,step:'now',say:'日時は、予約一覧を開ける人だけが確定できます。'};
  if(act==='stop')return {no,step:'stop',say:'承知しました。日時は確定していません。'};
  if(act==='find')return findStep(no,at||{});
  if(act==='later')return findStep(no,later(d.found));
@@ -50,7 +51,7 @@ export function moveDate(d,act,role,paint,at=''){
 function afterDate(no,role){
  const n=bookingNext([sampleBookings().find(b=>b.no===no)],role);
  if(!n||!n.kind)return {text:'ほかに確認したい予約はございますか？'};
- return n.kind==='割り当てがまだ'?n.href?{text:'次は、担当がまだ決まっていません。続けて割り当てますか？',label:n.label,href:n.href}
+ return n.kind===BELL.assign?n.href?{text:'次は、割り当てが未確定です。続けて割り当てますか？',label:n.label,href:n.href}
   :{text:'担当の割り当ては、管理者権限以上のスタッフが行います。ほかに確認したい予約はございますか？'}:{text:n.text,label:n.label,href:n.href};
 }
 
@@ -112,7 +113,7 @@ const box=(ico,name,...body)=>el('div',{class:'rough-chat-ref rough-ai-ref'},el(
 const dotted=(color,text)=>el('span',{class:'rough-bk-dot is-'+color,text});
 // The facts of a row, the weightier first; a new one is one more entry here.
 const wishFacts=x=>{const f=x.facts;return ['第'+x.order+'希望',!f?'':f.solo?'':'行ける人 '+f.able+'人',f?.over?'予約の重なり '+f.over+'件':x.near?'移動が一番短い':f?.solo?(f.able?'予約の重なりなし':'行けない時間です'):''].filter(Boolean);};
-const foundFacts=x=>[!x.way?'その日最初の予約':x.solo?'前の現場（'+x.way.area+'）から約'+x.way.m+'分':x.way.who+'さんなら移動 約'+x.way.m+'分',x.solo?'':'行ける人 '+x.able+'人',x.lapsed?'車両の期限切れに注意':''].filter(Boolean);
+const foundFacts=x=>[!x.way?(x.solo?'その日の1件目':'行く人の1件目'):x.solo?'前の現場（'+x.way.area+'）から約'+x.way.m+'分':x.way.who+'さんなら移動 約'+x.way.m+'分',x.solo?'':'行ける人 '+x.able+'人',x.lapsed?'車両の期限切れに注意':''].filter(Boolean);
 // Who would come from where, as the row had no room for the place.
 const wayLine=d=>{const w=d.offer&&d.rows.find(x=>x.at===d.at)?.way;return w?line('前の現場',...(soloStaff()?[]:[w.who+'さんなら',el('br')]),w.area+'から約'+w.m+'分'):null;};
 const nowCard=(no,...acts)=>{const n=dateNow(no);if(!n)return '';
@@ -128,19 +129,19 @@ export function dateParts(d,{go,link,busy,role}){
   return [p(d.say||d.what+askPick(d.rows.length)),
    d.rows.length?el('div',{class:'rough-ai-picks',role:'group','aria-label':find?'行ける日時':'お客様のご希望の日時'},d.rows.map(x=>button([find?el('span',{class:'rough-ai-pickhead'},el('strong',{text:x.text}),el('b',{text:ROLES[x.role]})):el('strong',{text:x.text}),el('span',{text:(find?foundFacts(x):wishFacts(x)).join('・').replace(/^(第\d希望)・/,'$1　')})],()=>go('pick',x.at,x.text),{class:'rough-ai-pick'+(d.closed===x.at?' is-on':''),disabled:off||!mine}))):'',
    find&&d.rows.length?el('p',{class:'rough-ai-sub',text:'移動の時間は目安です。お選びの日時は、お客様への提案になります。'}):'',
-   mine?bar(find?button('もっと後の日を探す',()=>go('later','','もっと後の日を探す'),{class:'rough-side rough-chat-refopen',disabled:off}):d.offers?button('ほかの日時を探す',()=>go('find','','ほかの日時を探す'),{class:'rough-side rough-chat-refopen',disabled:off}):'',L('予約一覧で決める')):''];}
+   mine?bar(find?button('もっと後の日を探す',()=>go('later','','もっと後の日を探す'),{class:'rough-side rough-chat-refopen',disabled:off}):d.offers?button('ほかの日時を探す',()=>go('find','','ほかの日時を探す'),{class:'rough-side rough-chat-refopen',disabled:off}):'',L('予約一覧で確定')):''];}
  if(d.step==='quote'){const ok=d.sum>0;
   return [p(ok?'見積書を付けます。金額は、予約フォームの金額でよろしいですか？':'見積書がまだ付いていません。予約フォームに金額がないため、予約一覧で金額を入れてください。'),
    box('calendar-check','見積書',el('div',{class:'rough-chat-refmain',text:d.service}),ok?el('strong',{class:'rough-ai-sum',text:money(d.sum)}):''),
    bar(ok?button('この金額で付ける',()=>go('price','','この金額で付ける'),{class:'primary',disabled:off}):'',link(bookingHref(d.no,'quote',d.at),ok?'金額を直す':'金額を入れる'))];}
  if(d.step==='check')return [
   box('calendar-check','予約',el('div',{class:'rough-chat-refmain'},d.no+'　',el('span',{class:'rough-ai-name',text:d.name+' 様'})),
-   el('dl',{class:'rough-ai-dl'},line(d.offer?'提案する日時':'予約日時',...(d.offer?[]:['日時未確定',el('br'),'→ ']),el('strong',{text:d.rows.find(x=>x.at===d.at).text})),wayLine(d),d.quote?line('見積書',d.quote):null,
+   el('dl',{class:'rough-ai-dl'},line(d.offer?'提案する日時':'予約日時',...(d.offer?[]:['日時未確定',el('br'),'→ ']),el('strong',{text:d.rows.find(x=>x.at===d.at).text})),wayLine(d),...notesAt(d.no,d.at).map(t=>line('ご注意',t)),d.quote?line('見積書',d.quote):null,
     line('お客様へのメール',...(d.mail?[d.mail,el('br'),'10分後に自動で送信']:[d.noMail])))),
   p((d.offer?'この日時をお客様に提案します。':'この内容で日時を確定します。')+(d.waits?d.then:'')+'こちらでよろしいですか？'),
   bar(button('やめる',()=>go('stop','','やめる'),{disabled:off}),button('はい',()=>go('save','','はい'),{class:'primary',disabled:off}))];
  if(d.step==='undo')return [p(d.say),bar(button('いいえ',()=>go('keep','','いいえ'),{disabled:off}),button('取り消す',()=>go('undoAll','','取り消す'),{class:'primary',disabled:off}))];
- if(d.step==='done')return [p(d.offer?'日時を提案しました。お客様のお返事をお待ちください。':d.then?'日時を決めました。'+d.then+'結果をご確認ください。':'日時を確定しました。結果をご確認ください。'),
+ if(d.step==='done')return [p(d.offer?'日時を提案しました。お客様のお返事をお待ちください。':d.then?'日時を確定しました。'+d.then+'結果をご確認ください。':'日時を確定しました。結果をご確認ください。'),
   nowCard(d.no,mine?link(bookingHref(d.no),'予約一覧で確認する'):'',!d.closed&&canUndoDate(d.no,d.until)?button('取り消す',()=>go('undo','','取り消す'),{class:'rough-side rough-chat-refopen',disabled:busy}):''),
   ...(d.next&&d.closed!=='undone'?[p(d.next.text),d.next.href&&mine?bar(link(d.next.href,d.next.label)):'']:[])];
  return [];

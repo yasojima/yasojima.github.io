@@ -8,6 +8,7 @@
 // and code reads the value from it. A draft is never saved here; a person checks it and saves it.
 // Bookings are answered by their numbers only; the screen draws each card from its own data.
 // Every answer goes through the checker (rough-ai-check.js) before it is shown.
+import {round2,gstIn} from './rough-cents.js';
 import {checkAnswer} from './rough-ai-check.js';
 import {actIn,actStop,actChange,actAnswer,guideOf,YES,UNDO} from './rough-ai-acts.js';
 import {shiftIn,shiftAgain,maybeShift,shiftAct} from './rough-ai-shift.js';
@@ -106,7 +107,7 @@ export function dayIn(raw,now,dir='near',{dayFirst}={}){
 const num=s=>Number(String(s).replace(/,/g,''));
 const TOTAL=/total|合計|amount\s*(paid|due)|grand|balance|お支払|支払金額|paid/i;
 // On a receipt line the amount is at the right end: "General waste 0.84 t @ $255.00/t $214.20" → 214.20.
-const lineSum=line=>{const all=[...plain(line).matchAll(/(\d[\d,]*\.\d{2})(?!\d)/g)];return all.length?Math.round(num(all[all.length-1][1])*100)/100:sumOf(line);};
+const lineSum=line=>{const all=[...plain(line).matchAll(/(\d[\d,]*\.\d{2})(?!\d)/g)];return all.length?round2(num(all[all.length-1][1])):sumOf(line);};
 // Amounts written with a money mark: $12.50, 12.50ドル, AUD 12, 12 dollars, 72ドル80セント.
 export function sumsIn(raw){
  let t=plain(raw);const out=[];
@@ -118,8 +119,8 @@ export function sumsIn(raw){
 }
 // The amount in a quote such as "72.80ドル", "$1,800", "72ドル80セント", "64.10".
 export function sumOf(quote){
- const marked=sumsIn(quote);if(marked.length===1)return Math.round(marked[0]*100)/100;
- const m=/(\d[\d,]*(?:\.\d{1,2})?)/.exec(plain(quote));return m?Math.round(num(m[1])*100)/100:0;
+ const marked=sumsIn(quote);if(marked.length===1)return round2(marked[0]);
+ const m=/(\d[\d,]*(?:\.\d{1,2})?)/.exec(plain(quote));return m?round2(num(m[1])):0;
 }
 // The plain numbers in the text that are not a date, a count, a time, a vehicle or a plate.
 const plainSums=text=>[...plain(text).matchAll(/(?<![\w/.:-])(\d[\d,]*(?:\.\d{1,2})?)(?![\w/:]|\s*(?:枚|個|本|回|日|時|月|年|トン|t\b|組|分|台|件|人|L\b|リットル|km|%|％))/gi)].map(m=>num(m[1])).filter(v=>v>0&&v<1e6);
@@ -154,7 +155,7 @@ export function carsIn(cars,text){
  const t=plain(text);
  return cars.filter(car=>{
   const name=car.replace(/（.*$/,''),plate=(/（(.+)）/.exec(car)||[])[1]||'',tons=/^(\d+(?:\.\d+)?)\s*トン/.exec(name);
-  if(plate&&t.toUpperCase().replace(/\s/g,'').includes(plate.toUpperCase()))return true;
+  if(plate&&t.toUpperCase().replace(/[\s-]/g,'').includes(plain(plate).toUpperCase().replace(/[\s-]/g,'')))return true;
   if(tons)return new RegExp('(?<![\\d.])'+tons[1].replace('.','\\.')+'\\s*(?:トン|t(?![a-z])|tonne|ton(?!e))','i').test(t);
   return hasAny(t,[name,...(name==='軽トラ'?['軽トラック','kei truck']:[])]);
  });
@@ -326,7 +327,7 @@ async function expenseDraft(askModel,c,text,image,trace,fix=''){
  else if(!seen.length&&!image&&c.kinds.includes(g.kind)&&[g.kind_text,FEE.test(plain(g.items))?'':g.items].some(q=>said(q,text)&&!GENERIC.test(plain(q))&&!/\d/.test(q)&&!payWord(c.pays,q)&&!dayIn(q,c.now))){kind=g.kind;notes.push('種類');}
  let sum=amountOf(g);
  // Words only (給油 72.8 カード): the one plain number is the amount, marked to be checked.
- if(!sum&&!image&&!marked.length){const lone=plainSums(text);if(lone.length===1){sum=Math.round(lone[0]*100)/100;notes.push('金額');}}
+ if(!sum&&!image&&!marked.length){const lone=plainSums(text);if(lone.length===1){sum=round2(lone[0]);notes.push('金額');}}
  // Date: the request's own words first; on a receipt, the date as printed (day first, as in Australia).
  let day=dayIn(text,c.now,'past');
  if(!day&&g.date_text&&(said(g.date_text,text)||image))day=dayIn(g.date_text,c.now,'past',{dayFirst:image&&!said(g.date_text,text)?true:undefined});
@@ -489,7 +490,7 @@ async function bookingFind(askModel,c,text,trace){
  if(g.service&&kinds.includes(g.service)&&said(g.service_text,text)&&fits(g.service,g.service_text))tests.push(b=>b.service.startsWith(g.service));
  const vehicles=[...new Set(c.bookings.flatMap(b=>b.service.split(' ').slice(1)))].filter(v=>carsIn([v],t).length);
  if(vehicles.length===1)tests.push(b=>b.service.split(' ').slice(1).includes(vehicles[0]));
- if(/未定|決まって(い)?ない|決まってない|日時なし|no date|unscheduled|not (yet )?scheduled|without a date/i.test(t))tests.push(b=>!b.at);
+ if(/未定|(日時|日にち|日付|時間)(が|は|の|も)?(まだ)?未確定|^未確定の予約|決まって(い)?ない|決まってない|日時なし|no date|unscheduled|not (yet )?scheduled|without a date/i.test(t))tests.push(b=>!b.at);
  if(!tests.length)return {ok:true,job:'booking',nos:[],vague:true,retries:trace.retries};
  const found=c.bookings.filter(b=>tests.every(f=>f(b))).sort((a,b)=>(a.at||'9')<(b.at||'9')?-1:1);
  return {ok:true,job:'booking',nos:found.map(b=>b.no),retries:trace.retries};
@@ -501,7 +502,6 @@ async function bookingFind(askModel,c,text,trace){
 // and the money from the same parts as 集計レポート (c.money・c.byKind・c.range・c.before), and
 // computes; the checker computes it again. The model is asked only for services written in a way code
 // cannot read (English, ふようひんかいしゅう), and what it picks is marked to be checked.
-const round2=n=>Math.round(n*100)/100;
 const KANJI_NUM={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,両:2};
 const COUNT=/(\d{1,3}|[一二三四五六七八九十両])\s*(回|かい|件|台|個|つ|か所|カ所|ヶ所|箇所|部屋|軒|times?|visits?|jobs?|loads?)(?![a-z])|[x×]\s*(\d{1,3})(?![\d.])|(\d{1,3})\s*[x×](?![a-z\d])/gi;
 const countOf=m=>m[3]?+m[3]:m[4]?+m[4]:/\d/.test(m[1])?+m[1]:KANJI_NUM[m[1]];
@@ -578,7 +578,7 @@ async function priceAnswer(askModel,c,text,trace){
  if(unsure>=0){const p=parts[unsure],ask=s=>parts.map((x,i)=>(i===unsure?s:x.one).name+' '+(i===unsure?p.count:x.count)+'回').join('と')+'でいくら？';
   return {ok:true,job:'price',which:{text:'「'+plain(p.q).replace(/^[\sとや、,]+|[\sのをでは]+$/g,'')+'」は、どれですか。',choices:p.choices.map(s=>({say:ask(s),label:s.name+(s.price==null?'（お見積もり）':'')}))},lines:[],total:0,gst:0};}
  const lines=parts.map(p=>priceLine(p.one,p.count,p.check)),priced=lines.filter(l=>l.sum!=null),total=round2(priced.reduce((n,l)=>n+l.sum,0));
- return {ok:true,job:'price',lines,total,gst:round2(total/11),unpriced:lines.filter(l=>l.sum==null).map(l=>l.name),open:'/settings/'};
+ return {ok:true,job:'price',lines,total,gst:gstIn(total),unpriced:lines.filter(l=>l.sum==null).map(l=>l.name),open:'/settings/'};
 }
 
 // Money: what, which period, compared with which, and by kind.
@@ -666,7 +666,7 @@ function figureIn(c,text){
  const r=c.report(main.from,main.to),value=figValue(r,what);
  return {ok:true,job:'figure',what,gst:!!c.gstOn,period:{label:main.label,from:main.from,to:main.to},value,list:what==='ad'?r.lists.ad:r.lists[what]||[],
   ...(what==='tip'&&r.tipBy?{tipBy:r.tipBy}:{}),
-  ...(compare&&prev?{prev:{label:prev.label,from:prev.from,to:prev.to,value:figValue(c.report(prev.from,prev.to),what)}}:{}),open:'/reports/'};
+  ...(compare&&prev?{prev:{label:prev.label,from:prev.from,to:prev.to,value:figValue(c.report(prev.from,prev.to),what)}}:{}),open:what==='ad'?'/ads/':'/reports/'};
 }
 // 期日切れ・期日の近いもの: the 請求書 and, apart, the payment asked before the work (as the 日報's お金の期日 and 支払いの期日).
 const tally=list=>({n:list.length,sum:round2(list.reduce((n,x)=>n+x.sum,0))});
@@ -740,11 +740,12 @@ const NOT_FOUND='ヘルプに見つかりませんでした。担当にメール
 const WANT_HOW=/(変え|変更し|設定し|止め|決め|戻し)たい\s*[?？。]?\s*$|(変え|変更し|設定し|止め)たいん(です|だ)/;
 const ENDS_HOW=/(どうする|どうすれば|どうしたら|どうやって|どうやる)[^。.!！]{0,8}[?？]?\s*$/;
 // The words the screens used before: a question in them is read as today's, when the help has today's word and not the old one.
-const RENAMED=[['時間の種類','勤務の内訳'],['自由な欄','追加の項目'],['予約の欄','予約の項目'],['初めの値','最初から入れておく内容'],['しまった依頼','しまってある依頼'],['しまった欄','しまってある項目'],
- ['予定を決め','シフトを確定'],['用事を貼','予約や申請のカードを付け'],['繰り返','くり返'],['対象期間の開始','使い始めた日'],['実施の状態','済んだかどうか'],['新版','更新した書類'],['部署を設定','部署を変更'],
- ['準備状況','割り当てられるスタッフ'],['足りない人','資格がない人'],['頼んだ人','依頼者'],['営業時間の外','営業時間外'],['勤務の時間の外','勤務時間外'],['休んだ割合','欠勤の割合'],
- ['提出の後の直し','シフト提出後の変更'],['提出後の直し','シフト提出後の変更'],['本人の受け取り','スタッフが直接もらった額'],['リンクの印','リンクの目印'],['未収金','未払い'],['受付の成約率','見積もり・予約に進んだ割合'],
- ['ROAS','広告費に対する予約額'],['ROI','広告費に対する利益'],['予約日時のお知らせ','予約日時の前のお知らせ'],['予約日時の決め直し','予約日時の取り消しのお知らせ'],['連絡の設定','自動メールの設定'],['仕入れのGST','経費のGST'],['仕入れ先','支払先'],['事業の経費','会社の支払い'],['給与の形','給与の種類']];
+const RENAMED=[['時間の種類','勤務の内訳'],['自由な欄','追加の項目'],['予約の欄','予約の項目'],['初めの値','最初から入れておく内容'],['しまった依頼','アーカイブ済み'],['しまってある依頼','アーカイブ済み'],['しまった欄','アーカイブ済みの項目'],['しまってある項目','アーカイブ済みの項目'],['自動でしまう','自動でアーカイブする'],['依頼をしまう','依頼をアーカイブする'],['回収不能','貸し倒れ'],['担当の替え','担当の変更'],['この回を休','この回をスキップ'],['予約を戻す','予約を再開する'],['同じ内容で(?:予約を)?作','同じ内容で新規作成で作'],
+ ['予定を決め','シフトを確定'],['用事を貼','予約や申請のカードを付け'],['繰り返','くり返'],['対象期間の開始','使い始めた日'],['実施の状態','完了・未完了'],['済んだかどうか','完了・未完了'],['更新した書類を追加','書類を更新'],['新版','新しい書類'],['置き場所','保管場所'],['品名','項目名'],['目標の数','目標数'],
+ ['準備状況','割り当てられるスタッフ'],['足りない人','資格がない人'],['依頼者','頼んだ人'],['営業時間の外','営業時間外'],['勤務の時間の外','勤務時間外'],['休んだ割合','欠勤の割合'],
+ ['提出の後の直し','シフト提出後の変更'],['提出後の直し','シフト提出後の変更'],['本人の受け取り','スタッフが直接もらった額'],['リンクの印','リンクの目印'],['未収金','未払い'],['受付の成約率','受付から見積もり・予約に進んだ割合'],['(?<!受付から)見積もり・予約に進んだ割合','受付から見積もり・予約に進んだ割合'],
+ ['ROAS','予約の金額÷広告費'],['ROI','広告費を引いた残り'],['予約日時のお知らせ','予約日時の前のお知らせ'],['予約日時の決め直し','予約日時の取り消しのお知らせ'],['連絡の設定','自動メールの設定'],['仕入れのGST','経費のGST'],['仕入れ先','支払先'],['事業の経費','会社の支払い'],['給与の形','給与の種類'],
+ ['(?<!お客様の)支払い待ち','承認済み'],['日時を決める予約','日時未確定の予約'],['割り当てが未確定','割り当て未確定'],['割り当てなし','割り当て未確定'],['未割り当て','割り当て未確定'],['勤務開始','出勤'],['勤務終了','退勤'],['確認済みにする','対応済みにする'],['作業を終了','作業を完了'],['作業終了','作業完了'],['下見を終了','下見を完了'],['下見終了','下見完了'],['支払い完了','精算']];
 const helpCorpus=c=>(c.help||[]).map(tp=>tp.name+tp.what+tp.steps.join('')).join('').toLowerCase();
 const inTodaysWords=(c,text)=>{const has=helpCorpus(c);return RENAMED.reduce((s,[was,now])=>!has.includes(was.toLowerCase())&&has.includes(now.toLowerCase())?s.replace(new RegExp(/^\w/.test(was)?'\\b'+was+'\\b':was,'gi'),now):s,String(text));};
 function howIn(c,text){const t=plain(text);if(!(c.help||[]).length||!HOWTO_Q.test(t)&&!WANT_HOW.test(t)||sumsIn(t).length||PAID.test(t)||asksPerson(c,t)&&!ENDS_HOW.test(t))return false;
@@ -852,6 +853,7 @@ export const TOPICS=[
  {key:'work',words:/勤怠|シフト|出勤|勤務|給料|給与|人件費|shifts?|rosters?|timesheets?|payroll|wages?/i,ask:'勤務の予定でしょうか、勤怠の記録でしょうか。',choices:['今日の予定',{open:'/tech-team/'},{open:'/reports/'}]},
  {key:'customer',words:/顧客|お客様|お客さん|customers?|clients?/i,ask:'お客様の予約を探しますか。それとも、顧客名簿を開きますか。',choices:['予約を探す',{open:'/customers/'}]},
  // The screens of the left menu with nothing of their own to be asked yet: opened (path: only for whoever has it in the menu).
+ {key:'ads',path:'/ads/',words:/広告|媒体|集客|\bads?\b|advertis/i,ask:'広告の成果でしょうか。',choices:['今月の広告からの予約',{open:'/ads/'}]},
  {key:'docs',path:'/company-documents/',words:/(会社|事業所)の書類|company documents?/i,ask:'会社の書類でしょうか。',choices:[{open:'/company-documents/'}]},
  {key:'supplies',path:'/supplies/',words:/備品|在庫|inventory/i,ask:'備品の数のことでしょうか。',choices:[{open:'/supplies/'}]},
  {key:'vehicle',words:/車両|整備|vehicles?|fleet/i,ask:'車両の期限のことでしょうか。',choices:[{open:'/licenses/?tab=vehicles'}]},
@@ -919,12 +921,12 @@ const MEMO=/(?:用途|メモ|備考)\s*(?:は|を|:|：)\s*(.+)$/,VENDOR=/(?:支
 const after=(t,re)=>{const m=re.exec(t);return m?m[1].replace(/\s*[にへ]?\s*(直して|なおして|変えて|変更して|変更|して|してください|お願いします|お願い|です|で)?\s*(ください)?[。.!！]*$/,'').replace(/^[「『"']|[」』"']$/g,'').trim():'';};
 const before=(t,re)=>{const m=re.exec(t);return m?t.slice(0,m.index):t;};
 // A plain number said as the amount (金額は80): not a date, a time or a count.
-const amountWord=t=>{const all=[...plain(t).matchAll(/(?<![\d/.:-])(\d[\d,]*(?:\.\d{1,2})?)(?![\d/:]|\s*(?:月|日|時|分|枚|個|本|回|年|トン|t\b|台|件|人|%|％))/g)].map(m=>num(m[1]));return all.length===1&&all[0]>0&&all[0]<1e6?Math.round(all[0]*100)/100:0;};
+const amountWord=t=>{const all=[...plain(t).matchAll(/(?<![\d/.:-])(\d[\d,]*(?:\.\d{1,2})?)(?![\d/:]|\s*(?:月|日|時|分|枚|個|本|回|年|トン|t\b|台|件|人|%|％))/g)].map(m=>num(m[1]));return all.length===1&&all[0]>0&&all[0]<1e6?round2(all[0]):0;};
 function expenseChange(c,d,text){
  // 「支払先は〇〇、メモは軽油」: each of the two in free words ends where the other begins.
  const parts=plain(text).split(/[、,\s]+(?=(?:用途|メモ|備考|支払先|仕入れ先|お店|店名)\s*(?:は|を|:|：))/),t=parts.map(x=>before(before(x,MEMO),VENDOR)).join(' '),out={...d},changed=[],set=(k,v,label)=>{out[k]=v;if(!changed.includes(label))changed.push(label);};
  const marked=sumsIn(t);
- if(marked.length===1)set('sum',Math.round(marked[0]*100)/100,'金額');
+ if(marked.length===1)set('sum',round2(marked[0]),'金額');
  else if(/金額|合計|値段|amount|total/i.test(t)&&amountWord(t))set('sum',amountWord(t),'金額');
  const day=dayIn(withoutAmounts(t),c.now,'past');
  if(day&&day<=ymd(c.now))set('day',day,'支払日');
@@ -1005,7 +1007,7 @@ const CHECKED=['booking','schedule','expense','task','price','money','howto','ac
 // What the acts (rough-ai-acts.js) read with: the same readers as the drafts here.
 const H={plain,dayIn,ymd,staffIn};
 // The steps by hand and 「今、私が…しますね」 on a first draft (the same shape as the acts).
-const FIRST={expense:['/expenses/',/「経費を追加」を押/,'今、私が経費の下書きを作りますね。'],task:['/chat/',/タスクにする/,'今、私がタスクの下書きを作りますね。']};
+const FIRST={expense:['/expenses/',/「新規追加」を押/,'今、私が経費の下書きを作りますね。'],task:['/chat/',/タスクにする/,'今、私がタスクの下書きを作りますね。']};
 const withGuide=(c,r)=>r.ok&&FIRST[r.job]&&!r.edited?.length?{...r,guide:guideOf(c,FIRST[r.job][0],FIRST[r.job][1]),say:FIRST[r.job][2]}:r;
 // What a sentence about shifts asks for, when code cannot tell. Only the kind: nothing else of the answer is the model's.
 const SHIFT_KIND='あなたは業務アプリ「スキマくん」の受付係です。スタッフのシフト（勤務の予定）についての依頼の文を読み、次の4つのどれか1つに分けて、決まった枠のJSONだけを返します。'+injection+'\n'

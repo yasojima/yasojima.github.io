@@ -9,7 +9,7 @@ import {toast,roughDialog,pageHead,field,clipText,askDelete,servicePrices} from 
 // required. 予約一覧 reads the lists from here when a booking is worked on, and keeps a copy of them when the work ends.
 // A list is 作業の記録 (filled in at the work) or 持ち物 (kind 'pack': what to load before leaving, each a name and a number that may
 // stay empty; ServiceM8 presets such a checklist in a Job Template and ticks it item by item). 持ち物 never reaches the customer
-// and never stops the work, so it stays out of listsFor, which the 作業の報告 and 作業を終了 read. A list with no kind is 作業の記録.
+// and never stops the work, so it stays out of listsFor, which the 作業の報告 and 作業を完了 read. A list with no kind is 作業の記録.
 // Sample lists only, kept in this browser tab and written only when changed.
 const STORE='sukimakun-preview-checklists-1';
 export const CHECK_TYPES={yesno:'はい・いいえ',text:'文字',number:'数'};
@@ -18,7 +18,7 @@ const fresh=()=>({next:20,lists:[
   {id:'i1',label:'作業の範囲をお客様と確かめた',type:'yesno',required:true},
   {id:'i2',label:'作業の前に、建物の傷や汚れを確かめた',type:'yesno',required:true},
   {id:'i3',label:'作業の後に、現場を片付けた',type:'yesno',required:true},
-  {id:'i4',label:'お客様への申し送り',type:'text',required:false}]},
+  {id:'i4',label:'お客様への連絡事項',type:'text',required:false}]},
  {id:'k2',name:'不用品回収の記録',all:false,services:['不用品回収 軽トラ','不用品回収 1トン車','不用品回収 2トン車'],customer:false,items:[
   {id:'i5',label:'回収した量（立方メートル）',type:'number',required:true},
   {id:'i6',label:'処分場の伝票を受け取った',type:'yesno',required:true},
@@ -38,7 +38,7 @@ export const packsFor=names=>checklists.lists.filter(k=>isPack(k)&&attached(k,na
 export const answerText=(type,v)=>v==null||v===''?'':type==='yesno'?(v==='yes'?'はい':'いいえ'):String(v);
 
 // 設定 › チェックリスト ---------------------------------------------------------------------------------
-const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
+const iconBtn=(name,label,run,cls='',off=false)=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label,disabled:off});
 const slot=()=>el('span',{class:'rough-icon-slot','aria-hidden':'true'});
 const actions=(...b)=>el('div',{class:'rough-actions'},...b.map(x=>x||slot()));
 const note=text=>el('p',{class:'root-setting-help',text});
@@ -66,10 +66,10 @@ function listDialog(k,draw){
    const move=d=>{read();const j=i+d;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];paint();};
    if(shown)counts.push(countBox(x.count,word+'の数',{unit:''}));
    return el('div',{class:'rough-cl-item'},label,...(shown?[counts[i].node]:[asList(pick(Object.entries(CHECK_TYPES),x.type,word+'の答え方')),el('label',{class:'rough-check rough-cl-req'},req)]),
-    actions(iconBtn('arrow-up','上へ',()=>move(-1)),iconBtn('arrow-down','下へ',()=>move(1)),rows.length>1?iconBtn('times',shown?'この持ち物を外す':'この項目を外す',()=>{read();rows.splice(i,1);paint();},'rough-icon-delete'):null));}));};
+    actions(iconBtn('arrow-up','上へ',()=>move(-1),'',i===0),iconBtn('arrow-down','下へ',()=>move(1),'',i===rows.length-1),rows.length>1?iconBtn('times',shown?'この持ち物を外す':'この項目を外す',()=>{read();rows.splice(i,1);paint();},'rough-icon-delete'):null));}));};
  paint();
- const fName=field('名前',name,680),fKind=field('種類',kind,600,null,'・作業の記録：現場で埋めます。作業終了の段階に出ます。\n・持ち物：出発の前に、積んだ物に印を付けます。お客様には送りません。\n\n持ち物に印がなくても、作業を終了にできます。'),fAttach=field('付ける予約',attach,600,null,'・すべての予約：作業を始める前の予約に、いつも付きます。\n・選んだサービスの予約：サービス、または明細の品目が、選んだサービスの予約に付きます。\n\n作業が終わった予約には付きません（終わった時のチェックリストのまま残ります）。'),fSvc=field('サービス',svc,680);
- const fCustomer=field('お客様に送る',customer,292,null,'・送る：作業を終了した後の領収書（または請求書）のメールに、「作業の報告」のPDFとして添付します。お客様に「見せる」にした写真も載ります。\n・送らない：社内の記録として、予約の中だけに残ります。');
+ const fName=field('名前',name,680),fKind=field('種類',kind,600,null,'・作業の記録：現場で埋めます。作業完了の段階に出ます。\n・持ち物：出発の前に、積んだ物に印を付けます。お客様には送りません。\n\n持ち物に印がなくても、作業を完了できます。'),fAttach=field('付ける予約',attach,600,null,'・すべての予約：作業を始める前の予約に、いつも付きます。\n・選んだサービスの予約：サービス、または明細の品目が、選んだサービスの予約に付きます。\n\n作業が終わった予約には付きません（終わった時のチェックリストのまま残ります）。'),fSvc=field('サービス',svc,680);
+ const fCustomer=field('お客様に送る',customer,292,null,'・送る：作業を完了した後の領収書（または請求書）のメールに、「作業の報告」のPDFとして添付します。お客様に「見せる」にした写真も載ります。\n・送らない：社内の記録として、予約の中だけに残ります。');
  const add=el('span',{});
  const sync=()=>{fSvc.hidden=attach.value!=='services';fCustomer.hidden=packing();name.placeholder=packing()?'例：回収の持ち物':'例：作業前後の確認';add.textContent=packing()?' 持ち物を追加':' 項目を追加';};
  attach.addEventListener('change',sync);kind.addEventListener('change',()=>{read();itemsError.hidden=true;paint();sync();});sync();
@@ -93,7 +93,7 @@ function listDialog(k,draw){
 export function checklistsPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company rough-checklists','data-setting-panel':'checklists'});
  const move=(x,d)=>{const l=checklists.lists,i=l.indexOf(x),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];keep();draw();};
- const rows=()=>checklists.lists.map(k=>el('tr',{},el('td',{},actions(iconBtn('arrow-up','上へ',()=>move(k,-1)),iconBtn('arrow-down','下へ',()=>move(k,1)))),
+ const rows=()=>checklists.lists.map((k,i,all)=>el('tr',{},el('td',{},actions(iconBtn('arrow-up','上へ',()=>move(k,-1),'',i===0),iconBtn('arrow-down','下へ',()=>move(k,1),'',i===all.length-1))),
   el('td',{},clipText(k.name)),el('td',{text:isPack(k)?'持ち物':'作業の記録'}),el('td',{},clipText(attachText(k))),el('td',{text:isPack(k)?k.items.length:k.items.length+'（必須 '+k.items.filter(x=>x.required).length+'）'}),el('td',{text:isPack(k)?'—':k.customer?'送る':'送らない'}),
   el('td',{},actions(iconBtn('edit',k.name+'を編集',()=>listDialog(k,draw)),
    iconBtn('trash',k.name+'を削除',async()=>{if(!await askDelete(k.name,'作業を終えた予約のチェックリストは、そのまま残ります。',null,'チェックリスト'))return;checklists.lists.splice(checklists.lists.indexOf(k),1);keep();draw();toast('チェックリストを削除しました');},'rough-icon-delete')))));
@@ -103,7 +103,7 @@ export function checklistsPanel(){
  const draw=()=>panel.replaceChildren(...pageHead('チェックリスト','スタッフが使うチェックリストを作り、付ける予約を決めます。\n作業の記録と、持ち物の2種類です。'),
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'チェックリスト'}),button([icon('plus'),' チェックリストを追加'],()=>listDialog(null,draw),{class:'primary'})),
   table(),
-  note('「作業の記録」は、予約を開いたページの「作業終了」の段階に出ます。担当スタッフはダッシュボードの「今日やること」から予約を開いて埋めます。必須の項目が空いている間は、作業を終了にできません。'),
+  note('「作業の記録」は、予約を開いたページの「作業完了」の段階に出ます。担当スタッフはダッシュボードの「今日やること」から予約を開いて埋めます。必須の項目が空いている間は、作業を完了できません。'),
   note('お客様に「送る」にしたチェックリストと、「見せる」にした作業の写真は、「作業の報告」のPDFにまとめて、作業の後のメールに添付します。'));
  draw();return panel;
 }

@@ -4,6 +4,7 @@ import {STAFF,staffNo,shiftState,keepShifts,shiftOf,leaveIdOn,ownDay,punchOf,day
 import {plannedShift,wishedOff,notYet,askOn,todayNow,leaveKind,askDays,ASK_STATE,ASK_TYPES} from './rough-shift-submit.js';
 import {groupById,groupEver,groupIdOf,groupIdAt} from './rough-groups.js';
 import {countryRule} from './rough-country.js';
+import {NOW} from './rough-bookings-view.js';
 import {WEEK,pad,toMin,pieceName,dayText,leaveOn} from './rough-shift-days.js';
 
 // ---- 勤怠管理のCSV（2026-12-14 本人「他の CMS からの乗り換えとか…Excel で管理してるもの」）----
@@ -151,7 +152,7 @@ function judgePunches(rows,map){
  const made={};
  for(const [key,list] of Object.entries(days)){
   const fail=why=>{for(const x of list)if(x.kind==='add')Object.assign(x,{kind:'bad',why});};
-  const bad=judged.find(x=>x.kind==='bad'&&x.key===key);if(bad){fail('同じ日の '+(judged.indexOf(bad)+2)+'行目に直しが必要なため、この日は取り込みません。');continue;}
+  const bad=judged.find(x=>x.kind==='bad'&&x.key===key);if(bad){fail('同じ日の '+(rows[judged.indexOf(bad)].no??judged.indexOf(bad)+2)+'行目に直しが必要なため、この日は取り込みません。');continue;}
   const {from,to,parts,why}=settle(list.map(x=>x.piece),t=>nightOf(list[0].p.name,list[0].date,wall(t)));if(why){fail(why);continue;}
   if(notYet(list[0].date,to)){fail('まだ来ていない時刻です。');continue;}
   made[key]={who:list[0].p.name,date:list[0].date,from,to,parts};}
@@ -245,9 +246,9 @@ export function exportLog(rows,kinds){
 function done(lines,name){if(lines.length<2)return 0;downloadCsv(name,lines);return lines.length-1;}
 
 // ---- 取り込みの小窓 ----
-const PLAN_TIP='ほかの勤怠のシステムやExcelの、シフト（予定）を取り込みます。\n1行に、1人の1日を書きます。\n\n・スタッフ：スタッフ番号（表のNo.）か名前\n・日付：08/12/2026（日・月・年）か 2026-12-08\n・開始・終了：9:00 か 2026-12-08 9:00\n・夜勤：終了が開始より早い行は、翌朝までの勤務になります。\n・休み：休みの日は「はい」\n\n取り込めるのは、明日から先の日です。\n登録していないスタッフの行は、取り込めません。\n1日だけ変えたシフト・前に取り込んだシフト・休暇・遅刻や欠勤の記録がある日は、上書きしません。\nシフトを確定した期間でも、1日だけ変えていない日は、取り込んだシフトに替わります。\n\n間違えた時は、「取り込みの履歴」から取り消せます。';
-const DONE_TIP='ほかの勤怠のシステムやExcelの、勤務の記録（打刻）を取り込みます。\n1行に、1日の勤務か、その中の時間（休憩・移動など）を書きます。\n\n・スタッフ：スタッフ番号（表のNo.）か名前\n・日付：08/12/2026（日・月・年）か 2026-12-08\n・種類：「勤務」か、設定の「勤務の内訳」にある種類（空の行は「勤務」）\n・開始・終了：9:00 か 2026-12-08 9:00\n・夜勤：終了が開始より早い行は、翌朝までの勤務になります。\n・0時を過ぎた休憩など：日付の列には、勤務を始めた日を書きます。\n\n取り込めるのは、昨日までの日です。\n登録していないスタッフの行は、取り込めません。\n勤務の記録がもうある日は、上書きしません。\n欠勤にした日の記録を取り込むと、欠勤は外れます。\n取り込んだ記録は「未承認」になります。\n\n間違えた時は、「取り込みの履歴」から取り消せます。';
-const UNDO_TIP='この回に取り込んだ分を、まとめて消します。\n消した分は、元に戻せません。\n\n外れた欠勤は、元に戻ります。\n取り込んだ後に直した分は残ります（変えたシフト、承認・支払い済み・修正をした勤務）。\n取り消したことは、勤怠の履歴に残ります。';
+const PLAN_TIP='ほかの勤怠のシステムやExcelのシフト（予定）を、まとめて入れます。\n\n① 「見本のCSVをダウンロード」で、列の名前を確かめます。\n② 1行に、1人の1日を書きます。\n③ 「CSVを選ぶ」でファイルを選び、「取り込む前の確認」を見ます。\n④ 右下の「○行を取り込む」を押します。\n\n・スタッフ：スタッフ番号（表のNo.）か名前\n・日付：08/12/2026（日・月・年）か 2026-12-08\n・開始・終了：9:00 か 2026-12-08 9:00\n・夜勤：終了に、翌朝の時刻を書きます。\n・休み：休みの日は「はい」\n\n入るのは、明日から先の日だけです。\n登録していないスタッフの行は、入りません。\n1日だけ変えた日、前に取り込んだ日、休暇や遅刻・欠勤がある日は、上書きしません。\nシフトを確定した日は、取り込んだシフトに替わります。\n\n間違えた時は、「取り込みの履歴」から取り消せます。';
+const DONE_TIP='ほかの勤怠のシステムやExcelの打刻の記録を、まとめて入れます。\n\n① 「見本のCSVをダウンロード」で、列の名前を確かめます。\n② 1行に、1日の勤務か、その中の休憩や移動などを書きます。\n③ 「CSVを選ぶ」でファイルを選び、「取り込む前の確認」を見ます。\n④ 右下の「○行を取り込む」を押します。\n\n・スタッフ：スタッフ番号（表のNo.）か名前\n・日付：08/12/2026（日・月・年）か 2026-12-08\n・種類：「勤務」か、設定の「勤務の内訳」にある種類（空なら「勤務」）\n・開始・終了：9:00 か 2026-12-08 9:00\n・夜勤：日付は働き始めた日、終了は翌朝の時刻を書きます。\n\n入るのは、昨日までの日だけです。\n登録していないスタッフの行は、入りません。\n勤務の記録がもうある日は、上書きしません。\n欠勤の日に記録が入ると、欠勤は外れます。\n取り込んだ記録は、「未承認」になります。\n\n間違えた時は、「取り込みの履歴」から取り消せます。';
+const undoTip=plan=>'1回の取り込みで入った分を、まとめて消します。\n消した分は、元に戻せません。\n\n'+(plan?'取り込んだ後に変えたシフトは残ります。':'取り込んだ後に、承認・支払い済み・修正をした記録は残ります。\n取り込みで外れた欠勤は、元に戻ります。')+'\n\n取り消したことは、勤怠の履歴に残ります。';
 // The samples (for the check): next week's shifts of three people, one night; last week's punches of two.
 const SAMPLE_PLAN='スタッフ番号,スタッフ,日付,開始,終了,休み\n6,Liam Walker,2026-12-14,7:00,15:30,いいえ\n6,Liam Walker,15/12/2026,7:00,15:30,いいえ\n7,Olivia Chen,2026-12-14,20:00,5:00,いいえ\n'+
  '7,Olivia Chen,2026-12-15,,,はい\n,Noah Patel,2026-12-14,9:00,17:30,\n99,Sam Taylor,2026-12-14,9:00,17:00,いいえ\n8,Noah Patel,15/13/2026,9:00,17:30,いいえ\n';
@@ -256,15 +257,15 @@ const SAMPLE_DONE='スタッフ番号,スタッフ,日付,種類,開始,終了,�
 // The check's date: a row read shows its day as the other screens do (12月14日（月）); one not read, as the file wrote it.
 const shownDay=x=>x.kind!=='bad'&&x.v.day?dayText(x.v.day):x.v.date;
 function openImport(tab,me,after){
- const plan=tab==='plan',by=nameOf(me),now=()=>Date.now();
+ const plan=tab==='plan',by=nameOf(me),now=()=>Math.max(NOW,...batches().map(b=>Math.max(b.t,b.undone?.t||0)+6e4));
  importDialog({title:plan?'シフトのCSVを取り込む':'出退勤のCSVを取り込む',tip:plan?PLAN_TIP:DONE_TIP,cls:'rough-att-csv is-'+tab,
   fields:plan?PLAN_FIELDS:DONE_FIELDS,judge:plan?judgeShifts:judgePunches,kinds:KINDS,
-  sum:n=>'追加 '+n('add')+'行・すでにある '+n('same')+'行・直しが必要 '+n('bad')+'行',goText:n=>n+'行を取り込む',
+  goText:n=>n+'行を取り込む',
   heads:plan?[['スタッフ'],['日付'],['開始'],['終了']]:[['スタッフ'],['日付'],['種類'],['開始'],['終了']],
   cells:x=>plan?[x.v.who,shownDay(x),x.v.off&&YES.includes(norm(x.v.off))?'休み':x.v.from,x.v.off&&YES.includes(norm(x.v.off))?'':x.v.to]:[x.v.who,shownDay(x),x.v.kind,x.v.from,x.v.to],
   add(list,file){const id=(plan?addShifts:addPunches)(list,file,by,now());const n=batches().at(-1).keys.length;
    return {text:(plan?n+'日のシフト':n+'日の勤務の記録')+'を取り込みました',undo:()=>undoBatch(id,by,now())};},
-  history:{list:()=>batches().filter(b=>b.tab===tab).map(b=>({...b,n:b.keys.length})),count:'日数',unit:'日',tip:UNDO_TIP,
+  history:{list:()=>batches().filter(b=>b.tab===tab).map(b=>({...b,n:b.keys.length})),count:'日数',unit:'日',tip:undoTip(plan),
    ask:x=>['「'+(x.file||'CSV')+'」で取り込んだ '+x.keys.length+'日分を消しますか？','取り込んだ後に直した物は残します。','元に戻せません。'],
    undo(x){const r=undoBatch(x.id,by,now());return r.gone+'日分の取り込みを取り消しました'+(r.kept?'（'+(plan?'シフトを直した ':'承認・支払い済み・修正をした ')+r.kept+'日は残しました）':'');}},
   sample:{text:plan?SAMPLE_PLAN:SAMPLE_DONE,name:plan?'見本_シフト.csv':'見本_出退勤.csv'},

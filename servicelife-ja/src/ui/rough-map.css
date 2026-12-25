@@ -1,0 +1,186 @@
+/* 地図 (rough-map-view.js, rough-map-art.js): the list of the day's people, the map, and the card laid on it. */
+.rough-map-frame{position:relative;display:flex;min-height:420px;border:1px solid #dfe4e8;border-radius:12px;background:#fff;overflow:hidden}
+.rough-map-frame>.rough-edge.is-right{right:auto;left:calc(var(--map-list,284px) - 5px)}
+.rough-map .rough-cal-bar>.rough-top-btn:disabled{opacity:.45}
+.rough-map{--way:#0c6a74;--ahead:#8ccfcb;--done:#78909c}
+.rough-map-list{flex:none;width:var(--map-list,284px);padding:0 10px 10px;overflow-y:auto;border-right:1px solid #e4e8eb;background:#f6f7f8;overscroll-behavior:contain;box-sizing:border-box}
+.rough-map-part{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;margin:0 -10px;padding:10px 14px 6px;background:#f6f7f8;font-size:12px;font-weight:600;line-height:16px;color:#455a64}
+.rough-map-part>span{font-variant-numeric:tabular-nums}
+.rough-map-row{scroll-margin:42px 0 10px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:0 0 8px;padding:9px 7px 9px 10px;border:1px solid #e4e8eb;border-radius:10px;background:#fff;cursor:pointer}
+.rough-map-row:is(:hover,.is-lit){border-color:#b9c3c9}
+.rough-map-row.is-on{border-color:var(--way);box-shadow:0 0 0 1px var(--way)}
+.rough-map-row.is-off .rough-avatar{opacity:.55}
+.rough-map-row .is-top{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;white-space:nowrap}
+.rough-map-row .is-top>strong{flex:none;font-size:11px;font-weight:600;color:#1f2937;font-variant-numeric:tabular-nums}
+.rough-map-row .is-client{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#4b5661}
+.rough-map-way{display:grid;gap:2px;font-size:12px;line-height:16px;color:#1f2937}
+.rough-map-way>.is-ends,.rough-map-way>.is-times{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.rough-map-way>.is-times{min-height:15px;font-size:11px;line-height:15px;color:#5b6870;font-variant-numeric:tabular-nums}.rough-map-way .rough-map-late{font-size:11px}
+.rough-map-track{--w:calc(100% - 38px);position:relative;display:block;height:16px;margin-bottom:1px}
+.rough-map-track::before{content:'';position:absolute;left:9px;right:9px;top:7px;height:2px;border-radius:1px;background:var(--ahead)}
+.rough-map-track::after{content:'';position:absolute;left:9px;top:7px;height:2px;width:calc(var(--w)*var(--at));border-radius:1px;background:var(--way)}
+.rough-map-track>i{position:absolute;top:4px;width:8px;height:8px;border-radius:50%;background:var(--way)}.rough-map-track>.is-from{left:0}.rough-map-track>.is-to{right:0;background:#fff;box-shadow:inset 0 0 0 2px var(--way)}
+.rough-map-track>b{position:absolute;z-index:1;left:calc(9px + var(--w)*var(--at));top:1px;display:block;width:20px;height:14px;padding:0 1px;background:#fff;color:var(--way);line-height:0}
+.rough-map-track.is-lost>b{color:#78909c}
+.rough-map-track.is-still::before{background:#dfe4e8}.rough-map-track.is-still>i{background:#b0bec5}.rough-map-track.is-still>.is-to{background:#fff;box-shadow:inset 0 0 0 2px #b0bec5}.rough-map-track.is-still>b{color:#b0bec5}
+.rough-map-row .is-head{display:flex;align-items:center;gap:6px}.rough-map-to+.rough-map-to{margin-left:-6px}.rough-map-row>:not(.is-head){margin-right:3px}
+.is-rough .rough-map-pick{display:grid;flex:1;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;text-align:left;font-weight:400;cursor:pointer}
+.rough-map-pick strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;line-height:17px;color:#1f2937}
+.rough-map-pick>span{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:15px;color:#5b6870;white-space:nowrap;font-variant-numeric:tabular-nums}.rough-map-pick .rough-map-state{gap:4px;font-size:11px}
+.rough-map-pick>.is-bad{font-weight:600;color:#c62828}
+/* The list made narrow by hand: the place goes under the state, never cut. */
+.rough-map-pick>.is-seen{flex-wrap:wrap;row-gap:0}
+.rough-map-to{display:grid;flex:none;place-items:center;width:26px;height:30px;border-radius:7px;color:#455a64;font-size:14px;text-decoration:none}.rough-map-to:hover{background:#eceff1}
+.rough-map-state{display:inline-flex;flex:none;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#1f2937;white-space:nowrap}
+.rough-map-state>i,.rough-map-face>i{--dot:#90a4ae;flex:none;width:7px;height:7px;border-radius:50%;background:var(--dot)}
+.rough-map-state.is-moving>i,.rough-map-face>i.is-moving{--dot:#ef6c00}
+.rough-map-state:is(.is-work,.is-here,.is-v-now,.is-v-done)>i,.rough-map-face>i:is(.is-work,.is-here){--dot:#43a047}
+.rough-map-state.is-v-done>i{--dot:var(--done)}.rough-map-state.is-v-coming>i{--dot:#ef6c00}.rough-map-state.is-v-late>i{--dot:#c62828}
+.rough-map-state.is-v-plan>i{--dot:#37474f}.rough-map-state.is-v-open>i{background:#fff;box-shadow:inset 0 0 0 2px #37474f}
+.rough-map-late{flex:none;font-size:12px;font-weight:600;color:#c62828;white-space:nowrap}
+.rough-map-empty{margin:0;padding:14px;font-size:12px;color:#5b6870}
+/* The map: quiet land, sea and parks, so the people and the way stand out. */
+.rough-map-box{isolation:isolate;--road:1;--near:0;position:relative;flex:1;min-width:0;overflow:hidden;background:#f5f6f7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.rough-map-box.is-moving{cursor:grabbing}
+.rough-map-art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rough-map-art path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.rough-map-art path.is-sea{fill:#d2dbe2;stroke:#c6d1d9;stroke-width:1}
+.rough-map-art path.is-park{fill:#ebeeec}
+.rough-map-art path.is-airport{fill:#e6e8eb}
+.rough-map-art path.is-streets{stroke:#fff;stroke-width:calc(1.3px*var(--road));opacity:calc(var(--near)*.7)}
+.rough-map-art path.is-edge{stroke:#e3e6e9}
+.rough-map-art path.is-road{stroke:#fff}
+.rough-map-art path.is-edge.is-w1{stroke-width:calc(2.6px*var(--road) + 1.4px)}.rough-map-art path.is-road.is-w1{stroke-width:calc(2.6px*var(--road))}
+.rough-map-art path.is-edge.is-w2{stroke-width:calc(3.8px*var(--road) + 1.6px)}.rough-map-art path.is-road.is-w2{stroke-width:calc(3.8px*var(--road))}
+.rough-map-art path.is-edge.is-w3{stroke:#efe2bd;stroke-width:calc(5px*var(--road) + 1.8px)}.rough-map-art path.is-road.is-w3{stroke:#fbeec4;stroke-width:calc(4.4px*var(--road))}
+.rough-map-art path.is-halo{stroke:#fff;stroke-width:8px;opacity:.85}
+.rough-map-art path.is-way{stroke:var(--way);stroke-width:4.5px}
+.rough-map-art path.is-way.is-plan{stroke:var(--ahead);stroke-width:4px}
+.rough-map-art .is-around{fill:rgba(12,106,116,.12);stroke:rgba(12,106,116,.45);stroke-width:1;vector-effect:non-scaling-stroke}
+.rough-map-art .is-around:is(.is-press,.is-rest,.is-lost){fill:rgba(84,99,108,.13);stroke:rgba(84,99,108,.5)}
+.rough-map-names,.rough-map-marks{position:absolute;inset:0;pointer-events:none}
+.rough-map-name{position:absolute;left:0;top:0;font-size:11px;font-weight:500;line-height:1;color:#7b858d;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+.rough-map-name[hidden]{display:none}
+.rough-map-name.is-sea{font-style:italic;font-weight:400;color:#8a9ba6;text-shadow:none}
+/* A person: the face over its place on a short stem. */
+.is-rough .rough-map-mark{position:absolute;left:0;top:0;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;pointer-events:auto;cursor:pointer}
+.is-rough .rough-map-mark.is-face{z-index:10;width:0;height:0}
+.rough-map-face{position:absolute;left:-20px;bottom:8px;width:40px;height:40px;padding:3px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(20,30,40,.28),0 3px 9px rgba(20,30,40,.22);box-sizing:border-box}
+.rough-map-face::after{content:'';position:absolute;left:14px;bottom:-5px;width:12px;height:12px;border-radius:2px;background:#fff;transform:rotate(45deg);z-index:-1;box-shadow:2px 2px 3px rgba(20,30,40,.14)}
+.rough-map-face>*{display:block}
+/* Where they are now: a soft ring round the place. An old place has none. */
+/* A face moved aside keeps a thin line to its place. */
+.rough-map-mark.is-foot{z-index:0;width:0;height:0;pointer-events:none!important}.rough-map-lead{display:none;position:absolute;left:var(--off,0);top:var(--up,-6px);width:var(--lead);height:2px;margin-top:-1px;border-radius:1px;background:#78909c;transform:rotate(var(--turn));transform-origin:0 50%;pointer-events:none}
+.rough-map-mark.is-beside>.rough-map-lead{display:block}
+.rough-map-halo{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(12,106,116,.42) 0 14%,rgba(12,106,116,.2) 15% 55%,rgba(12,106,116,.07) 56% 100%);pointer-events:none}
+.rough-map-mark.is-on>.rough-map-halo{left:-38px;top:-38px;width:76px;height:76px}
+/* Moved aside, the ring would lie under someone else's face: a small dot at the end of the line instead. */
+.rough-map-mark.is-beside>.rough-map-halo{left:-5px;top:-5px;width:10px;height:10px;border:2px solid #fff;background:var(--way);box-sizing:border-box}
+.rough-map-face>i{position:absolute;right:-1px;bottom:1px;width:12px;height:12px;border:2px solid #fff;box-sizing:border-box}
+.rough-map-mark.is-old .rough-map-face{background:#eceff1}.rough-map-mark.is-old .rough-map-face::after{background:#eceff1}
+/* An old place: a broken ring, faded, and a small clock, with a photo or without one. */
+.rough-map-mark.is-old .rough-map-face{outline:2px dashed #78909c;outline-offset:-1px}
+.rough-map-mark.is-old .rough-map-face>:first-child{filter:grayscale(1);opacity:.5}
+.rough-map-past{position:absolute;left:-5px;top:-3px;display:grid!important;place-items:center;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #546e7a;color:#455a64}
+.rough-map-mark.is-face>.rough-map-tag{position:absolute;left:0;bottom:51px;transform:translateX(-50%)}
+.rough-map-tag.is-who{display:flex;gap:4px;font-weight:500;color:#5b6870}.rough-map-tag.is-who>b{font-weight:600;color:#1f2937}
+.rough-map-tag{display:block;padding:0 6px;border-radius:5px;background:#fff;font-size:11px;font-weight:600;line-height:17px;color:#1f2937;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(20,30,40,.26)}
+.is-rough .rough-map-mark.is-face:is(.is-lit,.is-on,:hover){z-index:30}
+.rough-map-mark.is-face:is(.is-lit,.is-on) .rough-map-face{outline:none;box-shadow:0 0 0 3px var(--way),0 4px 12px rgba(20,30,40,.3)}
+.rough-map-mark.is-dim:not(.is-lit){opacity:.3}.rough-map-by{font-size:11px;line-height:15px;color:#5b6870;white-space:nowrap;font-variant-numeric:tabular-nums}.rough-map-tag>span{display:block;text-align:left;line-height:14px}.rough-map-state.is-bad,.rough-map-book>.is-bad,.rough-map-open-work>.is-bad{color:#c62828}.is-rough .rough-map-x.is-back{margin:-4px -4px 0 -8px}.rough-map-card:focus{outline:none}.rough-map-tag>.is-quiet{font-weight:500;color:#5b6870}.rough-map-mark:is(.is-pin,.is-heap)>.rough-map-tag{padding:2px 6px}.rough-map .rough-map-mark .is-bad,.rough-map-seen.is-bad{font-weight:600;color:#c62828}
+.rough-map-mark.is-face.is-dim:not(.is-lit)>.rough-map-tag{visibility:hidden}
+/* A booking: a dot on its place, the time under it. */
+.is-rough .rough-map-mark.is-pin{z-index:5;width:0;height:0}.is-rough .rough-map-mark.is-dim:not(.is-lit){z-index:1}
+.rough-map-mark.is-pin>i{position:absolute;left:-8px;top:-8px;display:grid;place-items:center;width:16px;height:16px;border:3px solid #fff;border-radius:50%;background:#37474f;box-shadow:0 1px 4px rgba(20,30,40,.4);box-sizing:border-box;color:#fff}
+.rough-map-mark.is-pin::before{content:'';position:absolute;inset:-14px}
+.rough-map-mark:is(.is-pin,.is-heap)>.rough-map-tag{position:absolute;left:0;top:10px}.is-rough .rough-map-mark[hidden]{display:none}
+.rough-map-mark.is-bare>.rough-map-tag{visibility:hidden}
+.rough-map-no-dot{background:#37474f}.rough-map-mark.is-pin.is-now>i,.rough-map-no-dot.is-now{background:#43a047}.rough-map-mark.is-pin.is-coming>i,.rough-map-no-dot.is-coming{background:#ef6c00}.rough-map-mark.is-pin.is-late>i,.rough-map-no-dot.is-late{background:#c62828}.rough-map-no-dot.is-done{background:var(--done)}
+.rough-map-mark.is-pin.is-pin.is-stop>i,.rough-map-no-dot{color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:1}
+.rough-map-mark.is-pin.is-stop>i{left:-11px;top:-11px;width:22px;height:22px;border-width:2px}
+.rough-map-mark.is-pin.is-open>i{background:#fff;box-shadow:inset 0 0 0 3px #37474f,0 1px 4px rgba(20,30,40,.4)}
+.rough-map-mark.is-pin.is-done>i{border-width:1.5px;background:var(--done)}.rough-map-mark.is-stop.is-done>.rough-map-tag{color:#5b6870;font-weight:500}
+.is-rough .rough-map-mark.is-pin:is(.is-lit,.is-on,:hover){z-index:20}
+.rough-map-mark.is-pin:is(.is-lit,.is-on)>i{outline:3px solid var(--way)}
+/* Where the day began. */
+.rough-map-mark.is-start{position:absolute;left:0;top:0;width:0;height:0;z-index:4}
+.rough-map-mark.is-start>i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border:3px solid var(--way);border-radius:50%;background:#fff;box-sizing:border-box}
+.rough-map-mark.is-start>.rough-map-tag{position:absolute;left:0;top:10px;transform:translateX(-50%)}
+.rough-map-ico{display:grid;place-items:center}
+.rough-map-tools{position:absolute;right:12px;bottom:12px;z-index:40;display:flex;border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(20,30,40,.22),0 3px 10px rgba(20,30,40,.12);overflow:hidden}
+.is-rough .rough-map-tool{display:grid;place-items:center;width:32px;height:30px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:#fff;color:#455a64}
+.is-rough .rough-map-tool+.rough-map-tool{border-left:1px solid #e9ecef}.is-rough .rough-map-tool:hover{background:#f1f3f5}
+/* The card. */
+.rough-map-panel,.rough-map-scroll.is-apart{border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(20,30,40,.16),0 6px 20px rgba(20,30,40,.16)}
+.rough-map-panel{display:flex;flex-direction:column;min-height:0}.rough-map-panel:not(:last-child){flex:none}
+.rough-map-card{position:absolute;top:12px;right:12px;z-index:50;display:flex;flex-direction:column;gap:8px;width:300px;max-height:calc(100% - 66px);box-sizing:border-box;cursor:default;user-select:text;-webkit-user-select:text;font-size:13px;color:#1f2937}
+.rough-map-card[hidden]{display:none}
+.rough-map-panel>header{display:flex;align-items:center;gap:10px;padding:14px 12px 12px 16px}
+.rough-map-name2{display:grid;flex:1;gap:3px;min-width:0}
+.rough-map-name2>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;line-height:19px}
+.rough-map-name2>div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.rough-map-seen{font-size:12px;color:#5b6870;font-variant-numeric:tabular-nums;white-space:nowrap}
+.is-rough .rough-map-x{align-self:flex-start;display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;margin:-4px 0 0;padding:0;border:0;border-radius:50%;background:none;font-size:20px;line-height:1;color:#455a64}.is-rough .rough-map-x:hover{background:#eceff1}
+.rough-map-acts{display:flex;gap:8px;padding:0 16px 12px}
+.is-rough .rough-map-acts>.rough-side{display:inline-flex;flex:1;align-items:center;justify-content:center;gap:6px;height:34px;min-height:0;margin:0;padding:0 8px;box-sizing:border-box;font-size:13px;white-space:nowrap;text-decoration:none}
+.rough-map-panel>.rough-map-visits{border-top:1px solid #e9ecef}
+.rough-map-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid #e9ecef;border-radius:0 0 12px 12px}
+.rough-map-scroll.is-apart{border-top:0;border-radius:12px}
+.rough-map-scroll>.rough-map-acts{padding:8px 16px 14px}
+.rough-map-card h3{margin:0;padding:12px 16px 6px;border-top:1px solid #e9ecef;font-size:11px;font-weight:600;line-height:16px;color:#5b6870}
+.rough-map-scroll>h3:first-child{border-top:0}
+.rough-map-scroll.is-apart>h3{position:sticky;top:0;z-index:2;background:#fff}
+.rough-map-visits{padding:6px 8px}
+.is-rough .rough-map-visit{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:0 8px;align-items:start;width:100%;min-height:0;margin:0;padding:7px 8px;border:0;border-radius:8px;background:none;text-align:left;font-weight:400;cursor:pointer}.is-rough .rough-map-visit:hover{background:#f3f5f6}
+.rough-map-no-dot{display:grid;grid-row:1/3;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%}
+.rough-map-vm>.is-when{display:flex;gap:6px;white-space:nowrap}.is-when>strong{font-size:13px;font-weight:600;line-height:18px;color:#1f2937;font-variant-numeric:tabular-nums}
+.rough-map-vk{font-size:12px;line-height:18px;color:#5b6870;white-space:nowrap}
+.rough-map-vm{display:contents;font-size:12px;line-height:17px;color:#4b5661}
+.rough-map-vm>span,.rough-map-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-map-visit .rough-clip{grid-area:2/2/3/4;min-width:0;max-width:100%}.rough-map-drive{grid-area:3/2/4/4;display:flex;justify-content:space-between;font-size:12px;line-height:17px;color:#5b6870;font-variant-numeric:tabular-nums}
+.rough-map-eta{grid-area:1/3;font-size:12px;line-height:18px;color:#4b5661;font-variant-numeric:tabular-nums;white-space:nowrap}.rough-map-eta>b{font-size:13px;font-weight:700;color:#1f2937}
+.rough-map-day{margin:0;padding:2px 16px 14px;list-style:none}
+.rough-map-day>li{position:relative;display:grid;grid-template-columns:36px 9px minmax(0,1fr);gap:10px;padding:0 0 10px;font-size:12px;line-height:17px}
+.rough-map-day>li:last-child{padding-bottom:0}
+.rough-map-day time{text-align:right;color:#4b5661;font-variant-numeric:tabular-nums}
+.rough-map-day i{position:relative;z-index:1;width:9px;height:9px;margin-top:4px;border:2px solid #90a4ae;border-radius:50%;background:#fff;box-sizing:border-box}
+.rough-map-day>li.is-last i{border-color:var(--way);background:var(--way)}
+.rough-map-day>li:not(:last-child)::before{content:'';position:absolute;left:50px;top:10px;bottom:-6px;width:1px;background:#d5dae0}
+.rough-map-day span{display:grid;min-width:0}.rough-map-day b{font-weight:600}.rough-map-sub{color:#5b6870}
+.rough-map-line{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;padding:0 16px 7px;font-size:13px;line-height:19px}.rough-map-line:first-child{padding-top:12px}
+.rough-map-line>div{text-wrap:balance}.rough-map-line a{color:#1565c0}
+.rough-map-line>span{font-size:12px;color:#5b6870}
+.rough-map-crew{display:inline-flex;align-items:center;gap:6px}
+.rough-map-near{margin:0;padding:0 0 8px;list-style:none}
+.rough-map-near>li{display:flex;align-items:center;gap:3px;min-height:44px;padding:4px 16px}.rough-map-near>li:is(:hover,.is-lit){background:#f5f6f8}
+.rough-map-nearwho{display:grid;flex:1;min-width:0}.rough-map-nearwho>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:17px}
+.rough-map-nearwho>span{display:flex;gap:6px;font-size:11px;line-height:15px;color:#5b6870;white-space:nowrap}.rough-map-nearwho .rough-map-state{font-size:11px;font-weight:400;color:#4b5661}
+.rough-map-nearwho>span{overflow:hidden;text-overflow:ellipsis}
+.rough-map-min .rough-map-late{font-size:11px;line-height:14px}.rough-map-min{display:grid;flex:none;justify-items:end;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+.is-rough .rough-map-give{flex:none;width:58px;height:28px;min-height:0;margin:0;padding:0;font-size:12px}
+.rough-map-no>span{display:block}.rough-map-no{flex:none;width:58px;text-align:center;font-size:11px;line-height:14px;color:#5b6870}
+@media(max-width:768px){.rough-map-frame{flex-direction:column;height:auto!important}.rough-map-list{width:auto;max-height:220px;border-right:0;border-bottom:1px solid #e4e8eb}.rough-map-box{flex:none;height:460px}}
+.is-rough .rough-map-plan{display:inline-flex;align-items:center;height:38px;min-height:0;margin:0 0 0 auto;padding:0 14px;border-radius:var(--box-r);box-sizing:border-box;font-size:13px;white-space:nowrap;text-decoration:none}
+/* The size switch for checking (viewport-preview.js) lies over the corner while it is there. */
+html:has(.vp-widget:not([hidden])) .rough-map-tools{right:56px}
+.rough-map-mark.is-face.is-on>.rough-map-face{bottom:17px}.rough-map-mark.is-face.is-on>.rough-map-tag{bottom:60px}
+.is-rough .rough-map-open{flex:none;height:30px;min-height:0;margin:0;padding:0 10px;font-size:12px;white-space:nowrap}
+/* Several bookings with no room of their own: how many. */
+.is-rough .rough-map-mark.is-heap{z-index:12;width:0;height:0}.is-rough .rough-map-mark.is-heap:is(.is-lit,.is-on,:hover){z-index:25}
+.rough-map-mark.is-heap::before{content:'';position:absolute;inset:-14px -20px}
+.rough-map-mark.is-heap>i{position:absolute;left:-17px;top:-11px;width:34px;height:22px;border:2px solid #fff;border-radius:11px;background:#37474f;box-shadow:0 1px 4px rgba(20,30,40,.4);box-sizing:border-box;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center;color:#fff}
+.rough-map-mark.is-heap.is-done>i{background:var(--done)}.rough-map-mark.is-heap:is(.is-lit,.is-on)>i{outline:3px solid var(--way)}
+/* Bookings in rows: those nobody is on, and those of one number. */
+.is-rough .rough-map-open-work{top:0;z-index:3;box-sizing:border-box;width:calc(100% + 20px);height:32px;min-height:0;border:0;border-radius:0;text-align:left}
+.rough-map-open-work>span:first-child{display:flex;align-items:center;gap:3px}.is-rough button.rough-map-open-work:hover{background:#e9edef}.rough-map-open-work.is-open .rough-map-ico{transform:rotate(180deg)}
+.rough-map-open-work~.rough-map-part{top:32px}.rough-map-open-work~.rough-map-row{scroll-margin-top:74px}
+.rough-map-books{display:grid;gap:2px}.rough-map-list>.rough-map-books{padding-bottom:6px}.rough-map-scroll.rough-map-books{padding:6px 8px 8px}
+.is-rough .rough-map-book{display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:0 8px;align-items:center;width:100%;min-height:44px;margin:0;padding:5px 8px;border:0;border-radius:8px;background:#fff;text-align:left;font-weight:400;color:#1f2937;cursor:pointer}
+.is-rough .rough-map-book:hover{background:#eef1f3}.is-rough .rough-map-book.is-on{box-shadow:inset 0 0 0 2px var(--way)}
+.rough-map-book>strong{font-size:13px;font-weight:600;line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}.rough-map-book>.is-word{justify-self:end;font-size:12px;font-weight:600;white-space:nowrap}
+.rough-map-book>.is-whose{grid-column:2/-1;font-size:12px;line-height:17px;color:#5b6870}
+.rough-map-spot{width:10px;height:10px;border-radius:50%;background:#37474f}.rough-map-spot.is-coming{background:#ef6c00}.rough-map-spot.is-now{background:#43a047}.rough-map-spot.is-late{background:#c62828}.rough-map-spot.is-done{background:var(--done)}.rough-map-spot.is-open{box-sizing:border-box;border:3px solid #37474f;background:#fff}
+/* What a booking near the cursor is. */
+.is-rough .rough-map-mark.is-told{z-index:35!important}.rough-map-mark.is-told>.rough-map-tag:not(.rough-map-tip){visibility:hidden}
+.rough-map-mark:is(.is-pin,.is-heap)>.rough-map-tag.rough-map-tip{padding:5px 8px;visibility:visible;pointer-events:none;box-shadow:0 1px 3px rgba(20,30,40,.26),0 4px 12px rgba(20,30,40,.2)}
+.rough-map-tip>span{display:flex;align-items:center;gap:6px;font-weight:500;line-height:19px}.rough-map-tip b{font-weight:600}.rough-map-tip em{font-style:normal;font-weight:600}.rough-map-tip .rough-map-spot{flex:none;width:8px;height:8px}

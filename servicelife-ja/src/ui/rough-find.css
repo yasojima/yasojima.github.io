@@ -1,0 +1,39 @@
+/* 検索の小窓（rough-find.js。どの一覧でも同じ）と、それを開くボタン */
+.rough-find-open{height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
+.rough-find-open>i{font-size:13px;color:#455a64}
+.rough-find-open.is-on{border-color:#2e7d32;background:#fff}
+.rough-find-count{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#455a64;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center;box-sizing:border-box}
+.rough-find-count[hidden]{display:none}
+/* 1行に1つの条件：左に名前、右に入れる欄。名前と欄の塊を小窓の真ん中に置く */
+.rough-find{width:424px;max-width:100%;margin:0 auto}
+.rough-find-rows{display:grid}
+.rough-dialog .rough-find-rows>.root-setting-field{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:start;width:auto;margin:0;padding:4px 0}
+.rough-dialog .rough-find-rows>.root-setting-field>:first-child{grid-column:1;display:flex;align-items:center;height:36px;margin:0}
+.rough-dialog .rough-find-rows>.root-setting-field>:nth-child(n+2){grid-column:2;min-width:0;margin-top:0;margin-bottom:0}
+.rough-dialog.rough-find-dialog .rough-find-rows .root-setting-field :is(input:not([type=checkbox],[type=radio],.rough-date-part),select){width:100%;height:36px;font-size:13px}
+.rough-find-pair{font-size:13px;display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;text-align:center}
+.rough-find-pair>.rough-date{width:auto;height:36px}
+.rough-find-number{display:flex;align-items:center;gap:6px}
+.rough-dialog.rough-find-dialog .rough-find-rows .rough-find-number>input{flex:1;width:0;min-width:0}
+/* 選ぶ条件は、どれも同じ閉じた欄（指定しない ⌄）。複数選べる物は、押すと下に開く */
+.rough-dialog.rough-find-dialog .rough-find-rows :is(select,.rough-find-face){appearance:none;display:block;width:100%;height:36px;min-height:0;margin:0;padding:0 34px 0 12px;border:1px solid var(--border);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23455a64' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;color:#1f2937;font-size:13px;font-weight:400;line-height:20px;text-align:left}
+.rough-find-face>.rough-clip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-dialog.rough-find-dialog .rough-find-rows .rough-find-face:is(:focus-visible,[aria-expanded=true]){border-color:#2e7d32;outline:0}
+.rough-find-pop{position:fixed;inset:auto;margin:0;box-sizing:border-box;padding:8px 12px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;background:#fff;color:#1f2937;box-shadow:0 10px 32px rgba(20,40,30,.24);transform-origin:0 0;outline:0}
+.rough-find-ticks{display:grid}
+.rough-dialog.rough-find-dialog .rough-find-ways input{height:18px;margin:0}.rough-find-ways{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--border)}.rough-find-also{margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+.rough-find .rough-check{display:flex;align-items:center;gap:8px;min-width:0;min-height:32px;margin:0;font-size:13px;line-height:18px}
+/* 一括選択・一括解除 */
+.rough-find-all{display:flex;gap:16px}
+.rough-find-all>button{height:28px;min-height:0;padding:0;border:0;background:none;color:#1565c0;font-size:13px;text-decoration:underline;text-underline-offset:2px}
+.rough-find-all>button:is(:hover,:focus-visible){color:#0d47a1;background:none}
+/* 表に出す項目 */
+.rough-find-colhead{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.rough-find-colhead h3{margin:0;font-size:14px;line-height:20px}
+.rough-find-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin-top:4px}
+@media(max-width:600px){.rough-dialog .rough-find-rows>.root-setting-field{grid-template-columns:minmax(0,1fr)}.rough-dialog .rough-find-rows>.root-setting-field>:nth-child(n+2){grid-column:1}.rough-find-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.table-scroll tr>.is-under.is-under{color:transparent}.table-scroll tr>.is-under>*{opacity:0;pointer-events:none}
+/* 使っている条件（findConditions）：「検索」の左に、最初の条件と残りの数。押すと1つずつ外せる（顧客名簿と同じ形） */
+.rough-cs-clear{display:inline-flex;align-items:center;gap:6px;flex:none;height:38px;max-width:176px;padding:0 10px;font-size:13px;white-space:nowrap}.rough-cs-clear[hidden]{display:none}
+.rough-cs-clear>.rough-clip{min-width:0}.rough-cs-clear>b{flex:none;font-weight:600}.rough-cs-clear>i{flex:none;font-size:11px;color:var(--subtle)}
+.rough-cs-condmenu{max-width:360px}.rough-cs-condmenu button:has(.rough-cs-condx){display:flex;align-items:center;justify-content:space-between;gap:16px}.rough-cs-condx{flex:none;font-size:16px;line-height:1;color:#455a64}

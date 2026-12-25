@@ -4,6 +4,7 @@
 import {el} from './elements.js';
 import {TODAY} from './rough-assets.js';
 import {roughOn} from './rough-mode.js';
+import {busyPunches,busyDays} from './rough-map-sample.js';
 import {pastMarks,pastLeaveDays,PUNCHED_FROM} from './rough-staff-past.js';
 const STORE='sukimakun-preview-shifts-12';
 const pad=n=>String(n).padStart(2,'0');
@@ -139,7 +140,7 @@ const worksOn=(n,d)=>!!planOn(PATTERN[n],USUAL[n],d);
 // tried on the sample: this week from tomorrow and the next. The day's count and 目標・差 stay as they were.
 const N=S('20:00','29:00'),NIGHTS=[['Jack Wilson',['2026-12-08','2026-12-09','2026-12-10','2026-12-15','2026-12-16','2026-12-17']],
  ['Henry Scott',['2026-12-11','2026-12-12','2026-12-18','2026-12-19']],['Zoe Clarke',['2026-12-10','2026-12-11','2026-12-17','2026-12-18']]];
-const DAYS={...Object.fromEntries(NIGHTS.flatMap(([n,ds])=>ds.map(d=>[n+'|'+d,{...N}]))),'Marcus Bell|2026-12-11':{off:true,leave:'K-1'},...Object.fromEntries(pastLeaveDays(worksOn).map(([n,d,id])=>[n+'|'+d,{off:true,leave:id}]))};
+const DAYS=busyDays({...Object.fromEntries(NIGHTS.flatMap(([n,ds])=>ds.map(d=>[n+'|'+d,{...N}]))),'Marcus Bell|2026-12-11':{off:true,leave:'K-1'},...Object.fromEntries(pastLeaveDays(worksOn).map(([n,d,id])=>[n+'|'+d,{off:true,leave:id}]))});
 // 遅刻・当日欠勤・無断欠勤 (2026-12-13 本人): what happened on a day, put on it by 管理者権限以上, the day's shift kept as it was.
 // Copied from When I Work's attendance notices (Clocked in late, No show, Absence; a manager reports an absence on a shift,
 // also for a past one: https://help.wheniwork.com/articles/attendance-notices-computer ,
@@ -179,7 +180,7 @@ const HISTORY_MARKS=(()=>{
  return out;
 })();
 const MARKS=Object.fromEntries([...pastMarks(worksOn),...HISTORY_MARKS,...MARK_SAMPLE].map(([n,d,kind,min,t,why])=>{const next={kind,...(min?{min}:{})};return [n+'|'+d,{...next,edits:[{t,by:'Alex Morgan',prev:null,next,why}]}];}));
-// Actual work (勤務開始・勤務終了), pressed on the dashboard (in the app, its first screen). The two weeks before the
+// Actual work (出勤・退勤), pressed on the dashboard (in the app, its first screen). The two weeks before the
 // sample's today follow the usual week, a few minutes off; the first is approved and paid, the second approved for two.
 const PUNCHES=(()=>{
  const out={},nudge=(t,n)=>{const m=+t.slice(0,2)*60+ +t.slice(3,5)+n;return pad(Math.floor(m/60))+':'+pad(m%60);};
@@ -197,7 +198,7 @@ const PUNCHES=(()=>{
  // Three days someone left early, and some days of 早出 and 残業 (勤怠管理's 出退勤).
  for(const [k,to] of [['Olivia Chen|2026-12-02','14:30'],['Noah Patel|2026-12-03','15:45'],['Ava Nguyen|2026-12-04','13:30']])if(out[k])out[k].to=to;
  for(const [k,from,to] of [['Liam Walker|2026-12-01','','16:42'],['Ethan Brooks|2026-12-02','05:48',''],['Alex Morgan|2026-12-03','','18:25'],['Marcus Bell|2026-12-04','06:30','17:50'],['Priya Nair|2026-12-04','','17:38']]){const p=out[k];if(p){if(from)p.from=from;if(to)p.to=to;}}
- return {...out,'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08',parts:[{kind:'drive',from:'07:56',to:'08:30'},{kind:'break',from:'12:00',to:'12:30'}]},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}};
+ return busyPunches({...out,'Alex Morgan|2026-12-07':{from:'07:56',to:'17:08',parts:[{kind:'drive',from:'07:56',to:'08:30'},{kind:'break',from:'12:00',to:'12:30'}]},'Priya Nair|2026-12-07':{from:'08:03',to:'17:12'},'Kevin Doyle|2026-12-07':{from:'09:01',to:''}});
 })();
 // シフトの提出 (rough-shift-submit.js): the business's setting, the wishes handed in per period (subs[from][id]) and the periods
 // decided (decided: [{from, to, at, by, days:{id:{date: shift|null}}}]; days null = to be filled from the defaults once, the
@@ -492,6 +493,8 @@ export function leaveIdOn(who,date){
  const own=shiftState.days[dayKey(who,date)],id=leavesOver(who,date).find(x=>!own?.over?.includes(x))||own?.leave;
  return id&&workday(who,date)?id:'';
 }
+// A 休暇 the business pays for on a day (every kind but 無給の休暇): its shift, or null. 人件費 counts it (Deputy costs approved leave).
+export const paidLeaveOn=(who,date)=>{const id=leaveIdOn(who,date);return id&&leaveRule(idOf(who),date).find(a=>a.id===id)?.kind!=='unpaid'?workday(who,date):null;};
 // The shift of one person on one day ('YYYY-MM-DD'), in the order above. Someone taken off
 // the staff list has theirs up to the day they were taken off.
 export const shiftOf=(who,date)=>leaveIdOn(who,date)?null:workday(who,date);
@@ -540,7 +543,7 @@ export function workShift(who,date){
 // Why a person cannot go to a booking at a time ('YYYY-MM-DD', 'HH:MM'), as 勤怠 has it now, or null: {kind: absent・sick・noshow・
 // leave (休暇の申請を承認した休暇)・off (休み: the day changed, or the 初期設定), min and at (遅刻: the time they come) for late}.
 // Late only when they come after the start. out: the shift (from, to) does not take in the job from time to end, as when its hours
-// were changed after the booking was given to them; the same measure as workingFor. 予約一覧, ダッシュボード and the bell say it (担当の替えが必要).
+// were changed after the booking was given to them; the same measure as workingFor. 予約一覧, ダッシュボード and the bell say it (担当の変更が必要).
 export function awayAt(who,date,time,end=''){
  if(time&&end&&end<=time)end=plus24(end);
  // The small hours: the night shift begun the day before may hold them.
@@ -584,7 +587,7 @@ export const partName=x=>x.kind==='job'?JOB_KIND+(x.no?'（'+x.no+'）':''):x.na
 // The days whose record uses a type (a piece, or its timer running): a type in use is not deleted.
 export const kindUses=k=>Object.values(shiftState.punches||{}).filter(p=>(p.parts||[]).some(x=>x.kind===k)||p.run?.kind===k).length;
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5);
-// The pieces as far as they fall inside the day (a piece outside 勤務開始〜勤務終了 is not time worked nor a break taken).
+// The pieces as far as they fall inside the day (a piece outside 出勤〜退勤 is not time worked nor a break taken).
 const inDay=p=>(p?.parts||[]).map(x=>({...x,from:p.from&&x.from<p.from?p.from:x.from,to:p.to&&x.to>p.to?p.to:x.to})).filter(x=>x.to>x.from);
 export const breakMinutes=p=>inDay(p).filter(x=>x.kind===UNPAID_KIND).reduce((n,x)=>n+mins(x.to)-mins(x.from),0);
 export const paidMinutes=p=>p&&p.to?Math.max(0,mins(p.to)-mins(p.from)-breakMinutes(p)):0;
@@ -642,7 +645,7 @@ export function punch(who,date,time){
 // https://www.fairwork.gov.au/employment-conditions/hours-of-work-breaks-and-rosters/hours-of-work ). 予約の作業時間 and the
 // timers on a booking count with it (Jobber's Job costing: labour at the cost per hour).
 export const hourlyCostOn=(who,day)=>{const p=costOn(who,day);return !p?0:p.how==='hour'?p.cost:p.how==='day'?p.cost/7.6:p.cost*12/52/38;};
-// Timers (Jobber's Timesheets: 勤務開始 starts the General timer; a visit timer started on a booking stops it and counts the
+// Timers (Jobber's Timesheets: 出勤 starts the General timer; a visit timer started on a booking stops it and counts the
 // time on that booking; stopping it starts General again; only one timer runs at once. 管理者権限以上 starts and stops anyone's
 // from the web. https://help.getjobber.com/en/articles/timesheets/ , https://help.getjobber.com/hc/en-us/articles/7447924360855 ).
 // The timer running now on a day still open: run = {kind ('job' with no, or a type of PART_KINDS with the name it starts with),
@@ -665,6 +668,11 @@ export function startTimer(who,date,kind,no,at){
  if(kind!=='work')p.run={kind,...(kind==='job'?{no}:{name:kindLabel(kind)}),from:at};
  keepShifts();return p;
 }
+// Puts a day's record back as it was (an operation taken back at once); nothing when it was changed since.
+export function putPunch(who,date,was,now){
+ const k=dayKey(who,date);if(JSON.stringify(shiftState.punches?.[k]||null)!==JSON.stringify(now))return false;
+ if(was)shiftState.punches[k]=was;else delete shiftState.punches[k];keepShifts();return true;
+}
 export function stopTimer(who,date,at){const p=punchOf(who,date);if(!p||p.to||!p.run)return null;const x=p.run;closeRun(p,who,date,at<x.from?x.from:at);keepShifts();return x;}
 // The time on a booking (受付番号 no) in the records: [{who (ID), date, from, to ('' while its timer runs), rate}].
 export function jobTimes(no){
@@ -675,23 +683,28 @@ export function jobTimes(no){
  return out.sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
 }
 // The sample's clock: the sample's now (base, ms) goes on as real time passes from the first time this tab asked (kept in the
-// tab, so a reload does not turn it back), never past 23:59 of that day. 勤務開始・勤務終了 and the timers read it.
+// tab, so a reload does not turn it back), never past 23:59 of that day. 出勤・退勤 and the timers read it.
 const CLOCK='sukimakun-preview-clock-1';
 let clockFrom=null;
 const clockStart=()=>{if(clockFrom)return clockFrom;try{clockFrom=Number(sessionStorage.getItem(CLOCK))||0;}catch{/* none kept */}
  if(!clockFrom){clockFrom=Date.now();if(roughOn())try{sessionStorage.setItem(CLOCK,String(clockFrom));}catch{/* this load only */}}return clockFrom;};
+// The same clock as ms, for what is written with a full time (the customer's notes, statements, files).
+export const clockMs=base=>{const end=new Date(base).setHours(23,59,0,0);return Math.min(end,base+Math.max(0,Date.now()-clockStart()));};
 export const clockHM=base=>{const d=new Date(base),m=Math.min(23*60+59,d.getHours()*60+d.getMinutes()+Math.max(0,Math.floor((Date.now()-clockStart())/6e4)));return pad(Math.floor(m/60))+':'+pad(m%60);};
 // Days and hours worked between two dates ('YYYY-MM-DD'): the pressed times (実績) where there are
 // any (less the unpaid breaks), otherwise the planned shift (予定), up to the sample's today; planned only after it.
 // A day of 欠勤・無断欠勤 with no record is not worked; a 遅刻 day without one counts from the time they came (workShift).
-// came: only the days with a record, today's still open too, as 締め counts them.
+// A day of paid 休暇 counts with its shift; one worked too, with the longer of the two (half a day worked, the rest 休暇), so no hour is
+// counted twice. hours is not rounded: the money made from it is, once, at the end.
+// came: only the days with a record, today's still open too, as 締め counts them. real: the hours on those records (稼働時間: the same
+// number on 出退勤, 締め, 集計レポート and スタッフの成績).
 export function workedBetween(who,from,to,today){
- let days=0,minutes=0,actual=0,came=0;
+ let days=0,minutes=0,actual=0,came=0,real=0;
  const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);
  for(const d=new Date(from+'T12:00');ymd(d)<=to;d.setDate(d.getDate()+1)){
-  const date=ymd(d),p=punchOf(who,date),s=workShift(who,date);if(p&&date<=today)came++;
-  if(p&&p.to&&date<=today){days++;minutes+=paidMinutes(p);actual++;}
-  else if(s){days++;minutes+=m(s.to)-m(s.from);}
+  const date=ymd(d),p=punchOf(who,date),lv=paidLeaveOn(who,date),s=lv||workShift(who,date),plan=s?m(s.to)-m(s.from):0;if(p&&date<=today)came++;
+  if(p&&p.to&&date<=today){const done=paidMinutes(p);days++;real+=done;minutes+=lv?Math.max(done,plan):done;actual++;}
+  else if(s){days++;minutes+=plan;}
  }
- return {days,hours:Math.round(minutes/6)/10,actual,came};
+ return {days,hours:minutes/60,actual,came,real:real/60};
 }

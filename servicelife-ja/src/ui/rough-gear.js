@@ -17,16 +17,17 @@ const PAGES={
  '/licenses/':['qualifications'],
  '/supplies/':['supplies'],
  '/billing/':['payments'],
- '/reports/':['ads','report-mail'],
+ '/reports/':['report-mail'],
+ '/ads/':['ads'],
  '/expenses/':['expense-kinds']};
-const tipOf=name=>name+'の設定を変更する時は、歯車のマークを押してください。\n開いたページで、操作を行えます。\n\nご不明な点は、各ページの青いⓘをご覧ください。\n取扱説明を記載しています。';
+const tipOf=name=>name+'の設定を開きます。\n操作のしかたは、開いたページの青いⓘにあります。';
 
-export function gear(name,keys,role,onGo=()=>{}){
+export function gear(name,keys,role,onGo=()=>{},tip=true){
  if(role!=='company_admin'||!keys?.length)return null;
  const hrefOf=key=>routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:key})),look={class:'rough-gear-cog','aria-label':name+'の設定'};
  const cog=keys.length===1?el('a',{...look,href:hrefOf(keys[0]),onclick:onGo},icon('cog'))
   :button(icon('cog'),()=>menu?shut():show(),{...look,'aria-haspopup':'menu','aria-expanded':'false'});
- const node=el('span',{class:'rough-gear'},infoTip(tipOf(name),name+'の設定の説明'),cog);
+ const node=el('span',{class:'rough-gear'},tip?infoTip(tipOf(name),name+'の設定の説明'):null,cog);
  let menu=null;
  function shut(){if(!menu)return;menu.remove();menu=null;cog.setAttribute('aria-expanded','false');removeEventListener('pointerdown',outside,true);removeEventListener('keydown',keysDown,true);removeEventListener('hashchange',shut);}
  const outside=e=>{if(!menu.contains(e.target)&&!cog.contains(e.target))shut();};
@@ -43,4 +44,6 @@ export function gear(name,keys,role,onGo=()=>{}){
  }
  return node;
 }
-export const screenGear=(path,role)=>gear(roughLabel(path),PAGES[path],role);
+export const hasGear=({role,path})=>role==='company_admin'&&!!PAGES[path];
+// In a screen's head the ⓘ beside its name speaks of it (rough-head.js).
+export const screenGear=(path,role)=>gear(roughLabel(path),PAGES[path],role,undefined,false);

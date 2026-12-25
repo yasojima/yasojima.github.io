@@ -32,7 +32,7 @@ export function goalWeekDialog(draw){
   if(!await confirmPopup('目標人数をリセット',['毎週の目標と、その日だけ変えた目標を、全部消しますか？','消すと復元できません。過ぎた日の目標は残ります。']))return;
   clearGoals(TODAY);node.close();draw();toast('目標人数をリセットしました');},{class:'rough-side'});
  wipe.disabled=!anyGoal();
- const node=roughDialog('目標人数を設定',body,{width:Math.max(480,172+104*groups.length),left:wipe,saveLabel:'保存',tip:'1日に必要な人数を、曜日ごとに決めます。\n\n1. 「一括設定」に人数を入れ、「全部の曜日に入れる」を押します。\n2. 違う曜日だけ、「個別設定」で直します。\n3. 「保存」を押します。\n\n空けた曜日は、目標なしになります。\n遅刻の人は数え、欠勤の人は数えません。\n\n1日だけ変える時は、シフトの表の一番下の「…」を押します。\nその日だけ変えた人数は、ここを変えても残ります。',onSave(){
+ const node=roughDialog('目標人数を設定',body,{width:Math.max(480,172+104*groups.length),left:wipe,saveLabel:'保存',tip:'1日に必要な人数を、曜日ごとに決めます。\n\n① 「一括設定」に人数を入れ、「全部の曜日に入れる」を押します。\n② 違う曜日だけ、「個別設定」で直します。\n③ 「保存」を押します。\n\n空けた曜日は、目標なしになります。\n遅刻の人は数え、欠勤の人は数えません。\n\n1日だけ変える時は、シフトの表の一番下の「…」を押します。\nその日だけ変えた人数は、ここを変えても残ります。',onSave(){
   groups.forEach(([g],i)=>open.forEach(w=>{now[g][w]=Number(days[w][i].value)||0;}));
   setWeekGoals(now,Number(before.value),TODAY);draw();toast('目標人数を保存しました');}});
 }

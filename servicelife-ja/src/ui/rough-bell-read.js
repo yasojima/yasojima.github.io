@@ -1,5 +1,5 @@
 import {idOf} from './rough-staff.js';
-import {NOW,sampleKey} from './rough-bookings-view.js';
+import {NOW,sampleKey,replyIds} from './rough-bookings-view.js';
 
 // What each person has opened on the bell, and when each line came (2026-12-23 本人). One store for every kind of line, by person and
 // role: at {id: when it came}, read {id: the order it was opened in}, off {kind: not shown (設定 › 通知)}, back {id: put back to unread by hand}, level {id: how short},
@@ -16,8 +16,9 @@ export const choreId=(...parts)=>['c',sampleKey(),...parts].join('|');
 export const moneyId=d=>choreId('soon',d.b.no,d.kind,d.due);
 export function setBellRead(me,role,id,on){
  if(!id)return;const b=bucket(me,role);if(!!b.read[id]===!!on)return;
- if(on){b.read[id]=Date.now();delete b.back[id];}else{delete b.read[id];b.back[id]=1;}save();
+ if(on){b.read[id]=Date.now();delete b.back[id];}else{delete b.read[id];b.back[id]=1;}save();dispatchEvent(new Event('rough-bell-read'));
 }
+export const bellRead=(me,role,id)=>!!bucket(me,role).read[id];
 // Gives each line its time and whether it was opened. t: known from the thing itself; guess: the best the sample has for what was there
 // at the first look, kept so it does not move (a line that comes up later came now); level: a line that gets worse (人員の不足) comes
 // again, unread. own {get, set}: a line whose thing keeps the mark. The sample's bookings run a minute or two past its now: not shown.
@@ -35,9 +36,9 @@ export function stampLines(me,role,list){
  return list;
 }
 // The marks of lines that are gone (put right) go too, so the same thing happening again comes unread. Left alone: the lines of the
-// other samples, and 定時レポート (r|), whose module comes a little after the screen.
+// other samples, 定時レポート (r|), whose module comes a little after the screen, and the replies that wait on a booking not on this bell.
 export function dropGone(me,role,list){
- const b=bucket(me,role),here=new Set(list.map(x=>x.id)),mine='c|'+sampleKey()+'|';let changed=false;
+ const b=bucket(me,role),here=new Set([...list.map(x=>x.id),...replyIds()]),mine='c|'+sampleKey()+'|';let changed=false;
  for(const part of [b.at,b.read,b.back,b.level])for(const id of Object.keys(part))if(!here.has(id)&&!id.startsWith('r|')&&(!id.startsWith('c|')||id.startsWith(mine))){delete part[id];changed=true;}
  if(changed)save();
 }

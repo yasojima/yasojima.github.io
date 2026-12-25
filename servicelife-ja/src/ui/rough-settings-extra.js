@@ -15,11 +15,16 @@ export const COLORS=[['red','赤（注意）'],['orange','オレンジ'],['blue'
 // The first markers (仕様：ステータス管理3), plus 定期 (機能一覧 顧客名簿) in another colour as an example.
 const MARKERS=[{key:'quote',name:'見積のみ',color:'blue'},{name:'要注意',color:'red'},{name:'クレーマー',color:'red'},{name:'返金歴あり',color:'red'},{name:'キャンセル歴あり',color:'red'},{name:'定期',color:'blue'}];
 const FLAGS=[{key:'new',name:'新規',why:'支払い済みの利用がまだないお客様'},{key:'used',name:'利用あり',why:'支払い済みの利用が1回でもあるお客様'}];
-const fresh=()=>({markers:structuredClone(MARKERS),flags:structuredClone(FLAGS)});
+const fresh=()=>({markers:structuredClone(MARKERS),flags:structuredClone(FLAGS),moves:[]});
 const status=(()=>{try{return JSON.parse(sessionStorage.getItem(STORE))||fresh();}catch{return fresh();}})();
 const keep=()=>{try{sessionStorage.setItem(STORE,JSON.stringify(status));}catch{/* kept until reload */}dispatchEvent(new Event('rough-status'));};
 // 「見本を最初に戻す」 (rough-sample-reset): the markers and flags start again.
 addEventListener('rough-sample-reset',()=>{try{sessionStorage.removeItem(STORE);}catch{/* nothing kept */}Object.assign(status,fresh());dispatchEvent(new Event('rough-status'));});
+// A marker is kept on bookings and customers by its name, so each rename ([old,new]) and delete ([old,null]) is kept here in order,
+// and they take the ones they have not taken yet (since).
+export const markerMoves=()=>status.moves||[];
+export const movedMarks=(names,since=0)=>markerMoves().slice(since).reduce((l,[a,b])=>l.includes(a)?[...new Set(l.map(x=>x===a?b:x).filter(Boolean))]:l,names||[]);
+const move=(from,to)=>{if(from!==to)status.moves=[...markerMoves(),[from,to]];};
 const quoteOn=()=>vendorSetting('quote')==='on';
 // The automatic 見積のみ marker exists only while the vendor gives quotes.
 export const markers=()=>status.markers.filter(m=>m.key!=='quote'||quoteOn());
@@ -28,7 +33,7 @@ export const quoteMarker=()=>quoteOn()?status.markers.find(m=>m.key==='quote')?.
 export const flags=()=>status.flags;
 export const flagName=key=>status.flags.find(f=>f.key===key)?.name||'';
 
-const iconBtn=(name,label,run,cls='')=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label});
+const iconBtn=(name,label,run,cls='',off=false)=>button(icon(name),run,{class:'rough-icon-button '+cls,'aria-label':label,title:label,disabled:off});
 
 function ruleDialog(r,draw){
  const names=licenceNames(),service=el('input',{type:'text',placeholder:'例：エアコンの取り外し・取り付け'});service.value=r?.service||'';
@@ -63,7 +68,7 @@ function markerDialog(m,draw){
   fn.setError('');const v=name.value.trim();
   if(!v){fn.setError('マーカーを入れてください。');name.focus();return '入力を確認してください。';}
   if(status.markers.some(x=>x!==m&&x.name===v)){fn.setError('同じ名前のマーカーがあります。');name.focus();return '入力を確認してください。';}
-  if(m)Object.assign(m,{name:v,color:color.value});else status.markers.push({name:v,color:color.value});keep();draw();toast(m?'マーカーを保存しました':'マーカーを追加しました');}});
+  if(m){move(m.name,v);Object.assign(m,{name:v,color:color.value});}else status.markers.push({name:v,color:color.value});keep();draw();toast(m?'マーカーを保存しました':'マーカーを追加しました');}});
 }
 function flagDialog(f,draw){
  const name=el('input',{type:'text',placeholder:'例：会員'});name.value=f?.name||'';
@@ -76,7 +81,7 @@ function flagDialog(f,draw){
 }
 export function statusPanel(){
  const panel=el('article',{class:'root-setting-panel rough-surface rough-company','data-setting-panel':'status'});
- const move=(m,d)=>{const i=status.markers.indexOf(m),j=i+d;if(j<0||j>=status.markers.length)return;[status.markers[i],status.markers[j]]=[status.markers[j],status.markers[i]];keep();draw();};
+ const shift=(m,d)=>{const i=status.markers.indexOf(m),j=i+d;if(j<0||j>=status.markers.length)return;[status.markers[i],status.markers[j]]=[status.markers[j],status.markers[i]];keep();draw();};
  const why=m=>m.key==='quote'?'見積書を送った後、利用がまだのお客様に自動で付きます':'';
  const draw=()=>panel.replaceChildren(...pageHead('ステータス管理','顧客名簿と予約に付ける、フラグとマーカーを整えます。\n顧客名簿の表示と絞り込みに使います。'),
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'フラグ'}),button([icon('plus'),' フラグを追加'],()=>flagDialog(null,draw),{class:'primary'})),
@@ -86,9 +91,9 @@ export function statusPanel(){
      f.why?null:iconBtn('trash','フラグを削除',async()=>{if(!await askDelete(f.name,'このフラグが付いたお客様からも外れます。',null,'フラグ'))return;status.flags=status.flags.filter(x=>x!==f);keep();draw();toast('フラグを削除しました');},'rough-icon-delete')))))))),
   el('div',{class:'rough-sub-inline'},el('h3',{class:'rough-sub-title',text:'マーカー'}),button([icon('plus'),' マーカーを追加'],()=>markerDialog(null,draw),{class:'primary'})),
   el('div',{class:'rough-column'},el('table',{class:'root-settings-table'},el('thead',{},el('tr',{},['並び','マーカー','色',''].map(t=>el('th',{text:t})))),
-   el('tbody',{},markers().map(m=>el('tr',{},el('td',{},el('div',{class:'rough-actions'},iconBtn('arrow-up','上へ',()=>move(m,-1)),iconBtn('arrow-down','下へ',()=>move(m,1)))),
+   el('tbody',{},markers().map((m,i,all)=>el('tr',{},el('td',{},el('div',{class:'rough-actions'},iconBtn('arrow-up','上へ',()=>shift(m,-1),'',i===0),iconBtn('arrow-down','下へ',()=>shift(m,1),'',i===all.length-1))),
     el('td',{},el('span',{class:'rough-marker is-'+m.color,text:m.name,title:why(m)||null})),el('td',{text:COLORS.find(([v])=>v===m.color)[1]}),
-    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','マーカーを編集',()=>markerDialog(m,draw)),iconBtn('trash','マーカーを削除',async()=>{if(!await askDelete(m.name,m.key==='quote'?'見積書を送ったお客様にも、自動では付かなくなります。':'このマーカーが付いたお客様からも外れます。',null,'マーカー'))return;status.markers=status.markers.filter(x=>x!==m);keep();draw();toast('マーカーを削除しました');},'rough-icon-delete')))))))));
+    el('td',{},el('div',{class:'rough-actions'},iconBtn('edit','マーカーを編集',()=>markerDialog(m,draw)),iconBtn('trash','マーカーを削除',async()=>{if(!await askDelete(m.name,m.key==='quote'?'見積書を送ったお客様にも、自動では付かなくなります。':'このマーカーが付いたお客様からも外れます。',null,'マーカー'))return;move(m.name,null);status.markers=status.markers.filter(x=>x!==m);keep();draw();toast('マーカーを削除しました');},'rough-icon-delete')))))))));
  addEventListener('vendor-settings',()=>panel.isConnected&&draw());
  draw();return panel;
 }

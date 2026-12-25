@@ -1,0 +1,62 @@
+/* 資格・車両, 会社の書類, 備品 and the viewer every screen opens a paper in (rough-viewer.js). */
+/* 「…」 at the row's end: 予約一覧's size and hover. */
+:is(.rough-due-table,.rough-docs-table,.rough-sup-table,.rough-vehicle-due,.rough-ads,.root-settings-table) .c-more{width:56px;text-align:center;padding-left:4px;padding-right:4px;text-overflow:clip}
+:is(.rough-due-table,.rough-docs-table,.rough-sup-table,.rough-vehicle-due,.rough-ads,.root-settings-table) .rough-bk-more{width:28px;height:28px;padding:0;font-size:14px;color:var(--subtle)}
+:is(.rough-due-table,.rough-docs-table,.rough-sup-table,.rough-vehicle-due,.rough-ads,.root-settings-table) .rough-bk-more:is(:hover,[aria-expanded=true]){color:var(--ink);background:#eef1ef;border-radius:6px}
+.booking-table.rough-veh-table th.c-car{width:122px}.booking-table.rough-veh-table th.c-plate{width:96px}.booking-table.rough-veh-table th.c-done{width:116px}.booking-table.rough-veh-table th{white-space:nowrap}
+/* 会社の書類: the names are long, so the other columns are only as wide as their words in both languages. */
+.booking-table.rough-docs-table th.rough-docs-c-due{width:96px}.booking-table.rough-docs-table th.rough-docs-c-dept{width:114px}.booking-table.rough-docs-table th.rough-docs-c-no{width:150px}.booking-table.rough-docs-table th.rough-docs-c-ver{width:56px}.booking-table.rough-docs-table th.rough-docs-c-copy{width:66px}.booking-table.rough-docs-table th.rough-docs-c-state{width:110px}
+.booking-table.rough-docs-table :is(th,td):not(.is-center){padding-right:4px}
+/* 状態, a column of one picture and 操作: the word and what is under it in the middle of the column, as in 予約一覧. */
+.rough-sc-page .rx-table tr>.c-more{padding:0;text-align:center}
+.is-rough .rough-vehicle-main>.booking-table tr>.is-center{padding-left:4px;padding-right:4px;text-align:center}
+:is(.rough-due-table,.rough-docs-table,.rough-sup-table) :is(th,td).is-center{text-align:center;padding-left:4px;padding-right:4px}
+:is(.rough-due-table,.rough-docs-table,.rough-bill-table) .rough-docs-copy{vertical-align:middle}
+/* The longest name of a vehicle, with its plate, in both languages; the search gives the room. */
+.is-rough :is(.rough-vehicles,.rough-supplies)>.rough-exp-filters select{max-width:300px}
+.rough-sup-import .rough-cs-importtable th.c-kind{width:84px}.rough-sup-import .rough-cs-importtable th.c-place{width:172px}.rough-sup-import .rough-cs-importtable th.c-now{width:96px}.rough-sup-import .rough-cs-importtable th.c-goal{width:160px}
+/* No row: the words in the middle of the table, on every list here. */
+:is(.rough-due-table,.rough-docs-table,.rough-sup-table).booking-table td.empty.empty{padding-left:0;padding-right:0}
+.booking-table.rough-lic-table th.c-no{width:162px}
+.rough-paper-what{display:grid;gap:2px;margin:0 0 14px;font-size:13px}.rough-paper-what b{font-size:14px}
+/* 備品 */
+.booking-table.rough-sup-table th.c-kind{width:78px}.booking-table.rough-sup-table th.c-place{width:168px}.booking-table.rough-sup-table th.c-min{width:80px}.booking-table.rough-sup-table th.c-now{width:80px}.booking-table.rough-sup-table th.c-gap{width:60px}.booking-table.rough-sup-table th.c-state{width:82px}.booking-table.rough-sup-table th.c-day{width:96px}.booking-table.rough-sup-table th.c-who{width:96px}
+/* The day and the time of a count, with the weekday. */
+.rough-sup-log.rough-sup-log li{grid-template-columns:116px minmax(0,1fr) auto}
+.rough-sup-table td.c-gap.is-short{color:#c62828;font-weight:600}
+/* What a paper or a vehicle is: names on the left, values on the right. */
+.rough-paper-dl{display:grid;grid-template-columns:96px minmax(0,1fr);margin:0;font-size:13px;line-height:20px}
+.rough-paper-dl>:is(dt,dd){margin:0;padding:8px 0;border-top:1px solid #eceff1}.rough-paper-dl>dt{color:var(--subtle)}.rough-paper-dl>dd{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rough-paper-dl .rough-due{line-height:20px;vertical-align:top}
+.rough-paper-dl a{color:#1565c0;text-decoration:underline}
+/* One vehicle's page. */
+.rough-vehicle-row{display:flex;align-items:center;gap:12px}.rough-vehicle-row>h2{margin:0;font-size:18px;line-height:24px;font-weight:700}.rough-vehicle-row>.rough-due{font-size:13px}
+.rough-vehicle-back{display:inline-flex;align-items:center;gap:6px;height:var(--top-h);padding:0 12px 0 4px;color:#455a64;font-size:13px;text-decoration:none}.rough-vehicle-back>span{font-size:20px;line-height:1;margin-top:-3px}.rough-vehicle-back:hover{color:var(--ink)}
+.rough-vehicle-row>.rough-bk-more{width:36px;height:36px;margin-left:-6px;padding:0;font-size:16px;color:#455a64}.rough-vehicle-row>.rough-bk-more:is(:hover,[aria-expanded=true]){background:#eceff1;border-radius:7px}
+.rough-vehicle-cols{display:grid;grid-template-columns:232px minmax(0,1fr);gap:16px;align-items:start}
+.rough-vehicle-cols>.dashboard-card{margin:0;padding:16px 20px}.rough-vehicle-facts>h3{margin:0 0 10px;font-size:14px;line-height:20px}
+.rough-vehicle-main{overflow-x:auto}.rough-vehicle-main>.rough-tabs{margin:-8px 0 12px}
+.is-rough .rough-vehicle-main>.booking-table{table-layout:fixed;min-width:620px;font-size:13px}.is-rough .rough-vehicle-main>.booking-table thead,.is-rough .rough-vehicle-main>.booking-table thead th{background:#f1f3f5;color:#37474f}
+.is-rough .rough-vehicle-main>.booking-table>tbody>tr>td{height:44px;padding-top:0;padding-bottom:0;vertical-align:middle;padding-left:10px;padding-right:6px}.is-rough .rough-vehicle-main>.booking-table th{padding-left:10px;padding-right:6px;white-space:nowrap}
+.rough-vehicle-main td:has(>button){text-overflow:clip}
+.booking-table.rough-vehicle-due>tbody>tr{cursor:default}.rough-vehicle-facts>.rough-side{margin-top:12px}
+.rough-vehicle-main .is-date{font-variant-numeric:tabular-nums}.rough-vehicle-main a{color:#1565c0;text-decoration:underline}
+.rough-vehicle-due th.c-day{width:93px}.rough-vehicle-due th.c-state{width:110px}.booking-table.rough-vehicle-due th.c-more{width:50px}.rough-vehicle-due th.c-last{width:126px}.rough-vehicle-due th.c-done{width:104px}
+.rough-vehicle-jobs th.c-when{width:184px}.rough-vehicle-jobs th.c-no{width:120px}.rough-vehicle-jobs th.c-name{width:150px}
+.rough-vehicle-main .rough-vehicle-finish{height:28px;min-height:0;padding:0 10px;font-size:13px}
+@media(max-width:900px){.rough-vehicle-cols{grid-template-columns:minmax(0,1fr)}.rough-vehicle-row{flex-wrap:wrap}}
+/* The viewer: words on its tools, ‹ › over the page, and the white panel beside it. */
+.rough-viewer .rough-viewer-type.is-plain{background:#5f6368}
+.rough-viewer-word{gap:6px;padding:0 10px}
+.rough-viewer-body{flex:1;min-height:0;display:flex}.rough-viewer-main{position:relative;flex:1;min-width:0;display:flex}.rough-viewer-main>.rough-viewer-stage{flex:1;min-width:0}
+.rough-viewer-step{position:absolute;top:calc(50% - 22px);display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#000000a6;color:#fff}.rough-viewer-step:hover{background:#000}
+.rough-viewer-step.is-prev{left:16px}.rough-viewer-step.is-next{right:16px}
+.rough-viewer-side{flex:none;box-sizing:border-box;width:320px;overflow-y:auto;padding:20px;background:#fff;color:var(--ink);color-scheme:light}
+.rough-paper-side h3{margin:0 0 12px;font-size:14px;line-height:21px}.rough-paper-side>.rough-paper-dl{grid-template-columns:118px minmax(0,1fr)}.rough-paper-side>.primary{width:100%;height:38px;margin-top:16px}
+.rough-paper-old,.rough-paper-memo{margin-top:24px}.rough-paper-old>h4{margin:0 0 6px;font-size:12px;color:var(--subtle)}
+.rough-paper-old>button{display:flex;justify-content:space-between;width:100%;height:36px;min-height:0;align-items:center;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--ink);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}.rough-paper-old>button:hover{background:#f1f3f5}.rough-paper-old>button.is-on{background:#eceff1;font-weight:700}
+.rough-viewer .rough-doc-a4>.rough-doc-title-big{flex:none}.rough-viewer .rough-doc-a4 .rough-docs-sample.rough-docs-sample{flex:none;margin-bottom:auto}
+.rough-viewer-photo{align-items:center;justify-content:center;padding:24px}.rough-viewer-photo>img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;-webkit-user-drag:none}
+.rough-viewer-file{align-items:center;justify-content:center;gap:16px;font-size:14px}
+.rough-viewer-shot{padding:44px;background:#cfc8bb}.rough-viewer-shot>.rough-doc-a4{width:auto;flex:1;min-height:0;aspect-ratio:auto;transform:rotate(-1deg);box-shadow:0 4px 16px #0000004d}
+@media(max-width:900px){.rough-viewer-body{flex-direction:column}.rough-viewer-side{width:auto;max-height:45%}.rough-viewer-word{font-size:0;gap:0}}

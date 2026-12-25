@@ -1,8 +1,8 @@
 // The timers of a day's work, as Jobber's Timesheets (https://help.getjobber.com/en/articles/timesheets/ ,
 // https://help.getjobber.com/hc/en-us/articles/7447924360855-Timers-and-Timesheets-in-the-Jobber-App ,
-// https://help.getjobber.com/hc/en-us/articles/40508431059351-Track-Breaks-and-Review-Timesheets ): 勤務開始 starts 勤務
+// https://help.getjobber.com/hc/en-us/articles/40508431059351-Track-Breaks-and-Review-Timesheets ): 出勤 starts 勤務
 // (Jobber's General); a timer on a booking (作業) or of a time type (移動・休憩…) stops the one running; stopping a booking's
-// timer goes back to 勤務; 勤務終了 stops everything. One person's own timers are on ダッシュボード and on the booking;
+// timer goes back to 勤務; 退勤 stops everything. One person's own timers are on ダッシュボード and on the booking;
 // 管理者権限以上 starts and stops anyone's on 勤怠 (Jobber: "You can start a timer for any team member from Timesheets") and on
 // the booking's 作業時間 (Jobber's crew: the team members assigned to that visit). The records are kept in rough-staff.js.
 import {el,button} from './elements.js';
@@ -46,8 +46,8 @@ export function elapsed(from,day=''){
 // Where a person is now: {state: off・done・work・run, key (the choice running), name, since (its time), text (the two in one line)}.
 export function timerNow(who,date=workDay(who).day){
  const p=punchOf(who,date),at=(name,since)=>({name,since,text:name+(since?'（'+since+'）':'')});
- if(!p)return {state:'off',key:'',...at('まだ始めていません','')};
- if(p.to)return {state:'done',key:'',...at('勤務終了',time(p.from)+' 〜 '+time(p.to))};
+ if(!p)return {state:'off',key:'',...at('未開始','')};
+ if(p.to)return {state:'done',key:'',...at('退勤済み',time(p.from)+' 〜 '+time(p.to))};
  const r=runOf(who,date);
  if(r)return {state:'run',key:r.kind==='job'?'job:'+r.no:r.kind,...at(partName(r),time(r.from)+' から')};
  return {state:'work',key:'work',...at(WORK_KIND,time(timerFloor(who,date))+' から')};
@@ -65,12 +65,12 @@ export function timerChoice(who,date,current){
 }
 // Starts a timer (key: 'work', 'job:受付番号' or a type) at at. Before the day's work has started, asks first and starts it.
 // mine: the person is the one signed in.
-export async function startFor(who,key,{at=workDay(who).at,date=workDay(who).day,mine=true}={}){
+export async function startFor(who,key,{at=workDay(who).at,date=workDay(who).day,mine=true,quiet=false}={}){
  const p=punchOf(who,date),name=keyName(who,date,key),[kind,no]=parse(key);
  if(p?.to){toast(nameOf(who)+'：今日の勤務は終わっています');return false;}
- if(!p&&!await confirmPopup('勤務を開始していません',[(mine?'':nameOf(who)+'は、')+'今日の勤務をまだ開始していません。',kind==='work'?'勤務を開始します（'+time(at)+'）。':'勤務を開始して、'+name+'のタイマーを始めます（'+time(at)+'）。'],{go:true,tip:'タイマーは、今日の勤務の中で使います。\n勤務を開始すると、勤怠管理に今日の勤務が入ります。\n終える時は、ダッシュボードの「勤務終了」を押します。'}))return false;
+ if(!p&&!await confirmPopup('まだ出勤していません',[(mine?'':nameOf(who)+'は、')+'今日は、まだ出勤していません。',kind==='work'?'出勤を記録します（'+time(at)+'）。':'出勤を記録して、'+name+'のタイマーを始めます（'+time(at)+'）。'],{go:true,tip:'タイマーは、今日の勤務の中で使います。\n出勤すると、勤怠管理に今日の勤務が入ります。\n終える時は、ダッシュボードの「退勤」を押します。'}))return false;
  startTimer(who,date,kind,no,at);
- toast((mine?'':nameOf(who)+'：')+(kind!=='work'?name+'のタイマーを始めました':p?'勤務に戻しました':'勤務を開始しました')+'（'+time(at)+'）');return true;
+ if(!quiet)toast((mine?'':nameOf(who)+'：')+(kind!=='work'?name+'のタイマーを始めました':p?'勤務に戻しました':'出勤しました')+'（'+time(at)+'）');return true;
 }
 // Stops the timer running (back to 勤務). The time it counted is said in the message.
 export function stopFor(who,{at=workDay(who).at,date=workDay(who).day,mine=true}={}){

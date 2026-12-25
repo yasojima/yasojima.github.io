@@ -1,19 +1,17 @@
 /* 顧客名簿の叩き台（rough-customers-view.js）。予約一覧の部品（表・丸・フラグとマーカー・ページ送り・メモ）はそのまま使い、ここには顧客名簿だけの配置を置く。 */
-/* 一覧の上の並び（案A は予約一覧と同じ）：検索欄・フラグ・マーカーの選ぶ欄・漏斗（詳細検索）・表示する列、右端に CSV */
+/* 一覧の上の並び（案A は予約一覧と同じ）：検索欄・フラグ・マーカーの選ぶ欄・「検索」 */
+/* The box and the two picks keep their places when a condition's button comes and goes at the right. */
 .rough-cs-search>.rough-search{flex:1 1 220px;width:auto;min-width:0}
 .rough-cs-search select.rough-cs-pick{flex:0 1 auto;width:auto;min-width:0;max-width:200px}
+@media (min-width:769px){.is-rough .rough-cs-search:not(.rough-cs-stack)>.rough-search.rough-search{flex:none;width:256px;min-width:0}.rough-cs-search:not(.rough-cs-stack)>select.rough-cs-pick{flex:none;width:auto;padding-right:6px}.rough-cs-search:not(.rough-cs-stack)>.rough-cs-tools{flex:1 1 0;min-width:0;justify-content:flex-end}.rough-cs-search:not(.rough-cs-stack) .rough-cs-tools>.rough-cs-clear{flex:0 1 auto;min-width:0;max-width:none;padding:0 8px;gap:4px}.rough-cs-search .rough-cs-tools>:not(.rough-cs-clear){flex:none}}
 .rough-cs-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
-.rough-cs-funnel{position:relative;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:15px;color:var(--subtle)}
-.rough-cs-funnel.is-on{color:#1b5e20;border-color:#a5d6a7;background:#f1f8f1}
-.rough-cs-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#1b5e20;color:#fff;font-size:11px;line-height:18px;font-weight:700}
-.rough-cs-badge[hidden]{display:none}
-.rough-cs-clear{white-space:nowrap}.rough-cs-clear[hidden]{display:none}
+.rough-cs-clear{display:inline-flex;align-items:center;gap:6px;flex:none;height:38px;max-width:150px;padding:0 10px;font-size:13px;white-space:nowrap}.rough-cs-clear[hidden]{display:none}
+@media (max-width:768px){.rough-cs-clear{max-width:88px}}.rough-cs-clear>.rough-clip{min-width:0}.rough-cs-clear>b{flex:none;font-weight:600}.rough-cs-clear>i{flex:none;font-size:11px;color:var(--subtle)}
+.rough-cs-condmenu{max-width:360px}.rough-cs-condmenu button:has(.rough-cs-condx){display:flex;align-items:center;justify-content:space-between;gap:16px}.rough-cs-condx{flex:none;font-size:16px;line-height:1;color:#455a64}
 .rough-cs-csvbtn{height:38px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rough-cs-csvbtn .fa-caret-down{font-size:11px;color:var(--subtle)}
 /* 一覧の表：長さの決まった列の幅は列の定義（rough-customers-view.js の COLUMNS）にあり、名前・地域などの言葉の列が残りを分ける */
 /* 予約一覧の表（.rough-bk-table）の table-layout:auto より後から効くよう、クラスを重ねる */
 .booking-table.rough-bk-table.rough-cs-full{table-layout:fixed}
-/* 表示する列：チェックを2列に並べる（Housecall Pro の「Edit columns」と同じ） */
-.rough-cs-colchecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px}
 .rough-cs-full td .rough-clip{display:block;max-width:100%}
 .rough-cs-full tbody tr{background:#fff}.rough-cs-full tbody tr:hover{background:#f7f9f9}
 .rough-cs-table .is-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -24,15 +22,9 @@
 /* 案Aのマーカーの列：予約一覧の受付のマーカー（.rough-bk-tagbox .rough-marker）と同じく、背景を付けず文字の色だけ。要注意は赤、青（見積のみ）は住所のリンクと見分けるため黒 */
 .rough-cs-full .rough-marker.rough-cs-markcell{display:block;width:auto;min-width:0;max-width:100%;padding:0;background:none;text-align:left;font-size:inherit;line-height:inherit}
 .rough-cs-full .rough-marker.rough-cs-markcell.is-blue{color:#222}
-/* 詳細検索 */
-.rough-cs-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:4px 16px}.rough-dialog .rough-cs-filter>.root-setting-field{width:100%;min-width:0;margin-left:0;margin-right:0}.rough-cs-filter>.root-setting-field:first-child{grid-column:1/-1}@media(max-width:600px){.rough-cs-filter{grid-template-columns:minmax(0,1fr)}}
 .rough-cs-checks{display:flex;flex-wrap:wrap;gap:0 18px}
 .rough-cs-checks.is-column{flex-direction:column;gap:0}
 .rough-cs-checks[hidden]{display:none}
-.rough-cs-range{display:flex;align-items:center;gap:8px}
-.rough-cs-range>input{flex:1 1 0;min-width:0;width:auto!important}
-.rough-cs-filter .rough-cs-range.is-date{gap:4px}
-/* 詳細検索の選ぶ欄は青（仕様：顧客名簿「青いラジオボタン・チェックボックス」） */
 /* 詳細：名前の帯（予約のページの見出しと同じ太い緑の線）→ タブ → 本体と右の欄 */
 .rough-cs-detail{container-type:inline-size}
 .rough-cs-head{background:#f7f7f5;border-top:4px solid var(--primary);padding:18px 28px 16px}
@@ -43,9 +35,12 @@
 .rough-cs-tagbox{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .rough-cs-tagbox.is-flag{width:96px}
 .rough-cs-tagbox.is-marker{flex-wrap:wrap}
-.rough-cs-tagbox .rough-marker.rough-taglabel{width:auto;min-width:0;padding:0;background:none;font-size:inherit;line-height:inherit;display:inline-flex;align-items:center;gap:4px}
-.rough-cs-head .rough-cs-markedit.rough-icon-button{width:28px;height:28px;padding:0;margin:0;border:0;background:none;font-size:14px;color:#1b5e20}
+:is(.rough-cs-tagbox,.rough-msg-marks) .rough-marker.rough-taglabel{width:auto;min-width:0;padding:0;background:none;font-size:inherit;line-height:inherit;display:inline-flex;align-items:center;gap:4px}
+.rough-cs-head .rough-cs-markedit.rough-icon-button{width:28px;height:28px;padding:0;margin:0;border:0;background:none;font-size:14px;color:#455a64}
 .rough-cs-tabs{background:#fff;padding:0 12px}
+.rough-cs-tabbar{position:relative}
+.rough-cs-tabtools{position:absolute;top:0;right:16px;height:48px;display:flex;align-items:center;gap:8px}
+.rough-cs-tabtools>.rough-info{margin:0 4px 0 0}
 .rough-cs-body{padding-top:16px}
 .rough-cs-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 @container (max-width:900px){.rough-cs-cols{grid-template-columns:minmax(0,1fr)}}
@@ -60,6 +55,8 @@
 .rough-cs-facts{margin:0;display:grid}
 .rough-cs-facts>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:20px;min-height:40px;box-sizing:border-box}
 .rough-cs-facts>div:last-child{border-bottom:0}
+/* 連絡先: two in a row (Jobber), so これからの予約 stands higher; one column on a narrow page. */
+@container (min-width:700px){.rough-cs-facts.is-two{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}.rough-cs-facts.is-two>div{grid-template-columns:104px minmax(0,1fr)}.rough-cs-facts.is-two>.is-wide{grid-column:1/-1}}
 .rough-cs-facts dt{color:var(--subtle);font-size:12px}
 .rough-cs-facts dd{margin:0;min-width:0}
 .rough-cs-facts dd>.rough-clip{display:block;max-width:100%}
@@ -88,13 +85,12 @@
 .rough-cs-card .booking-table td .rough-clip{display:block;max-width:100%}
 .rough-cs-card .booking-table tbody tr:not([tabindex]){cursor:default}
 .rough-cs-card .booking-table tbody tr:not([tabindex]):hover{background:none}
-.rough-cs-places{min-width:480px}.rough-cs-places th:nth-child(2){width:104px}.rough-cs-places th:nth-child(3){width:130px}
 .rough-cs-next{min-width:560px}.rough-cs-next th:nth-child(1){width:180px}.rough-cs-next th:nth-child(2){width:130px}.rough-cs-next th:nth-child(4){width:150px}
-.rough-cs-pay{min-width:560px}.rough-cs-pay th:nth-child(1){width:180px}.rough-cs-pay th:nth-child(2){width:130px}.rough-cs-pay th:nth-child(4){width:104px}
+.rough-cs-pay{min-width:560px}.rough-cs-pay th:nth-child(1){width:180px}.rough-cs-pay th:nth-child(2){width:130px}.rough-cs-pay th:nth-child(4){width:104px}.rough-cs-pay th:nth-child(5){width:56px}
 .rough-cs-minus{color:#c62828}
 
 .rough-cs-failed{color:#c62828}
-.rough-cs-checks .rough-marker{width:auto;min-width:104px;padding:2px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.rough-cs-checks .rough-marker.rough-marker{width:auto;min-width:0;padding:0;background:none;white-space:nowrap;font-size:13px}
 /* 確認事項：似たお客様がいる時だけ、表の上に1行 */
 .rough-cs-review{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px 8px 14px;border:1px solid var(--border);border-left:4px solid #1a73e8;border-radius:6px;background:#fff;font-size:13px}
 .rough-cs-review[hidden]{display:none}
@@ -104,18 +100,20 @@
 .rough-cs-pair+.rough-cs-pair{border-top:1px solid var(--border);padding-top:16px}
 .rough-cs-pairwhy{margin:0 0 8px;font-size:13px;font-weight:600}
 .rough-cs-compare{table-layout:fixed;width:100%}
-.rough-cs-compare th[scope=row]{width:96px;color:var(--subtle);font-size:12px;font-weight:400;text-align:left}
-.rough-cs-compare td,.rough-cs-compare th{padding:7px 10px;font-size:13px}
+.rough-cs-compare thead th:first-child{width:112px}
+.rough-cs-compare th[scope=row]{color:var(--subtle);font-size:12px;font-weight:400;text-align:left}
+.rough-dialog .booking-table.rough-cs-compare :is(td,th){padding-left:6px;padding-right:6px}
+.rough-cs-compare td,.rough-cs-compare th{padding:7px 6px;font-size:13px}
 .rough-cs-compare thead{background:none;color:var(--subtle)}
 .rough-cs-compare thead th{border-bottom:2px solid var(--border)}
-.rough-cs-compare td.is-after{background:#f1f8f1}
+.rough-cs-compare td.is-after{background:#fafafa}
 .rough-cs-compare tbody tr{background:#fff}
 .rough-cs-compare td .rough-clip{display:block;max-width:100%}
 .rough-cs-pairfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .rough-cs-pairfoot>button{height:36px;padding:0 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 /* CSVの取り込み：列を合わせる → 取り込む前の確認 */
 .rough-cs-import h3{margin:16px 0 8px;font-size:15px;display:flex;align-items:baseline;gap:12px}
-.rough-cs-importsum{font-size:12px;font-weight:400;color:var(--subtle)}
+.rough-cs-import .is-part{margin-bottom:8px}
 .rough-cs-importfile{margin:0;font-size:13px;font-weight:600}
 .rough-cs-maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}
 .rough-cs-maps select{width:100%}
@@ -129,20 +127,21 @@
 .rough-cs-importdialog .table-scroll{max-height:240px;overflow:auto}
 /* 詳細の上のカード（仕様：項目名11px・数値22px・間6px。同じ幅で中央。ServiceTitan の Customer Summary） */
 .rough-cs-info{display:grid;gap:16px}
-.rough-cs-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.rough-cs-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.rough-cs-kpis.is-four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .rough-cs-kpi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 8px;background:#fff;border:1px solid var(--border);border-radius:8px;text-align:center;min-width:0}
 .rough-cs-kpilabel{font-size:11px;line-height:14px;color:var(--subtle)}
 .rough-cs-kpi>strong{font-size:22px;line-height:26px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .rough-cs-kpisub{font-size:11px;line-height:14px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@container (max-width:760px){.rough-cs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:760px){.rough-cs-kpis.rough-cs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 見出しの電話番号は青い下線の通話の入口、概要の電話番号は黒い文字（仕様） */
 .rough-cs-phone{flex:none;font-variant-numeric:tabular-nums}
 .rough-cs-subhead{display:flex;align-items:center;gap:6px;margin:16px 0 4px;font-size:14px}
-.rough-cs-contacts{min-width:560px}.rough-cs-contacts th:nth-child(1){width:170px}.rough-cs-contacts th:nth-child(3){width:140px}.rough-cs-contacts th:nth-child(5){width:120px}
+.rough-cs-contacts{min-width:560px}.rough-cs-contacts th:nth-child(1){width:170px}.rough-cs-contacts th:nth-child(2){width:108px}.rough-cs-contacts th:nth-child(3){width:140px}.rough-cs-contacts th:nth-child(5){width:114px}
 .rough-cs-merged{display:flex;align-items:center;gap:12px}
 .rough-cs-card tfoot th,.rough-cs-card tfoot td{padding:10px 12px;border-top:2px solid var(--border);font-size:13px;font-weight:700}
 .rough-cs-card tfoot th{text-align:right;padding-left:0}
 .rough-cs-card tfoot td:last-child{padding-right:0}
+.rough-cs-card .rough-cs-table.rough-cs-pay tfoot th{border-bottom:0}
 .rough-cs-due{color:#c25700}
 /* メモ：絞り込み（Housecall Pro の All・Customer・Job）、ピン留めは一番上 */
 .rough-cs-notepick{display:flex;gap:4px;margin:0 0 8px}
@@ -157,7 +156,7 @@
 .rough-cs-notetools{margin-left:auto;display:flex}
 .rough-cs-notetools .rough-icon-button{width:28px;height:28px;padding:0;font-size:12px;color:var(--subtle)}
 .rough-cs-notetools .rough-icon-button.is-on{color:#c25700}
-/* MSG（rough-customers-msg.js）：全員の画面（.rough-msg）とお客様の詳細（.rough-msg-card）で、やり取り・返す欄は同じ物 */
+/* MSG（rough-customers-msg.js）：全員の画面（.rough-msg）とお客様のページ（.rough-msg-pair）で、やり取り・返す欄は同じ物 */
 .rough-msg-flow{list-style:none;margin:0;padding:0 16px 12px;min-height:0;overflow-y:auto;display:flex;flex-direction:column;font-size:13px;line-height:20px;color:#1f2937}
 .rough-msg-flow>:first-child{margin-top:auto}
 .rough-msg-flow a,.rough-msg-side a,.rough-msg-talk h2 a{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
@@ -175,58 +174,123 @@
 .rough-msg-text .rough-media{margin:6px 0 2px}
 .rough-msg-say>small{display:block;margin-top:3px;font-size:11px;line-height:16px;color:#5b6870}
 .rough-msg-say.is-us>small{text-align:right}
-.rough-msg-write{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:10px 16px 12px;border-top:1px solid #e3e7ea}
-.rough-msg-no{display:flex;align-items:center;gap:8px;font-size:12px;color:#5b6870;white-space:nowrap}
+.rough-msg-write{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:10px 16px 12px;border-top:1px solid #e3e7ea}
+.rough-msg-write>:is(.rough-msg-no,textarea,.rough-field-error){flex:0 0 100%;box-sizing:border-box}
+.rough-msg-no{min-width:0;display:flex;align-items:center;gap:8px;font-size:12px;color:#5b6870;white-space:nowrap}
 .rough-msg-no>select{flex:1;min-width:0;height:34px;padding:0 12px;border-radius:var(--box-r);font-size:13px;line-height:20px;text-overflow:ellipsis}
 .rough-msg-write>textarea{display:block;width:100%;height:56px;border-radius:var(--box-r);font-size:13px;line-height:20px;resize:none}
-.rough-msg-write>.rough-field-error{margin:0}
-.rough-msg-foot{display:flex;align-items:center;gap:6px}
-.rough-msg-temps{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.rough-msg-write>.rough-field-error{margin:0;white-space:pre-line}
+/* 付けた物は文の欄のすぐ上、「＋ 添付」は返信テンプレートの左（fileBox の中身を、返す欄の並びにそのまま入れる） */
+.rough-msg-write>.rough-filebox,.rough-msg-foot{display:contents}
+.rough-msg-write textarea,.rough-msg-write>.rough-field-error{order:1}.rough-msg-write>.rough-filebox>.rough-side,.rough-msg-foot>*{order:2}
+.rough-msg-write>.rough-filebox>.rough-chat-fileitem{width:auto;max-width:210px;height:34px;background:#fff}
+.rough-msg-write>.rough-filebox>.rough-side{flex:none;height:36px;border-radius:7px;font-size:13px}
+.rough-msg-file{display:block}.rough-msg-file>img{display:block}
+.rough-msg-file:not(.is-pdf)>img{width:100%;height:100%;object-fit:cover}
+.rough-msg-file.is-pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 6px;color:#1f2937;font-size:11px;line-height:14px}
+.rough-msg-file.is-pdf>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough-msg-file:hover{filter:brightness(.94)}
+.rough-msg-sending>.rough-media{margin:0}
+/* Every template stands whole: on more rows when there are many, on rows of their own when the talk is narrow (詳細 open). */
+.rough-msg-temps{flex:1 1 0;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.rough-msg-one,.rough-msg-talk{container-type:inline-size}
+@container (max-width:560px){.rough-msg-foot>.rough-msg-temps{flex:0 0 100%;order:1}}
 .rough-cs-temp{flex:none;height:28px;min-height:0;padding:0 9px;font-size:12px;white-space:nowrap;border-radius:var(--box-r);background:#f6f7f8;border-color:#dfe2e6}
 .rough-msg-foot>.primary{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;margin-left:auto;padding:0 16px;border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap}
 .rough-side.rough-msg-seen{height:32px;min-height:0;padding:0 14px;border-radius:7px;font-size:13px}
 .rough-msg-seen:disabled{opacity:.5;cursor:default}
 /* お客様の詳細のMSG */
-.rough-msg-card>.rough-msg-flow{height:calc(100vh - 512px);min-height:158px;padding:0 0 12px}
-.rough-msg-card>.rough-msg-write{padding:12px 0 0}
+.rough-cs-body.is-msg{padding-top:0}
 /* 全員のMSG：枠の型（84pxから）。左に一覧、真ん中にやり取りと返す欄、右にお客様と予約。狭い時は枠の中だけを横に動かす */
-.rough-msg{display:grid;grid-template:54px minmax(0,1fr)/292px minmax(360px,1fr) 222px;height:calc(100vh - 112px);min-height:460px;overflow:auto hidden;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(20,30,40,.08);font-size:13px;line-height:20px;color:#1f2937}
-.rough-msg-top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #e3e7ea}
+.rough-msg{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:calc(100vh - 112px);min-height:460px;overflow:hidden;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(20,30,40,.08);font-size:13px;line-height:20px;color:#1f2937}
+.rough-msg.is-open{grid-template-columns:var(--msg-list,24%) minmax(0,1fr)}
+.rough-msg.is-open.has-side{grid-template-columns:var(--msg-list,24%) minmax(0,1fr) var(--msg-side,264px)}
+.rough-msg:not(.is-open)>.rough-msg-talk,.rough-msg:not(.is-open) .rough-edge{display:none}
+.rough-msg-left{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+.rough-msg.is-open>.rough-msg-left{border-right:1px solid #e3e7ea}
+.rough-msg-top{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:54px;padding:0 16px;border-bottom:1px solid #e3e7ea}
 .rough-msg-top>.rough-search{flex:none;width:260px}
 .rough-msg-top>.rough-search>input{font-size:13px}
 .rough-msg-top .rough-top-segbtn{min-width:76px}
-.is-rough .rough-cs-shown .rough-top-segbtn.is-on,.is-rough .rough-msg-top .rough-top-segbtn.is-on{box-shadow:0 0 0 1px rgba(20,30,40,.14),0 2px 4px rgba(20,30,40,.16)}
-.rough-msg :is(.rough-msg-list,.rough-msg-flow,.rough-msg-side){scrollbar-width:thin}
-.rough-msg-list{min-height:0;overflow:hidden auto;border-right:1px solid #e3e7ea}
-.rough-msg-row{position:relative;display:flex;flex-direction:column;align-items:stretch;width:100%;height:56px;min-height:0;padding:9px 12px 0 26px;border:0;border-bottom:1px solid #eef1f3;border-radius:0;background:none;color:inherit;font-size:13px;text-align:left}
+.is-rough .rough-msg-top .rough-top-segbtn.is-on{box-shadow:0 0 0 1px rgba(20,30,40,.14),0 2px 4px rgba(20,30,40,.16)}
+.rough-msg.is-open .rough-msg-top{flex-wrap:wrap;align-content:flex-start;gap:8px;height:100px;padding:8px 10px 8px 16px}
+.rough-msg.is-open .rough-msg-top>.rough-search{width:100%}
+.rough-msg.is-open .rough-msg-top .rough-top-segbtn{min-width:0}
+.rough-msg :is(.rough-msg-list,.rough-msg-flow,.rough-msg-facts),.rough-msg-pair :is(.rough-msg-flow,.rough-msg-facts){scrollbar-width:thin}
+.rough-msg-list{min-height:0;overflow:hidden auto}
+.rough-msg-row{position:relative;display:grid;grid-template-columns:240px minmax(0,1fr) 72px;gap:0 16px;align-items:center;width:100%;height:44px;min-height:0;padding:0 16px 0 30px;border:0;border-bottom:1px solid #eef1f3;border-radius:0;background:none;color:inherit;font-size:13px;line-height:20px;text-align:left}
+.rough-msg-row>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.rough-msg-ask{margin-right:8px;font-size:12px;font-weight:600;color:#1f2937}
+.rough-msg-row>.rough-msg-said{color:#5b6870}
+.rough-msg-row>time{font-size:12px;color:#5b6870;text-align:right;font-variant-numeric:tabular-nums}
 .rough-msg-row:hover{background:#f8f9fa}
 .rough-msg-row.is-on{background:#f3f5f6;box-shadow:inset 3px 0 #43a047}
 .rough-msg-row:focus-visible{background:#eceff1}
-.rough-msg-line{display:flex;gap:10px;line-height:19px}
-.rough-msg-line>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
-.rough-msg-line>time{font-size:11px;color:#5b6870;font-variant-numeric:tabular-nums}
-.rough-msg-line.is-text{font-size:12px;color:#5b6870}.rough-msg-line b{font-weight:600;color:#1f2937}
-.rough-msg-row.is-new strong{font-weight:700}.rough-msg-row.is-new .is-text{color:#1f2937}
-.rough-msg-row.is-new::before{content:'';position:absolute;left:12px;top:15px;width:7px;height:7px;border-radius:50%;background:#c62828}
+.rough-msg-row.is-new>strong{font-weight:700}.rough-msg-row.is-new>.rough-msg-said{color:#1f2937}
+.rough-msg-row.is-new::before{content:'';position:absolute;left:14px;top:18px;width:7px;height:7px;border-radius:50%;background:#c62828}
+.rough-msg.is-open .rough-msg-row{grid-template:19px 19px/auto minmax(0,1fr) auto;gap:0 8px;align-content:center;height:56px;padding:0 10px 0 24px}
+.rough-msg.is-open .rough-msg-row>strong{grid-area:1/1/2/3}
+.rough-msg.is-open .rough-msg-row>time{grid-area:1/3;font-size:11px}
+.rough-msg.is-open .rough-msg-row>.rough-msg-said{grid-area:2/1/3/4;font-size:12px}
+.rough-msg.is-open .rough-msg-row.is-new::before{left:10px;top:15px}
 .rough-msg-none{margin:0;padding:18px 16px;font-size:13px;color:#5b6870}
-.rough-msg-talk{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:47px minmax(0,1fr) auto;min-width:0;min-height:0}
-.rough-msg-talk>header{display:flex;align-items:center;gap:12px;min-width:0;padding:0 16px;border-bottom:1px solid #eef1f3}
+.rough-msg-talk{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:54px minmax(0,1fr) auto;min-width:0;min-height:0}
+.rough-msg-talk>header{display:flex;align-items:center;gap:8px;min-width:0;padding:0 16px 0 10px;border-bottom:1px solid #e3e7ea}
 .rough-msg-talk h2{min-width:0;margin:0;overflow:hidden;font-size:14px;line-height:20px;text-overflow:ellipsis;white-space:nowrap}
+.rough-icon-button:is(.rough-msg-back,.rough-msg-x){flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#455a64;font-size:14px;line-height:1}
 .rough-msg-put{flex:none;font-size:12px;color:#5b6870}
-.rough-msg-talk .rough-msg-seen{flex:none;margin-left:auto}
-.rough-msg-side{min-height:0;overflow:hidden auto;padding:12px 16px;border-left:1px solid #e3e7ea}
-.rough-msg-side dl,.rough-msg-side dd{margin:0}
-.rough-msg-side dl+dl{margin-top:3px;padding-top:10px;border-top:1px solid #e3e7ea}
-.rough-msg-side dt{font-size:11px;line-height:16px;color:#5b6870}
-.rough-msg-side dd{margin-bottom:9px;font-size:13px;line-height:19px;overflow-wrap:anywhere}
-.rough-msg-side dd>.rough-bk-dot{margin-left:8px;font-size:11px;white-space:nowrap}
-.rough-msg-side .rough-bk-placelink{white-space:normal;text-align:left}
-/* 見出しの「名簿・MSG」：勤怠管理の切り替えと同じ位置（名前の幅を、ⓘの付いた「勤怠管理」と同じにする） */
-.is-rough .page-header:has(>.rough-cs-shown)>h1{width:116.28px;white-space:nowrap}
+.rough-msg-tools{flex:none;display:flex;gap:8px;margin-left:auto}
+.rough-side.rough-msg-more{height:32px;min-height:0;padding:0 14px;border-radius:7px;font-size:13px}
+/* 詳細（MSGの画面とお客様のページで同じ物） */
+.rough-msg-side{position:relative;display:grid;grid-template-rows:54px minmax(0,1fr);min-width:0;min-height:0;border-left:1px solid #e3e7ea;font-size:13px;line-height:20px;color:#1f2937}
+.rough-msg-side>header{display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 16px;border-bottom:1px solid #e3e7ea}
+.rough-msg-side>header>h2{margin:0;font-size:14px;line-height:20px}
+.rough-icon-button.rough-msg-x{font-size:18px}
+.rough-msg-facts{min-height:0;overflow:hidden auto;padding:0 16px 16px}
+.rough-msg-facts>section{margin:0;padding:12px 0;border:0;border-radius:0;box-shadow:none;background:none}
+.rough-msg-facts>section+section{border-top:1px solid #e3e7ea}
+.rough-msg-facts h3{margin:0 0 6px;font-size:13px;line-height:20px;font-weight:700}
+.rough-msg-facts dl,.rough-msg-facts dd{margin:0}
+.rough-msg-facts dl+dl{margin-top:8px;padding-top:8px;border-top:1px solid #eef1f3}
+.rough-msg-facts dl>div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:6px;padding:3px 0}
+.rough-msg-facts dt{font-size:12px;line-height:20px;color:#5b6870}
+.rough-msg-facts dd{min-width:0;overflow-wrap:anywhere}
+.rough-msg-facts dd>.rough-bk-dot{margin-left:0}.rough-msg-facts dd>a+.rough-bk-dot{display:flex}
+.rough-msg-facts .rough-bk-placelink{max-width:100%;white-space:normal;text-align:left}
+:is(.rough-msg-facts,.rough-cs-cardtools) .rough-bk-add{border:0;background:none;box-shadow:none}
+.rough-msg-marks{display:flex;flex-wrap:wrap;gap:2px 10px}
+.rough-msg-past{list-style:none;margin:0;padding:0}
+.rough-msg-past a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;min-height:32px;align-items:center;font-size:12px}
+.rough-msg-side .rough-msg-past a{color:#1f2937;text-decoration:none}
+.rough-msg-side .rough-msg-past a:hover .is-what{text-decoration:underline}
+.rough-msg-past .is-what{overflow:hidden;color:#1565c0;text-overflow:ellipsis;white-space:nowrap}
+.rough-msg-past .is-sum{font-variant-numeric:tabular-nums}
+.rough-msg-pair{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:calc(100vh - 270px);min-height:360px;overflow:hidden;border-radius:0 0 8px 8px;background:#fff;box-shadow:0 1px 4px rgba(20,30,40,.08);font-size:13px;line-height:20px;color:#1f2937}
+.rough-cs-detail:has(.rough-cs-review.is-head) .rough-msg-pair{height:calc(100vh - 332px);min-height:338px}
+.rough-msg-pair.has-side{grid-template-columns:minmax(0,1fr) var(--msg-side,264px)}
+.rough-msg-one{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);min-width:0;min-height:0}
+/* 列の境目（rough-edge.js）：スキマくんAIの列の縁と同じ動き。線は列の境の線に重なる */
+.rough-edge{position:absolute;top:0;bottom:0;z-index:3;width:9px;cursor:col-resize;touch-action:none;outline:none}
+.rough-edge.is-right{right:-5px}.rough-edge.is-left{left:-5px}
+.rough-edge:is(:hover,:focus-visible,.is-held){background:linear-gradient(to right,transparent 3px,#90a4ae 3px,#90a4ae 6px,transparent 6px)}
+body.rough-edge-drag{cursor:col-resize;user-select:none}
+/* 3列が入らない幅：詳細を開いている間は、一覧を隠す（やり取りを細くしない） */
+@media(min-width:769px) and (max-width:1100px){.rough-msg.is-open.has-side{grid-template-columns:minmax(0,1fr) var(--msg-side,264px)}.rough-msg.has-side>.rough-msg-left{display:none}}
+/* スマホの幅：1列ずつ（一覧 → やり取り → 詳細） */
+@media(max-width:768px){
+ .rough-msg.is-open,.rough-msg.is-open.has-side,.rough-msg-pair.has-side{grid-template-columns:minmax(0,1fr)}
+ .rough-msg.is-open>.rough-msg-left,.rough-msg.has-side>.rough-msg-talk,.rough-msg-pair.has-side>.rough-msg-one,.rough-edge{display:none}
+ .rough-msg-side{border-left:0}.rough-cs-tabtools{position:static;justify-content:flex-end;padding:0 16px;background:#fff}
+ .rough-msg-row{grid-template:19px 19px/minmax(0,1fr) auto;gap:0 8px;align-content:center;height:56px;padding:0 12px 0 26px}
+ .rough-msg-row>.rough-msg-said{grid-area:2/1/3/3;font-size:12px}.rough-msg-row>time{grid-area:1/2;font-size:11px}
+ .rough-msg-talk{grid-template-rows:auto minmax(0,1fr) auto}.rough-msg-talk>header{flex-wrap:wrap;padding:8px 12px}.rough-msg-talk h2{flex:1}.rough-msg-tools{flex:1 0 100%;margin:0}
+ .rough-msg-top{flex-wrap:wrap;height:auto;gap:8px;padding:8px 12px}
+}
 /* 予約一覧のタブ：書類（見積書・請求書）は別の列、写真・動画は緑のタイル */
-.rough-cs-bookings{min-width:860px;table-layout:fixed;width:100%}
-.rough-cs-bookings th:nth-child(1){width:104px}.rough-cs-bookings th:nth-child(2){width:116px}.rough-cs-bookings th:nth-child(5){width:150px}.rough-cs-bookings th:nth-child(6){width:96px}
-.rough-cs-bookings th:nth-child(7),.rough-cs-bookings th:nth-child(8){width:56px}.rough-cs-bookings th:nth-child(9){width:76px}.rough-cs-bookings th:nth-child(10){width:80px}
+.rough-cs-card .booking-table.rough-cs-bookings{min-width:860px;table-layout:auto;width:100%}
+/* 受付番号 is always whole; サービス and 現場 are written whole: the width follows their words, and only a row longer than the page is scrolled sideways. */
+.rough-cs-bookings th:nth-child(1){width:82px}.rough-cs-bookings th:nth-child(2){width:107px}.rough-cs-bookings th:nth-child(5){width:106px}.rough-cs-bookings th:nth-child(6){width:72px}.rough-cs-card .booking-table.rough-cs-bookings td{white-space:nowrap}.rough-cs-card .booking-table.rough-cs-bookings td :is(.rough-clip,.rough-bk-placelink,.rough-tipbutton){max-width:none;overflow:visible}.rough-cs-card .rough-cs-bookings :is(th,td){padding-left:5px;padding-right:5px}
+.rough-cs-bookings th.is-paper{width:46px}.rough-cs-bookings th.is-bill,.rough-cs-bookings th.is-media{width:64px}.rough-cs-bookings th.is-back{width:64px}
 .rough-cs-card .rough-cs-bookings th.is-icon,.rough-cs-card .rough-cs-bookings td.is-icon{padding-left:4px;padding-right:4px}
 .rough-cs-table .is-icon{text-align:center}
 .rough-cs-card .booking-table td.is-icon{padding-top:2px;padding-bottom:2px}
@@ -260,7 +324,7 @@
 .rough-cs-ask .rough-cs-warn{margin:0;font-weight:600}
 .rough-cs-pickform input[type=search]{width:100%;height:36px;margin-bottom:10px}
 .rough-cs-picktable{width:100%;table-layout:fixed}
-.rough-cs-picktable th:nth-child(1){width:100px}.rough-cs-picktable th:nth-child(3){width:150px}.rough-cs-picktable th:nth-child(4){width:110px}.rough-cs-picktable th:nth-child(5){width:84px}
+.rough-cs-picktable th:nth-child(1){width:100px}.rough-cs-picktable th:nth-child(3){width:150px}.rough-cs-picktable th:nth-child(4){width:110px}.rough-cs-picktable th:nth-child(5){width:112px}
 .rough-cs-picktable td,.rough-cs-picktable th{padding:6px 10px;font-size:13px}
 .rough-cs-pickgo{height:32px;padding:0 12px;font-size:13px}
 /* 編集の小窓：ほかの電話番号・メールの行（種類と値と×） */
@@ -273,13 +337,17 @@
 .rough-cs-others th:nth-child(1){width:96px}.rough-cs-others th:nth-child(3){width:140px}.rough-cs-others th:nth-child(5){width:112px}.rough-cs-others th:nth-child(6){width:96px}
 .rough-cs-others td .rough-clip{display:block;max-width:100%}
 /* 住所のメモ：住所の表の一番右の列（メモの文と鉛筆） */
-.rough-cs-places{min-width:600px}.rough-cs-places th:nth-child(4){width:130px}
+.rough-cs-places{min-width:600px}.rough-cs-places th:nth-child(2){width:146px}.rough-cs-places th:nth-child(3){width:64px}.rough-cs-places th:nth-child(4){width:130px}.rough-cs-places th:nth-child(5){width:110px}
+:is(.rough-cs-card,.rough-cs-notes) .rough-icon-button{border:0;background:none}
+.rough-cs-card .rough-icon-button.rough-cs-fieldsedit{width:28px;min-height:0;height:28px;padding:0}
+:is(.rough-cs-card,.rough-cs-notes) .rough-icon-button.rough-bk-more{width:28px;height:28px;padding:0;color:#455a64}
+.rough-cs-stmtbutton{display:inline-flex;align-items:center;gap:4px}
 .rough-cs-placenote{display:flex;align-items:center;gap:4px;min-width:0}
 .rough-cs-placenote>.rough-clip,.rough-cs-placenote>.rough-bk-none{flex:1 1 auto;min-width:0}
 .rough-cs-placenote .rough-icon-button{flex:none;width:28px;height:28px}
 /* ファイル（Jobber の Notes and attachments） */
-.rough-cs-files{min-width:600px;table-layout:fixed;width:100%}
-.rough-cs-files th:nth-child(1){width:180px}.rough-cs-files th:nth-child(3){width:84px}.rough-cs-files th:nth-child(4){width:130px}.rough-cs-files th:nth-child(5){width:56px}
+.rough-cs-files{min-width:760px;table-layout:fixed;width:100%}
+.rough-cs-files th:nth-child(1){width:180px}.rough-cs-files th:nth-child(3){width:130px}.rough-cs-files th:nth-child(4){width:84px}.rough-cs-files th:nth-child(5){width:130px}.rough-cs-files th:nth-child(6){width:56px}
 .rough-cs-filename{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0;min-height:28px;text-align:left}
 .rough-cs-filename .rough-clip{min-width:0}
 .rough-cs-fileview{text-align:center}
@@ -339,3 +407,39 @@
 .rough-cs-list .rough-icon-button.rough-bk-more:hover,.rough-cs-list .rough-icon-button.rough-bk-more[aria-expanded=true]{color:var(--ink);background:#eef1ef;border-radius:6px}
 .rough-cs-previewtools .rough-icon-button.rough-bk-more{width:36px;height:36px}
 .rough-cs-search.rough-cs-stack>.rough-search{flex:none;width:100%;max-width:none;align-self:stretch}
+/* 左メニューの「MSG」の右の、返事を待っている数。畳んだ時はアイコンの右上に重ねる */
+.rough-menu-count{flex:none;min-width:18px;height:18px;padding:0 5px;margin-left:-4px;border-radius:9px;background:#1e88e5;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box}
+.rough-menu-count[hidden]{display:none}
+@media(min-width:769px){
+.sidebar .menu a:has(>.rough-menu-count){position:relative}
+.rough-menu-count{transition:opacity .1s cubic-bezier(.4,0,.2,1)}
+body.sidebar-opening .rough-menu-count{animation:menu-name-in .2s cubic-bezier(.4,0,.2,1) .05s both}
+body.sidebar-folding .rough-menu-count{opacity:0}
+body.sidebar-mini .rough-menu-count{position:absolute;left:33px;top:4px;margin:0;min-width:16px;height:16px;padding:0 4px;line-height:16px}
+}
+/* 1ページで入れる画面（rough-form-page.js）：欄の形は小窓と同じ。白い枠の真ん中に、幅780の列を1本。戻る道・キャンセル・緑のボタンもこの列の中 */
+.rough-dialog.rough-dialog.is-page{display:block;width:auto;max-height:none;margin:24px 28px;overflow:visible;box-sizing:border-box;padding:20px 24px 24px;border:1px solid var(--border);border-radius:12px;background:#fff}
+.rough-page-col{width:780px;max-width:100%;margin:0 auto}
+.rough-page-col>footer{display:flex;justify-content:space-between;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid #e3e7ea}
+.rough-page-go{display:flex;gap:8px}
+.is-page .rough-page-col .rough-cform-part{grid-template-columns:148px minmax(0,600px)}
+@media(max-width:768px){.rough-dialog.rough-dialog.is-page{margin:12px 8px;padding:16px}}
+/* お客様を追加（rough-customer-form.js）：左にまとまりの名前、右に欄（JobberのNew Client） */
+.rough-dialog .rough-cform-part{display:grid;grid-template-columns:148px 600px;gap:0 32px;padding:0 0 4px}
+.rough-dialog .rough-cform-part+.rough-cform-part{padding-top:20px;border-top:1px solid #e3e7ea}
+.rough-dialog .rough-cform-part>h3{margin:0;font-size:14px;line-height:20px;font-weight:700;color:#1f2937}
+.rough-cform-fields{min-width:0}
+.rough-cform-fields>.root-setting-row{display:flex;gap:16px}
+.rough-cform-fields .rough-press{max-width:292px}
+.rough-dialog .rough-cform-fields input:disabled{background:#f3f5f6;color:#90a4ae}.rough-cform-fields input:disabled::placeholder{color:transparent}
+.rough-cform-fields .rough-cs-more{justify-items:stretch}.rough-cform-fields .rough-cs-moreadd{justify-self:start}.rough-cform-fields .rough-cs-morerow{grid-template-columns:92px minmax(0,1fr) 28px;gap:6px}.rough-cform-fields .rough-cs-morerow .rough-icon-button{width:28px}
+.rough-dialog .rough-cform-fields>.rough-check{margin:0 0 12px}
+.rough-dialog .rough-cform-fields>.rough-cform-people{margin-bottom:16px}
+.rough-cform-people{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;justify-items:start}
+.rough-dialog .rough-cform-person{position:relative;box-sizing:border-box;width:600px;max-width:100%;padding:0 40px 14px 0;border-bottom:1px solid #eef1f3}
+.rough-dialog .rough-cform-person>.root-setting-row{display:flex;gap:16px}
+.rough-dialog .rough-cform-person .root-setting-field{min-width:0;margin-bottom:12px}
+.rough-dialog .rough-cform-person>.rough-check{margin:0}
+.rough-cform-person>.rough-icon-button{position:absolute;top:24px;right:0;width:32px;height:36px}
+@media(max-width:900px){.rough-dialog.rough-dialog .rough-cform-part{grid-template-columns:minmax(0,1fr);gap:10px 0}.rough-dialog.rough-cform-window{max-width:calc(100vw - 24px)}}
+@media(max-width:560px){.rough-dialog .rough-cform-fields .root-setting-row,.rough-dialog .rough-cform-person>.root-setting-row{flex-wrap:wrap;gap:0}}

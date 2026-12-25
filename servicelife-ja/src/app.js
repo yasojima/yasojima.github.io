@@ -61,31 +61,37 @@ import { roughChatView } from './ui/rough-chat-view.js';
 import { roughTodoView } from './ui/rough-dashboard-view.js';
 import { roughBellCount, roughBellPopover, showBellCount } from './ui/rough-bell.js';
 import { roughReportsView } from './ui/rough-reports-view.js';
+import { roughAdsView } from './ui/rough-ads-view.js';
 import { roughBillingView } from './ui/rough-billing-view.js';
-import { refreshButton, refreshes } from './ui/rough-refresh.js';
+import { refreshButton, drawAgain } from './ui/rough-refresh.js';
 import { screenGear } from './ui/rough-gear.js';
-import { roughMenu, roughOpens, roughLabel } from './ui/rough-menu.js';
+import { formAsked, backInPlace } from './ui/rough-form-page.js';
+import { customerPage, editPage } from './ui/rough-customer-form.js';
+import { bookingPage } from './ui/rough-new-booking.js';
+import { roughMenu, roughOpens, roughLabel, menuNow } from './ui/rough-menu.js';
 import { roughCalendarView } from './ui/rough-calendar-view.js';
+import { roughMapView } from './ui/rough-map-view.js';
 import { roughDueView, roughVehiclesMoved } from './ui/rough-due-view.js';
 import { roughCompanyDocsView } from './ui/rough-company-docs-view.js';
 import { roughSuppliesView } from './ui/rough-supplies-view.js';
 import { roughHelpView } from './ui/rough-help-view.js';
 import { roughMyDayView } from './ui/rough-myday-view.js';
 import { roughCustomersView, roughMessagesView } from './ui/rough-customers-view.js';
+import { waitingMark, sayWaiting } from './ui/rough-customers-msg.js';
 import { roughScoresView } from './ui/rough-scores-view.js';
 import { dakokuApp, isDakoku } from './ui/dakoku-app.js';
 import { DAKOKU } from './ui/rough-kiosk.js';
 // New screens (?rough=1) that replace an original screen of the same route.
 // Each gets (signed-in name, role, query); the role decides what it shows and allows. The old address of 車両の整備 opens the tab 車両
 // of 資格・車両 (rough-due-view.js).
-const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/licenses/': roughDueView, '/vehicles/': roughVehiclesMoved, '/company-documents/': roughCompanyDocsView, '/supplies/': roughSuppliesView, '/help/': roughHelpView, '/my-day/': roughMyDayView, '/customers/': roughCustomersView, '/messages/': roughMessagesView, '/tech-team/leaderboard/': roughScoresView, '/contest/': roughScoresView, '/my-contest/': roughScoresView };
+const roughViews = { '/dashboard/': roughTodoView, '/tech-team/': roughShiftView, '/expenses/': roughExpensesView, '/chat/': roughChatView, '/reports/': roughReportsView, '/ads/': roughAdsView, '/billing/': roughBillingView, '/calendar/': roughCalendarView, '/map/': roughMapView, '/licenses/': roughDueView, '/vehicles/': roughVehiclesMoved, '/company-documents/': roughCompanyDocsView, '/supplies/': roughSuppliesView, '/help/': roughHelpView, '/my-day/': roughMyDayView, '/customers/': roughCustomersView, '/messages/': roughMessagesView, '/tech-team/leaderboard/': roughScoresView, '/contest/': roughScoresView, '/my-contest/': roughScoresView };
 
 disableConnections();
 viewportPreview();
 const assistant = roughAssistant();
 const app = document.getElementById('app');
 const catalogPromise = readSnapshot('data/catalog.json');
-let dispose = () => {}, generation = 0;
+let dispose = () => {}, repaint = () => {}, generation = 0;
 // The left menu is built again on every screen change; keep where it was scrolled to,
 // so choosing an item low in the menu does not jump the menu back to the top.
 const menuScroll = () => document.querySelector('.sidebar nav')?.scrollTop || 0;
@@ -153,7 +159,7 @@ function aiDockToggle() {
   const label = 'スキマくんAIを横に並べる';
   return button(el('span', { class: 'sidebar-panel-ico', 'aria-hidden': 'true' }), e => { endFly(); document.dispatchEvent(new CustomEvent('sukimakun-ai-dock')); e.currentTarget.blur(); }, { class: 'sidebar-ai-dock', title: label, 'aria-label': label });
 }
-async function render() {
+async function render(event) {
   const current = ++generation;
   try {
     // 打刻くん (#/dakoku/, ui/dakoku-app.js): apart from スキマくん, so its page has no left menu, header or assistant.
@@ -222,18 +228,21 @@ async function render() {
     const settingsData = owned && (settingRoutes.includes(place.path)||treatmentRoute) ? await readSnapshot('data/settings-' + place.role + '.json') : null;
     if (current !== generation) return;
     dispose();
-    document.querySelectorAll('dialog.dialog').forEach(node => node.close());
+    if (event?.type !== 'rough-swap') document.querySelectorAll('dialog.dialog').forEach(node => node.close());
     const accountName = catalog.accounts[catalog.defaultAccounts[place.role]]?.name || '';
     assistant(roughMode(place.query) ? { me: accountName, role: place.role } : null);
     const navItems = (roughMode(place.query) ? roughMenu(catalog, place.role) : catalog.menus[place.role] || []).filter(item => !vendorHides(item.route));
+    menuNow.paths = navItems.map(item => item.route);
     const menu = el('nav', { 'aria-label': '管理メニュー', class: 'menu' });
     // The vendor switches (review only) go first and small, so they do not sit between 権限 and the menu (2026-12-15 本人「一番上にして」「でかいんだよね、スイッチもいちいち」).
     menu.append(vendorNavigation(), roleNavigation(catalog, place));
     let group = '';
     navItems.forEach(item => {
       if (group !== item.group) { group = item.group; menu.append(el('div', { class: 'menu-group', text: group })); }
-      menu.append(el('a', { href: routeHash(place.role,item.route), class: item.route === place.path ? 'active' : '', ...(item.route === place.path ? { 'aria-current': 'page' } : {}) }, icon(menuIcons[item.route] || 'circle'), el('span', { text: item.label })));
+      menu.append(el('a', { href: routeHash(place.role,item.route,new URLSearchParams(item.route === '/map/' ? 'mapday=1' : '')), class: item.route === place.path ? 'active' : '', ...(item.route === place.path ? { 'aria-current': 'page' } : {}) }, icon(menuIcons[item.route] || 'circle'), el('span', { text: item.label })));
       menu.lastChild.title = item.label;
+      // The customers waiting for an answer, beside MSG (2026-12-25 本人).
+      if (item.route === '/messages/' && roughMode(place.query)) { const mark = waitingMark(); sayWaiting(mark); menu.lastChild.append(mark); }
     });
     const sidebar = el('aside', { class: 'sidebar' }, el('div', { class: 'brand' }, el('img', { src: './brand.svg', alt: 'SUKIMAKUN' }), roughMode(place.query) ? aiDockToggle() : null, sidebarClose(() => { sidebar.classList.remove('open'); hamburger.setAttribute('aria-expanded', 'false'); })), menu,
       roughMode(place.query)
@@ -242,11 +251,15 @@ async function render() {
         ? el('footer', { class: 'has-ai' }, el('span', { text: accountName }), button([icon('sign-out-alt'), el('b', { text: 'Log out' })], () => notice('確認用デモのため、実際のログアウトは行いません。'), { class: 'logout', 'aria-label': 'Log out' }), el('i', { class: 'sidebar-ai-slot', 'aria-hidden': 'true' }))
         : el('footer', {}, el('span', { text: accountName }), button(icon('sign-out-alt'), () => notice('確認用デモのため、実際のログアウトは行いません。'), { class: 'logout', 'aria-label': 'ログアウト' })));
     const roughView = !hidden && roughMode(place.query) && (owned || roughOpens(place.role, place.path)) ? roughViews[place.path] : null;
-    const view = roughView ? roughView(accountName, place.role, place.query) : owned ? (place.path==='/business-manager/'&&place.role!=='company_admin'?accessDeniedView(place.path,place.role,['company_admin']):inbox ? inboxView(inbox) : dashboard ? dashboardView(dashboard,place.query) : bi ? biView(bi) : csrDashboard ? csrDashboardView(csrDashboard) : contractDocuments ? contractDocumentsView(contractDocuments) : contracts ? contractsView(contracts) : maintenance ? maintenanceView(maintenance) : business ? businessView(business,place.role) : chat ? chatView(chat,place.query) : calendar ? calendarView(calendar,data) : fieldJob ? fieldJobView(fieldJob,place.query.get('appt')) : myDay ? myDayView(myDay) : users ? usersView(users) : staff ? teamView(staff,data.bookings) : myLeads ? myLeadsView(myLeads) : workforce ? workforceView(workforce,place.path) : leaderboard ? leaderboardView(leaderboard) : contest ? contestsView(contest,place.role) : tickets ? ticketsView(tickets) : leads ? leadsView(leads) : jobLogs ? jobLogsView(jobLogs,place.role) : engagement ? engagementView(engagement,place.path) : utilities ? utilitiesView(utilities,place.path,place.role) : communications ? communicationsView(communications,place.path) : drilldowns ? drilldownView(drilldowns,place.path,place.role) : support ? supportPagesView(support,place.path,place.role) : reportHub ? reportHubView(reportHub,place.role) : staffReport ? staffReportsView(staffReports,place.path,place.role) : compliance ? complianceView(compliance,place.path) : adminTools ? adminToolsView(adminTools,place.path) : rootSettings ? rootSettingsView(rootSettings,place.role,place.query,accountName) : lunch ? lunchView(lunch,place.path.split('/')[3]) : place.path==='/settings/'&&place.role!=='company_admin' ? accessDeniedView(place.path,place.role,['company_admin']) : financeSettings ? financeSettingsView(financeSettings,place.path,place.role,place.query) : disputes ? disputesView(disputes,place.path,place.role) : billing ? billingView(billing,invoices,payments,place.role,place.path) : payments ? paymentsView(payments,invoices,place.role,place.query) : invoices ? invoicesView(invoices,place.query) : customerMatch ? customerDetailView(customersData,histories,customerMatch[1],place.role) : treatmentRoute ? treatmentView(settingsData,place.path,place.role) : settingsData ? settingsView(settingsData,place.path,place.role) : resourceKind ? resourcesView(resourcesData,resourceKind) : locationMatch ? locationsView(locationData,locationMatch[1],place.role) : place.path === '/customers/' ? customersView(customersData,place.role,place.query) : place.path === '/reminders/' ? remindersView(data) : place.path === '/notifications/' ? notificationsView(notificationData,catalog,place.role) : bookingsView(data, place.query, accountName)) : null;
+    // お客様を追加 and 予約を作る stand in the place of the screen they were opened from; its name and ⓘ stay in the head.
+    const asked = roughMode(place.query) && !hidden && (roughView || owned) ? formAsked(place) : '', query = asked ? new URLSearchParams({ rough: '1' }) : place.query;
+    const screen = roughView ? roughView(accountName, place.role, query) : owned ? (place.path==='/business-manager/'&&place.role!=='company_admin'?accessDeniedView(place.path,place.role,['company_admin']):inbox ? inboxView(inbox) : dashboard ? dashboardView(dashboard,place.query) : bi ? biView(bi) : csrDashboard ? csrDashboardView(csrDashboard) : contractDocuments ? contractDocumentsView(contractDocuments) : contracts ? contractsView(contracts) : maintenance ? maintenanceView(maintenance) : business ? businessView(business,place.role) : chat ? chatView(chat,place.query) : calendar ? calendarView(calendar,data) : fieldJob ? fieldJobView(fieldJob,place.query.get('appt')) : myDay ? myDayView(myDay) : users ? usersView(users) : staff ? teamView(staff,data.bookings) : myLeads ? myLeadsView(myLeads) : workforce ? workforceView(workforce,place.path) : leaderboard ? leaderboardView(leaderboard) : contest ? contestsView(contest,place.role) : tickets ? ticketsView(tickets) : leads ? leadsView(leads) : jobLogs ? jobLogsView(jobLogs,place.role) : engagement ? engagementView(engagement,place.path) : utilities ? utilitiesView(utilities,place.path,place.role) : communications ? communicationsView(communications,place.path) : drilldowns ? drilldownView(drilldowns,place.path,place.role) : support ? supportPagesView(support,place.path,place.role) : reportHub ? reportHubView(reportHub,place.role) : staffReport ? staffReportsView(staffReports,place.path,place.role) : compliance ? complianceView(compliance,place.path) : adminTools ? adminToolsView(adminTools,place.path) : rootSettings ? rootSettingsView(rootSettings,place.role,place.query,accountName) : lunch ? lunchView(lunch,place.path.split('/')[3]) : place.path==='/settings/'&&place.role!=='company_admin' ? accessDeniedView(place.path,place.role,['company_admin']) : financeSettings ? financeSettingsView(financeSettings,place.path,place.role,place.query) : disputes ? disputesView(disputes,place.path,place.role) : billing ? billingView(billing,invoices,payments,place.role,place.path) : payments ? paymentsView(payments,invoices,place.role,place.query) : invoices ? invoicesView(invoices,place.query) : customerMatch ? customerDetailView(customersData,histories,customerMatch[1],place.role) : treatmentRoute ? treatmentView(settingsData,place.path,place.role) : settingsData ? settingsView(settingsData,place.path,place.role) : resourceKind ? resourcesView(resourcesData,resourceKind) : locationMatch ? locationsView(locationData,locationMatch[1],place.role) : place.path === '/customers/' ? customersView(customersData,place.role,place.query) : place.path === '/reminders/' ? remindersView(data) : place.path === '/notifications/' ? notificationsView(notificationData,catalog,place.role) : bookingsView(data, query, accountName)) : null;
+    if (asked) screen.dispose?.();
+    const view = asked ? { title: screen.title, titleIcon: screen.titleIcon, headTip: screen.headTip, form: true, ...({ customer: customerPage, edit: editPage, booking: bookingPage })[asked](accountName, place.query) } : screen;
     app.classList.toggle('workspace-app',Boolean(view?.workspace));
     if(view?.workspace){const frame=workspaceFrame(view,place,accountName,catalog);const kept=menuScroll();app.replaceChildren(...frame.nodes);keepMenuScroll(kept);view.mount();dispose=()=>frame.dispose();document.title=view.title+'｜SUKIMAKUN';return;}
     const menuLabel = roughMode(place.query) ? navItems.find(item => item.route === place.path)?.label || roughLabel(place.path) || null : null;
-    const title = menuLabel || view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || '予約一覧');
+    const title = menuLabel || view?.title || (!knownPath ? 'ページが見つかりません' : hidden ? '表示できない画面' : place.path === '/notifications/' ? '通知' : navItems.find(item => item.route === place.path)?.label || (roughMode(place.query) ? '表示できない画面' : '予約一覧'));
     const hamburger = button(icon('bars'), () => { const open = sidebar.classList.toggle('open'); hamburger.setAttribute('aria-expanded', String(open)); }, { class: 'hamburger', 'aria-label': 'メニュー', 'aria-expanded': 'false' });
     let closePopover = null;
     // The new screens' bell counts what needs the person now (rough-bell.js); the old screens keep their own.
@@ -255,25 +268,31 @@ async function render() {
       if (closePopover && bell.getAttribute('aria-expanded') === 'true') { closePopover(); closePopover = null; }
       else closePopover = roughBell ? roughBellPopover(bell, accountName, place.role) : notificationPopover(bell, place.role);
     }, { class: 'bell', 'aria-label': roughBell ? '通知（' + bellCount + '件）' : '通知', 'aria-expanded':'false', disabled: !roughBell && !data });
-    // Work done on the page (作業終了, 受け取りを記録…) changes the count without a move to another page, so it is read again now and then.
-    const countBell = () => showBellCount(bell, accountName, place.role);
+    // Work done on the page (作業完了, 受け取りを記録…) changes the count without a move to another page, so it is read again now and then.
+    const countBell = () => { showBellCount(bell, accountName, place.role); sayWaiting(); };
     const recount = roughBell ? setInterval(countBell, 2000) : null;
-    // A screen without its own way to draw itself again (an opened customer…) is opened again in its place.
-    const refresh = roughBell && view && refreshes(place.path) ? refreshButton(view.refresh || render, countBell) : null;
-    const header = el('header', { class: 'page-header ' + (view?.headerClass||'') + (view?.compactHeader ? ' settings-header' : '') + (place.path === '/reminders/' ? ' reminders-header' : '') }, hamburger, el('h1', {}, icon(view?.titleIcon || (['/reminders/','/notifications/'].includes(place.path) ? 'bell' : 'clipboard-list')), view?.heading || ' ' + title),
-      view?.headerExtra,
+    // A screen without its own way to draw itself again (an opened customer…) is opened again in its place; a page being
+    // written in stays as it is, and only the bell is read again.
+    const refresh = roughBell ? refreshButton(view?.refresh || (view?.form ? () => {} : drawAgain(render)), countBell) : null;
+    // The new screens take the picture beside their name from the left menu, so the two never differ.
+    const header = el('header', { class: 'page-header ' + (roughBell ? 'is-tworow ' : '') + (view?.headerClass||'') + (view?.compactHeader ? ' settings-header' : '') + (place.path === '/reminders/' ? ' reminders-header' : '') }, hamburger, view?.headBack, el('h1', {}, icon((roughMode(place.query) && view && menuIcons[view.menu || place.path]) || view?.titleIcon || (['/reminders/','/notifications/'].includes(place.path) ? 'bell' : 'clipboard-list')), view?.heading || ' ' + (view?.pageTitle || title)),
+      roughBell ? null : view?.headerExtra,
       view?.add ? button([icon('plus'), ' '+(view.addLabel || '予約を追加')], () => view.add(), { class: 'primary add-booking' }) : null,
-      roughBell && view ? screenGear(place.path, place.role) : null, refresh, bell);
+      roughBell ? view?.headerExtra : null,
+      view?.headerCsv ? el('div', { class: 'rough-head-csv' }, view.headerCsv) : null,
+      // Every part keeps one place on every screen and for every role (rough-head.css); 更新 is always there, and without a cog its room stays empty.
+      bell, refresh, roughBell ? screenGear(place.path, place.role) : null);
     // A screen's own ⓘ stands right beside its name.
     if (view?.headTip) header.querySelector('h1').append(view.headTip);
     const pending = el('section', { class: 'migration-notice' }, el('h2', { text: !knownPath ? 'このページはありません' : hidden ? 'この業者には出していない画面です' : canOpen(catalog,place) ? 'この画面は移行作業中です' : 'この役割では' + (roughLabel(place.path) || navItems.find(item => item.route === place.path)?.label || 'この画面') + 'を利用できません' }),
       // A role that cannot open the screen (CLAUDE.md 6項「権限がない部分の見せ方」).
       el('p', { text: !knownPath || hidden ? 'メニューから利用する画面を選んでください。' : canOpen(catalog,place) ? 'このローカル版は独自実装の動作比較用です。公開中の既存画面と全機能は保持されています。' : '権限で制限されています。管理者権限以上のスタッフに確認してください。' }));
     const foldButton = miniToggle();
-    const kept = menuScroll(), was = app.querySelector('main')?.dataset.route;
+    const kept = menuScroll(), before = app.querySelector('main')?.dataset, was = before?.route, medium = new URLSearchParams(before?.query).get('medium');
     app.replaceChildren(sidebar, foldButton, el('main', {'data-route':place.role+'|'+place.path,'data-query':place.query.toString()}, place.role==='csr'&&contracts?el('a',{class:'contract-documents-link',href:routeHash('csr','/contracts/documents/'),text:'契約PDF・署名情報を確認'}):null, header, view?.node || pending));
-    keepMenuScroll(kept); if (roughMode(place.query)) openFromTop(was !== place.role + '|' + place.path);
-    view?.mount(); dispose = () => { clearInterval(recount); closePopover?.(); view?.dispose(); };
+    keepMenuScroll(kept); if (roughMode(place.query)) openFromTop(was !== place.role + '|' + place.path || medium !== place.query.get('medium'));
+    view?.mount(); repaint = view?.refresh || render; if (roughMode(place.query) && !view?.form) backInPlace();
+    dispose = () => { clearInterval(recount); closePopover?.(); view?.dispose(); };
     document.title = title + '｜SUKIMAKUN';
   } catch (error) {
     if (current === generation) { dispose(); app.replaceChildren(el('p', { role: 'alert', class: 'fatal', text: '表示できませんでした：' + error.message })); }
@@ -290,6 +309,21 @@ addEventListener('click', event => {
   location.hash = '#' + role + link.getAttribute('href').slice(1);
 });
 addEventListener('hashchange', render);
+// A number box that is being written in changes its number when the wheel turns over it (the browser's own way), and a sum of money
+// would be saved a few cents off. It lets go first, and the page scrolls as anywhere else.
+addEventListener('wheel', event => {
+  const box = document.activeElement;
+  if (box?.type === 'number' && box === event.target) box.blur();
+}, { capture: true, passive: true });
+// The second press of a double click on a window that closed at the first one would land on what is under it, and open that.
+let pressedIn = null;
+addEventListener('click', event => {
+  if (event.detail > 1 && pressedIn && !(pressedIn.open && pressedIn.isConnected)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  pressedIn = event.target.closest?.('dialog') || null;
+}, true);
+// A page saved gives its place to what it made, under the windows it opened (rough-form-page.js).
+addEventListener('rough-swap', render);
+addEventListener('rough-repaint', () => repaint());
 
 addEventListener('vendor-settings', async event => {
   await render();

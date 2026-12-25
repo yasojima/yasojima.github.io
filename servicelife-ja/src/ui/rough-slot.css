@@ -34,7 +34,7 @@
 .rough-rc-name>a.rough-bk-idlink{flex:none;color:#1565c0}.rough-rc .rough-rc-name .rough-bk-clienttags{margin:0;gap:12px}.rough-rc .rough-rc-name .rough-bk-tagbox{width:auto}
 /* 担当スタッフ's page of a booking: the ID is plain words (顧客名簿 is not theirs), the phone a link as the address. */
 .rough-rc-name>.rough-rc-id{flex:none;color:var(--subtle)}.rough-rc-facts a[href^="tel:"]{color:#1565c0;text-underline-offset:3px}
-.rough-rc-place{display:flex;align-items:center;gap:10px;height:24px;margin:2px 0 10px}.rough-rc-place>button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rough-rc-place>span{flex:none;color:var(--subtle)}
+.rough-rc-place{display:flex;align-items:center;gap:10px;height:24px;margin:2px 0 10px}.rough-rc-place>.rough-bk-placelink{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rough-rc-place>span:not(.rough-bk-placelink){flex:none;color:var(--subtle)}
 .rough-rc-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rough-bookings .rough-rc-pics>.rough-media-thumb{position:relative;width:100%;height:100px;border:0;border-radius:8px;overflow:hidden;background:#eef0f3}
 .rough-rc-pics>.rough-media-thumb>svg{display:block;width:100%;height:100%}.rough-rc-pics>.rough-media-thumb:hover{filter:brightness(.94)}
@@ -44,9 +44,29 @@
 .rough-rc-facts{min-width:0;margin:0}
 .rough-rc-facts>div{display:flex;align-items:center;gap:10px;height:31px;border-bottom:1px solid #e6e9ec}.rough-rc-facts>div:last-child{border-bottom:0}
 .rough-rc-facts dt{flex:none;width:116px;font-size:12px;color:var(--subtle)}.rough-rc-facts dd{flex:1;display:flex;align-items:center;gap:8px;min-width:0;margin:0;white-space:nowrap}.rough-rc-facts dd>*{min-width:0}
-.rough-bookings .rough-rc-facts .rough-bk-fieldsedit{flex:none;width:28px;height:28px;min-height:0}
+.rough-bookings .rough-rc-facts .rough-bk-fieldsedit{flex:none;width:28px;height:28px;min-height:0;margin-left:auto}
 @media(max-width:900px){.rough-rc{grid-template-columns:minmax(0,1fr);gap:14px}.rough-rc-name{height:auto;flex-wrap:wrap;gap:4px 12px}}
 /* The name band: with the address gone, the date stands a little larger, parted from the name by a hairline. */
 .rough-bk-widepage .rough-bk-jobinfo{align-items:center;align-self:center;margin-left:16px;padding-left:18px}
 .rough-bk-widepage .rough-bk-jobinfo::before{content:'';flex:none;width:1px;height:22px;margin:0 4px 0 -18px;background:#cfd5da}
 .rough-bk-widepage .rough-bk-jobwhen{font-size:16px;font-weight:600;line-height:24px}
+
+/* 受け取り: every column but the two texts keeps its width, so a long メモ is cut with 「…」 and the amount and the 「…」 button stay in the card. */
+.rough-bk-payrows .rough-bk-lines{table-layout:fixed;min-width:744px}.rough-bk-payrows .rough-bk-lines :is(th,td){white-space:nowrap}
+.rough-bk-payrows .rough-bk-lines th:nth-child(1){width:132px}.rough-bk-payrows .rough-bk-lines th:nth-child(3){width:168px}.rough-bk-payrows .rough-bk-lines th:nth-child(4){width:104px}.rough-bk-payrows .rough-bk-lines th:nth-child(6){width:100px}.rough-bk-payrows .rough-bk-lines th:nth-child(7){width:52px}
+/* Opened from a line of the total: the card's own heading clears the name band that stays at the top. */
+.rough-bk-bill{scroll-margin-top:86px}
+
+/* 予約のページ: a notice stands left of the button at the right end of a card, so the next step can be pressed while it shows. */
+@media(min-width:1000px){
+ :root:has(.rough-bk-flowcards) body>.local-toast{right:132px;max-width:384px}
+ :root:has(.rough-bk-flowcards):has(:where(.rough-bk-bill .rough-bk-parttools>.primary)) body>.local-toast{right:212px;max-width:384px}
+ :root:has(.rough-bk-flowcards) body.has-undo>.local-toast:not(.is-undo){bottom:calc(var(--undo-room,80px) - 8px)}
+}
+/* With メモ beside the cards, it stands over that column instead: narrow, its words above its buttons. (With スキマくんAI's column open the page keeps the place above.) */
+@media(min-width:1236px) and (max-width:1727px){:root:has(.rough-bk-flowcards) body.sidebar-mini:not(.ai-dock)>.local-toast{right:68px;max-width:244px}:root:has(.rough-bk-flowcards) body.sidebar-mini:not(.ai-dock)>.local-toast.is-undo{flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}:root:has(.rough-bk-flowcards) body.sidebar-mini:not(.ai-dock)>.local-toast.is-undo>span:first-child{flex:1 0 100%}}
+@media(min-width:1412px) and (max-width:1727px){:root:has(.rough-bk-flowcards) body:not(.ai-dock)>.local-toast{right:68px;max-width:244px}:root:has(.rough-bk-flowcards) body:not(.ai-dock)>.local-toast.is-undo{flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}:root:has(.rough-bk-flowcards) body:not(.ai-dock)>.local-toast.is-undo>span:first-child{flex:1 0 100%}}
+@media(min-width:1728px){:root:has(.rough-bk-flowcards) body>.local-toast{right:68px}}
+/* 予約一覧 › CSVを取り込む: the columns of the check (rough-bookings-csv.js); サービス内容 takes the rest. */
+.rough-bk-import .rough-cs-importtable th:nth-child(2){width:112px}.rough-bk-import .rough-cs-importtable th:nth-child(3){width:160px}.rough-bk-import .rough-cs-importtable th:nth-child(5){width:100px}
+.rough-bk-import .rough-cs-importtable th:nth-child(6){width:96px}.rough-bk-import .rough-cs-importtable th:nth-child(7){width:134px}

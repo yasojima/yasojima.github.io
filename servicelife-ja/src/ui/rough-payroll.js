@@ -90,14 +90,14 @@ export function payrollPanel({me='',paint}){
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分の勤務の記録を承認しました');},{class:'primary'});
   const pay=button('支払い済みにする',async()=>{const rs=chosen().filter(r=>r.wait||r.ok),n=rs.reduce((a,r)=>a+r.wait+r.ok,0),wait=rs.reduce((a,r)=>a+r.wait,0);
    if(!await confirmPopup('勤務の記録を支払い済みにする',[whoText(rs.map(r=>r.who))+'の、'+rangeText+'の勤務（'+n+'日分）を支払い済みにします。',...(wait?['未承認の'+wait+'日分も、承認してから支払い済みにします。']:[]),'まとめて元に戻すことはできません。',...fixLeft('支払い済みに')],
-    {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n1. 勤怠管理の「出退勤」で、その日の行を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n2. もう一度承認して、支払い済みにします。'}))return;
+    {tip:'給料を払った後に押します。\nスキマくんからは、給料を払いません。\n支払い済みは、まとめて元に戻せません。\n\n誤りが見つかった時：\n① 勤怠管理の「出退勤」で、その日の行を押して、記録を直します（承認と支払い済みが外れ、履歴に残ります）。\n② もう一度承認して、支払い済みにします。'}))return;
    for(const r of rs)for(const d of dates)if(d<=today){const p=punchOf(r.who,d);if(p)payPunch(r.who,d,name,nextStamp(p,NOW));}
    picked.clear();keepShifts();toast(whoText(rs.map(r=>r.who))+'：'+n+'日分を支払い済みにしました');},{class:'primary'});
   approve.disabled=!chosen().some(r=>r.wait);pay.disabled=!chosen().some(r=>r.wait||r.ok);
-  const csv=button([icon('file-csv'),' CSV'],()=>exportCsv(list,dates,today,ends),{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力'});
+  const csv=button(['CSV'],()=>exportCsv(list,dates,today,ends),{class:'rough-side rough-rep-csv','aria-label':'CSVを出力',title:'CSVを出力'});
   const lengths=partSwitch(PERIODS,period,v=>{period=v;picked.clear();paint();},'締めの期間');
   const tools=[el('span',{class:'rough-pay-picked',text:picked.size?picked.size+'人を選んでいます':'承認・支払い済みにするスタッフを選んでください'}),approve,pay,
-   infoTip('1. 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n2. 給料を払った後に「支払い済みにする」を押します。\n3. 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n稼働時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、「遅刻・欠勤」の列に入り、時間は0で出ます）。\n給与と残業は、事業所の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を勤務の内訳ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「出退勤」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
+   infoTip('① 期間の勤務の記録を確かめて、スタッフを選んで「承認」を押します。\n② 給料を払った後に「支払い済みにする」を押します。\n③ 給与ソフト・会計ソフトに入れる時は「CSV」を押します。\n\n稼働時間に、休憩（払わない時間）は入りません。\n当日欠勤・病欠・無断欠勤の日は、働いた日に入りません（CSVには、「遅刻・欠勤」の列に入り、時間は0で出ます）。\n給与と残業は、事業所の週・月度で数えます。\n休暇は、承認した休暇の日数です（期間の先の日も入ります）。CSVには、休暇の種類と、その日のいつものシフトの時間で出ます。\n\nスキマくんは給料を計算しません。\n給料・税金・年金（super）・残業の割増は、CSVを入れた給与ソフトか、税理士・会計士の方で計算します。\n\nCSVは、1日を勤務の内訳ごとの行に分けて、時間だけを出します（期間の全員）。\n\n1日ごとの出勤・中抜け・戻る・退勤は、勤怠管理の「出退勤」で見ます。\nチップは、となりの「チップ」で見て、渡した印を付けます。','締めの説明')];
   const pick=r=>{const box=el('input',{type:'checkbox','aria-label':nameOf(r.who)+'を選ぶ'});box.checked=picked.has(r.who);box.disabled=!can(r);box.addEventListener('change',()=>{box.checked?picked.add(r.who):picked.delete(r.who);paint();});return box;};
   const gone=w=>!people(name).includes(w);
   const node=el('div',{class:'table-scroll'},el('table',{class:'booking-table rough-pay-table'},

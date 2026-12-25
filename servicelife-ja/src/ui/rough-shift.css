@@ -5,6 +5,7 @@
 @import './rough-beside.css';
 @import './rough-shift-board.css';
 @import './rough-slot.css';
+@import './rough-open-times.css';
 @import './rough-week.css';
 
 /* 勤怠 (rough-shift-view.js). The rules inside the page start with .rough-shift, so they win over the shared table rules of
@@ -176,6 +177,8 @@
 /* The form handing in a period: one day a row. */
 .rough-shift-subrows{display:grid;grid-template-columns:minmax(72px,max-content) auto minmax(0,1fr) auto minmax(0,1fr);gap:6px 8px}
 .rough-shift-subrow{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center}
+/* 出勤・休み希望: one width for both, as wide as the longer word asks and 56px at least. */
+.rough-shift-subrow>.rough-press{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(56px,1fr)}
 .rough-shift-subday{white-space:nowrap;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .rough-shift-subshut{grid-column:2/-1;padding:6px 0;font-size:13px;color:#607d8b}
 .rough-shift-subrow select{width:120px;flex:1 1 120px;min-width:0}
@@ -184,7 +187,7 @@
    bottom went below the screen and could not be pressed). */
 .notification-popover.rough-bell{max-height:calc(100vh - 72px);border-radius:var(--box-r,8px);scroll-padding:46px 0 50px;overflow:auto;overscroll-behavior:contain}
 .notification-popover.rough-bell>header{position:sticky;top:0;background:#fff;z-index:2}
-.notification-popover.rough-bell>footer{position:sticky;bottom:0;background:#fff;z-index:2}
+.notification-popover.rough-bell>footer{position:sticky;bottom:0;background:#fff;z-index:2}.notification-popover.rough-bell>footer>a{color:#1565c0}
 .rough-bell-mail p{margin:0 0 8px;font-size:14px;line-height:1.6}
 .rough-bell-mailline span{color:var(--subtle)}
 .rough-bell-mailline strong{font-weight:600;word-break:break-all}
@@ -320,7 +323,7 @@
 .rough-dialog :is(.rough-palette-board,.rough-palette-bar):is(:focus,:focus-visible){outline:0;box-shadow:none}
 :is(.rough-palette-board:focus-visible .rough-palette-frame,.rough-palette-bar:focus-visible .rough-palette-knob){box-shadow:0 0 0 2px #263238}
 .rough-group-dot{display:inline-block;vertical-align:middle;width:12px;height:12px;border-radius:50%;background:var(--grp)}
-.rough-goal-base{margin:4px 0 0;text-align:center;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px auto 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
+.rough-goal-base{margin:4px 0 0;font-size:13px;color:var(--subtle)}.rough-dialog .rough-goal-every{width:fit-content;margin:8px 0 0}.rough-goal-every.is-off{color:#90a4ae;cursor:default}
 /* One line: the room under the select beside it is empty. */
 .rough-form:has(.rough-goal-every) .rough-field-error{white-space:nowrap}
 /* 目標人数を設定 (rough-goal-dialog.js): a line for each day of the week, the groups side by side. */
@@ -335,10 +338,10 @@
 .rough-goal-line.is-notice{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--border)}.rough-goal-line.is-notice[hidden]{display:none}.rough-goal-line.is-notice>.rough-goal-day{white-space:nowrap}.rough-goal-line.is-notice>:last-child{grid-column:2/-1}
 .rough-goal-line.is-fill>button{grid-column:2/-1;height:32px;min-height:0;padding-top:0;padding-bottom:0}
 .rough-shift-freesum{margin:0 0 12px;font-size:13px;line-height:20px}.rough-shift-freesum strong{margin-right:10px}
-.rough-shift .rough-shift-freelist{display:grid;gap:4px}
+.rough-shift-freelist{display:grid;gap:4px}
 .rough-shift-freeone{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;text-align:left;font-size:13px}
 .rough-shift-freeone:hover{background:#f3f5f6}
-.rough-shift-freenone{margin:8px 0;text-align:center;color:var(--subtle)}
+.rough-shift-freenone{margin:8px 0;color:var(--subtle)}
 /* With many people (15〜20) the count rows would sit far below; they stay at the bottom of the screen while the list scrolls,
    so a day short of its 目標人数 is always in sight (as the date row stays at the top). */
 .rough-shift .rough-shift-table tfoot{position:sticky;bottom:0;z-index:2;box-shadow:0 -1px 0 var(--border),0 -4px 10px rgba(0,0,0,.06)}
@@ -379,7 +382,7 @@
 .rough-shift .rough-shift-daylist thead th{text-align:left}
 /* シフト keeps an even share of the room (four columns of it), so the times after it stay put; 状態 and 打刻 take theirs from 稼働時間・早出・残業. */
 .rough-shift .table-scroll:has(>.rough-shift-daylist){container-type:inline-size}
-.rough-shift .rough-shift-daylist th.is-when{width:calc((max(100cqw,940px) - 558px)/4)}.rough-shift .rough-shift-daylist tr:has(>.is-press)>th.is-when{width:calc((max(100cqw,940px) - 630px)/4)}
+.rough-shift .rough-shift-daylist th.is-when{width:calc((max(100cqw,940px) - 558px)/4)}.rough-shift .rough-shift-daylist tr:has(>.is-press)>th.is-when{width:max(96px,calc((max(100cqw,940px) - 630px)/4))}.rough-shift .rough-shift-daylist tr:has(>.is-press)>th.is-len{width:80px}
 .rough-shift .rough-shift-daylist th.is-hm{width:50px}.rough-shift .rough-shift-daylist th.is-away{width:62px}.rough-shift .rough-shift-daylist th.is-back{width:50px}.rough-shift .rough-shift-daylist :is(th.is-len,th.is-brk,th.is-gap){text-align:right}.rough-shift .rough-shift-daylist th.is-brk{width:50px}.rough-shift .rough-shift-daylist th.is-state{width:124px}.rough-shift .rough-shift-daylist th.is-press{width:96px}
 .rough-shift .rough-shift-daylist :is(thead th,td){padding-left:6px;padding-right:6px}
 .rough-shift .rough-shift-daylist :is(.is-time,.is-num){font-variant-numeric:tabular-nums}.rough-shift .rough-shift-daylist td.is-num{text-align:right}
@@ -513,14 +516,13 @@
    buttons (2026-12-16 本人「兄弟関係ではあるけど、別のシステムになる…そこを強調したかった」). */
 .rough-dakoku-open{display:inline-flex;align-items:center;height:36px;padding:0 28px;border:1px solid var(--sidebar);border-radius:7px;background:var(--sidebar);color:#fff;font-size:13px;font-weight:600;text-decoration:none}
 .rough-dakoku-open:hover{background:#164d1a}
-/* In the middle of the page's head, apart from the bell (2026-12-15 本人「鈴の通知の部分と、配置が結構被っちゃう…真ん中ら辺に一回配置してみようか」). */
-@media(min-width:900px){.is-rough .page-header:has(>.rough-dakoku-open){position:relative}.page-header>.rough-dakoku-open{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
 .dk-table tbody tr{height:44px}
 
 .rough-shift .rough-shift-table.is-long .rough-shift-group .rough-shift-grouplabel{position:sticky;left:14px}
 /* The pay period line of the shift forms and of 担当スタッフ. */
 .rough-shift-paysum.is-form{display:flex;align-items:flex-start;gap:6px;margin:0;padding:8px 12px;border-radius:8px;background:#f3f9f3;font-size:13px;font-weight:600;color:var(--ink)}
 .rough-shift-paysum.is-form p{margin:0;line-height:20px}
+.rough-shift-paysum.is-form+.rough-shift-alert{margin-top:10px}
 /* 打刻くん: the photo consent (asked once, on the punch screen; shown in the settings). */
 .dk-main:has(.dk-consent){max-width:900px}
 .dk-table .dk-consent{width:250px}
@@ -636,7 +638,6 @@
 .rough-shift .rough-shift-cell.is-long{letter-spacing:-.5px}
 /* 担当スタッフ's own steps (休暇を申請・シフトを提出), at the top of the page on every tab. */
 .rough-shift-ownrow{display:flex;gap:8px;white-space:nowrap}.rough-shift-ownrow>button.primary{height:36px;min-height:0;padding:0 16px;border-radius:var(--box-r);font-size:13px}
-@media(min-width:900px){.is-rough .page-header:has(>.rough-shift-ownrow){position:relative}.page-header>.rough-shift-ownrow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
 /* 夜勤: 「翌日 12/11（金）」 beside 終了, and how long it is under the times (rough-shift-view.js nightHint). */
 .rough-dialog .rough-shift-nexttag{display:inline-block;margin-left:8px;padding:0 6px;border-radius:4px;background:#eceff1;color:#455a64;font-size:12px;font-weight:600;line-height:18px;vertical-align:1px}
 .rough-dialog .rough-shift-nexttag[hidden],.rough-dialog .rough-shift-nightline[hidden]{display:none}

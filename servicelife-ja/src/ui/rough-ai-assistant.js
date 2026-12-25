@@ -1,3 +1,5 @@
+import {STATE} from './rough-bell-kinds.js';
+import {round2} from './rough-cents.js';
 import {el,button,icon} from './elements.js';
 import {ask,maySee,jobsFor,OUT_OF_SCOPE,roomFor,ACT_SAVE,ACT_UNDO,canUndo} from './rough-ai-agent.js';
 import {dueState,DUE_TABS} from './rough-assets.js';
@@ -192,7 +194,7 @@ export function roughAssistant(){
   Object.assign(root.style,{left:(W-w-16)+'px',top:(H-h-12)+'px',bottom:'auto'});Object.assign(panel.style,{width:w+'px',height:h+'px'});}
  // Enter sends, Shift+Enter starts a new line; Enter that confirms Japanese input never sends.
  box.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey)return;e.preventDefault();submit();});
- // A card's link (予約一覧で開く) goes to that screen; the window closes so the screen is seen.
+ // A card's link (予約を表示) goes to that screen; the window closes so the screen is seen.
  feed.addEventListener('click',e=>{if(e.target.closest?.('.rough-chat-ref a[href^="#"]'))setOpen(false);});
  // Esc closes it wherever the focus is, unless a dialog is open (that Esc belongs to the dialog).
  document.addEventListener('keydown',e=>{if(!open||docked||e.key!=='Escape'||e.isComposing||e.defaultPrevented||e.target.closest?.('dialog')||document.querySelector('dialog[open]'))return;e.preventDefault();const inside=panel.contains(document.activeElement);setOpen(false);if(inside&&launcher.isConnected)launcher.focus();});
@@ -293,12 +295,12 @@ export function roughAssistant(){
   // Done for the person (yes said): what it is now, its page, and 取り消す.
   if(a.confirmed||a.job==='undo')return resultCard(a,m);
   if(a.job==='act')return actCard(a,m);
-  if(a.job==='expense'){const d=a.draft,doing='「経費を追加」に入れて開きます（最後の「'+sendWord(d.pay)+'」はあなたが押します）';
+  if(a.job==='expense'){const d=a.draft,doing='経費の「新規追加」に入れて開きます（最後の「'+sendWord(d.pay)+'」はあなたが押します）';
    // Nothing changed: only the question; the draft above stays as it is.
    if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：金額は80ドル、会社の支払い）。'}),a.who?whoPaid(m):'');
    const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.fromPhoto?'今、私が領収書の写真から経費の下書きを作りますね。':a.say||'経費の下書きを作りました。';
    return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:said}),
-    el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},field('支払った人',d.pay||'（まだ）',a),field('支払日',dayText(d.day),a),field('種類',d.kind||'（まだ）',a),field('金額',d.sum?money(d.sum):'（まだ）',a),d.vendor?field('支払先',d.vendor,a):'',d.car?field('車両',d.car,a):'',d.memo?field('メモ',d.memo,a):'',d.route&&d.pay===PAYS[0]?field('承認先',d.route,a):'',
+    el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},field('支払った人',d.pay||'未入力',a),field('支払日',dayText(d.day),a),field('種類',d.kind||'未入力',a),field('金額',d.sum?money(d.sum):'未入力',a),d.vendor?field('支払先',d.vendor,a):'',d.car?field('車両',d.car,a):'',d.memo?field('メモ',d.memo,a):'',d.route&&d.pay===PAYS[0]?field('承認先',d.route,a):'',
      a.check?.length?el('p',{class:'rough-ai-warn',text:a.check.join('・')+'は読み取りがあいまいです。確かめてください。'}):'',
      a.fromPhoto&&!m.done?el('p',{class:'rough-ai-sub',text:'写真から読んだ金額・日付は、領収書と見比べてください。開いた画面の「領収書」にも同じ写真を付けてください。'}):'',
      m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):m.done?'':yesButtons(m,!a.missing?.length)),
@@ -308,7 +310,7 @@ export function roughAssistant(){
    if(a.unclear)return bubble('ai',el('p',{text:a.hint||'どこを直すか分かりませんでした（例：期日は金曜、担当は〇〇さん）。'}));
    const said=a.edited?.length?'直しました（'+a.edited.join('・')+'）。':a.say||'タスクの下書きです。';
    return bubble('ai',a.edited?.length?'':guideLine(a.guide),el('p',{text:said}),
-    el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},solo()?'':field('担当',d.who,a),field('内容',d.text||'（まだ）',a),field('期日',dayText(d.due),a),
+    el('div',{class:'rough-ai-card'+(m.done?' is-done':'')},solo()?'':field('担当',d.who,a),field('内容',d.text||'未入力',a),field('期日',dayText(d.due),a),
      m.done||!d.text?'':yesButtons(m),
      m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):''),
     m.done?'':el('p',{class:a.missing?.length?'rough-ai-warn':'',text:nextAsk(a,doing)}));}
@@ -370,7 +372,7 @@ export function roughAssistant(){
   const f=a.figures,p=a.prev,keys=['sales','spent','staff',...(f.fees!=null?['fees']:[]),'profit'],name=MONEY_NAME[a.what],when=a.period.label+'（'+span(a.period)+'）';
   // As the 定期送信's mail: 売上 $X（GST抜き）, 利益 $X（GST抜きで、経費・人件費・決済の手数料を引いた額）.
   const tag=a.gst?'（GST抜き）':'',how=a.what==='profit'?'（'+(a.gst?'GST抜きで、':'')+'経費・人件費・決済の手数料を引いた額）':tag;
-  const said=p&&p.figures?when+'の'+name+'は '+signed(f[a.what])+'、'+p.label+'（'+span(p)+'）は '+signed(p.figures[a.what])+' です（'+(f[a.what]-p.figures[a.what]>=0?'+':'−')+money(Math.abs(Math.round((f[a.what]-p.figures[a.what])*100)/100))+'）。'+(a.gst?'金額はGST抜きです。':'')
+  const said=p&&p.figures?when+'の'+name+'は '+signed(f[a.what])+'、'+p.label+'（'+span(p)+'）は '+signed(p.figures[a.what])+' です（'+(f[a.what]-p.figures[a.what]>=0?'+':'−')+money(Math.abs(round2(f[a.what]-p.figures[a.what])))+'）。'+(a.gst?'金額はGST抜きです。':'')
    :when+'の'+name+'は '+signed(f[a.what])+(a.what==='profit'?' です'+how+'。':tag+' です。');
   const rows=a.byKind?a.byKind.map(x=>[cell(x.kind),cell(x.n+'件',true),cell(money(x.sum),true)]).concat([[cell('合計',false,true),cell('',true),cell(money(f.spent),true,true)]])
    :keys.map(k=>[cell(MONEY_NAME[k],false,k===a.what),cell(signed(f[k]),true,k===a.what),...(p&&p.figures?[cell(signed(p.figures[k]),true)]:[])]);
@@ -385,33 +387,33 @@ export function roughAssistant(){
  }
  // The other numbers of 集計レポート (キャンセル・未払い・入金・新しい予約・チップ・広告・返金): the number, the one
  // before when asked, and the bookings behind it (at most 10 here; the rest in the report).
- const FIG={late:['期日切れの請求書','期日',x=>x.due,'送った請求書のうち、支払いの期日を過ぎて、まだ受け取っていない金額です（今の時点）。作業の前の支払い（決済リンク）は請求書ではないので、「支払いの期日切れ」として別に数えます。'],
+ const FIG={late:['期日切れの請求書','期日',x=>x.due,'送った請求書のうち、支払いの期日を過ぎて、まだ受け取っていない金額です（今の時点）。作業の前の支払い（決済リンク）は請求書ではないので、「決済の期日切れ」として別に数えます。'],
   soon:['期日が近い請求書','期日',x=>x.due,'送った請求書のうち、支払いの期日が今日か明日で、まだ受け取っていない金額です。作業の前の支払い（決済リンク）は別に数えます。'],
   fees:['決済の手数料','',null,'決済会社（カードなど）が、受け取ったお金から差し引いた手数料です（受け取った日で数えます）。利益から引きます。'],
   payDays:['入金までの日数','',null,'期間に支払われた請求書の、発行した日から支払われた日までの日数の平均です（その場で受け取った領収書は入りません）。'],
   cancel:['キャンセル','取り消した日',x=>x.day,'キャンセルは、取り消した日で数えます。金額は予約の金額です。'],
-  unpaid:['未払い','期日',x=>x.due?short(x.due):'','請求したお金のうち、まだ受け取っていない金額です（今の時点。まだ請求していないお金と、回収不能にしたものは入りません）。'],
-  collected:['入金','入金日',x=>x.day,'入金は受け取った日で数え、返金は引きます。'],refund:['返金','返金日',x=>x.day,'返金は、返した日で数えます。'],
+  unpaid:['未払い','期日',x=>x.due?short(x.due):'','請求したお金のうち、まだ受け取っていない金額です（今の時点。まだ請求していないお金と、貸し倒れにしたものは入りません）。'],
+  collected:['入金','入金日',x=>x.day,'入金は受け取った日で数え、返金は引きます。'],refund:['返金','返金日',x=>x.day,'カードの返金は、完了した日で数えます。'],
   booked:['新しい予約','予約日',x=>x.day,'新しい予約は、日時が確定した日で数えます（定期の2回目からは入りません）。'],
-  tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'広告の媒体は、媒体ごとに作ったリンクから来た受付だけを数えます。']};
+  tip:['チップ','日',x=>x.day,'チップは売上とは別に数えます。'],ad:['広告からの予約','',null,'媒体のリンクから来た受付だけを数えます。前にも予約があるお客様の予約を事業所が作った時は、入れません。']};
  const noCell=no=>el('th',{scope:'row',style:'padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;font-weight:400;white-space:nowrap'},
-  opensBookings(who.role)?el('a',{href:bookingHref(no),text:no,onclick:()=>setOpen(false)}):no);
+  no&&opensBookings(who.role)?el('a',{href:bookingHref(no),text:no,onclick:()=>setOpen(false)}):no||'—');
  const figText=(what,v)=>what==='fees'?money(v.sum):what==='payDays'?'平均 '+v.days+'日（'+v.n+'件）':what==='booked'?v.n+'件':what==='ad'?v.n+'件（'+money(v.sum)+'）':v.n+'件（'+signed(v.sum)+'）';
  function figureCard(a){
   const [name,dayHead,dayOf,note]=FIG[a.what],v=a.value,p=a.prev,when=a.period?a.period.label+'（'+span(a.period)+'）':'今の時点';
   const has=x=>a.what==='fees'?x.sum>0:a.what==='payDays'?x.days!=null:x.n;
-  const said=when+'の'+name+'は '+(has(v)?figText(a.what,v)+(a.what==='fees'&&a.gst?'（GST抜き）':''):'ありません')+(a.what==='ad'&&v.cost?'、広告費は '+money(v.cost):'')+(a.pay?'、'+(a.what==='late'?'支払いの期日切れ':'期日が近い支払い')+'は '+(a.pay.value.n?figText(a.what,a.pay.value):'ありません'):'')+(p?'、'+p.label+'（'+span(p)+'）は '+(has(p.value)?figText(a.what,p.value):'なし'):'')+(has(v)||p||a.pay?.value.n?' です。':'。');
+  const said=when+'の'+name+'は '+(has(v)?figText(a.what,v)+(a.what==='fees'&&a.gst?'（GST抜き）':''):'ありません')+(a.what==='ad'&&v.cost?'、広告費は '+money(v.cost):'')+(a.pay?'、'+(a.what==='late'?'決済の期日切れ':'期日が近い支払い')+'は '+(a.pay.value.n?figText(a.what,a.pay.value):'ありません'):'')+(p?'、'+p.label+'（'+span(p)+'）は '+(has(p.value)?figText(a.what,p.value):'なし'):'')+(has(v)||p||a.pay?.value.n?' です。':'。');
   const shown=a.list.slice(0,10),day=d=>!d?'—':/^\d{4}-/.test(d)?short(d):d;
   const table=a.what==='ad'?grid(['媒体','受付','予約','予約の金額','広告費'],a.list.map(x=>[cell(x.medium),cell(x.asked+'件',true),cell(x.jobs+'件',true),cell(money(x.revenue),true),cell(x.cost==null?'—':money(x.cost),true)]))
-   :shown.length?grid(['受付番号','お客様',dayHead,...(a.what==='collected'||a.what==='refund'?['支払方法']:[]),...(a.what==='booked'?[]:['金額'])],
+   :shown.length?grid(['受付番号','お客様',dayHead,...(a.what==='collected'||a.what==='refund'?['支払い方法']:[]),...(a.what==='booked'?[]:['金額'])],
     shown.map(x=>[noCell(x.no),cell(x.name),cell(day(dayOf(x)),true),...(a.what==='collected'||a.what==='refund'?[cell(x.how||'',true)]:[]),...(a.what==='booked'?[]:[cell(signed(x.sum),true)])])):'';
   return bubble('ai',el('p',{text:said}),
    el('div',{class:'rough-ai-card'},table,a.list.length>10&&a.what!=='ad'?el('p',{class:'rough-ai-sub',text:'ほか '+(a.list.length-10)+'件は、集計レポートで見られます。'}):'',
-    a.pay?.list.length?[head(a.what==='late'?'支払いの期日切れ（作業の前の決済リンク）':'期日が近い支払い（作業の前の決済リンク）'),
+    a.pay?.list.length?[head(a.what==='late'?'決済の期日切れ（作業の前の決済リンク）':'期日が近い支払い（作業の前の決済リンク）'),
      grid(['受付番号','お客様','期日','金額'],a.pay.list.slice(0,10).map(x=>[noCell(x.no),cell(x.name),cell(day(x.due),true),cell(signed(x.sum),true)]))]:'',
     a.tipBy?.length?[head('人ごと（管理者権限以上だけに出します）'),grid(['スタッフ','渡す額','直接\nもらった額\n（申告）','合計'],a.tipBy.map(x=>[cell(x.who),cell(money(x.company),true),cell(money(x.own),true),cell(money(x.sum),true,true)]))]:'',
-    el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求と入金」と同じ分け方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
-    el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
+    el('p',{class:'rough-ai-sub',text:(a.what==='late'||a.what==='soon'?'日報・ダッシュボード・集計レポートの「請求と入金」と同じ分け方です。':a.what==='ad'?'日報・週報・広告媒体の画面と同じ数え方です。':'日報・週報・集計レポートと同じ数え方です。')+note}),
+    el('div',{class:'rough-ai-acts'},openButton(a.open||'/reports/'))));
  }
  // 勤怠の傾向 (rough-attendance.js; 管理者権限以上 only): the people at the top in words, the table, and the button to
  // 集計レポート's 「勤怠」 tab, where everyone is side by side (2026-12-14 本人「集計を取るものなんだから」).
@@ -436,14 +438,14 @@ export function roughAssistant(){
     el('div',{class:'rough-ai-acts'},attButton())));
  }
  // 「なぜ減った？」: the reason is not guessed; the numbers that moved are shown, from the same parts as the reports.
- const REASON_ROWS=[['sales','売上','money'],['done','作業終了','count'],['avg','平均単価','money'],['booked','新しい予約','count'],['cancelN','キャンセル','count'],['collected','入金','money'],['spent','経費','money'],['staff','人件費','money'],['profit','利益','money']];
+ const REASON_ROWS=[['sales','売上','money'],['done','作業完了','count'],['avg','平均単価','money'],['booked','新しい予約','count'],['cancelN','キャンセル','count'],['collected','入金','money'],['spent','経費','money'],['staff','人件費','money'],['profit','利益','money']];
  function reasonCard(a){
   const f=a.period.figures,g=a.prev.figures,val=(v,k)=>v==null?'—':k==='money'?signed(v):v+'件';
-  const diff=(x,y,k)=>x==null||y==null?'—':Math.abs(x-y)<0.005?'±0':(x>y?'+':'−')+(k==='money'?money(Math.abs(Math.round((x-y)*100)/100)):Math.abs(x-y)+'件');
+  const diff=(x,y,k)=>x==null||y==null?'—':Math.abs(x-y)<0.005?'±0':(x>y?'+':'−')+(k==='money'?money(Math.abs(round2(x-y))):Math.abs(x-y)+'件');
   return bubble('ai',el('p',{text:'理由までは分かりません。'+a.period.label+'（'+span(a.period)+'）と'+a.prev.label+'（'+span(a.prev)+'）の数字を並べます。太字が動いた数字です。'}),
    el('div',{class:'rough-ai-card'},grid(['項目',a.period.label,a.prev.label,'差'],REASON_ROWS.map(([k,label,kind])=>{const moved=f[k]!=null&&g[k]!=null&&Math.abs(f[k]-g[k])>=0.005;
      return [cell(label,false,moved),cell(val(f[k],kind),true,moved),cell(val(g[k],kind),true),cell(diff(f[k],g[k],kind),true,moved)];})),
-    el('p',{class:'rough-ai-sub',text:'売上＝作業終了の件数×平均単価です。集計レポートと同じ計算です。'}),
+    el('p',{class:'rough-ai-sub',text:'売上＝作業完了の件数×平均単価です。集計レポートと同じ計算です。'}),
     el('div',{class:'rough-ai-acts'},openButton('/reports/'))));
  }
  // シフト (rough-ai-shift.js): the draft to hand in, one person's, everyone's and who has not handed in. The part asked about first,
@@ -491,7 +493,7 @@ export function roughAssistant(){
     el('div',{class:'rough-chat-refsub',text:n?'初期設定から'+n+'日変えています。':'初期設定のとおりです。'}),d.note?el('div',{class:'rough-chat-refsub',text:'メモ：'+d.note}):''),
    ...(a.notes||[]).map(t=>el('p',{class:'rough-ai-sub',text:t})),
    a.long?.length&&!m.done?el('p',{class:'rough-ai-warn',text:a.long.join('・')+'は、16時間を超えています。時刻を確かめてください。'}):'',
-   a.late&&!m.done?el('p',{class:'rough-ai-warn',text:'提出期限（'+a.close+'）を過ぎています。遅れて提出として届きます。'}):'',
+   a.late&&!m.done?el('p',{class:'rough-ai-warn',text:'締め切り（'+a.close+'）を過ぎています。このまま提出すると、「遅れて提出」と表示されます。'}):'',
    m.done==='cancel'?el('p',{class:'rough-ai-sub',text:'やめました。'}):m.done==='replaced'?el('p',{class:'rough-ai-sub',text:'直した下書きが下にあります。'}):m.done?'':yesButtons(m,ready),
    m.done?'':el('p',{class:ready?'':'rough-ai-warn',text:next}));
  }
@@ -520,8 +522,8 @@ export function roughAssistant(){
    a.without?el('p',{class:'rough-ai-sub',text:'ほかの予約'+a.without+'件には、'+word+'は入っていません。'}):'',a.more?el('p',{class:'rough-ai-sub',text:'ほかにも予約があります。日付か受付番号を足すと絞れます。'}):'',...nextStep(list.map(b=>b.no)));
  }
  const refBoxOf=(b,list)=>el('div',{class:'rough-chat-ref rough-ai-ref'},el('div',{class:'rough-chat-reftop'},icon('calendar-check'),el('strong',{text:'予約'})),
-  el('div',{class:'rough-chat-refmain',text:b.no+'　'+b.name+' 様'}),el('div',{class:'rough-chat-refsub',text:b.service+'　'+(b.at?when(b.at):'日時未確定')}),
-  mediaStrip(list,b.name+' 様の写真・動画'),opensBookings(who.role)?el('a',{class:'rough-side rough-chat-refopen',href:bookingHref(b.no),text:'予約一覧で開く',onclick:()=>setOpen(false)}):'');
+  el('div',{class:'rough-chat-refmain',text:b.no+'　'+b.name+' 様'}),el('div',{class:'rough-chat-refsub',text:b.service+'　'+(b.at?when(b.at):STATE.noDate)}),
+  mediaStrip(list,b.name+' 様の写真・動画'),opensBookings(who.role)?el('a',{class:'rough-side rough-chat-refopen',href:bookingHref(b.no),text:'予約を表示',onclick:()=>setOpen(false)}):'');
  // Acting for the person (2026-12-12 本人、議事録50項「基本の動き方」; the shape is rough-ai-acts.js):
  // the steps by hand from the help, 「今、私が…しますね」, the evidence (the thing, each value now and
  // after, the papers) and the person's press. Only the press writes, through the screen's own save.
@@ -541,8 +543,8 @@ export function roughAssistant(){
   const th=t=>el('th',{scope:'col',text:t,style:'padding:3px 6px;text-align:left;color:#5b6b62;font-weight:400;border-bottom:1px solid var(--border);white-space:nowrap'});
   const line=(label,before,after,changed)=>el('tr',{},el('th',{scope:'row',text:label,style:'padding:4px 6px;text-align:left;color:#5b6b62;font-weight:400;white-space:nowrap;vertical-align:top'}),
    el('td',{text:before||'—',style:'padding:4px 6px;vertical-align:top'}),
-   el('td',{text:after||'（まだ）',style:'padding:4px 6px;vertical-align:top;font-weight:'+(changed||!after?'600':'400')+';'+(changed?'color:#1b5e20':after?'':'color:#c62828')}));
-  // A value not given yet: （まだ） while it is needed, otherwise it stays as it is.
+   el('td',{text:after||'未入力',style:'padding:4px 6px;vertical-align:top;font-weight:'+(changed||!after?'600':'400')+';'+(changed?'color:#1b5e20':after?'':'color:#c62828')}));
+  // A value not given yet: 未入力 while it is needed, otherwise it stays as it is.
   const rows=[...a.rows.map(r=>line(r.label,show(r,r.before),show(r,r.after)||(a.missing?.length?'':show(r,r.before)),!!r.after&&r.after!==r.before)),
    ...(a.docs||[]).map(x=>line(x.label,x.before,x.after,true))];
   const evidence=el('div',{class:'rough-chat-ref',style:'max-width:none;justify-items:stretch'},
@@ -570,7 +572,7 @@ export function roughAssistant(){
   if(a.job==='act'){const file=a.draft.file?docFiles.get(a.draft.file)||null:null,r=ACT_SAVE[a.kind]?.(m.answer.draft,me,who.role,file)||{ok:false,reason:'保存できませんでした。'};
    if(!r.ok){m.answer={ok:false,reason:r.reason};return;}
    const said=a.kind==='shift'?(a.proxy?a.draft.who+'さんのシフトを代わりに入力しました':a.late?'遅れて提出しました':'提出しました'):'保存しました',now='今の内容はこちらです。';
-   m.result={ref:r.ref,before:r.before,said:a.kind!=='shift'?'保存が完了しました。'+now:a.proxy?a.draft.who+'さんのシフトの入力が完了しました。'+now:'提出が完了しました。'+(a.late?'期限を過ぎているため、「遅れて提出」として届いています。':now)};asks(m,a.kind,m.answer.draft);toast(said);}
+   m.result={ref:r.ref,before:r.before,said:a.kind!=='shift'?'保存が完了しました。'+now:a.proxy?a.draft.who+'さんのシフトの入力が完了しました。'+now:'提出が完了しました。'+(a.late?'締め切りを過ぎているため、「遅れて提出」と表示されます。':now)};asks(m,a.kind,m.answer.draft);toast(said);}
   else if(a.job==='task'){const self=solo()||a.draft.who===me,t=m.answer.draft;
    const made=giveTasks({text:t.text,due:t.due,people:[solo()?'':t.who],room:t.room||roomFor(me,t.who),by:solo()?'':me});
    m.result={ref:{type:'task',id:made[0].id},said:self?'タスクの追加が完了しました。今の内容はこちらです。':'依頼が完了しました。社内チャットにも届いています。'};asks(m,'task',t);toast(self?'タスクにしました':t.who+'さんに頼みました');}
@@ -596,7 +598,7 @@ export function roughAssistant(){
  function resultCard(a,m){
   const r=m.result;
   if(!r)return bubble('ai',el('p',{text:'少し待ってください…'}));
-  if(r.waiting)return bubble('ai',el('p',{text:'「経費を追加」に入れて開きました。内容を確かめて、最後の「'+sendWord(m.answer.draft?.pay)+'」を押してください。'}));
+  if(r.waiting)return bubble('ai',el('p',{text:'経費の「新規追加」に入れて開きました。内容を確かめて、最後の「'+sendWord(m.answer.draft?.pay)+'」を押してください。'}));
   const gone=r.undone&&r.ref.type==='task';
   return bubble('ai',el('p',{text:r.said}),gone?'':r.ref.type==='shift'?shiftNow(r.ref):refCard(r.ref,who.me,who.role),
    gone?'':el('p',{class:'rough-ai-sub',text:'念のため、リンクを開いて内容をご確認ください。'}),
@@ -618,7 +620,7 @@ export function roughAssistant(){
   // With an act's draft open, the photo is its paper (証書), not a receipt.
   const doc=acting()?.takesDoc||'領収書';attach.title=doc+'の写真を付ける';attach.setAttribute('aria-label',doc+'の写真を付ける');
  }
- // 日時を決める in the talk (rough-ai-date.js): a press on that turn, or a message read as its answer. No AI is asked.
+ // 日時を確定 in the talk (rough-ai-date.js): a press on that turn, or a message read as its answer. No AI is asked.
  // The turn moved on from is closed (its buttons go), as is any other turn still open on the same booking.
  const repaint=()=>document.querySelector('.rough-refresh')?.click();
  function dateTurn(m,said,next){

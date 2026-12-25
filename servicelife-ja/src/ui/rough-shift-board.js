@@ -25,7 +25,7 @@ export function boardCell(p,d,open){
  else if(d.state==='missing'){kind='missing';top='打刻なし';under='予定 '+shift;}
  else if(p.state==='off'){kind=p.closed?'closed':'off';top=p.closed?p.text:'';}
  // ✓ 承認済み (grey 支払い済み), and a small ring for a shift changed for this day only or a record put right.
- const say=[p.draft&&kind==='plan'&&'確定前',p.changed&&'この日だけ変更',d.fixed&&'修正した記録',d.paid?'支払い済み':d.ok&&'承認済み'].filter(Boolean).join('・');
+ const say=[p.draft&&kind==='plan'&&'未確定',p.changed&&'この日だけ変更',d.fixed&&'修正した記録',d.paid?'支払い済み':d.ok&&'承認済み'].filter(Boolean).join('・');
  const inner=[el('span',{class:'rough-board-top'},top||'＋',d.paid||d.ok?el('i',{class:'rough-board-ok'+(d.paid?' is-paid':''),'aria-hidden':'true',text:'✓'}):null),under?el('span',{class:'rough-board-under',text:under}):null],cls='rough-board-cell is-'+kind+(p.draft&&kind==='plan'?' is-draft':'');
  const aria=p.aria+(d.state==='none'?'':'、'+d.aria.split('：').at(-1));
  return open?button(inner,e=>open(e.currentTarget),{class:cls,'aria-label':aria+(p.changed?'（この日だけ変更）':'')+(d.fixed?'（修正した記録）':''),title:say||null}):el('span',{class:cls,'aria-label':aria},inner);
@@ -52,14 +52,15 @@ export function dayLine(who,date,shift,now,fix,press){
 
 
 // Opens a window beside the square. open(): the window of 案A; extra: what stands at its top. Pressed outside, × or Esc: it closes at
-const SHORT={'当日欠勤':'当欠','無断欠勤':'無欠'};
+// The short words of the switch; the full ones on hover. The same however the window was opened.
+export const SHORT={'当日欠勤':'当欠','無断欠勤':'無欠'};
 // The day's window (rough-beside.js) with its choices as switches; extra: the punches of the day, on top.
 export function besideCell(cell,open,extra){
  openBeside(cell,open,box=>{
   const who=box.querySelector('.rough-shift-who');// The person and the day are the window's title, so its first line is already what is worked on.
   if(who){box.querySelector('header h2').firstChild.textContent=who.textContent.split('　今の記録')[0];who.hidden=true;}
   if(extra)who?who.after(extra(box)||''):box.querySelector('.dialog-body').prepend(extra(box)||'');
-  for(const name of ['出勤 or 休み','項目を選択','調整の依頼']){const list=box.querySelector('[data-field="'+name+'"] select')||[...box.querySelectorAll('select')].find(s=>s.getAttribute('aria-label')===name);if(list)asSwitch(list,name,SHORT);}
+  for(const name of ['出勤 or 休み','遅刻・欠勤','調整の依頼']){const list=box.querySelector('[data-field="'+name+'"] select')||[...box.querySelectorAll('select')].find(s=>s.getAttribute('aria-label')===name);if(list)asSwitch(list,name,SHORT);}
  });
 }
 
