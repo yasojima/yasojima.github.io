@@ -472,8 +472,8 @@ async function bookingFind(askModel,c,text,trace){
   tests.push(kanaName&&!c.bookings.some(byGiven)?heard:byGiven);}
  else if(kanaName)tests.push(heard);
  // Day, time and place.
- const day=dayIn(text,c.now,'near');
- if(day)tests.push(b=>(b.at||'').slice(0,10)===day);
+ const day=dayIn(text,c.now,'near'),onDay=b=>(b.at||'').slice(0,10)===day;
+ if(day)tests.push(onDay);
  const tm=/(\d{1,2})\s*時\s*(半|(\d{1,2})\s*分)?/.exec(t)||/(?<![\d/])(\d{1,2}):(\d{2})/.exec(t),pm=/(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(t);
  if(tm||pm){let h,m;if(pm){h=+pm[1]%12+(pm[3].toLowerCase()==='pm'?12:0);m=+(pm[2]||0);}else{h=+tm[1];m=tm[2]==='半'?30:+(tm[3]||tm[2]||0);}if(tm&&/:/.test(tm[0]))m=+tm[2];
   const hm=pad(h)+':'+pad(m);tests.push(b=>(b.at||'').slice(11,16)===hm);}
@@ -493,7 +493,9 @@ async function bookingFind(askModel,c,text,trace){
  if(/未定|(日時|日にち|日付|時間)(が|は|の|も)?(まだ)?未確定|^未確定の予約|決まって(い)?ない|決まってない|日時なし|no date|unscheduled|not (yet )?scheduled|without a date/i.test(t))tests.push(b=>!b.at);
  if(!tests.length)return {ok:true,job:'booking',nos:[],vague:true,retries:trace.retries};
  const found=c.bookings.filter(b=>tests.every(f=>f(b))).sort((a,b)=>(a.at||'9')<(b.at||'9')?-1:1);
- return {ok:true,job:'booking',nos:found.map(b=>b.no),retries:trace.retries};
+ // Asked by the day alone (24日の予約を見せて): bookingAnswer shows that day's visits instead. Not when a name was said, though of no customer here.
+ const named=/さん|くん|ちゃん|(?<!お客)(様|さま)|キャンセル|取り?消|cancel/i.test(t)||said(g.name_text,text)||latinWords(withoutDates(t)).some(w=>!STOP.has(w.toLowerCase()));
+ return {ok:true,job:'booking',nos:found.map(b=>b.no),...(tests.length===1&&tests[0]===onDay&&!named?{byDay:true}:{}),retries:trace.retries};
 }
 
 // ---- 2d. calculations: prices and money (2026-12-11 本人) ---------------------------------------
@@ -880,20 +882,28 @@ function timeNow(c){
  const g=k=>f.find(x=>x.type===k)?.value||'',w=EN_WEEK.findIndex(x=>x.startsWith(g('weekday').toLowerCase()));
  return {ok:true,job:'time',zone,text:'今は '+g('month')+'月'+g('day')+'日（'+WEEK[w]+'）'+g('hour')+':'+g('minute')+' です（会社のタイムゾーン：'+zone+'）。'};
 }
+// The day whose plan is asked: a day said by its number alone (24日の予定) is this month's, not the last month's that is nearer.
+const planDay=(t,now)=>{const near=dayIn(t,now,'near'),month=ymd(now).slice(0,7),next=near&&near.slice(0,7)<month?dayIn(t,now,'future'):'';return next.slice(0,7)===month?next:near;};
 // One day of the app: its bookings, who works, and the person's own tasks due that day.
 function dayPlan(c,day,me){
- // The day's bookings as 日報の「明日の予定」 counts them (c.dayBookings: 集計レポートの nextDayOf); the bench has only the list.
- const nos=c.dayBookings?c.dayBookings(day):c.bookings.filter(b=>(b.at||'').slice(0,10)===day).sort((a,b)=>a.at<b.at?-1:1).map(b=>b.no);
- return {ok:true,job:'schedule',day,nos,
+ // The day's visits as 予約スケジュール and 日報の「明日の予定」 have them (c.dayVisits: 集計レポートの visitsOn); the bench has only the list.
+ // nos: the bookings of the ones counted (not a 下見).
+ const visits=c.dayVisits?c.dayVisits(day):c.bookings.filter(b=>(b.at||'').slice(0,10)===day).sort((a,b)=>a.at<b.at?-1:1).map(b=>({no:b.no,at:b.at,kind:'work'}));
+ return {ok:true,job:'schedule',day,visits,nos:visits.filter(v=>v.kind!=='survey').map(v=>v.no),
   shifts:(c.shiftsOn?.(day,me)||[]).map(s=>({who:s.who,from:s.from,to:s.to})),
   tasks:(c.tasks||[]).filter(t=>!t.done&&t.due===day&&(c.solo||!t.who||t.who===me||t.by===me)).map(t=>({text:t.text,who:t.who||'',time:t.time||''}))};
+}
+// The bookings asked for by a day alone are that day's visits, the same ones and the same day as 「24日の予定は？」.
+async function bookingAnswer(askModel,c,text,trace,me){
+ const {byDay,...r}=await bookingFind(askModel,c,text,trace);if(!byDay)return r;
+ const {day,visits,nos}=dayPlan(c,planDay(text,c.now),me);return {...r,day,visits,nos};
 }
 // Resolves to an answer, or null when the request is not a short question.
 function shortAnswer(c,t,me){
  const choice=CHOICE[t.replace(/[\s。.!！?？]+$/,'')];
  if(choice)return choice(c);
  if(TIME.test(t)&&nothingBut(t,TIME,HERE))return timeNow(c);
- const day=dayIn(t,c.now,'near');
+ const day=planDay(t,c.now);
  if((day||PLAN.test(t))&&nothingBut(withoutDates(t),PLAN,...(day?[WORKDAY]:[])))return dayPlan(c,day||ymd(c.now),me);
  if(HELLO.test(t))return {ok:true,job:'hello',text:'こんにちは。スキマくんAIです。スキマくんのことなら、短い言葉でも聞いてください。'};
  if(THANKS.test(t))return {ok:true,job:'hello',text:'どういたしまして。ほかにもあれば、聞いてください。'};
@@ -1156,7 +1166,7 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   // for the plan, and nothing that asks for a change or a job (シフトを休みにして is not a question).
   // 予約 with a day and no word of the plan (明日の予約を見せて) is the booking finder's.
   if(job==='schedule'&&/予約|\b(book(ed|ings?)|appointments?)\b/i.test(text)&&!PLAN.test(text)&&!WORKDAY.test(text))job='booking';
-  if(job==='schedule'){const day=dayIn(text,c.now,'near');
+  if(job==='schedule'){const day=planDay(text,c.now);
    if(day&&!/頼んで|頼む|お願い|もらって|伝えて|にして|変えて|入れて|休みに|消して|追加|作って|\b(ask|tell|change|add|make)\b/i.test(text))return checked(dayPlan(c,day,me));job='other';}
   if(job==='time'){if(/何時|なんじ|時刻|時間|\btime\b/i.test(text))return {...timeNow(c),trace};job='other';}
   // The model's calc only with the words for it: 売上・経費… is money; how much with no exchange or
@@ -1184,7 +1194,7 @@ export function makeAgent(getContext,askModel,report=()=>{}){
   }
   if(job==='expense')return checked(await expenseDraft(askModel,c,text,image,trace),fix=>expenseDraft(askModel,c,text,image,trace,fix));
   if(job==='task')return checked(await taskDraft(askModel,c,text,me,trace),fix=>taskDraft(askModel,c,text,me,trace,fix));
-  if(job==='booking')return checked(await bookingFind(askModel,c,text,trace));
+  if(job==='booking')return checked(await bookingAnswer(askModel,c,text,trace,me));
   return {ok:true,job:'other',trace};
  }};
 }

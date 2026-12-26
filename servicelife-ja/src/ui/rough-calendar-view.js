@@ -5,7 +5,8 @@ import {toast,clipText,roughDialog,closedOn,withTip,infoTip,takesUpfront} from '
 import * as settings from './rough-settings-view.js';
 import * as bookings from './rough-bookings-view.js';
 import {sampleBookings,needsAction,statusOf,whoOn,teamOf,NOW,lengthOf,scheduleDrop,unassignBooking,isArchived} from './rough-bookings-view.js';
-import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor,wall,plus24,isOvernight,ymd as dayOf} from './rough-staff.js';
+import {STAFF,TEAMS,workShift,awayAt,AWAY_WORD,soloStaff,staffColor,wall,plus24,isOvernight,clockMs,ymd as dayOf} from './rough-staff.js';
+import {vendorSetting} from '../core/vendor-settings.js';
 import {routeHash} from '../core/router.js';
 import {fieldOn} from './rough-shift-submit.js';
 import {onSite,groupPeople,siteGroup} from './rough-groups.js';
@@ -75,6 +76,8 @@ const firstWish=b=>(b.slots||[]).map(x=>x.at).sort()[0];
 const anytime=v=>!v.whole&&v.at.slice(11,16)==='00:00';
 // Past midnight, it is cut at 0:00 as in Google Calendar: the rest (whole: the visit itself) stands on the day after. Counted once, on its first day.
 const untilNext=v=>{const over=anytime(v)?0:hourOf(v)+v.len-24;if(over<=0)return [v];const d=new Date(v.at.slice(0,10)+'T12:00');d.setDate(d.getDate()+1);return [v,{...v,at:ymd(d)+'T00:00',len:over,whole:v}];};
+// A visit of a 定期 still to be made: shown and counted as a booking, with nothing on it to do or to move.
+const PLANNED='定期の予定';
 const isCounted=v=>v.b&&!v.survey&&!v.whole;
 // By day with the hours across: the people's column, an hour's width and a row's height.
 const ROW_WHO=150,HOUR_W=104,ROW_H=72;
@@ -82,14 +85,66 @@ const isWeekend=d=>[0,6].includes(d.getDay());
 // 営業時間 of 設定 › 会社情報, read through the module as 集計 does (whole hours; a half hour counts as the hour it starts).
 const hoursOf=()=>{const h=settings.businessHours?.()||{start:'09:00',end:'18:00'},at=t=>+String(t).slice(0,2)+(+String(t).slice(3,5)||0)/60;
  const open=Math.floor(at(h.start)),close=Math.ceil(at(h.end));return close>open&&open>=0?{open,close}:{open:9,close:18};};
-// For finding a time (rough-free-times.js): the business hours, and whether 満了 stops any hour of a job that day.
+// For finding a time (rough-free-times.js): the business hours.
 export const openHours=()=>{const h=settings.businessHours(),at=t=>+t.slice(0,2)+t.slice(3,5)/60,open=at(h.start),close=at(h.end);return close>open?{open,close}:{open:9,close:18};};
-export const fullIn=(date,from,to)=>{for(let h=Math.floor(from);h<to;h++)if(full.has(date+'|'+h))return true;return false;};
+// 満了 by number (設定 › 会社情報 「同じ時間帯に受ける予約」, 2026-12-26 本人): a visit takes its hours and 「作業完了から次の予約まで」 after them, and the time
+// where that many of them meet is full. Every screen and スキマくんAI ask here, so the answer is one. Counted: a day the vendor has fixed
+// (its booking waits for the payment, is fixed or done), the added days agreed to, and a 下見. Not counted: a wish, a day waiting for the
+// customer's answer, a booking called off, and a visit of no hour (時間未定). Counted too: the visits of a 定期 still to be made (plannedVisits). Read afresh each time, so nothing has to be told of a change.
+// On the day itself 到着 and 作業を完了 decide (2026-12-26 本人, as a hotel's check-in and check-out). Not arrived past its start: taken to the
+// day's closing. From 到着: the time of the work from then on. Past its end without 作業を完了: to now. From 作業を完了 on it is that time.
+// Each day of several has its own (dayDone).
+// The end is given to the 10 minutes below when it is under 5 past them (12:52 → 12:50), never to before the work ends (endsAt); startsOn
+// takes the rest up (11:28 → 11:30). Done here, so no screen calls the time offered full.
+const endsAt=(done,gap)=>{const t=Math.round(done*60+gap),down=t-t%10;return (t%10<5&&down>=Math.round(done*60)?down:t)/60;};
+const dayOn=(date,n)=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return ymd(d);};
+const onDay=(date,t)=>{const d=new Date(t);return Math.round((new Date(ymd(d)+'T12:00')-new Date(date+'T12:00'))/864e5)*24+d.getHours()+d.getMinutes()/60;};
+function takenOn(date,except=''){
+ const {gap}=settings.intake(),now=clockMs(NOW),today=ymd(new Date(now)),out=[],near=new Set([dayOn(date,-1),date]);
+ for(const b of sampleBookings()){
+  if(b.status==='cancelled'||b.no===except)continue;
+  const s=statusOf(b),visits=[...(b.at&&['unpaid','fixed','done'].includes(s)?[[b.at,lengthOf(b)]]:[]),...(s==='pick'?[]:(b.extra||[]).filter(x=>x.ok).map(x=>[x.at,lengthOf(b)]))].filter(([at])=>at.slice(11,16)!=='00:00');
+  // Finished on a day before (earlier than booked): the days left are free.
+  for(const [at,len] of visits){const end=bookings.dayDone(b,at)||b.fieldDone;if(near.has(at.slice(0,10))&&!(end&&ymd(new Date(end.t))<at.slice(0,10))){
+   // Of two visits on one day, 到着 and 作業を完了 are of the one that starts nearest.
+   const mine=t=>ymd(new Date(t))===at.slice(0,10)&&!visits.some(([o])=>o!==at&&o.slice(0,10)===at.slice(0,10)&&Math.abs(new Date(o)-t)<Math.abs(new Date(at)-t));
+   const from=onDay(date,at),here=(b.arrived||[]).map(x=>x.t).filter(mine).sort((p,q)=>p-q)[0],done=end&&(end!==b.fieldDone?ymd(new Date(end.t))===at.slice(0,10):mine(end.t))?onDay(date,end.t):null;
+   const live=at.slice(0,10)===today&&s!=='done'&&!end,t=onDay(date,now);let to=done??(here?onDay(date,here):from)+len;
+   if(live&&!here&&t>=from)to=Math.max(endsAt(to,gap),onDay(date,new Date(today+'T00:00'))+hoursOf().close);
+   else to=endsAt(live&&here&&t>to?t:to,gap);
+   if(to>from)out.push([from,to]);}}
+  if(b.survey&&near.has(b.survey.at.slice(0,10))&&b.survey.at.slice(11,16)!=='00:00'){const from=onDay(date,b.survey.at);out.push([from,endsAt(from+(b.survey.len||1),gap)]);}
+ }
+ for(const x of bookings.plannedVisits(dayOn(date,-1),date))if(x.at.slice(11,16)!=='00:00'){const from=onDay(date,x.at);out.push([from,endsAt(from+x.len,gap)]);}
+ return out;
+}
+const joined=list=>{const out=[];for(const [a,z] of list.sort((p,q)=>p[0]-q[0])){const x=out.at(-1);if(x&&a<=x[1]+1e-6)x[1]=Math.max(x[1],z);else out.push([a,z]);}return out;};
+// Where the number is reached on a day, as [from, to] in hours. except: a booking left out (moved, it does not stand in its own way).
+const reached=(date,except)=>{const list=takenOn(date,except),{limit}=settings.intake(),cuts=[...new Set(list.flat())].sort((p,q)=>p-q);
+ return joined(cuts.slice(0,-1).map((a,i)=>[a,cuts[i+1]]).filter(([a,z])=>list.filter(x=>x[0]<=a&&x[1]>=z).length>=limit));};
+// The hours stopped by hand and by the number, inside 営業時間.
+const inHours=list=>{const {open,close}=hoursOf();return list.map(([a,z])=>[Math.max(a,open),Math.min(z,close)]).filter(([a,z])=>z-a>1e-6);};
+const byHand=date=>inHours([...Array(24).keys()].filter(h=>full.has(date+'|'+h)).map(h=>[h,h+1])),byNumber=(date,except)=>inHours(reached(date,except));
+const fullOn=date=>joined([...byHand(date),...byNumber(date)]);
+// The full times a job of from..to runs into, joined. By hand only the job itself counts; by number the time after it too. except: its own number.
+export const fullsAt=(date,from,to,except='')=>{const meets=(list,end)=>list.filter(([a,z])=>a<end-1e-6&&z>from+1e-6);
+ const hit=[...meets(byHand(date),to),...meets(byNumber(date,except),to+settings.intake().gap/60)];return hit.length?joined([...byHand(date),...byNumber(date,except)]).filter(([a,z])=>hit.some(x=>x[0]>=a-1e-6&&x[1]<=z+1e-6)):[];};
+export const fullIn=(date,from,to,except='')=>fullsAt(date,from,to,except).length>0;
+// The times the booking form offers for a job of len hours: every 「予約フォームの時刻の間隔」 from the opening, and the first one
+// after the bookings before it, to 10 minutes; not past, done by the closing. A day off is the caller's.
+// One taken up to its 10 minutes is left out when a time of the interval between is free: 11:15, not 11:15 and 11:20.
+// 「予約を受ける最短の日」 (Jobber's Earliest availability, https://help.getjobber.com/en/articles/online-booking/ ): the first day the form gives,
+// so many days of business after today, the days off not counted. The form's own rule: 満了 and what the vendor sets by hand do not ask it.
+export const firstOnForm=()=>{let date=ymd(new Date(clockMs(NOW))),left=settings.intake().lead;for(let i=0;left>0&&i<400;i++){date=dayOn(date,1);if(!closedOn(new Date(date+'T12:00')))left--;}return date;};
+export const startsOn=(date,len)=>{if(date<firstOnForm())return [];const {open,close}=openHours(),{step}=settings.intake(),now=onDay(date,clockMs(NOW)),at=new Set(),free=m=>{const h=m/60;return h>=open&&h>now&&h+len<=close+1e-6&&!fullIn(date,h,h+len);};
+ for(let m=open*60;m<close*60;m+=step)if(free(Math.round(m)))at.add(Math.round(m));const every=[...at];
+ for(const [,z] of byNumber(date)){const end=Math.round(z*60),m=Math.ceil(end/10)*10;if(free(m)&&!every.some(g=>g>=end&&g<m))at.add(m);}
+ return [...at].sort((p,q)=>p-q).map(m=>m/60);};
 const hourOf=v=>+v.at.slice(11,13)+(+v.at.slice(14,16))/60;
 const dayLabel=d=>(d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）';
 const wishText=at=>{const d=new Date(at.slice(0,10)+'T12:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+WEEK[d.getDay()]+'）'+at.slice(11,16).replace(/^0/,'');};
 
-const HEAD_TIP='いつ・誰が・どこへ行くかを見て、日時と担当を決める画面です。\n予約一覧と同じ予約が出ます。\n\n・左：日時未確定の予約\n・右：日時が確定した予約\n\nふだんは、左の予約を右の表へ置いて、日時を確定します。\nカードを押すと、予約の要約が開きます。';
+const HEAD_TIP=()=>'いつ・誰が・どこへ行くかを見て、日時と担当を決める画面です。\n予約一覧と同じ予約が出ます。\n\n・左：日時未確定の予約\n・右：日時が確定した予約'+(vendorSetting('recurring')==='on'?'\n・定期の予定：定期のお客様の、これから来る回':'')+'\n\nふだんは、左の予約を右の表へ置いて、日時を確定します。\nカードを押すと、予約の要約が開きます。';
 // 日時未確定の予約: how one is given its date. What follows a wished time is as the vendor is paid (支払いの時期).
 const sideTip=n=>(n?'今は、日時未確定の予約が'+n+'件あります。':'今は、日時未確定の予約はありません。\n新しい予約が入ると、ここに並びます。')+'\n\n① 予約をつかんで、右の表へ運びます。\n週と日の表では、オレンジの枠がお客様の希望の日時です。\n② 置きたい日時で離します。\n③ 開いた小窓で確かめて、右下の緑のボタンを押します。\n\n・希望の日時に置いた時：'+(takesUpfront()?'お客様の支払いを待ちます。':'予約が確定します。')+'\n・違う日時に置いた時：お客様の返事を待ちます。\n\nお客様へのメールは、10分後に送ります。';
 // まとめて変更, while choosing.
@@ -97,7 +152,7 @@ const pickTip=()=>'今は、変える予約を選んでいます。\n\n① 変�
 // What is shown (月・週・日, the day, the week's first day, 担当 and 状態) is kept on this entry of the browser's history, not in the address, as
 // 予約一覧 and 経費 do: 戻る and a reload come back to it, while the left menu and links start a new entry and open as before.
 const HIST='sukimakunCalendar';
-const OWN_TIP='自分が行く予約を、日と時間ごとに見る画面です。\n\nカードを押すと、住所や電話番号が見られます。';
+const OWN_TIP='自分が行く予約を、日と時間ごとに見る画面です。\n\nカードを押すと、住所や電話番号が見られます。\n\n現場に着いたら、予約を開いて「到着」を押します。\n押すまで、その予約の分は、その日の次の予約を受けません。';
 export function roughCalendarView(me='',role='company_admin',query=new URLSearchParams()){
  const office=role!=='technician'||soloStaff();
  const node=el('section',{class:'bookings-content rough-tool rough-cal'});
@@ -136,10 +191,12 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
    if(b.status==='cancelled')continue;
    if(b.survey&&(office||involves(b.survey.staff,me)))out.push({b,at:b.survey.at,staff:b.survey.staff,car:'',first:true,survey:true,len:b.survey.len||1});
    if(statusOf(b)==='pick'||!b.at)continue;
-   if(!office&&!involves(b.staff,me))continue;
-   out.push({b,at:b.at,staff:b.staff,car:b.car,first:true,len:lengthOf(b)});
-   if(Array.isArray(b.extra))for(const x of b.extra.filter(x=>x.ok))out.push({b,at:x.at,staff:x.staff,car:b.car,first:false,len:lengthOf(b)});
+   // Each date by who goes on it (a two-day job can have another person on the second day), as visitsOfDay of rough-visits.js.
+   if(office||involves(b.staff,me))out.push({b,at:b.at,staff:b.staff,car:b.car,first:true,len:lengthOf(b)});
+   if(Array.isArray(b.extra))for(const x of b.extra.filter(x=>x.ok&&(office||involves(x.staff,me))))out.push({b,at:x.at,staff:x.staff,car:b.car,first:false,len:lengthOf(b)});
   }
+  const at=n=>{const d=new Date(view==='week'?start:day);d.setDate(d.getDate()+n);return ymd(d);};
+  for(const x of bookings.plannedVisits(at(-45),at(45)))if(office||involves(x.staff,me))out.push({...x,first:true,planned:true});
   return out.filter(isShown);
  }
  // Tasks, events and reminders around what is shown; 状態 is of bookings, so with one chosen they step aside.
@@ -149,8 +206,8 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
   return itemsBetween(at(-45),at(45),{me,role,hide}).filter(v=>!onlyWho.size||v.item.type==='event'||[...onlyWho].some(w=>w?v.staff===w||(teamOf(w)||[]).includes(v.staff):!v.staff));
  }
  // 担当 and 状態 chosen above. A person also shows the visits of their teams; a 下見 is a state of its own.
- const stateOf=v=>v.survey?'survey':statusOf(v.b);
- const isShown=v=>(!onlyWho.size||[...onlyWho].some(w=>w?v.staff===w||involves(v.staff,w):!v.staff))&&(!onlyState.size||onlyState.has(stateOf(v))||onlyState.has('need')&&office&&needsAction().some(n=>n.b===v.b));
+ const stateOf=v=>v.survey?'survey':v.planned?'planned':statusOf(v.b);
+ const isShown=v=>(!onlyWho.size||[...onlyWho].some(w=>w?v.staff===w||involves(v.staff,w):!v.staff))&&(!onlyState.size||onlyState.has(stateOf(v))||onlyState.has('need')&&office&&!v.planned&&needsAction().some(n=>n.b===v.b));
  // 営業時間 with an hour either side; a visit shown outside that adds rows for this week (or day) only, so none is hidden.
  function rowsFor(list){
   const {open,close}=hoursOf();bookHours=[...Array(close-open).keys()].map(i=>open+i);
@@ -173,17 +230,19 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  }
  // 満了 of one day, beside what was pressed: the hours of 営業時間 to stop, by the day, the half day or the hour. Nothing changes until 保存.
  function openFull(d,anchor){
-  const date=ymd(d),was=bookHours.filter(h=>full.has(date+'|'+h)),pick=new Set(was);
+  // booked: the hours the number has filled whole. They stay black whatever is pressed; a half day or the day takes them along, so they stay
+  // stopped should a booking go.
+  const date=ymd(d),was=bookHours.filter(h=>full.has(date+'|'+h)),pick=new Set(was),taken=byNumber(date),booked=new Set(bookHours.filter(h=>taken.some(([a,z])=>a<=h&&z>=h+1))),black=h=>pick.has(h)||booked.has(h);
   const kept=el('input',{type:'hidden'}),quick=el('div',{class:'rough-wk-quick',role:'group','aria-label':'まとめて選ぶ'}),each=el('div',{class:'rough-wk-hours',role:'group','aria-label':'1時間ごと'});
   const halves=[['終日',bookHours],['午前',bookHours.filter(h=>h<12)],['午後',bookHours.filter(h=>h>=12)]].filter(([,hours])=>hours.length);
   const draw=()=>{kept.value=[...pick].sort((a,b)=>a-b).join();
-   for(const [i,[,hours]] of halves.entries())quick.children[i].setAttribute('aria-pressed',String(hours.every(h=>pick.has(h))));
-   bookHours.forEach((h,i)=>each.children[i].setAttribute('aria-pressed',String(pick.has(h))));};
-  quick.append(...halves.map(([label,hours])=>button(label,()=>{const on=hours.every(h=>pick.has(h));for(const h of hours)on?pick.delete(h):pick.add(h);draw();})));
-  each.append(...bookHours.map(h=>button(h+':00',()=>{pick.has(h)?pick.delete(h):pick.add(h);draw();})));
+   for(const [i,[,hours]] of halves.entries())quick.children[i].setAttribute('aria-pressed',String(hours.every(black)));
+   bookHours.forEach((h,i)=>each.children[i].setAttribute('aria-pressed',String(black(h))));};
+  quick.append(...halves.map(([label,hours])=>button(label,()=>{const on=hours.every(black);for(const h of hours)on?pick.delete(h):pick.add(h);draw();},hours.every(h=>booked.has(h))?{disabled:true}:{})));
+  each.append(...bookHours.map(h=>button(h+':00',()=>{pick.has(h)?pick.delete(h):pick.add(h);draw();},booked.has(h)?{disabled:true}:{})));
   draw();
   openBeside(anchor,()=>roughDialog((d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEK[d.getDay()]+'）の受付を変更',el('div',{class:'rough-form'},kept,quick,each,null),
-   {tip:(was.length?'黒い時間は、今、新しい予約を止めています（満了）。':'今は、営業時間の全部で、新しい予約を受けています。')+'\n\n① 止める時間を押して、黒くします。\n受付に戻す時は、もう一度押します。\n② 「保存」を押します。\n\n黒い時間は、予約フォームで選べなくなります。\n決まっている予約は変わりません。\n\n休みの日は、設定の会社情報で決めます。',onSave(){
+   {tip:(was.length||booked.size?'黒い時間は、今、新しい予約を止めています（満了）。':taken.length?'今は、黒い時間はありません。':'今は、営業時間の全部で、新しい予約を受けています。')+'\n\n① 止める時間を押して、黒くします。\n受付に戻す時は、もう一度押します。\n② 「保存」を押します。\n\n黒い時間は、予約フォームで選べなくなります。\n決まっている予約は変わりません。\n\n'+(taken.length?ranges(taken)+'は、受ける件数まで予約が入ったので、自動で満了になっています。\n'+(booked.size?'斜めの線が入った時間は、':'')+'ここでは受付に戻せません。\n受付に戻す時は、設定の会社情報で「同じ時間帯に受ける予約」の件数を増やします。\n予約が減った時は、自動で戻ります。\n\n':'')+(date===ymd(new Date(NOW))?'始まりの時刻を過ぎた予約は、「到着」を押すまで、営業時間の終わりまで続く予約として数えます。\n「到着」を押すと、次に受けられる時刻が決まります。\n\n':'')+'休みの日は、設定の会社情報で決めます。',onSave(){
     const added=[...pick].some(h=>!was.includes(h)),opened=was.some(h=>!pick.has(h));
     for(const h of bookHours)pick.has(h)?full.add(date+'|'+h):full.delete(date+'|'+h);
     keepFull();paint();if(added||opened)toast(added&&opened?'満了の時間を変えました':added?'満了にしました':'満了を解除しました');}}));
@@ -284,7 +343,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // hours with the visits at their times. The button for 満了 opens the window of the whole day's hours.
  function weekDay(d,placed,need,top){
   const date=ymd(d),closed=closedOn(d),count=[...placed.map(p=>p.v),...top].filter(isCounted).length,working=fieldOn(date);
-  const on=bookHours.filter(h=>full.has(date+'|'+h)),all=on.length>0&&on.length===bookHours.length,word=all?'満了':on.length?'一部満了':'受付中',cls=all?' is-full':on.length?' is-part':'';
+  const on=fullOn(date),all=on.length===1&&on[0][0]<=bookHours[0]&&on[0][1]>=bookHours.at(-1)+1,word=all?'満了':on.length?'一部満了':'受付中',cls=all?' is-full':on.length?' is-part':'';
   const pill=closed?null:office?button(word,()=>openFull(d,pill),{class:'rough-wk-state'+cls,'aria-label':dayLabel(d)+'の受付：'+word,...(on.length&&!all?{title:ranges(on)+' 満了'}:{})}):on.length?el('span',{class:'rough-wk-state is-word'+cls,text:word}):null;
   const body=el('div',{class:'rough-wk-body',style:'grid-auto-rows:'+row+'px','data-date':date},...cells(date,closed),...placed.map(p=>card(p,need)));
   if(office){dropOn(body,date,undefined);pressOn(body,date,closed);}
@@ -295,12 +354,14 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
     el('div',{class:'rough-wk-meta'},closed&&office?el('a',{class:'rough-wk-set',href:routeHash(role,'/settings/',new URLSearchParams({rough:'1',panel:'company',tab:'holidays'})),text:'休日を設定'}):null,closed&&!count?null:withTip(el('b',{text:count+'件'}),'予約 '+count+'件（下見は数えません）'),closed||soloStaff()?null:el('span',{text:'出勤'+working+'人'})),topLines(top,need,date)),
    body);
  }
- // 13:00〜15:00・17:00〜18:00 for the hours 13, 14 and 17.
- const ranges=hours=>{const out=[];for(const h of hours){const x=out[out.length-1];if(x&&x[1]===h)x[1]=h+1;else out.push([h,h+1]);}return out.map(([a,b])=>a+':00〜'+b+':00').join('・');};
+ const ranges=list=>list.map(([a,z])=>hm(a)+'〜'+hm(z)).join('・');
  // The hour cells of a track or a column: outside 営業時間 muted (as Jobber does), a day off and the hours a person does not work grey.
+ // An hour full only in part has the part drawn on it (--a to --z of the hour).
  function cells(date,closed,off){
-  return rows().map(h=>{const on=full.has(date+'|'+h),biz=bookHours.includes(h),out=off?.(h);
-   return el('div',{class:'rough-cal-cell'+(on&&biz?' is-full':'')+(closed||out?' is-closed':biz?'':' is-off'),title:closed||(out?'勤務時間外':biz?on?'満了':'':'営業時間外')});});
+  const fulls=closed?[]:fullOn(date);
+  return rows().map(h=>{const part=fulls.map(([a,z])=>[Math.max(a,h),Math.min(z,h+1)]).filter(([a,z])=>z-a>1e-6),on=part.some(([a,z])=>z-a>1-1e-6),biz=bookHours.includes(h),out=off?.(h);
+   return el('div',{class:'rough-cal-cell'+(on&&biz?' is-full':'')+(closed||out?' is-closed':biz?'':' is-off'),title:closed||(out?'勤務時間外':biz?on?'満了':part.length?ranges(part)+' 満了':'':'営業時間外')},
+    ...(on?[]:part.map(([a,z])=>el('i',{class:'rough-cal-part','aria-hidden':'true',style:'--a:'+(a-h)+';--z:'+(z-h)}))));});
  }
  // Groups of visits that overlap, each visit in a lane of its group (a group on its own takes the whole width).
  function laneOut(list){
@@ -322,17 +383,19 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const payPast=(b,need)=>bookings.stateOf(b)[0]===BELL.payLate&&!need.some(n=>n.b===b&&n.kind===BELL.payLate)?[{b,kind:BELL.payLate,text:'決済の期日を過ぎたため、催促メールを自動で送信しました。',step:'pay'}]:[];
  // What a booking shows, in its card, the month's line and its summary.
  function facts(v,need){
-  const b=v.b,s=statusOf(b),from=hourOf(v);
+  const b=v.b,s=v.planned?'fixed':statusOf(b),from=hourOf(v);
   // A 下見 is told apart by its words and dashed edge; its state reads as in 予約一覧.
-  const kind=v.survey?'is-survey '+(b.survey.done?'is-finished':'is-waiting'):(STATE_CLASS[s]||'')+(s==='fixed'&&!v.staff&&!soloStaff()?' is-fixed-open':''),state=workNow(b,v.at,v.survey?'survey':v.first?'work':'extra')?.word||(v.survey?(b.survey.done?STATE.surveyDone:STATE.survey):STATE_TEXT[s]||'');
-  // Of a booking with 追加の日時, who goes is said of one of its days (away.t; key: that of an added one).
-  const elsewhere=n=>n.away?n.away.t!==+new Date(v.at):n.kind===BELL.assign&&(n.key||b.at)!==v.at,mine=office?pressing([...need.filter(n=>n.b===b),...payPast(b,need)],elsewhere):[];
-  return {b,from,kind,state:state+(v.first?'':'（追加の日時）'),need:mine,drag:office&&!v.survey&&v.first&&DRAGGABLE.has(s),who:staffColor(soloStaff()?STAFF[0].name:v.staff),range:spanText(from,v.len),
+  const kind=v.survey?'is-survey '+(b.survey.done?'is-finished':'is-waiting'):(STATE_CLASS[s]||'')+(s==='fixed'&&!v.staff&&!soloStaff()?' is-fixed-open':''),state=v.planned?PLANNED:workNow(b,v.at,v.survey?'survey':v.first?'work':'extra')?.word||(v.survey?(b.survey.done?STATE.surveyDone:STATE.survey):STATE_TEXT[s]||'');
+  // Of a booking with 追加の日時, who goes is said of one of its days (away.t; key: that of an added one); a day completed waits for none of it.
+  const elsewhere=n=>n.away?n.away.t!==+new Date(v.at):n.kind===BELL.assign&&(n.key||b.at)!==v.at,over=!v.survey&&!!bookings.dayDone(b,v.at),mine=office&&!v.planned?pressing([...need.filter(n=>n.b===b&&!(over&&(n.away||[BELL.assign,BELL.workLate].includes(n.kind)))),...payPast(b,need)],elsewhere):[];
+  return {b,from,kind,state:state+(v.first?'':'（追加の日時）'),need:mine,drag:office&&!v.survey&&!v.planned&&v.first&&DRAGGABLE.has(s),who:staffColor(soloStaff()?STAFF[0].name:v.staff),range:spanText(from,v.len),
    car:v.car&&v.car!=='none'?v.car.replace(/（.*$/,''):'',place:[bookings.makeParts.areaOf(b.address),(b.address||'').split(',')[0].trim()].filter(Boolean)};
  }
  // Pressed (or Enter on the name): the summary beside it. A drag or a pulled edge is not a press.
  function opens(node,v,x){
-  node.addEventListener('click',e=>{if(pulled){pulled=false;return;}e.preventDefault();if(picked)return pick(node,v,x);openVisit(node,{b:x.b,x,v,need:x.need,office,paint});});
+  node.addEventListener('click',e=>{if(pulled){pulled=false;return;}e.preventDefault();if(picked)return pick(node,v,x);
+   // One still to be made has no booking of its own: the newest of its 定期 opens.
+   const b=x.b,own=v.planned?{b,at:b.at,staff:b.staff,car:b.car,first:true,len:lengthOf(b)}:v,y=v.planned?facts(own,needsAction()):x;openVisit(node,{b,x:y,v:own,need:y.need,office,paint});});
   if(x.drag)node.addEventListener('dragstart',e=>startDrag(e,x.b,lengthOf(x.b),!!x.b.at));
  }
  // まとめて変更 (Jobber's 「Reschedule & reassign」): while choosing, a press takes a booking in or out; the line under the calendar
@@ -452,7 +515,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  // One visit in a month's day: its time and customer on the colour of who goes, the red 「!」 at the end; pressed, the summary.
  function monthItem(v,need){
   if(v.item){const n=itemLine(v),li=el('li',{},n);itemOpens(n,v);return li;}
-  const x=facts(v,need),time=anytime(v)?'未定':v.at.slice(11,16).replace(/^0/,'')+(v.first?'':'（追加）');
+  const x=facts(v,need),time=anytime(v)?'未定':v.at.slice(11,16).replace(/^0/,'')+(v.planned?'（予定）':v.first?'':'（追加）');
   const li=el('li',{class:'rough-cal-mitem '+x.kind+(x.drag?' is-drag':' is-fixed')+(picked?.has(x.b.no)?' is-picked':''),draggable:x.drag&&!picked?'true':'false',...(x.who?{style:'--who:'+x.who}:{})},
    x.need.length?alertMark('span',x.need,{class:'rough-cal-mneed',role:'note','aria-label':x.need.map(n=>n.kind).join('・')}):null,el('span',{class:'rough-cal-mtime',text:time}),nameOf(x.b));
   opens(li,v,x);return li;
@@ -545,7 +608,7 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
  const whoList=()=>[{v:'',label:STATE.noWho},...Object.keys(TEAMS).map(t=>({v:t,label:t,face:faces(t,20,3)})),...STAFF.filter(s=>onSite(s)||sampleBookings().some(b=>whoOn(b).includes(s.name))).map(s=>({v:s.name,label:s.name,face:faces(s.name,20)}))];
  if(office&&!soloStaff())onlyWho=new Set(still(whoList,kept?.who));
  const whoChip=office&&!soloStaff()?filterChip('割り当て',whoList,w=>{onlyWho=w;paint();},{find:true,on:onlyWho}):null;
- const stateList=()=>[...(office?[{v:'need',label:'対応が必要'}]:[]),{v:'offered',label:STATE.offered},{v:'unpaid',label:STATE.unpaid},{v:'fixed',label:STATE.fixed},{v:'done',label:STATE.done},{v:'survey',label:'下見'}];
+ const stateList=()=>[...(office?[{v:'need',label:'対応が必要'}]:[]),{v:'offered',label:STATE.offered},{v:'unpaid',label:STATE.unpaid},{v:'fixed',label:STATE.fixed},{v:'done',label:STATE.done},{v:'survey',label:'下見'},...(vendorSetting('recurring')==='on'?[{v:'planned',label:PLANNED}]:[])];
  onlyState=new Set(still(stateList,kept?.state));
  const stateChip=filterChip('対応状況',stateList,w=>{onlyState=w;paint();},{on:onlyState});
  const moreBtn=button(icon('ellipsis-h'),()=>bookings.openMenu('予約スケジュールの操作',[{text:'まとめて変更',check:!!picked,fn:()=>choose(!picked)},{text:'土日を隠す',check:hideEnds,fn:()=>weekend(!hideEnds)},{text:'日の表示で、時間を左から右に並べる',check:!!look.day,fn:()=>setLook({day:look.day?'':'across'})},{text:'同じ時間の予約を重ねて表示',check:!!look.lap,fn:()=>setLook({lap:look.lap?'':'lap'})},...KINDS.filter(([k])=>k!=='reminder'||role==='company_admin').map(([k,t])=>({text:t+'を表示',check:!hide.has(k),fn:()=>{hide.has(k)?hide.delete(k):hide.add(k);keepHidden(hide);paint();}}))],moreBtn),{class:'rough-chip-filter rough-cal-more2','aria-label':'ほかの操作','aria-haspopup':'menu','aria-expanded':'false',title:'ほかの操作'});
@@ -567,6 +630,6 @@ export function roughCalendarView(me='',role='company_admin',query=new URLSearch
    set:w=>{w==null?body.style.removeProperty('--cal-side'):body.style.setProperty('--cal-side',w+'px');body.classList.toggle('is-slim',!!w&&w<SIDE_SLIM);if(!held)shownWeek='';relayout();}});
   for(const e of ['pointerdown','keydown'])edge.addEventListener(e,()=>{held=true;},{capture:true});body.append(edge);}
  const EVENTS=['vendor-settings','rough-shifts','rough-tasks','rough-events'],onChange=()=>paint();EVENTS.forEach(e=>addEventListener(e,onChange));addEventListener('resize',relayout);
- return {title:'予約スケジュール',titleIcon:'calendar-alt',headTip:headInfo(office?HEAD_TIP:OWN_TIP,'予約スケジュールの説明'),node,...(office?{add:()=>newWindow({kinds:true,me,role,paint}),addLabel:'新規作成'}:{}),refresh:()=>paint(),mount(){watch.observe(node);paint();if(placed)[scroller.scrollLeft,scroller.scrollTop]=placed;},
+ return {title:'予約スケジュール',titleIcon:'calendar-alt',headTip:headInfo(office?HEAD_TIP():OWN_TIP,'予約スケジュールの説明'),node,...(office?{add:()=>newWindow({kinds:true,me,role,paint}),addLabel:'新規作成'}:{}),refresh:()=>paint(),mount(){watch.observe(node);paint();if(placed)[scroller.scrollLeft,scroller.scrollTop]=placed;},
   dispose(){whoChip?.shut();stateChip.shut();watch.disconnect();cancelAnimationFrame(waiting);EVENTS.forEach(e=>removeEventListener(e,onChange));removeEventListener('resize',relayout);removeEventListener('dragend',endDrag);removeEventListener('popstate',stayed);document.querySelectorAll('dialog.rough-dialog').forEach(d=>d.close());}};
 }

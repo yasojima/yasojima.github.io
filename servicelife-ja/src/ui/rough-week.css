@@ -9,10 +9,11 @@
 .rough-wk-day.is-closed{background:var(--cal-off)}
 .rough-wk-head{position:sticky;top:0;z-index:5;height:var(--wk-head);padding:2px 4px 0 8px;border-bottom:1px solid #cfd4d8;background:#fff}
 .rough-wk-day.is-closed>.rough-wk-head{background:var(--cal-off)}
-.rough-wk-date{display:flex;align-items:center;justify-content:space-between;gap:3px;height:24px}
+.rough-wk-date{display:flex;align-items:center;justify-content:space-between;gap:2px;height:24px}
 .rough-wk-date>button:not(.rough-wk-state){display:flex;align-items:center;gap:4px;height:24px;min-height:0;padding:0;border:0;background:none;color:var(--subtle);font-size:12px}
 .rough-wk-date>button>strong{font-size:18px;line-height:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .rough-wk-date>button:hover>strong{text-decoration:underline}
+.rough-wk-day.is-today .rough-wk-date>button:not(.rough-wk-state){gap:2px}
 .rough-wk-day.is-today .rough-wk-date>button>strong{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--today-bg);color:var(--today-ink);font-size:14px}
 .rough-wk-head.is-who .rough-wk-date{justify-content:flex-start}.rough-wk-head.is-who .rough-wk-date>strong{flex:1;min-width:0;font-size:13px;font-weight:600}
 .rough-wk-meta{display:flex;align-items:center;gap:8px;height:15px;font-size:11px;line-height:15px;color:var(--subtle);white-space:nowrap}
@@ -28,6 +29,9 @@
 .rough-wk-body>.rough-cal-cell{border-top:1px solid var(--cal-line)}.rough-wk-body>.rough-cal-cell:first-child{border-top-color:transparent}
 .rough-wk-body>.rough-cal-cell:is(.is-off,.is-closed){background:var(--cal-off)}
 .rough-wk-body>.rough-cal-cell.is-full{background:var(--cal-hatch)}
+.rough-wk-body>.rough-cal-cell:has(>.rough-cal-part){position:relative}
+.rough-cal-part{position:absolute;inset:calc(var(--a)*100%) 0 calc((1 - var(--z))*100%);background:var(--cal-hatch);pointer-events:none}
+.rough-wk-body.is-across .rough-cal-part{inset:0 calc((1 - var(--z))*100%) 0 calc(var(--a)*100%)}
 .rough-wk-date button.rough-wk-state,.rough-wk-state.is-word{display:inline-flex;flex:none;align-items:center;gap:3px;height:22px;min-height:0;padding:0 5px;border:1px solid #d3d9de;border-radius:7px;background:#fff;color:#37424a;font-size:11px;font-weight:400;white-space:nowrap}
 button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translateY(-1px) rotate(45deg);opacity:.7}
 .rough-wk-date button.rough-wk-state:hover,.rough-wk-date button.rough-wk-state.is-opened{border-color:#8a959d}
@@ -186,6 +190,8 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .rough-dialog .rough-wk-quick>button{border-radius:var(--box-r)}
 .rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button:hover{border-color:#8a959d}
 .rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button[aria-pressed=true]{border-color:#4b5358;background:#4b5358;color:#fff;font-weight:600}
+/* Filled by the number of bookings: black, and not to be pressed. */
+.rough-dialog :is(.rough-wk-quick,.rough-wk-hours)>button:disabled{border-color:#4b5358;background:repeating-linear-gradient(135deg,#4b5358 0 5px,#6a7278 5px 10px);color:#fff;opacity:1;cursor:not-allowed}
 @media(max-width:1200px){.rough-cal .rough-cal-bar{flex-wrap:wrap}.rough-cal-filters{flex:0 0 auto}}
 /* The pulldown at the start of a second row (rough-pick.js; its own names, rough-who-pick: rough-pick is the calendar's, rough-year.css): as tall as the labels beside it, its panel the filter's. */
 .rough-who-pick.rough-who-pick{display:inline-flex;flex:none;align-items:center;gap:6px;height:28px;min-height:0;margin:0;padding:0 10px;border:0;border-radius:var(--box-r);background:#f3f4f6;color:var(--ink);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer}
@@ -200,3 +206,23 @@ button.rough-wk-state::after{content:'';width:5px;height:5px;border:solid curren
 .root-setting-field.is-named>label{display:none}
 .rough-dialog .rough-new-site{border-bottom:0;padding-bottom:0;margin-top:2px}
 :is(.rough-wk-flag,.rough-wk-line.is-need>i,.rough-wk-chip>b,.rough-cal-mneed).is-many{width:auto;padding:0 4px;border-radius:7px}
+/* 予約フォームのカレンダー（設定）: the times a customer can choose on the day pressed */
+.rough-dialog .rough-calendar{margin:0 0 10px;max-width:none}
+.rough-dialog .rough-calendar .rough-cal-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:6px 8px;position:static}
+.rough-dialog .rough-calendar .cal-day{height:46px}
+.rough-form-times{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.rough-form-times>span{height:34px;line-height:32px;border:1px solid #d3d9de;border-radius:9px;background:#fff;color:var(--ink);font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+/* 設定 › サービスと料金: the column of 作業時間. On a 13-inch screen the others give it their room, so the names stay whole. */
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(6){width:84px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(8){width:76px}
+@container (max-width:820px){
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(2){width:72px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(3){width:78px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(4){width:66px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(5){width:76px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(6){width:66px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(7){width:56px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table th:nth-child(8){width:66px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table td:nth-child(2){padding-right:6px}
+.rough-live .rough-services .rough-svc-table.rough-svc-table td:nth-child(5){padding-right:8px}
+}

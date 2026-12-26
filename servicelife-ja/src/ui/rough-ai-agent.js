@@ -15,7 +15,7 @@ import {sampleBookings,NOW,CARS} from './rough-bookings-view.js';
 import * as taskStore from './rough-tasks.js';
 import {work} from './rough-work-store.js';
 import {companySnapshot,servicePrices,companyDay,gstIncluded} from './rough-settings-view.js';
-import {profitOf,rangeOf,before,periodNumbers,owedNow,nextDayOf,spentByKind,duesNow,payDaysOf,saleDay} from './rough-reports-view.js';
+import {profitOf,rangeOf,before,periodNumbers,owedNow,visitsOn,spentByKind,duesNow,payDaysOf,saleDay} from './rough-reports-view.js';
 import {mediumName} from './rough-ads.js';
 import {dmId,canSeeRoom} from './rough-chat-store.js';
 import {involves,opensBookings,isAdmin} from './rough-chores.js';
@@ -55,8 +55,9 @@ const unpaid=()=>owedNow().list.map(x=>({no:x.no,name:x.name,sum:x.sum,due:x.due
 // the payment asked before the work (payLate, paySoon). sum: what is still to be paid.
 const dues=()=>{const d=duesNow(),m=x=>({no:x.b.no,bill:x.no,name:x.b.name,sum:x.sum,due:x.due!=null?ymd(x.due):''});
  return {late:d.late.map(m),soon:d.soon.map(m),payLate:d.payLate.map(m),paySoon:d.paySoon.map(m)};};
-// The bookings of a day, as 日報の「明日の予定」 counts them (nextDayOf of the day before: no cancelled ones, by time).
-const dayBookings=day=>{const [y,m,d]=day.split('-').map(Number);return nextDayOf(cal(y,m-1,d-1)).list.map(b=>b.no);};
+// The visits of a day, the same as on 予約スケジュール and in 日報の「明日の予定」 (visitsOn), and whether this person sees one there.
+const dayVisits=day=>visitsOn(day).map(v=>({no:v.b.no,at:v.at,kind:v.kind}));
+const seesVisit=(v,me,role)=>visitsOn(v.at.slice(0,10),opensBookings(role)?'':me).some(x=>x.b.no===v.no&&x.at===v.at&&x.kind===v.kind);
 // 上半期・下半期: the halves of the financial year of rough-country.js (as the 定期送信's), the latest one of
 // that name that has begun; the half before is the six months before it.
 function rangeWith(k){
@@ -81,7 +82,7 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  prices:servicePrices(),money:(from,to)=>{const p=profitOf(from,to);return {sales:p.sales,spent:p.spent,staff:p.staff,fees:p.fees,profit:p.profit};},
  // With GST applied for, 売上・経費・人件費・利益 are before tax (as the reports and their mails say).
  gstOn:gstIncluded(),byKind:spentByKind,range:rangeWith,before:beforeWith,
- report:(from,to)=>reportOf(from,to,role),unpaid,dues,dayBookings,
+ report:(from,to)=>reportOf(from,to,role),unpaid,dues,dayVisits,
  // 勤怠の傾向 (rough-attendance.js, the same numbers as 集計レポート's 「勤怠」): 管理者権限以上 only, as that tab is shown
  // only to them. Approved leave is not in it (Fair Work Act, 国別の別紙 AU 8).
  attendance:isAdmin(role)?{months:TREND_SPAN,span:m=>spanOf(m,staffDay(new Date(NOW))),all:trendAll,one:trendOf,submit:submitOn()}:null,
@@ -89,7 +90,7 @@ const context=(me,role)=>({now:NOW,clock:Date.now(),timezone:companySnapshot().t
  help:helpTopics(inMenu,isAdmin(role),role!=='technician'),missed:logMissed,
  // 資格・許可証 (the acts read and check them: rough-ai-acts.js).
  licences:assets.licences.map(l=>({id:l.id,who:l.who,name:l.name,number:l.number||'',due:l.due||'',file:l.file||''})),dueState,
- can:{seeBooking:no=>{const b=sampleBookings().find(x=>x.no===no);return !!b&&maySee(b,me,role);},
+ can:{seeBooking:no=>{const b=sampleBookings().find(x=>x.no===no);return !!b&&maySee(b,me,role);},seeVisit:v=>seesVisit(v,me,role),
   giveTask:who=>taskStore.canGiveTasks(role)||who===me,expense:roughOpens(role,'/expenses/'),room:id=>canSeeRoom(id,me,role),
   act:(kind,v)=>!!ACT_CAN[kind]?.(v,me,role),
   // 集計レポート is in this person's menu (the menu follows the role).

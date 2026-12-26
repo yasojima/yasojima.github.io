@@ -1,5 +1,6 @@
 import {BELL} from './rough-bell-kinds.js';
-import {needsAction,openedNotices,bookingHref,teamOf} from './rough-bookings-view.js';
+import {needsAction,openedNotices,bookingHref,teamOf,workVisits,dayDone} from './rough-bookings-view.js';
+import {goes} from './rough-visits.js';
 import {expenseAlerts,expenseHref,expenseById} from './rough-expenses-view.js';
 import {vehicleAlerts,licenceAlerts,docAlerts,vehicleHref,dueHref,assets,dueState,dueSince,itemSince,latest} from './rough-assets.js';
 import {soloStaff,idOf,ymd,markEdits,leaveIdOn} from './rough-staff.js';
@@ -38,7 +39,7 @@ function supplyChores(role){
 // What waits on this person: 管理者権限以上 all of it; 顧客対応 the bookings they go to. 担当スタッフ cannot answer customers or do the
 // papers and the money, so theirs is only the work not finished on site (Jobber's worker completes the visit, the office the rest).
 const FIELD_LATE='作業完了の記録がありません。作業が済んでいたら、「作業を完了」を押してください。';
-const mine=(me,role)=>x=>isAdmin(role)||!x.away&&involves(x.b,me)&&(opensBookings(role)||x.kind===BELL.workLate);
+const mine=(me,role)=>x=>isAdmin(role)||!x.away&&involves(x.b,me)&&(opensBookings(role)||x.kind===BELL.workLate&&workVisits(x.b).some(v=>goes(v.staff,me)&&!dayDone(x.b,v.at)));
 const said=role=>x=>!opensBookings(role)&&x.kind===BELL.workLate?{...x,text:FIELD_LATE}:x;
 // Told once, and off 対応が必要 since someone opened them: only the bell still shows them.
 export const openedChores=(me,role)=>openedNotices().filter(({b})=>isAdmin(role)||opensBookings(role)&&involves(b,me)).map(x=>bookingLine(role,x));

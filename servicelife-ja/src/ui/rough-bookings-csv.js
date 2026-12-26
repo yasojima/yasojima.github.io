@@ -6,7 +6,7 @@ import {dialKey} from './rough-dial.js';
 import {round2,csvSum} from './rough-cents.js';
 import {countryRule} from './rough-country.js';
 import {STAFF,TEAMS} from './rough-staff.js';
-import {NOW,CARS,sampleBookings,sampleKey,freeFor,carFree,canWork,lengthOf,isAnytime,money,amount,taken,left,payOf,stateOf,teamOf,makeParts,csvAdd,csvDrop} from './rough-bookings-view.js';
+import {NOW,CARS,sampleBookings,sampleKey,freeFor,carFree,canWork,lengthOf,LEN_MOST,isAnytime,money,amount,taken,left,payOf,stateOf,teamOf,makeParts,csvAdd,csvDrop} from './rough-bookings-view.js';
 
 // ---- 予約一覧のCSV ----
 // Jobber's Import jobs (https://help.getjobber.com/en/articles/import-jobs/ ), by the 顧客名簿's part (rough-csv.js). Only what is still
@@ -109,8 +109,8 @@ export function judgeBookings(rows,map){
   if(p&&v.mail&&![p.mail,...p.mails.map(x=>x.value)].some(x=>norm(x)===norm(v.mail)))why.push('メールは、顧客名簿の '+(p.mail||'「なし」')+' のままにします');
   const kind=KINDS.find(k=>norm(k)===norm(g('kind')));v.kind=kind||'個人宅';if(g('kind')&&!kind)why.push('現場の区分「'+g('kind')+'」はないため、個人宅で入れます');
   const closed=closedOn(new Date(date+'T12:00'));if(closed)why.push('この日は'+closed+'です');
-  // The hours, in the half hours a booking is kept in, up to the 8 it can have.
-  if(to!=null&&g('from')){const need=Math.ceil((to-from)/30)/2;v.len=Math.min(8,need);if(need>8)why.push('所要時間は、8時間で入れます');}
+  // The hours, to the minute, up to the longest a booking can be.
+  if(to!=null&&g('from')){const need=to-from;v.len=Math.min(LEN_MOST,need)/60;if(need>LEN_MOST)why.push('所要時間は、23時間59分で入れます');}
   const x={at:v.at,service:v.service,len:v.len},hours=lengthOf(x),start=+new Date(v.at),end=start+hours*36e5;
   const busy=held.filter(h=>!any&&h.from<end&&start<h.to),taker=g('staff')&&[...STAFF.map(s=>s.name),...Object.keys(TEAMS)].find(n=>norm(n)===norm(g('staff')));
   if(g('staff')&&!taker)why.push('スタッフ「'+g('staff')+'」は登録されていないため、'+NO_WHO);

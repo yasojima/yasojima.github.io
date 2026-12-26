@@ -34,6 +34,9 @@ export function checkAnswer(a,c,me){
   const seen=known.filter(no=>!can.seeBooking||can.seeBooking(no));
   out.hidden=known.length-seen.length;
   out.answer={...a,nos:seen};
+  // A day's visits, one by one: a person may go to one visit of a booking and not to another.
+  if(a.visits){const mine=a.visits.filter(v=>c.bookings.some(b=>b.no===v.no)&&(can.seeVisit?can.seeVisit(v):!can.seeBooking||can.seeBooking(v.no)));
+   out.hidden=a.visits.length-mine.length;out.answer={...a,visits:mine,nos:mine.filter(v=>v.kind!=='survey').map(v=>v.no)};}
  }
  if(a.job==='expense'){const d=a.draft;
   if(can.expense===false)out.denied='経費の追加は、今の権限ではできません。';

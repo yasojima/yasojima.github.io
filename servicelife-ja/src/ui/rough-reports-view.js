@@ -11,7 +11,7 @@ import {sampleBookings,money,NOW,amount,taken,bookingHref,when,statusOf,teamOf,g
 import {countryRule} from './rough-country.js';
 import {oldDebts,oldPays} from './rough-billing-old.js';
 import * as bookings from './rough-bookings-view.js';
-import {isAdmin} from './rough-chores.js';
+import {isAdmin,involves} from './rough-chores.js';
 import {flagName} from './rough-settings-extra.js';
 import {media,mediumName,sourceOf as sourceNameOf} from './rough-ads.js';
 import {adSpend,expenseTotal,expenseGst,expenseHrefOf} from './rough-expenses-view.js';
@@ -724,16 +724,31 @@ function diffOf(now,was,kind){
 }
 const diffText=(now,was,kind)=>{const x=diffOf(now,was,kind);return x?x.text+(x.pct?'（'+x.pct+'）':''):'';};
 const VS={day:'前日比',week:'前週比',month:'前月比',first:'前の半期比',second:'前の半期比',year:'前年比'};
+// The visits of a day ('YYYY-MM-DD'), the ones on 予約スケジュール's table (visits() of rough-calendar-view.js) at the same times:
+// [{b, at, kind}] in time order. kind: 'work', 'extra' (日時を追加, agreed), 'planned' (a 定期's still to be made; b is its newest
+// booking) or 'survey' (下見, not counted as a booking there). me: only the ones this person goes to; '' for everyone's.
+export function visitsOn(date,me=''){
+ const out=[],goes=staff=>!me||involves({staff},me),put=(b,at,kind)=>{if(at.slice(0,10)===date)out.push({b,at,kind});};
+ for(const b of sampleBookings()){
+  if(b.status==='cancelled')continue;
+  if(b.survey&&goes(b.survey.staff))put(b,b.survey.at,'survey');
+  if(statusOf(b)==='pick'||!b.at)continue;
+  if(goes(b.staff))put(b,b.at,'work');
+  if(Array.isArray(b.extra))for(const x of b.extra)if(x.ok&&goes(x.staff))put(b,x.at,'extra');
+ }
+ for(const x of bookings.plannedVisits(date,date))if(goes(x.staff))put(x.b,x.at,'planned');
+ return out.sort((p,q)=>p.at.localeCompare(q.at));
+}
 // The next day of a 日報: what the screens show for it (予約一覧・勤怠・ダッシュボードのお金の期日), from their own parts.
-// → {next ('YYYY-MM-DD'), list (its bookings, not cancelled, by time), working (people on shift), names (theirs),
+// → {next ('YYYY-MM-DD'), list (its visits as visitsOn has them, without the 下見), surveys (those), working (people on shift), names (theirs),
 // open (bookings with no date yet), late, soon (duesNow: invoices past due, due within a day), payLate, paySoon
 // (the payment asked before the work, apart)}. Exported for スキマくんAI.
 export function nextDayOf(day){
  const [y,m,d]=partsOf(day),next=cal(y,m,d+1);
- const list=sampleBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===next).sort((a,b)=>a.at<b.at?-1:1);
+ const all=visitsOn(next),list=all.filter(v=>v.kind!=='survey'),surveys=all.filter(v=>v.kind==='survey');
 const names=people().filter(x=>cameShift(x,next)),working=names.length,open=sampleBookings().filter(b=>b.status!=='cancelled'&&!b.at).length;
  const {late,soon,payLate,paySoon}=duesNow();
- return {next,list,working,names,open,late,soon,payLate,paySoon};
+ return {next,list,surveys,working,names,open,late,soon,payLate,paySoon};
 }
 // 週間・月間の途中経過 of a 日報: from the week's (month's) first day to that day, against the same number of days
 // of the week (month) before, as a part of a period against the whole of the one before always looks smaller.
@@ -774,10 +789,11 @@ function reportMail(every,day,to=sendSet().to){
  const ytdBlocks=ytd.flatMap(x=>[el('div',{class:'rough-mail-sep',text:x.title+'（'+slash(x.from+'T12:00').slice(5)+'〜'+slash(x.to+'T12:00').slice(5)+'）'}),
   el('dl',{class:'rough-rep-mailfacts'},...TO_DATE.map(([k,label,kind])=>line(label,valueText(x.now[k],kind),x.word+' '+diffText(x.now[k],x.was[k],kind))))]);
  let plan=[];
- if(every==='day'){const n=nextDayOf(day),wd=WEEKDAY[new Date(n.next+'T12:00:00Z').getUTCDay()];
+ if(every==='day'){const n=nextDayOf(day),first=l=>{const v=l.find(v=>!bookings.isAnytime(v.at));return v?'最初は '+v.at.slice(11,16):'';},wd=WEEKDAY[new Date(n.next+'T12:00:00Z').getUTCDay()];
   plan=[el('div',{class:'rough-mail-sep',text:'明日 '+slash(n.next+'T12:00').slice(5)+'（'+wd+'）の予定'}),
    el('dl',{class:'rough-rep-mailfacts'},
-    line('予約',n.list.length?n.list.length+'件':'なし',n.list.length?'最初は '+n.list[0].at.slice(11,16):''),
+    line('予約',n.list.length?n.list.length+'件':'なし',first(n.list)),
+    ...(n.surveys.length?[line('下見',n.surveys.length+'件',first(n.surveys))]:[]),
     ...(soloStaff()?[]:[line('出勤',n.working+'人')]),
     line('日時未確定の予約',n.open+'件'),
     line('請求書の期日',dueWords(n.late,n.soon)),

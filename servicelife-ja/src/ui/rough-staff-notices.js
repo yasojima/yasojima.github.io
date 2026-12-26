@@ -30,7 +30,7 @@ function plan(b){
  const out={},add=(who,what,at)=>{for(const p of people(who))(out[p]||=[]).push(what+'|'+at);};
  if(b.status!=='cancelled'){
   if(b.at)add(b.staff,'作業',b.at);
-  for(const x of b.extra||[])if(x.ok&&x.at)add(x.staff||b.staff,'追加の日時',x.at);
+  for(const x of b.extra||[])if(x.ok&&x.at)add(x.staff||(soloStaff()?b.staff:''),'追加の日時',x.at);
   if(b.survey?.at)add(b.survey.staff,'下見',b.survey.at);
  }
  for(const k in out)out[k].sort();

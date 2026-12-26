@@ -1,4 +1,4 @@
-import {sampleBookings,statusOf,teamOf,lengthOf,heldTimes,freeFor,driveAt,PLACES,driveMins,awayBookings,makeParts} from './rough-bookings-view.js';
+import {sampleBookings,statusOf,teamOf,lengthOf,heldTimes,freeFor,driveAt,PLACES,driveMins,awayBookings,makeParts,dayDone} from './rough-bookings-view.js';
 import {visitsOfDay,visitNow,personNow,waysOf,toldOf,nowMs} from './rough-visits.js';
 import {BELL,STATE} from './rough-bell-kinds.js';
 import {STAFF,punchOf,AWAY_WORD,awayAt,soloStaff,partName,ymd} from './rough-staff.js';
@@ -35,7 +35,7 @@ export const today=()=>TODAY;
 
 // The visits of a day, their state and who does what are rough-visits.js's own, as ダッシュボード reads them; here with where they are and how long they take.
 const seat=(b,at,kind,who='')=>{const survey=kind==='survey',len=survey?b.survey.len||1:lengthOf(b),t=+new Date(at);
- return {key:b.no+'|'+at+(survey?'|s':''),anytime:at.slice(11,16)==='00:00',b,no:b.no,at,t,end:t+len*36e5,len,who,names:who?teamOf(who)||[who]:[],pos:placeOf(b.address),area:areaOf(b.address),kind,survey,over:survey?!!b.survey.done:statusOf(b)==='done'||!!b.fieldDone};};
+ return {key:b.no+'|'+at+(survey?'|s':''),anytime:at.slice(11,16)==='00:00',b,no:b.no,at,t,end:t+len*36e5,len,who,names:who?teamOf(who)||[who]:[],pos:placeOf(b.address),area:areaOf(b.address),kind,survey,over:survey?!!b.survey.done:statusOf(b)==='done'||!!b.fieldDone||!!dayDone(b,at)};};
 export function visitsOn(date){
  // A one-person business: that person goes to every booking.
  const solo=soloStaff()?STAFF[0].name:'';
@@ -55,7 +55,7 @@ function eventsOf(name,date,mine,upTo){
  for(const v of mine){
   for(const m of waysOf(v.b,name,date))put(m.t,'way','向かっています',v);
   for(const a of v.b.arrived||[])if(a.who===name&&dayOf(a.t)===date)put(a.t,'here','到着',v);
-  const done=v.b.fieldDone&&dayOf(v.b.fieldDone.t)===date?v.b.fieldDone.t:0;if(done)put(done,'end','作業を完了',v);
+  const end=v.survey?null:dayDone(v.b,v.at)||v.b.fieldDone,done=end&&dayOf(end.t)===date?end.t:0;if(done)put(done,'end','作業を完了',v);
   // The timer on the booking; its stop is left out where 作業を完了 says the same minute.
   for(const x of parts.filter(x=>x.kind==='job'&&x.no===v.no)){put(ms(date,x.from),'work','作業を開始',v);if(x.to&&Math.abs(ms(date,x.to)-done)>12e4)put(ms(date,x.to),'stop','タイマー停止',v);}
   // A photo or a note added also tells where an Android phone was (Jobber's waypoints: notes and attachments).
@@ -148,7 +148,7 @@ export function nearOf(v,people){
  const live=v.at.slice(0,10)===TODAY,now=nowMs(),begun=live&&!v.anytime&&v.t<now,from=begun?now:v.t,till=v.end>from?v.end:from+v.len*36e5;
  const free=new Set(freeFor(v.b,v.at,v.len)),done=b=>statusOf(b)==='done'||!!b.fieldDone,there=people.some(x=>x.now===v&&x.kind!=='moving'),is=r=>r.x.now===v&&r.x.kind!=='moving';
  return people.filter(x=>x.on).map(x=>{
-  const mine=v.names.includes(x.name),busy=mine||v.anytime?[]:sampleBookings().flatMap(b=>b.no===v.no||begun&&done(b)?[]:heldTimes(b).filter(h=>h.who&&(teamOf(h.who)||[h.who]).includes(x.name)&&h.from<till&&from<h.to).map(h=>h.from));
+  const mine=v.names.includes(x.name),busy=mine||v.anytime?[]:sampleBookings().flatMap(b=>b.no===v.no||begun&&done(b)?[]:heldTimes(b).filter(h=>h.who&&(teamOf(h.who)||[h.who]).includes(x.name)&&h.from<till&&from<h.to&&!(begun&&h.done)).map(h=>h.from));
   // At another booking now, past its planned end: not free either.
   if(begun&&!mine&&!busy.length&&x.now&&x.now!==v&&!x.now.over)busy.push(x.now.t);
   const row={x,mine,clash:busy.length?Math.min(...busy):null,off:!free.has(x.name),before:null,mins:null,comes:null,late:0};

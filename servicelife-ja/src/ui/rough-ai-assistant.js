@@ -6,7 +6,7 @@ import {dueState,DUE_TABS} from './rough-assets.js';
 import {aiTestAvailable} from '../core/test-ai.js';
 import {openExpenseDraft,PAYS} from './rough-expenses-view.js';
 import {giveTasks,solo,taskById} from './rough-tasks.js';
-import {bookingHref,money,sampleBookings,when} from './rough-bookings-view.js';
+import {bookingHref,isAnytime,money,sampleBookings,when} from './rough-bookings-view.js';
 import {opensBookings} from './rough-chores.js';
 import {refCard} from './rough-chat-cards.js';
 import {toast} from './rough-settings-view.js';
@@ -20,7 +20,7 @@ import {mediaOf,mediaWord,countText} from './rough-ai-media.js';
 import {dayShort,timeText,hoursText} from './rough-ai-shift.js';
 import {shiftBook} from './rough-ai-shift-book.js';
 import {SUBMIT_HREF,WEEK_HREF} from './rough-shift-submit.js';
-import {nameOf} from './rough-staff.js';
+import {nameOf,wall,isOvernight} from './rough-staff.js';
 
 // The スキマくんAI window, always at the bottom left of the new screens (?rough=1), as the AI
 // assistant of the original admin screens. One place to ask; the answer is a draft card and the
@@ -46,6 +46,9 @@ function shrink(file){
    c.getContext('2d').drawImage(img,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',0.85).split(',')[1]||'');};img.onerror=()=>done('');img.src=String(r.result);};
   r.onerror=()=>done('');r.readAsDataURL(file);});
 }
+
+// What a visit of a day's plan is called, when it is not a booking's own time (the words of 予約スケジュール).
+const VISIT={planned:'定期の予定',survey:'下見'};
 
 export function roughAssistant(){
  let who=null,open=false,busy=false;
@@ -251,6 +254,13 @@ export function roughAssistant(){
  const openButton=(route,cls='')=>{const s=screen(route);return s?button(s.name+'を開く',()=>{setOpen(false);location.hash=s.href;},{class:cls}):'';};
  const hm=s=>{const d=new Date(s);return pad(d.getHours())+':'+pad(d.getMinutes());};
  const row=(k,v,...end)=>el('div',{class:'rough-ai-line',style:'align-items:center'},el('span',{text:k}),el('strong',{text:v,style:'flex:1'}),...end);
+ // A line of a day's plan: the time, then who and what; in the narrow column beside the page the second goes under the time.
+ const planRow=(time,v,...end)=>el('div',{class:'rough-ai-line',style:'align-items:center'},el('div',{class:'rough-ai-line',style:'flex:1;min-width:0;flex-wrap:wrap;gap:0 10px'},el('span',{text:time,style:'flex-basis:88px;flex-shrink:0;white-space:nowrap'}),el('strong',{text:v,style:'flex:1 1 100px'})),...end);
+ // A visit of a day (visitsOn): its own time, and what it is when it is not the booking's first date.
+ const visitRow=v=>{const b=sampleBookings().find(x=>x.no===v.no),kind=VISIT[v.kind];
+  return planRow(isAnytime(v.at)?'時間未定':hm(v.at),(kind?kind+'　':'')+b.name+' 様・'+b.service,opensBookings(who.role)?button('開く',()=>{setOpen(false);location.hash=bookingHref(b.no);},{style:'padding:2px 12px;min-height:28px'}):'');};
+ // 08:00〜17:00, and 20:00〜翌5:00 past midnight, as 勤怠管理 keeps it (29:00) and 予約スケジュール writes it.
+ const shiftSpan=x=>wall(x.from)+'〜'+(isOvernight(x)?'翌'+wall(x.to).replace(/^0/,''):x.to);
  const head=t=>el('p',{class:'rough-ai-sub',text:t,style:'margin:8px 0 2px;font-weight:600'});
  // The cards of the things themselves, as they are now: 社内チャット's cards (rough-chat-cards.js),
  // drawn from the app's data by their numbers.
@@ -259,6 +269,7 @@ export function roughAssistant(){
  const dateLink=(href,text)=>el('a',{class:'rough-side rough-chat-refopen',href,text,onclick:()=>setOpen(false)});
  const dateBody=m=>dateParts(m.date,{go:(act,at,said)=>dateGo(m,act,at,said),link:dateLink,busy:!!busy,role:who.role});
  const shownOf=nos=>nos.map(no=>sampleBookings().find(b=>b.no===no)).filter(b=>b&&maySee(b,who.me,who.role));
+ const ownNos=a=>a.visits?a.visits.filter(v=>v.kind==='work').map(v=>v.no):a.nos||[];
  const nextStep=nos=>{if(drawing?.date)return [el('div',{class:'rough-ai-next'},...dateBody(drawing))];const list=shownOf(nos),n=list.length?bookingNext(list,who.role):null;
   return n?[el('p',{style:'margin-top:10px',text:n.text}),...(n.href?[el('div',{class:'rough-ai-acts',style:'justify-content:flex-start'},el('a',{class:'rough-side rough-chat-refopen',href:n.href,text:n.label,onclick:()=>setOpen(false)}))]:[])]:[];};
  const expenseRef=id=>refCard({type:'expense',id},who.me,who.role);
@@ -286,12 +297,13 @@ export function roughAssistant(){
    ...a.choices.map(c=>c.say?button(c.say,()=>submit(c.say)):openButton(c.open))));
   if(a.job==='guide')return bubble('ai',el('p',{text:a.text}),a.example?el('p',{class:'rough-ai-sub',text:a.example}):'',a.open?el('div',{class:'rough-ai-acts'},openButton(a.open)):'');
   if(a.job==='total')return bubble('ai',el('p',{text:dayText(a.from)+'〜'+dayText(a.to)+'の'+a.label+'は、'+money(a.sum)+' です。'}),el('div',{class:'rough-ai-acts'},openButton(a.open)));
-  if(a.job==='schedule')return bubble('ai',el('p',{text:dayText(a.day)+'の予定です。'}),
-   el('div',{class:'rough-ai-card'},head('予約'+(a.nos.length?'（'+a.nos.length+(a.more?'件以上':'件')+'）':'')),
-    ...(a.nos.length?a.nos.map(no=>sampleBookings().find(b=>b.no===no)).filter(Boolean).map(b=>row(hm(b.at),b.name+' 様・'+b.service,opensBookings(who.role)?button('開く',()=>{setOpen(false);location.hash=bookingHref(b.no);},{style:'padding:2px 12px;min-height:28px'}):'')):[el('p',{class:'rough-ai-sub',text:'予約はありません。'})]),
-    head('勤務'),...(a.shifts.length?a.shifts.map(x=>row(x.from,x.who,el('small',{class:'rough-ai-sub',text:'〜'+x.to}))):[el('p',{class:'rough-ai-sub',text:'勤務の予定はありません。'})]),
+  if(a.job==='schedule'){const find=no=>sampleBookings().find(b=>b.no===no),visits=(a.visits||a.nos.map(no=>({no,at:find(no)?.at||'',kind:'work'}))).filter(v=>find(v.no)),count=visits.filter(v=>v.kind!=='survey').length;
+   return bubble('ai',el('p',{text:dayText(a.day)+'の予定です。'}),
+   el('div',{class:'rough-ai-card'},head('予約'+(count?'（'+count+'件）':'')),
+    ...(visits.length?visits.map(visitRow):[el('p',{class:'rough-ai-sub',text:'予約はありません。'})]),
+    head('勤務'),...(a.shifts.length?a.shifts.map(x=>planRow(shiftSpan(x),x.who)):[el('p',{class:'rough-ai-sub',text:'勤務の予定はありません。'})]),
     a.tasks.length?head('あなたのタスク'):'',...a.tasks.map(t=>row(t.time||'期日',t.text+(t.who&&t.who!==who.me?'（'+t.who+'）':''))),
-    el('div',{class:'rough-ai-acts'},openButton('/calendar/'))));
+    el('div',{class:'rough-ai-acts'},openButton('/calendar/'))));}
   // Done for the person (yes said): what it is now, its page, and 取り消す.
   if(a.confirmed||a.job==='undo')return resultCard(a,m);
   if(a.job==='act')return actCard(a,m);
@@ -322,6 +334,10 @@ export function roughAssistant(){
   if(a.job==='attendance')return attendanceCard(a);
   if(a.job==='shift')return shiftCard(a);
   if(a.job==='media')return mediaCard(a);
+  // A day's bookings (24日の予約を見せて): the card of a booking says its first date, so its other visits are lines of the day.
+  if(a.job==='booking'&&a.visits?.some(v=>v.kind!=='work')){const n=a.visits.filter(v=>v.kind!=='survey').length,s=a.visits.length-n;
+   return bubble('ai',el('p',{text:dayText(a.day)+'の予約'+(n?'が'+n+'件見つかりました。':'はありません。')+(s?'下見が'+s+'件あります。':'')}),
+    ...a.visits.map(v=>v.kind==='work'?bookingRef(v.no):el('div',{class:'rough-ai-card'},visitRow(v))),...nextStep(ownNos(a)));}
   if(a.job==='booking'){const list=a.nos||[];
    if(!list.length)return bubble('ai',el('p',{text:a.vague?'どの予約ですか。お客様の名前・受付番号・日付・地名などで書いてください。':'その予約は見つかりませんでした。お客様の名前か受付番号で、もう一度書いてください。'}));
    if(list.length===1)return bubble('ai',el('p',{text:'この予約が見つかりました。'}),bookingRef(list[0]),...nextStep(list));
@@ -663,7 +679,7 @@ export function roughAssistant(){
   // A changed draft takes the place of the one before it (that one keeps no buttons).
   if(m.answer.ok&&m.answer.edited?.length&&before&&!before.done)before.done='replaced';
   // The bookings shown stand still for a date the customer has wished for: it can be decided here.
-  const nos=m.answer.ok&&(m.answer.job==='booking'||m.answer.job==='media')?m.answer.nos?.length?m.answer.nos:m.answer.none?[m.answer.none]:[]:[];
+  const nos=m.answer.ok&&(m.answer.job==='booking'||m.answer.job==='media')?ownNos(m.answer).length?ownNos(m.answer):m.answer.none?[m.answer.none]:[]:[];
   if(nos.length){const d=startDate(shownOf(nos),who.role);if(d)m.date=d;}
   busy=false;keep();paint();box.focus();
  }

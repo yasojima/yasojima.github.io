@@ -9,6 +9,7 @@ import {searchBox} from './rough-search.js';
 import {clearEdge,findDialog,findButton,findCount} from './rough-find.js';
 import {openBeside} from './rough-beside.js';
 import {el,button,select,icon,tileIcon} from './elements.js';
+import * as settings from './rough-settings-view.js';
 import {sw} from './rough-switch.js';
 import {vendorSetting} from '../core/vendor-settings.js';
 import {shutDay,withArrival,messageSheet,replyTemplates,servicePrices,gstText,toast,undoToast,settleUndo,confirmPopup,roughDialog,field,clipText,infoTip,tipText,withTip,tipButton,popupFrame,mailExample,mailForSend,mailLabel,bookingDates,bookingDateText,unpaidRule,bookingDocument,companySnapshot,gstIncluded,printDocument,fitPage,payTiming,takesUpfront,depositFor,recurringRule,invoiceRule,MAIL_FROM,mailTime,remindTimes,quoteSignOn,companyDay,companyNoon,money,mailSubject,waitedSubject,termsDue,termsName,tipRule,customFields,fieldsFor,fieldText,fieldControl,requestArchive} from './rough-settings-view.js';
@@ -79,30 +80,79 @@ const crewOf=b=>b.status==='done'&&b.at&&b.crewDone?.length?[...b.crewDone]:b.st
 const whoLabel=name=>teamOf(name)?name+'（'+teamOf(name).length+'人）':name;
 const membersText=name=>teamOf(name).join('・')+'（'+teamOf(name).length+'人）';
 // A team can be chosen only when everyone in it works at that time.
-// 所要時間の目安 (Jobber: a visit's start and end; Housecall Pro: the job's duration). It starts from the service (sample values
-// here; the service's own setting owns it later) and can be changed when assigning.
+// 所要時間の目安 (Jobber: a visit's start and end; Housecall Pro: the job's duration): the booking's own, or 作業時間 of its service in
+// 設定 › サービスと料金, or for a service with none the sample's. It can be changed when assigning.
 const SERVICE_HOURS=[['軽トラ',1.5],['1トン',2],['2トン',3],['ハウスクリーニング',3],['オフィス清掃',2],['エアコン',2]];
-export const lengthOf=b=>b.len??SERVICE_HOURS.find(([k])=>b.service?.includes(k))?.[1]??2;
-const hoursText=h=>(h>=1?Math.floor(h)+'時間':'')+(h%1?Math.round(h%1*60)+'分':'');
-const lenSelect=(v,name='所要時間の目安')=>{const x=el('select',{'aria-label':name},Array.from({length:16},(_,i)=>(i+1)/2).map(h=>el('option',{value:String(h)},hoursText(h))));x.value=String(v);return x;};
+export const lengthOf=b=>b.len??settings.serviceHours?.(b.service||'')??SERVICE_HOURS.find(([k])=>b.service?.includes(k))?.[1]??2;
+const hoursText=h=>{const m=Math.round(h*60);return (m>=60?Math.floor(m/60)+'時間':'')+(m%60?m%60+'分':'');};
+// The length typed to the minute, in two boxes, 時間 and 分 (60 minutes or more go over to the hours when left). It stands where a select
+// would: value is the hours as text, and 'change' comes as it is typed. While what is typed is no length, value stays the last good one
+// and the green button of the window or page says so (lenBad).
+const LEN_MAX=23,LEN_BAD=new WeakMap();
+// The longest a booking can be, in minutes (23:59).
+export const LEN_MOST=LEN_MAX*60+59;
+function lenSelect(v,name='所要時間の目安'){
+ const h=countBox('',name+'（時間）',{empty:'0',unit:'時間',max:LEN_MAX}),m=countBox('',name+'（分）',{empty:'0',unit:'分',max:999}),node=el('span',{class:'rough-lenbox',role:'group','aria-label':name},h.node,m.node);let good=0;
+ const typed=()=>/^\d*$/.test(h.value)&&/^\d*$/.test(m.value)?Number(h.value)*60+Number(m.value):NaN,ok=n=>n>0&&n<=LEN_MOST;
+ const put=n=>{h.value=Math.floor(n/60);m.value=n%60;};
+ const say=()=>{const n=typed(),bad=ok(n)?'':n>0?'24時間より短くしてください。':'所要時間を入力してください。',f=node.closest('.root-setting-field'),out=f?f.querySelector('.rough-field-error'):node.parentNode?.querySelector('.rough-field-error');
+  if(f?.setError)f.setError(bad);else if(out){out.textContent=bad;out.hidden=!bad;}node.classList.toggle('is-bad',!!bad);if(bad)h.input.focus();return bad;};
+ LEN_BAD.set(node,()=>!ok(typed())&&say());
+ node.addEventListener('input',()=>{const n=typed();if(!ok(n))return;if(node.classList.contains('is-bad'))say();if(n!==good){good=n;node.dispatchEvent(new Event('change'));}});
+ // Only the change above is told; the boxes' own, on leaving each, is not.
+ node.addEventListener('change',e=>{if(e.target!==node)e.stopImmediatePropagation();},true);
+ node.addEventListener('focusout',e=>{if(!node.contains(e.relatedTarget)&&ok(typed()))put(typed());});
+ Object.defineProperty(node,'value',{get:()=>String(good/60),set(x){const n=Math.round(Number(x)*60);if(ok(n)){good=n;put(n);}}});
+ node.value=v;return node;
+}
+// The length on show that cannot be taken, said under its boxes.
+const lenBad=root=>[...root.querySelectorAll('.rough-lenbox')].some(x=>LEN_BAD.get(x)?.());
+document.addEventListener('click',e=>{const box=e.target.closest?.('.rough-dialog footer .primary')?.closest('.rough-dialog');if(box&&lenBad(box)){e.preventDefault();e.stopImmediatePropagation();}},true);
 // 下見 (Jobber's assessment): a visit to look before the quote, when the photos and videos are not enough.
 const surveyOpen=b=>!!b.survey&&!b.survey.done;
 // The people on a booking: its staff, the staff of each added date, and the person for its 下見 still to come.
 export const whoOn=b=>[b.staff,...(b.extra||[]).map(x=>x.staff),...(surveyOpen(b)?[b.survey.staff]:[])].filter(Boolean);
-// The times a booking holds its people: its date and its added dates, each for its length, and a 下見 not done yet.
-export const heldTimes=y=>y.status==='cancelled'?[]:[...(y.at?[{from:+new Date(y.at),who:y.staff,car:y.car,len:lengthOf(y)},...(y.extra||[]).filter(x=>x.ok).map(x=>({from:+new Date(x.at),who:x.staff||y.staff,car:y.car,len:lengthOf(y)}))]:[]),
+// Who goes on an added date: nobody until someone is assigned to it (a one-person business: its person).
+const extraWho=(y,x)=>x.staff||(soloStaff()?y.staff:'')||'';
+// A work of several dates is completed date by date (Jobber completes each visit): b.daysDone is [{at, t, by}] while a settled date is still
+// left, and the last one completed is the whole work's, b.fieldDone. dayDone: the record of one date that ended by itself.
+export const workVisits=b=>[...(b.at?[{at:b.at,staff:b.staff||''}]:[]),...(Array.isArray(b.extra)?b.extra:[]).filter(x=>x.ok).map(x=>({at:x.at,staff:extraWho(b,x),x}))].sort((p,q)=>p.at.localeCompare(q.at));
+export const dayDone=(b,at)=>(b.daysDone||[]).find(d=>d.at===at)||null;
+// The date the end of the whole work (b.fieldDone) was pressed on.
+const endedAt=b=>{const f=b.fieldDone,all=workVisits(b);return f?f.at||(all.filter(v=>v.at.slice(0,10)<=dayOfT(f.t)).at(-1)||all[0])?.at:null;};
+// After a date is agreed or taken off: the end already pressed becomes that date's alone while a later one is left, and the last one's is the
+// whole work's once none is.
+function settleDays(b){
+ const all=workVisits(b),f=b.fieldDone;
+ if(f){const at=endedAt(b);if(!all.some(v=>v.at>at))return;
+  b.daysDone=[...(b.daysDone||[]),{...f,at}];delete b.fieldDone;delete b.checkForms;if(b.pack?.closed){const {closed,...now}=b.pack;b.pack=now;}return;}
+ if(!b.daysDone?.length||!all.length||all.some(v=>!dayDone(b,v.at)))return;
+ const last=dayDone(b,all.at(-1).at);b.daysDone=b.daysDone.filter(d=>d!==last);b.checkForms=formsOf(b);packClose(b);b.fieldDone=last;
+}
+// The times a booking holds its people: its date and its added dates, each for its length, and a 下見 not done yet. done: that date's work has ended.
+export const heldTimes=y=>y.status==='cancelled'?[]:[...(y.at?[{from:+new Date(y.at),who:y.staff,car:y.car,len:lengthOf(y),done:!!dayDone(y,y.at)},...(y.extra||[]).filter(x=>x.ok).map(x=>({from:+new Date(x.at),who:extraWho(y,x),car:y.car,len:lengthOf(y),done:!!dayDone(y,x.at)}))]:[]),
  ...(surveyOpen(y)?[{from:+new Date(y.survey.at),who:y.survey.staff,len:y.survey.len}]:[])].map(x=>({...x,to:x.from+x.len*36e5}));
 // Who can take a job: working the whole of it, and not on another booking at any time of it (a team only when all its people are).
+// The visits of a 定期 still to be made hold their people too, but not for a visit of the same 定期 (aheadOf). freeMade・carMade: by the
+// bookings made only, which plannedVisits and makeNextVisit are told by.
 function freeFor(b,at=b.at,hours=lengthOf(b)){
+ const free=freeMade(b,at,hours),held=free.length&&!isAnytime(at)?new Set(aheadAt(b,at,hours).flatMap(y=>teamOf(y.staff)||[y.staff])):null;
+ return held?.size?free.filter(p=>!held.has(p)):free;
+}
+// Those visits as bookings of their own (their time, length and people), the days from..to; and those met by a job at that time.
+const aheadOf=(b,from,to)=>plannedVisits(from,to).filter(x=>!b?.series||x.b.series!==b.series).map(x=>({...x.b,at:x.at,len:x.len,staff:x.staff,car:x.car,status:'fixed',extra:[],survey:null,fieldDone:null,daysDone:null}));
+const aheadAt=(b,at,hours)=>{const from=+new Date(at),to=from+hours*36e5;return aheadOf(b,dayOfT(stepDays(from,-1)),dayOfT(to)).filter(y=>heldTimes(y).some(h=>h.from<to&&from<h.to));};
+function freeMade(b,at,hours){
  if(!at)return [];
  if(isAnytime(at))return STAFF.filter(p=>workShift(p.name,at.slice(0,10))).map(p=>p.name);
  // A booking already begun asks who can go now (地図): the work finished before now holds nobody.
  const start=+new Date(at),to=start+hours*36e5,begun=start<NOW&&NOW<to,from=begun?NOW:start,busy=new Set();
- for(const y of visible())if(y!==b&&!(begun&&(y.fieldDone||statusOf(y)==='done')))for(const h of heldTimes(y))if(h.who&&h.from<to&&from<h.to)for(const p of teamOf(h.who)||[h.who])busy.add(p);
+ for(const y of visible())if(y!==b&&!(begun&&(y.fieldDone||statusOf(y)==='done')))for(const h of heldTimes(y))if(h.who&&h.from<to&&from<h.to&&!(begun&&h.done))for(const p of teamOf(h.who)||[h.who])busy.add(p);
  return workingFor(at,hours).filter(p=>!busy.has(p));
 }
 // A vehicle is taken by one booking at a time, as a person is: free when no other booking uses it at any time of the job.
-export function carFree(b,car,at=b.at,hours=lengthOf(b)){
+export const carFree=(b,car,at=b.at,hours=lengthOf(b))=>carMade(b,car,at,hours)&&(!car||!at||isAnytime(at)||!aheadAt(b,at,hours).some(y=>y.car===car));
+function carMade(b,car,at,hours){
  if(!car||!at||isAnytime(at))return true;const from=+new Date(at),to=from+hours*36e5;
  return !visible().some(y=>y!==b&&heldTimes(y).some(h=>h.car===car&&h.from<to&&from<h.to));
 }
@@ -111,13 +161,15 @@ const CAR_WHY='その時間に他の予約で使う';
 const offAt=(b,at)=>({who:!!b.staff&&!canWork(b.staff,freeFor(b,at)),car:!carFree(b,b.car,at)});
 const offLines=(b,at)=>{const x=offAt(b,at);return [x.who?whoLabel(b.staff)+'は、'+dropWhy(b,at)+'ため、行けません。':'',x.car?b.car+'は、'+CAR_WHY+'ため、使えません。':''].filter(Boolean);};
 const OFF_SAY='割り当ては解除されます。';
+// Who was on a booking that is about to lose them (planCrew reads it).
+const crewOff=({staff,car})=>staff?{crewWas:{staff,car:car||''}}:{};
 // The booking is at its new time: the assignment that cannot stay goes back to 割り当て未確定 and says why in 途中経過. The part that can
 // stay is chosen already when it is assigned again.
 function fitAssign(b,stage='fixed'){
  const x=offAt(b,b.at),{staff,car}=b;if(!x.who&&!x.car)return false;
  if(x.who)note(b,'割り当て（'+whoLabel(staff)+'）は'+dropWhy(b,b.at)+'ため、割り当て未確定に戻しました','warn',stage);
  if(x.car)note(b,'車両（'+car+'）は'+CAR_WHY+'ため、'+(staff&&!x.who?'割り当て未確定に戻しました':'解除しました'),'warn',stage);
- if(x.car)b.car='';b.pick={...(staff&&!x.who?{staff}:{}),...(x.car?{}:{car:car||'none'})};b.staff='';return true;
+ if(x.car)b.car='';b.pick={...(staff&&!x.who?{staff}:{}),...(x.car?{}:{car:car||'none'})};Object.assign(b,crewOff({staff,car}));b.staff='';return true;
 }
 // 担当の変更が必要 (2026-12-13 本人「裏側で勤怠とその割り当てが整合性が合っているかどうか…合っていなかった場合は、鈴のアラートで
 // 通知」): a booking whose person, or someone of its team, is off on its day as 勤怠 has it now (当日欠勤・無断欠勤・休暇・休み) or
@@ -149,7 +201,7 @@ function awayText(b,x){
 export function awayBookings(){
  const today=todayOf(),out=[];
  for(const b of visible()){if(b.status==='cancelled'||statusOf(b)==='done')continue;
-  for(const h of heldTimes(b)){if(!h.who||dayOfT(h.from)<today)continue;
+  for(const h of heldTimes(b)){if(!h.who||h.done||dayOfT(h.from)<today)continue;
    const part=surveyOpen(b)&&+new Date(b.survey.at)===h.from&&h.who===b.survey.staff?'survey':b.at&&+new Date(b.at)===h.from&&h.who===b.staff?'main':'extra';
    const away=awayFor(h.who,h.from,h.len);if(!away.length)continue;
    // id: for the bell's and the dashboard's read mark; a new reason (欠勤 after 遅刻, another member) is a new line.
@@ -269,7 +321,7 @@ BASE.push(...pastBookings(CARS));
 Array.from({length:18},(_,i)=>{const got=+new Date('2026-11-'+String(2+i).padStart(2,'0')+'T10:00'),q=i<12,f=i<7;
  BASE.push({no:'R-0000000'+(401+i),via:'google',id:'C-000'+(801+i),name:['Ruby Hart','Owen Price','Ella Moss','Finn Doyle','Maya Cole','Leo Grant','Tess Ward','Hugo Lane','Nina Shaw','Cody Bell','Iris Webb','Joel Kerr','Anna Boyd','Seth Dunn','Lola Reeve','Troy Nash','Kate Holt','Dean Frost'][i],phone:'+61 2 5550 0'+(801+i),mail:'lead'+(801+i)+'@example.com',isNew:true,flag:'new',markers:[],service:'不用品回収 1トン車',price:330,address:'12 Bay Street, Sydney, NSW 2000',kind:'個人宅',got,media:[],found:'Google検索',
   status:'cancelled',cancelBy:'customer',cancelAt:got+4*864e5,staff:'',car:'',at:null,paid:false,...(q?{quote:330}:{}),mails:[{type:'booking-reply',t:got},...(q?[{type:'booking-notice',t:got+6e6,files:['quote']}]:[]),...(f?[{type:'booking-fixed',t:got+2*864e5}]:[])]});});
-const MUTABLE=['arrived','inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails','visitOk','fieldDone','pack','expenseN','planAt','address','kind','home','given','crewDone'];
+const MUTABLE=['arrived','daysDone','inbox','service','items','cancelBy','cancelAt','unit','extra','labor','expenses','notes','papers','status','at','staff','car','paid','overdue','late','failed','refunded','mails','events','quote','final','docs','pays','signed','signImg','absent','refunds','seen','pending','chased','bad','cancelWhy','fee','declined','prev','billTo','voided','adjusts','len','charging','survey','site','bads','paysDeleted','moves','checked','checks','checkForms','photos','report','changeAsk','quoteSign','tips','card','unarchived','fields','archived','cardFails','visitOk','fieldDone','pack','expenseN','planAt','address','kind','home','given','crewDone','crewWas'];
 // The customer's contact on a booking: kept in the tab too, but no step's 元に戻す changes it (contactChanged).
 const CONTACT=['name','phone','mail'],KEPT=[...MUTABLE,...CONTACT];
 busyBookings(BASE);
@@ -453,11 +505,38 @@ function datesIn(s,key,from){const first=seriesBookings(s.id)[0],start=from??(fi
 function nextVisit(s){
  // Visits taken off when the 定期 ended stay off; after 定期を再開 the schedule goes on from the last one kept.
  if(s.ended)return null;const last=seriesBookings(s.id).filter(x=>x.cancelBy!=='business').at(-1);if(!last?.at)return null;
- const at=+new Date(plannedAt(last)),moves=s.moves||[],on=moves.filter(m=>m.from<=at).at(-1),t=stepDays(at,on?on.every:moves[0]?.was??s.every),m=moves.find(m=>m.from>at);
+ return stepOn(s,+new Date(plannedAt(last)));
+}
+// The time on the schedule after one of its times (none past the end day).
+function stepOn(s,at){
+ const moves=s.moves||[],on=moves.filter(m=>m.from<=at).at(-1),t=stepDays(at,on?on.every:moves[0]?.was??s.every),m=moves.find(m=>m.from>at);
  const n=m&&t>=m.cut?m.from:t;return n<=untilOf(s)?n:null;
 }
+// The visits of the 定期 still to be made (Jobber puts a recurring job's visits on the schedule ahead of time), so that their time is not
+// taken for an open one: [{b, at, len, staff, car}] of the days from..to ('YYYY-MM-DD'), in time order. b is the newest booking of its
+// 定期. The times are the ones nextVisit will give one after another, the length and the people the ones makeNextVisit will give
+// (as the bookings made stand: with someone who cannot go then, no one). Nothing is made, mailed or counted from them.
+// A newest visit whose new date waits to be decided again keeps its place on the schedule (planAt), and so do those after it.
+// Who goes on a 定期 (Jobber: the people are assigned to the recurring job itself): the ones on its newest visit that has anyone, so a
+// day they could not go, or a visit called off, leaves that visit alone without them. crewWas: who was on a visit when they came off it
+// by themselves (fitAssign, a cancel); no one ('') when the vendor took them off (割り当てを解除), and then no one goes on.
+const planCrew=s=>{for(const v of seriesBookings(s.id).reverse()){if(v.staff)return {staff:v.staff,car:v.car||'',of:v};if(v.crewWas)return {...v.crewWas,of:v};}return {staff:'',car:''};};
+export function plannedVisits(from,to){
+ const out=[],list=visible();
+ for(const id of new Set(list.filter(isRec).map(b=>b.series))){
+  const s=SERIES[id],b=list.filter(x=>x.series===id&&x.cancelBy!=='business').sort((x,y)=>x.n-y.n).at(-1);
+  if(!s||s.ended||!b||!plannedAt(b)||!planStarted(s))continue;
+  const len=planLen(s,b),{staff,car}=planCrew(s);
+  for(let t=stepOn(s,+new Date(plannedAt(b)));t!=null&&keyDay(t)<=to;t=stepOn(s,t)){if(keyDay(t)<from)continue;
+   const at=localAt(t),go=!!staff&&canWork(staff,freeMade(b,at,len))&&carMade(b,car,at,len);out.push({b,at,len,staff:go?staff:'',car:go?car:''});}}
+ return out.sort((p,q)=>p.at.localeCompare(q.at));
+}
+// 所要時間 of the next visits (as planItems for the lines): the first visit's, not one changed for a single visit since. With the service
+// changed since, the new service's own.
+const plainService=t=>(t||'').replace(/（(毎週|\d+週間ごと|\d+日ごと)）$/,'');
+const planLen=(s,b)=>{const first=seriesBookings(s.id)[0];return first&&plainService(first.service)===plainService(b.service)?lengthOf(first):lengthOf({service:b.service});};
 // The server makes a 定期's next visit once the visit before it has passed (made is when): the same customer, place and
-// billing at the plan's price (no quote from the 2nd visit), assigned as the visit before when that person or team can
+// billing at the plan's price (no quote from the 2nd visit), assigned as the visits before (planCrew) when that person or team can
 // work then, and told with 次回の予約のお知らせ. How it is paid follows the payment timing and the billing unit: 1回ごと
 // under 全額前払い waits for its payment; 1か月ごと under 全額前払い is paid with its month (paid already, or when it is);
 // the rest is paid after the work. The sample's step stands in for the server.
@@ -482,18 +561,18 @@ function makeNextVisit(s){
  const same=Object.fromEntries(['via','id','name','phone','mail','markers','service','address','to','kind','found','billTo','site'].filter(k=>last[k]!=null).map(k=>[k,structuredClone(last[k])]));
  const x={no,mk:markerMoves().length,series:s.id,n:visitN(list.at(-1))+1,flag:'used',...same,price:planPrice(s),unit:s.unit||undefined,got:t,made:t,media:[],status:'fixed',at:localAt(at),staff:'',car:'',paid:false,
   mails:[],events:[],refunded:0,refunds:[],quote:null,final:null,docs:{},pays:[],signed:'',signImg:'',absent:false,slots:[],extra:[]};
- x.items=planItems(s,x);
+ x.items=planItems(s,x);const len=planLen(s,last);if(len!==lengthOf(x))x.len=len;
  if(monthAhead(x)){const k=keyOf(at),bill=s.bills[k];
   if(bill)x.pays=billDraw(s,k,x.price);
   if(bill?.paid||bill&&taken(x)>=x.price-0.004)x.paid=true;
   else if(bill?.overdue||bill?.failed){x.status='unpaid';x[bill.overdue?'overdue':'failed']=true;}}
  else if(!monthly(x)&&pre(x))x.status='unpaid';
- const off=last.staff?offAt({...x,staff:last.staff,car:last.car||''},x.at):null,why=!off?'':off.who?'前の予約の割り当て（'+whoLabel(last.staff)+'）は'+dropWhy({...x,staff:last.staff},x.at)+'ため':off.car?'前の予約の車両（'+last.car+'）は'+CAR_WHY+'ため':'';
- if(off&&!why){x.staff=last.staff;x.car=last.car||'';}else if(off)x.pick={...(off.who?{}:{staff:last.staff}),...(off.car?{}:{car:last.car||'none'})};
+ const crew=planCrew(s),from=crew.of===last?'前の予約':'前',off=crew.staff?{who:!canWork(crew.staff,freeMade(x,x.at,len)),car:!carMade(x,crew.car,x.at,len)}:null,why=!off?'':off.who?from+'の割り当て（'+whoLabel(crew.staff)+'）は'+dropWhy({...x,staff:crew.staff},x.at)+'ため':off.car?from+'の車両（'+crew.car+'）は'+CAR_WHY+'ため':'';
+ if(off&&!why){x.staff=crew.staff;x.car=crew.car||'';}else if(off)x.pick={...(off.who?{}:{staff:crew.staff}),...(off.car?{}:{car:crew.car||'none'})};
  BOOKINGS.push(x);
  // Its record starts when it is made (later() alone would start at the sample's now).
  x.events=[{t,text:'定期の次の予約を作りました（'+when(x.at)+'）',kind:'',stage:'got'},...(x.paid?[{t,text:'定期の'+monthName(keyOf(at))+'分として、お支払い済みです',kind:'paid',stage:'pay'}]:[]),
-  {t,text:x.staff?'割り当てを '+whoLabel(x.staff)+'、車両を '+(x.car||'なし')+' にしました（前の予約と同じ）':why?why+'、割り当て未確定で作りました':'割り当て未確定で作りました',kind:last.staff&&!x.staff?'warn':'',stage:'fixed'}];
+  {t,text:x.staff?'割り当てを '+whoLabel(x.staff)+'、車両を '+(x.car||'なし')+' にしました（'+(from==='前'?'前の割り当て':'前の予約')+'と同じ）':why?why+'、割り当て未確定で作りました':'割り当て未確定で作りました',kind:crew.staff&&!x.staff?'warn':'',stage:'fixed'}];
  log(x,t,'next-visit');
  return x;
 }
@@ -1361,7 +1440,7 @@ const PAY_BY_LINK='お支払い：メールの「お支払いへ進む」から�
 const RC_REST='お支払いの残り',payNotes=(pays,refunds,t)=>[...pays.map(p=>'お支払い：'+ymd(gotAt(p))+'　'+(p.moved&&!(t<p.moved)?payName(p):p.label)+payHow(p.how)+'　'+money(p.sum)),...refunds.map(r=>'ご返金：'+ymd(r.t)+'　'+r.label+'　−'+money(r.sum))];
 function docData(b,k,value,o={}){
  const made=o.made===undefined?b.docs?.[k]:o.made,base=o.base||made?.base||null,all=o.pays||made?.pays||upTo(b.pays,made),back=o.refunds||made?.refunds||upTo(b.refunds,made);
- const since=list=>base?list.filter(x=>x.t>base.t):list,on=base?onAdded(b,value,base,all,back):null,again=base?.again||0,pays=again?since(all):on?on.pays.map(x=>({...x.p,sum:x.sum})):all,refunds=on?on.refunds.map(x=>({...x.r,sum:x.sum})):back;
+ const since=list=>base?list.filter(x=>x.t>base.t):list,on=base?onAdded(b,value,base,all,back):null,again=base?.again||0,pays=again?all.filter(x=>x.t>base.t||(b.extra||[]).some(y=>y.paid&&y.at===x.extra)):on?on.pays.map(x=>({...x.p,sum:x.sum})):all,refunds=on?on.refunds.map(x=>({...x.r,sum:x.sum})):back;
  // An invoice and a receipt count what was paid and not given back (receivedOn, as 予約一覧's 残り).
  const paid=['invoice','receipt'].includes(k)?receivedFor(b,value,base,all,back):round2(pays.reduce((n,p)=>n+p.sum,0));
  const gone=b.status==='cancelled'&&k!=='quote';
@@ -1992,7 +2071,7 @@ export function settleOffer(no,at,stamp,paint){
 // ---- What the schedule holds, for finding a time (rough-free-times.js): the assignment's own candidates and the same drives.
 export const NOW_AT=NOW;
 // One person's stops that day (a 下見 too, as it holds them), or everyone's (who '').
-const stopsOn=(b,date,who='')=>visible().filter(y=>y!==b).flatMap(y=>heldTimes(y).filter(h=>dayOfT(h.from)===date&&(!who||h.who&&(teamOf(h.who)||[h.who]).includes(who))&&hmOf(h.from)!=='00:00').map(h=>({from:h.from,to:h.to,area:areaOf(y.address),no:y.no}))).sort((p,q)=>p.from-q.from);
+const stopsOn=(b,date,who='',ahead=aheadOf(b,date,date))=>[...visible().filter(y=>y!==b),...ahead].flatMap(y=>heldTimes(y).filter(h=>dayOfT(h.from)===date&&(!who||h.who&&(teamOf(h.who)||[h.who]).includes(who))&&hmOf(h.from)!=='00:00').map(h=>({from:h.from,to:h.to,area:areaOf(y.address),no:y.no}))).sort((p,q)=>p.from-q.from);
 // {hours, free: the people 割り当て offers, able: those of them whose licences are valid and who can drive in from their own job before
 // and on to their own next one, ways: their drives in, the shortest first ([{who, m, area, no}]; not of one whose first job of the day
 // it is), over: the bookings at any time of it, open: those of them with no one assigned yet, car: of the vehicles of the kind the
@@ -2000,10 +2079,10 @@ const stopsOn=(b,date,who='')=>visible().filter(y=>y!==b).flatMap(y=>heldTimes(y
 export function roomAt(no,at){
  const b=visible().find(x=>x.no===no);if(!b||!at)return null;
  const hours=lengthOf(b),from=+new Date(at),to=from+hours*36e5,date=at.slice(0,10),here=areaOf(b.address),free=freeFor(b,at,hours),ins=[];
- const solo=soloStaff(),held=visible().filter(y=>y!==b&&heldTimes(y).some(h=>h.from<to&&from<h.to));
+ const solo=soloStaff(),ahead=aheadOf(b,date,date),held=[...visible().filter(y=>y!==b&&heldTimes(y).some(h=>h.from<to&&from<h.to)),...aheadAt(b,at,hours)];
  // A one-person business: every booking is that person's, assigned or not.
  const able=free.filter(who=>{if(solo&&held.length||lacksFor(who,b.service,date).length)return false;
-  const day=stopsOn(b,date,solo?'':who),prev=day.filter(y=>y.to<=from).at(-1),next=day.find(y=>y.from>=to),m=prev?drive(prev.area,here):null,n=next?drive(here,next.area):null;
+  const day=stopsOn(b,date,solo?'':who,ahead),prev=day.filter(y=>y.to<=from).at(-1),next=day.find(y=>y.from>=to),m=prev?drive(prev.area,here):null,n=next?drive(here,next.area):null;
   if(m!=null&&prev.to+m*6e4>from||n!=null&&to+n*6e4>next.from)return false;
   if(m!=null)ins.push({m,area:prev.area,no:prev.no,who});return true;});
  const kind=['軽トラ','1トン','2トン'].find(k=>b.service?.includes(k)),cars=CARS.filter(c=>kind&&c.includes(kind)),idle=cars.filter(c=>carFree(b,c,at,hours));
@@ -2162,9 +2241,12 @@ async function dropExtra(b,x,redraw){
  if(x.paid)lines.push('受け取った追加の料金 '+money(x.add)+' は、決済会社で元のカードに返金します。','決済会社への返金は、取り消せません。');
  if(x.ok)lines.push('お客様には、MSGで知らせてください。');
  if(!await confirmPopup('追加の日時を削除',lines))return;
- b.extra=b.extra.filter(y=>y!==x);note(b,'追加の日時 '+when(x.at)+' を削除しました','warn','date');
- if(x.paid){const i=(b.pays||[]).findIndex(p=>p.extra===x.at);giveBack(b,x.add,'追加の料金の返金',i>=0?{pay:i,how:b.pays[i].how}:{card:true});}
+ takeOff(b,x);
  redraw();toast('受付番号 '+b.no+'：追加の日時 '+when(x.at)+' を削除しました');
+}
+function takeOff(b,x){
+ b.extra=b.extra.filter(y=>y!==x);settleDays(b);note(b,'追加の日時 '+when(x.at)+' を削除しました','warn','date');
+ if(x.paid){const i=(b.pays||[]).findIndex(p=>p.extra===x.at);giveBack(b,x.add,'追加の料金の返金',i>=0?{pay:i,how:b.pays[i].how}:{card:true});}
 }
 function assignExtra(b,x,redraw){
  const who=staffSelect(b,x.at);who.firstChild.textContent='割り当てなし';
@@ -2177,7 +2259,9 @@ function assignExtra(b,x,redraw){
 // Both must be chosen (the vehicle may be なし) before it saves; either can be changed later from the visit card.
 // A one-person business: that person goes to every job, so they can always be chosen (the date's own warning was said before).
 const soloName=()=>staffPeople()[0],canEnd=b=>statusOf(b)==='fixed'&&(!!b.staff||soloStaff());
-const staffSelect=(b,at=b.at,hours=lengthOf(b))=>{const working=freeFor(b,at,hours),teams=Object.keys(TEAMS).filter(t=>canWork(t,working)),people=soloStaff()?[soloName()]:working.filter(p=>!teamOf(p));
+// Who can be put on a job: the teams all of whose people are free for the whole of it, and the people free. 割り当て and 日時選択 read this one.
+const takers=(b,at=b.at,hours=lengthOf(b))=>{const working=freeFor(b,at,hours);return {teams:Object.keys(TEAMS).filter(t=>canWork(t,working)),people:soloStaff()?[soloName()]:working.filter(p=>!teamOf(p))};};
+const staffSelect=(b,at=b.at,hours=lengthOf(b))=>{const {teams,people}=takers(b,at,hours);
  return el('select',{'aria-label':'スタッフ'},el('option',{value:''},'選んでください'),
   teams.length?el('optgroup',{label:'チーム'},teams.map(t=>el('option',{value:t},whoLabel(t)+(lackNote(t,b,at)?' ⚠':'')))):null,
   people.length?el('optgroup',{label:'個人'},people.map(p=>el('option',{value:p},p+(lackNote(p,b,at)?' ⚠':'')))):null);};
@@ -2200,7 +2284,7 @@ function warnSlot(select,noteOf){
  const slot=el('span',{class:'rough-warn-slot'});
  const paint=()=>{const note=select.value&&select.value!=='none'?noteOf(select.value):'';select.classList.toggle('is-warn',!!note);
   if(!note)return slot.replaceChildren();const mark=el('button',{type:'button',class:'rough-warn','aria-label':'注意：期限切れ'});mark.innerHTML=WARN_SVG;slot.replaceChildren(withTip(mark,note));};
- select.addEventListener('change',paint);paint();return {slot,paint};
+ for(const t of ['change','rough-refill'])select.addEventListener(t,paint);paint();return {slot,paint};
 }
 function assign(b,redraw,preset){
  const first=!b.staff,len=lenSelect(lengthOf(b)),hours=()=>Number(len.value),none=el('p',{class:'root-setting-help'});
@@ -2238,10 +2322,10 @@ const leavesText=(b,to,was=b.staff)=>(to?to+(teamOf(to)?'':'さん')+'に替え�
 async function askLeaving(b,to,was=b.staff){return !leaving(b,to,was).length||confirmPopup('担当を変更',[...leavingText(b,to,was),leavesText(b,to,was)],{go:true});}
 // Only the staff comes off: the date, the vehicle, the money and the papers stay. Not once the work began (its times, or the
 // person at the site finished it), nor for one person alone, who is always the one going.
-const canUnassign=b=>!!b.staff&&!soloStaff()&&['unpaid','fixed'].includes(statusOf(b))&&!b.fieldDone&&!laborOf(b).length;
+const canUnassign=b=>!!b.staff&&!soloStaff()&&['unpaid','fixed'].includes(statusOf(b))&&!b.fieldDone&&!dayDone(b,b.at)&&!laborOf(b).length;
 async function unassign(b,redraw){
  if(!await confirmPopup('割り当てを解除',['割り当てを解除しますか？','スタッフ：'+whoLabel(b.staff),'「'+STATE.noWho+'」に戻ります。予約日時は変わりません。',...leavingText(b,'')],{go:true}))return;
- const mark=hold(b),was=b.staff;b.staff='';b.pick={car:b.car||'none'};
+ const mark=hold(b),was=b.staff;b.staff='';b.crewWas={staff:'',car:''};b.pick={car:b.car||'none'};
  note(b,'割り当て（'+whoLabel(was)+'）を解除し、'+STATE.noWho+'に戻しました','','fixed');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：割り当てを解除しました');
 }
 // For 予約スケジュール, by the booking's number: false when it cannot come off (nobody assigned, or the work began).
@@ -2320,7 +2404,7 @@ export const backAt=r=>r.sent?r.done??null:r.t;
 // it cannot be taken back (Jobber: Once issued, a refund can't be canceled), and only the customer's mail waits. sent: when it
 // was asked; done: when the company said it was done (本番: its webhook), which mails 返金完了のお知らせ.
 function giveBack(b,v,label,extra={}){const t=later(b),{card,...rest}=extra,sent=byCompany(rest.how)||card;
- b.refunded=(b.refunded||0)+v;b.refunds=[...(b.refunds||[]),{t,sum:v,label,...rest,...(sent?{sent:t}:{})}];
+ b.refunded=round2((b.refunded||0)+v);b.refunds=[...(b.refunds||[]),{t,sum:v,label,...rest,...(sent?{sent:t}:{})}];
  const stage=b.status==='done'?'take':'pay';note(b,money(v)+' を返金しました'+(label==='返金'?'':'（'+label+'）'),'refund',stage);
  if(sent)b.events.push({t,text:'決済会社に返金を頼みました。完了の知らせが届いたら、お客様に「'+mailLabel('refund-done')+'」を送ります',kind:'',stage});}
 // A box the customer signs in with a finger (or the mouse). Kept as a picture (PNG) only in
@@ -2366,18 +2450,92 @@ async function askMissing(b,r,then){
  const miss=missingOf(b);
  if(await confirmPopup('チェックリストが未記入です',['必須の項目が '+miss.length+' 件、まだ埋まっていません。','埋めてから、作業を完了します。'],{ok:'記入する',extra:el('ul',{class:'rough-confirm-list'},...miss.slice(0,4).map(x=>el('li',{text:x.label+'（'+x.list+'）'})),miss.length>4?el('li',{text:'ほか '+(miss.length-4)+' 件'}):null),left:button('戻る',e=>e.currentTarget.closest('dialog').close())}))checklistDialog(b,r,{missing:true,then});
 }
+// 到着 and 作業を完了 stand on the way to the money (2026-12-26 本人): 予約フォーム opens the next time from them, so one not pressed is
+// typed here before the work can be closed. me: the person who presses 作業を完了 at the place, asked only of the days they go; '': the
+// office, asked for every day and for the end too. A day somebody has arrived on is not asked again. Of work not come to its day yet, today.
+const daySpan=(b,at)=>{const [y,m,d]=at.slice(0,10).split('-').map(Number),from=+new Date(y,m-1,d),start=isAnytime(at)?null:+new Date(at),night=start!=null&&start+lengthOf(b)*36e5>from+864e5;return {day:at.slice(0,10),from,to:from+(night?1.5:1)*864e5,start,night};};
+// The added dates settled and not completed, which the office's 作業を完了 asks about.
+const openDates=b=>(b.extra||[]).filter(x=>settled(x)&&!dayDone(b,x.at)&&x.at!==endedAt(b)).sort((p,q)=>p.at.localeCompare(q.at));
+// The date a person (or anyone) is on: of the dates not completed, today's begun last, then today's next, then one left behind, then the next.
+const curVisit=(b,me='')=>{const now=clockMs(NOW),open=workVisits(b).filter(v=>!dayDone(b,v.at)&&(!me||goes(v.staff,me))),here=open.filter(v=>{const d=daySpan(b,v.at);return d.from<=now&&now<d.to;}),begun=l=>l.filter(v=>+new Date(v.at)<=now).at(-1);
+ return begun(here)||here[0]||begun(open)||open[0]||null;};
+// off: the dates about to be taken off, not asked for.
+function timesDue(b,me='',end=false,off=[]){
+ const today=dayOfT(clockMs(NOW)),who=[[b.at,b.staff||(soloStaff()?soloName():'')],...(b.extra||[]).filter(x=>x.ok).map(x=>[x.at,extraWho(b,x)])].filter(([at,w])=>!dayDone(b,at)&&(!me||teamOf(w)?.includes(me)||w===me)&&!off.some(y=>y.at===at));
+ if(!who.length)return [];
+ const past=[...new Map(who.filter(([at])=>at.slice(0,10)<=today).sort((p,q)=>q[0].localeCompare(p[0])).map(x=>[x[0].slice(0,10),x])).values()].reverse(),days=(past.length?past:[[today+(who[0]?.[0]||b.at).slice(10),who[0]?.[1]||b.staff]]).map(([at,w])=>({...daySpan(b,at),who:w}));
+ const came=d=>(b.arrived||[]).filter(x=>x.t>=d.from&&x.t<d.to).map(x=>x.t).sort((p,q)=>p-q)[0]??null;
+ return [...days.filter(d=>came(d)==null).map(d=>({...d,kind:'from'})),...(end&&!b.fieldDone?[{...days.at(-1),kind:'to',came:came(days.at(-1))}]:[])];
+}
+function typeTimes(b,me,end,next,off=[]){
+ const list=timesDue(b,me,end,off),now=stepNow(b),today=dayOfT(now),many=new Set(list.map(x=>x.day)).size>1;
+ const rows=list.map(x=>{const at=x.start==null?null:Math.min(now,x.kind==='from'?x.start:(x.came??x.start)+lengthOf(b)*36e5),input=el('input',{type:'time',value:at==null?'':pad(new Date(at).getHours())+':'+pad(new Date(at).getMinutes())});
+  const name=x.kind==='from'?'到着した時刻':'終わった時刻';
+  return {...x,input,box:field(name+(many||x.day!==today?'（'+md(x.from)+'）':''),input,292),read(){if(!input.value)return null;const [h,m]=input.value.split(':').map(Number),t=new Date(x.from).setHours(h,m,0,0);return x.night&&t<x.start-432e5?t+864e5:t;}};});
+ const pairs=[];for(let i=0;i<rows.length;i+=2)pairs.push(halfRow(...rows.slice(i,i+2).map(x=>x.box)));
+ const both=list.some(x=>x.kind==='from')&&list.some(x=>x.kind==='to'),name=both?'到着と終わりの時刻を入力':list[0].kind==='from'?'到着した時刻を入力':'終わった時刻を入力';
+ roughDialog(name,rows.length>1?el('div',{class:'rough-form'},...pairs):mailForm(rows[0].box),{width:rows.length>1?640:334,saveLabel:'次へ',tip:(both?'「到着」と「作業を完了」が、まだ押されていません。\n実際に着いた時刻と、終わった時刻を入れます。':list[0].kind==='from'?'「到着」が、まだ押されていません。\n実際に着いた時刻を入れます。':'現場の「作業を完了」が、まだ押されていません。\n実際に終わった時刻を入れます。')+'\n「次へ」を押すと、作業を完了に進みます。',onSave(){
+  for(const x of rows)x.box.setError('');let bad=null;const out=rows.map(x=>({...x,t:x.read()}));
+  for(const x of out){const came=out.find(y=>y.kind==='from'&&y.day===x.day)?.t??x.came,over=x.kind==='from'&&b.fieldDone&&x.t>b.fieldDone.t;
+   const say=x.t==null?'時刻を入力してください。':x.t>now?'今より後の時刻です。':over?'作業を完了した時刻より後です。':x.kind==='to'&&came!=null&&x.t<came?'到着より前の時刻です。':'';
+   if(say){x.box.setError(say);bad||=x;}}
+  if(bad){bad.box.querySelector('input:not([type=time])')?.focus();return '入力を確認してください。';}
+  setTimeout(()=>next(out));}});
+}
+// Kept as the buttons keep them, with who typed them; 勤怠 and the timers are not touched. Called after hold(), so 元に戻す takes them back.
+function putTimes(b,times,me){
+ if(!times?.length)return;const by=USER||'管理者',from=times.filter(x=>x.kind==='from'),to=times.find(x=>x.kind==='to'),say=x=>md(x.t)+' '+hm(x.t);
+ if(from.length)b.arrived=[...(b.arrived||[]),...from.flatMap(x=>(me?[me]:teamOf(x.who)||[x.who||b.staff||by]).map(who=>({who,t:x.t,by})))];
+ if(to)b.fieldDone={t:to.t,by,typed:true,at:workVisits(b).at(-1)?.at};
+ note(b,by+' が、'+[from.length?'到着した時刻（'+from.map(say).join('・')+'）':'',to?'終わった時刻（'+say(to)+'）':''].filter(Boolean).join('と')+'を入力しました','','fixed');
+}
+// The dates left when the office closes the work, as Jobber's Close job: those up to today are asked to be completed (done, and the button
+// forgotten), those from tomorrow to be taken off; or all of them are taken off. next(off): the dates to take off.
+const dateWho=x=>when(x.at)+(soloStaff()?'':'　'+(x.staff?whoLabel(x.staff):STATE.noWho));
+const paidOf=list=>round2(list.filter(x=>x.paid).reduce((n,x)=>n+x.add,0));
+const backLines=v=>v>0.004?['受け取った追加の料金 '+money(v)+' は、決済会社で元のカードに返金します。','決済会社への返金は、取り消せません。']:[];
+async function askDates(b,next){
+ const list=openDates(b),today=dayOfT(clockMs(NOW)),coming=list.filter(x=>x.at.slice(0,10)>today);
+ if(!list.length)return next([]);
+ // Jobber: Close job with incomplete visits? / Complete 1 past visit, remove 18 future visits / Remove 19 incomplete visits.
+ const past=list.length-coming.length,title='完了していない作業があります',removed=gone=>(gone===coming?'今後の作業':coming.length?'完了していない作業':'過去の作業')+gone.length+'件を削除',closing=gone=>removed(gone)+'して、この予約の作業を完了しますか？';
+ if(!past){
+  if(await confirmPopup(title,[closing(coming),...backLines(paidOf(list)),'お客様には、MSGで知らせてください。'],{extra:el('ul',{class:'rough-confirm-list'},...list.map(x=>el('li',{text:dateWho(x)})))}))next(list);
+  return;
+ }
+ const name='rough-close-'+b.no,opt=(value,text,checked)=>{const node=el('input',{type:'radio',name,value,checked});node.addEventListener('change',()=>draw());return {node,row:el('label',{class:'rough-check'},node,el('span',{text}))};};
+ const done=opt('done','過去の作業'+past+'件を完了に'+(coming.length?'し、'+removed(coming):'')+'する',true),all=opt('off',removed(list)+'する',false);
+ const off=()=>all.node.checked?list:coming,rows=el('ul',{style:'list-style:none;margin:16px 0 0;padding:0;font-size:13px'}),back=el('p',{class:'rough-bk-nowdate',style:'margin:8px 0 0'});
+ function draw(){const gone=off(),v=paidOf(gone);rows.replaceChildren(...list.map(x=>el('li',{style:'display:flex;justify-content:space-between;gap:16px;padding:9px 0;line-height:20px;border-top:1px solid #e5e7eb'},el('span',{text:dateWho(x)}),el('strong',{text:gone.includes(x)?'削除':'完了'}))));back.textContent='返金：'+money(v);back.hidden=!(v>0.004);}
+ draw();
+ roughDialog(title,fromLeft(el('div',{class:'rough-form'},el('p',{style:'margin:0 0 12px',text:'この予約の作業を完了しますか？'}),el('div',{role:'radiogroup','aria-label':title},done.row,all.row),rows,back)),{width:480,saveLabel:'次へ',tip:'「作業を完了」が、まだ押されていない日時です。\n今日の分は、過去の作業に数えます。\n\n・完了：作業をした日です。追加の料金は、合計に残ります。\n・削除：作業をしない日です。受け取った追加の料金は、返金します。\n\n削除した時は、お客様にMSGで知らせてください。',async onSave(){
+  const gone=off(),v=paidOf(gone);
+  if(v>0.004&&!await confirmPopup(title,[closing(gone),...backLines(v)],{extra:el('ul',{class:'rough-confirm-list'},...gone.map(x=>el('li',{text:dateWho(x)})))}))return false;
+  setTimeout(()=>next(gone));}});
+}
 async function finish(b,redraw){
  // A required question left empty stops the work from ending (Housecall Pro: required items must be completed before the job
  // can be finished; Jobber asks to go back to the checklist). The window to fill it in opens from here.
  if(missingOf(b).length)return askMissing(b,redraw,()=>finish(b,redraw));
+ const watch=moneyWatch(b,redraw);
+ askDates(b,off=>timesDue(b,'',true,off).length?typeTimes(b,'',true,t=>closeWork(b,redraw,off,t,watch),off):closeWork(b,redraw,off,null,watch));
+}
+// Nothing is changed before every question is answered. The dates are then taken off; closing the window without completing brings them
+// back, unless their money has gone back to the customer.
+async function closeWork(b,redraw,off,times,seen){
  const open=(b.extra||[]).filter(x=>!settled(x));
- if(open.length){
-  if(!await confirmPopup('作業を完了',['未確定の追加の日時があります（'+open.map(x=>when(x.at)).join('、')+'）。','作業を完了すると、この日時は取り消されます。よろしいですか？']))return;
-  b.extra=b.extra.filter(settled);note(b,'作業の完了に合わせて、未確定の追加の日時（'+open.map(x=>when(x.at)).join('、')+'）を取り消しました','warn','date');
- }
+ if(open.length&&!await confirmPopup('作業を完了',['未確定の追加の日時があります（'+open.map(x=>when(x.at)).join('、')+'）。','作業を完了すると、この日時は取り消されます。よろしいですか？']))return;
  // A visit with nobody assigned can be completed (Jobber), but never unseen: one question, and 「いいえ」 goes back to assign.
- const bare=soloStaff()?[]:(b.extra||[]).filter(x=>!x.staff);
+ const bare=soloStaff()?[]:(b.extra||[]).filter(x=>!x.staff&&!open.includes(x)&&!off.includes(x));
  if(bare.length&&!await confirmPopup('作業を完了',['スタッフの割り当てが未確定の追加の日時があります（'+bare.map(x=>when(x.at)).join('、')+'）。','このまま作業を完了しますか？'],{go:true}))return;
+ if(seen.moved())return seen.tell();
+ let cut=null;
+ if(open.length||off.length){
+  settleUndo();const was=snapOf(b),series=isRec(b)?structuredClone(seriesOf(b)):null,paid=paidOf(off);
+  if(open.length){b.extra=b.extra.filter(settled);note(b,'作業の完了に合わせて、未確定の追加の日時（'+open.map(x=>when(x.at)).join('、')+'）を取り消しました','warn','date');}
+  for(const x of off)takeOff(b,x);
+  if(paid)redraw();else cut={was,series,now:snapOf(b)};
+ }
  const more=extraLines(b),ed=itemsEditor(b,itemsOf(b),{extras:more,onChange:()=>sync()}),lines=()=>[...ed.list(),...more];
  const f=field('明細（$'+inGst('・GST込み')+'）',ed.node,600,el('p',{class:'root-setting-help',text:(b.quote!=null?'見積書の金額：':b.byHand?'予約の金額：':'予約フォームの金額：')+money(b.quote??b.price)+(extraSum(b)?' ＋ 追加の料金：'+money(extraSum(b)):'')}),'作業や金額が変わった時に、行を足したり直したりします。\n合計が、この予約の金額になります。\n請求書と領収書にも、この明細が載ります。');
  // The customer's check: confirmed on the staff's device, or not present (AI案).
@@ -2390,10 +2548,11 @@ async function finish(b,redraw){
  const fw=field(taken(b)>0?'残りの受け取り':'支払いの受け取り',way,600),fh=field('受け取り方法',how,292),fb=field('差額の返金',back,600,null,'・今すぐ返金：カードの分は、すぐに決済会社へ頼みます。取り消せません。\n・あとで返金：「対応が必要」に残ります。\n\n現金や振込の分は、お客様にお返ししてから選びます。');
  const sum=el('div',{class:'rough-bk-settle'}),doc=el('div',{class:'rough-preview-slot'}),mail=mailPeek(),docTitle=el('h3');
  // 1か月ごと・全額前払い, paid with its month: the month's receipt stays. More work gets a paper of its own for what was added;
- // less gives the difference back with an adjustment note on the month's receipt (U16 of the table).
- const paper=monthAhead(b)&&b.paid?monthPaper(b):null,prepaid=!!paper,base0=paper?paidBase(b,paper):null,back0=base0?round2(base0.sum-heldNow(b)):0,base=back0>0.004?{...base0,again:back0}:base0,LESS='作業の内容が変わったため',lessNow=()=>back.value==='now';
+ // less gives the difference back with an adjustment note on the month's receipt (U16 of the table). The month never had the added
+ // dates: their price is what was added, asked for now or paid ahead by its own link.
+ const paper=monthAhead(b)&&b.paid?monthPaper(b):null,prepaid=!!paper,base0=paper?{...paidBase(b,paper),sum:workSum(b),taxed:taxableSum(itemsOf(b)),items:plain(itemsOf(b))}:null,ahead=round2((b.extra||[]).filter(x=>x.paid).reduce((n,x)=>n+x.add,0)),back0=base0?round2(base0.sum-(heldNow(b)-ahead)):0,base=back0>0.004?{...base0,again:back0}:base0,LESS='作業の内容が変わったため',lessNow=()=>back.value==='now';
  const docOf=kind=>kind==='auto'?'invoice':kind==='less'?'adjust@'+((b.adjusts||[]).length+1):kind;
- const plan=()=>{const v=itemsTotal(lines()),rest=round2(v-taken(b)+(b.refunded||0));return {v,rest,kind:monthAfter(b)?v>0.004||taken(b)>0.004?'month':'paidmonth':prepaid&&rest<-0.004?'less':rest>0&&way.value==='later'?'invoice':rest>0&&way.value==='hold'?'hold':rest>0&&way.value==='auto'?'auto':monthly(b)&&Math.abs(rest)<0.005||!(v>0.004)&&!(b.pays||[]).length?'paidmonth':'receipt'};};
+ const plan=()=>{const v=itemsTotal(lines()),rest=round2(v-taken(b)+(b.refunded||0));return {v,rest,kind:monthAfter(b)?v>0.004||taken(b)>0.004?'month':'paidmonth':prepaid&&rest<-0.004?'less':rest>0&&way.value==='later'?'invoice':rest>0&&way.value==='hold'?'hold':rest>0&&way.value==='auto'?'auto':monthly(b)&&Math.abs(rest)<0.005&&!(ahead>0.004&&base0&&v>base0.sum+0.004)||!(v>0.004)&&!(b.pays||[]).length?'paidmonth':'receipt'};};
  const drawCheck=()=>{
   const ask=label=>button([icon('mobile-alt'),' '+label],()=>{const {v,rest}=plan();if(ed.check())return;if(v<0){f.setError('合計がマイナスです。値引きを直してください。');return;}const list=lines();customerCheck(b,v,rest,({name,img})=>{check={name,img,v,key:linesKey(list),t:later(b)};drawCheck();sync();},list);},{class:check?'rough-link-button':'primary'});
   checkError.hidden=true;
@@ -2425,9 +2584,9 @@ async function finish(b,redraw){
  const more1=button('日時を追加',()=>addDate(b,()=>{win.close();redraw();}));
  const win=roughDialog('作業を完了',el('div',{class:'rough-docsplit'},fromLeft(el('div',{class:'rough-form rough-docsplit-main'},
   f,sum,el('h3',{},'お客様の確認',infoTip('① 「お客様に確認してもらう」を押し、端末をお客様に渡します。\n② お客様が、内容と金額を確かめて、お名前を入れます。\n\nお客様がその場にいない時は、「お客様が立ち会っていない」を押します。\n確認の後に明細を変えた時は、もう一度確認してもらいます。','お客様の確認の説明')),checkBox,fw,fh,fb)),
-  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,docOf(plan().kind),null)))),{width:DOCSPLIT_WIDTH,saveLabel:'完了',left:[more1,mail.see],tip:(taken(b)-(b.refunded||0)>0.004?'今は、'+money(round2(taken(b)-(b.refunded||0)))+'を受け取り済みです。':'今は、お金をまだ受け取っていません。')+'\n\n① 明細を、実際の作業に合わせます。\n② お客様に、内容と金額を確認してもらいます。\n'+(monthAfter(b)?'③ 「完了」を押し、金額を確かめて「はい」を押します。\n\n1か月ごとの請求のお客様です。\nこの回の代金は、その月の分とまとめて請求します。\n今は、メールを送りません。'
+  el('aside',{class:'rough-docsplit-doc'},docTitle,zoomable(doc,()=>fileName(b,docOf(plan().kind),null)))),{width:DOCSPLIT_WIDTH,saveLabel:'完了',left:off.length?mail.see:[more1,mail.see],tip:(taken(b)-(b.refunded||0)>0.004?'今は、'+money(round2(taken(b)-(b.refunded||0)))+'を受け取り済みです。':'今は、お金をまだ受け取っていません。')+'\n\n① 明細を、実際の作業に合わせます。\n② お客様に、内容と金額を確認してもらいます。\n'+(monthAfter(b)?'③ 「完了」を押し、金額を確かめて「はい」を押します。\n\n1か月ごとの請求のお客様です。\nこの回の代金は、その月の分とまとめて請求します。\n今は、メールを送りません。'
    :'③ 残りや差額がある時は、受け取り方か返金を選びます。\n④ 「完了」を押し、金額を確かめて「はい」を押します。\n\n'+(monthAhead(b)?'1か月ごとの前払いのお客様です。\nこの回の代金は、前の月に受け取っています。\n・金額が同じ時：書類もメールも作りません。\n・増えた時：増えた分の領収書か請求書が届きます。\n・減った時：返金した分の書類が届きます。'
-   :'お客様に、メールが届きます。届く文は、「メールを表示」で見られます。\n・その場で受け取った時：領収書\n・受け取らなかった時：請求書と決済リンク\n・後で請求する時：届きません。精算のカードの「請求書を送る」から送ります。'+(autoAfter(b)?'\n・自動で引き落とす時：引き落としの後に、領収書':'')+(taken(b)>0?'\n・残りがない時：領収書':''))+(monthAhead(b)?'':'\n\n'+WAIT_LINE)+(taken(b)>0?'\nカードに差額を返金した時は、戻せません。':''))+'\n\n作業がまだ続く時は、左下の「日時を追加」を押します。作業は、まだ完了しません。',async onSave(){
+   :'お客様に、メールが届きます。届く文は、「メールを表示」で見られます。\n・その場で受け取った時：領収書\n・受け取らなかった時：請求書と決済リンク\n・後で請求する時：届きません。精算のカードの「請求書を送る」から送ります。'+(autoAfter(b)?'\n・自動で引き落とす時：引き落としの後に、領収書':'')+(taken(b)>0?'\n・残りがない時：領収書':''))+(monthAhead(b)?'':'\n\n'+WAIT_LINE)+(taken(b)>0?'\nカードに差額を返金した時は、戻せません。':''))+(off.length?'':'\n\n作業がまだ続く時は、左下の「日時を追加」を押します。作業は、まだ完了しません。'),async onSave(){
   if(watch.moved())return watch.tell();
   const {v,rest,kind}=plan(),bad=ed.check();if(bad)return bad;
   if(v<0){f.setError('合計がマイナスです。値引きを直してください。');return '入力を確認してください。';}
@@ -2438,7 +2597,7 @@ async function finish(b,redraw){
   const from=rest<0&&kind!=='month'&&back.value==='now'?backFrom(b,-rest):null,card=!!from?.card;
   if(!await confirmPopup('作業を完了',['本当に作業を完了しますか？',...(b.at&&!pastTime(b.at)?['予約日時は '+when(b.at)+' です。']:[]),totalWord()+'：'+money(v),...(rest>0&&kind==='receipt'?['受け取り：'+how.value+'で '+money(rest)]:[]),...(card?['差額 '+money(-rest)+' を、決済会社で元のカードに返金します。','決済会社への返金は、取り消せません。']:[]),next],{go:!card}))return false;
   if(watch.moved())return watch.tell();
-  const mark=hold(b);if(!b.staff&&soloStaff()){b.staff=soloName();delete b.pick;}keepPlanItems(b);b.items=ed.list();b.final=v;b.signed=check.name||'';b.signImg=check.img||'';b.absent=!!check.absent;b.checkForms=formsOf(b);packClose(b);b.status='done';b.crewDone=b.staff?[...(teamOf(b.staff)||[b.staff])]:[];b.report=reportHas(b)?{t:later(b),page:reportData(b)}:null;
+  const mark=hold(b);if(cut&&same(snapOf(b),cut.now))mark.was=cut.was;cut=null;if(!b.staff&&soloStaff()){b.staff=soloName();delete b.pick;}putTimes(b,times,'');keepPlanItems(b);b.items=ed.list();b.final=v;b.signed=check.name||'';b.signImg=check.img||'';b.absent=!!check.absent;b.checkForms=formsOf(b);packClose(b);b.status='done';b.crewDone=b.staff?[...(teamOf(b.staff)||[b.staff])]:[];b.report=reportHas(b)?{t:later(b),page:reportData(b)}:null;
   note(b,'作業を完了しました（合計 '+money(v)+'）。'+(check.name?'お客様が内容と金額を確認しました（'+check.name+'）':'お客様は立ち会っていません'),'done','done');
   if(kind==='month'){b.paid=false;note(b,rest<-0.004?'多く受け取った '+money(-rest)+' は、次の請求から引きます':'この予約の代金（'+money(rest)+'）は、毎月の請求でまとめて受け取ります','','take');redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を完了しました（代金は毎月の請求でまとめて受け取ります）');return;}
   if(kind==='paidmonth'){b.paid=true;squareMonth(b,LESS,later(b));redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を完了しました');return;}
@@ -2454,6 +2613,7 @@ async function finish(b,redraw){
   if(rest>0){settle(b,how.value,rest,AFTER_WORK);note(b,how.value+'で '+money(rest)+' を受け取りました','paid','take');}else b.paid=true;
   const held=heldNow(b);if(from){const {card:c,...on}=from;giveBack(b,-rest,'差額の返金',{...on,card:c});}
   sendReceipt(b,{...(rest<-0.004?{'金額':money(held)}:{}),...(from?{'返金の金額':money(-rest)}:{})},own);redraw();offerUndo(mark,redraw,'受付番号 '+b.no+'：作業を完了しました',card);}});
+ if(cut)win.addEventListener('close',()=>{if(cut&&same(snapOf(b),cut.now))restore(b,cut.was,cut.series);},{once:true});
 }
 // 1か月ごと（後払い・一部入金）: money is taken on the month's bill, not on one visit, as Jobber records a payment on the
 // invoice. A finished visit not billed yet has nothing to take.
@@ -3128,7 +3288,7 @@ const payMail=b=>leadVisit(b)?'next-visit':'payment-link';
 const nextMail=b=>owesFirst(b)?payMail(b):'booking-fixed';
 function saidYes(b,text){settleOptions(b);note(b,text,'','date');b.late=false;const type=nextMail(b);if(type!=='booking-fixed'){b.status='unpaid';log(b,later(b),type);}else{b.status='fixed';log(b,later(b),'booking-fixed');}}
 // 都合が悪い with a short line from the customer, about the date (the quote has its own 変更を頼む below): back to 日時未確定, and 対応が必要 shows the line.
-function saidNo(b,text,words){note(b,text+(words?'：「'+words+'」':''),'warn','date');Object.assign(b,{status:'pick',at:null,late:false,staff:'',car:'',declined:{t:later(b),words:words||''}});}
+function saidNo(b,text,words){note(b,text+(words?'：「'+words+'」':''),'warn','date');Object.assign(b,crewOff(b),{status:'pick',at:null,late:false,staff:'',car:'',declined:{t:later(b),words:words||''}});}
 const NO_SAMPLE='その日は仕事で家にいません。来週の午後なら大丈夫です。';
 // ---- 見積書の承認 (Jobber: quote approval in client hub) ----
 // The mail waiting for 「はい」 carries the quote: the customer can approve it, or ask for changes with a line of text.
@@ -3427,7 +3587,7 @@ function cancelBooking(b,r){
   const mark=hold(b),dropped=dropWaiting(b),t=later(b),linked=statusOf(b)==='unpaid',s=seriesOf(b);
   // The customer's cancel stays theirs (when they cancelled); the vendor's check adds the reason and the fee.
   if(check)Object.assign(b,{cancelWhy:reason,fee:x.f,checked:t,seen:true});
-  else{Object.assign(b,{status:'cancelled',cancelBy:'vendor',cancelAt:t,cancelWhy:reason,fee:x.f,seen:true,overdue:false,failed:false,late:false,staff:'',car:''});delete b.pick;
+  else{Object.assign(b,crewOff(b),{status:'cancelled',cancelBy:'vendor',cancelAt:t,cancelWhy:reason,fee:x.f,seen:true,overdue:false,failed:false,late:false,staff:'',car:''});delete b.pick;
    if(isRec(b)&&s&&!planStarted(s)&&visitN(b)<=1)s.ended={t,no:b.no,off:[b.no],cancel:true};}
   note(b,(check?'お客様のキャンセルを確定しました':'予約を取り消しました')+'（理由：'+reason+'）'+(x.f?'。キャンセル料は '+money(x.f)+' です':''),'warn','cancel');
   if(linked)note(b,'お客様に送った決済リンクを、使えなくしました','','cancel');
@@ -3479,7 +3639,7 @@ function sampleSteps(b,redraw){
  if(s==='offered'&&!asking(b)){if(quoted&&quoteSignOn())own('お客様が「はい」を押してサインする',()=>approveSigned(b,redraw));else step('お客様が「はい」を押す',()=>saidYes(b,'お客様が「はい」を押しました'));
   if(quoted)own('お客様が「変更を頼む」を押す',()=>askChange(b,redraw));step('お客様が「都合が悪い」と返す',()=>saidNo(b,'お客様が、提案した日時は都合が悪いと返しました',NO_SAMPLE));}
  const open=b.status==='done'||b.status==='cancelled'?[]:b.extra||[];
- for(const x of open.filter(y=>!y.ok))step('お客様が '+when(x.at)+' に「はい」を押す',()=>{x.ok=true;note(b,'お客様が追加の予約日時 '+when(x.at)+' に「はい」を押しました','','date');
+ for(const x of open.filter(y=>!y.ok))step('お客様が '+when(x.at)+' に「はい」を押す',()=>{x.ok=true;settleDays(b);note(b,'お客様が追加の予約日時 '+when(x.at)+' に「はい」を押しました','','date');
   if(payFirst(x))logWith(b,later(b),'payment-link',[],{'予約日時':when(x.at),'金額':money(x.add),'決済の金額':money(x.add),'お支払い済みの金額':''},{visit:new Date(x.at),whole:true});else logWith(b,later(b),'booking-fixed',[],{'予約日時':when(x.at)});});
  for(const x of open.filter(y=>y.ok&&payFirst(y)&&!y.paid))step('お客様が追加の料金を決済する',()=>{payExtra(b,x,'決済リンク');note(b,'お客様の追加の料金（'+money(x.add)+'）の決済が完了しました','paid','pay');logWith(b,later(b),'booking-fixed',[],{'予約日時':when(x.at)});payReceipt(b);});
  // 日時・見積書の返事の催促: once, half way to the reply's deadline (none after the 「はい」, or once the deadline has passed).
@@ -3536,7 +3696,7 @@ function sampleSteps(b,redraw){
   const heardTip=heardOnce(b.no,(tip,kept)=>{if(kept)keepCard(b);pay(false,tip);});
   if(tipRule().on)own('お客様が請求書から決済する（チップを添える）',()=>tipPay(b,askNow(b),(tip,kept)=>{if(!heardTip(tip,kept))return;redraw();toast('見本：お客様が決済しました'+(tip>0.004?'（チップ '+money(tip)+'）':'')+(kept?'（カードを保存）':''));},keepable));}
  if(s==='unpaid'&&!payLate(b)&&!b.failed&&!leadAhead(b))step('決済の期日を過ぎる',()=>{note(b,'決済の期日を過ぎました','warn','pay');b.overdue=true;if(!b.noChase)log(b,+(bookingDates(baseOf(b)).chase||later(b)),'payment-remind');});
- if(s==='unpaid'&&payLate(b)&&!b.failed&&unpaidRule()==='cancel'&&!b.noChase)step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');Object.assign(b,{status:'cancelled',seen:false,staff:'',car:''});log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
+ if(s==='unpaid'&&payLate(b)&&!b.failed&&unpaidRule()==='cancel'&&!b.noChase)step('催促の後も決済がない',()=>{note(b,'催促の後も決済がなく、予約が自動でキャンセルされました','warn','pay');Object.assign(b,crewOff(b),{status:'cancelled',seen:false,staff:'',car:''});log(b,+(bookingDates(baseOf(b)).stop||later(b)),'auto-cancel');});
  if(b.status==='cancelled'&&b.docs?.invoice&&left(b)>0.004&&!b.bad)step('お客様がキャンセル料を決済する',()=>{const sum=left(b);note(b,'お客様のキャンセル料の決済（'+money(sum)+'）が完了しました','paid','cancel');settle(b,'決済リンク',sum,'キャンセル料');sendReceipt(b);});
  if(companyWaits(b).length)step('決済会社から返金の完了の知らせが届く',()=>refundsDone(b));
  if(isRec(b)&&(b.status!=='cancelled'||!seriesOf(b)?.ended))seriesSteps(b,(text,fn)=>step(text,fn,b.series));
@@ -3605,21 +3765,26 @@ function nextBox(b,redraw){
 // 案A's cards say only 確定 (the date is right beside it); the screen reader still hears which date.
 // 案A leaves out who works: the assignment step lists only the people who can work that time.
 // The other bookings of a candidate's day as they are kept now: each date and each added date of the whole business, the ones
-// 予約スケジュール counts (not a cancelled one, nor a 下見), in time order: [[time, area]]. One with its time not set (時間未定) comes
+// 予約スケジュール counts (not a cancelled one, nor a 下見) and the visits of a 定期 still to be made, in time order: [[time, area, booking, who]]. One with its time not set (時間未定) comes
 // last, with no place in the order.
 // x.who: only the bookings of that person, or of anyone in that team.
-const dayStops=(b,x)=>{const date=x.at.slice(0,10),people=x.who?teamOf(x.who)||[x.who]:null,theirs=who=>!people||!!who&&(teamOf(who)||[who]).some(p=>people.includes(p));
- return visible().filter(y=>y!==b&&y.at&&y.status!=='cancelled').flatMap(y=>[[y.at,y.staff],...(y.extra||[]).filter(z=>z.ok).map(z=>[z.at,z.staff||y.staff])].filter(([at,who])=>at.slice(0,10)===date&&theirs(who)).map(([at])=>[isAnytime(at)?'時間未定':at.slice(11,16).replace(/^0/,''),areaOf(y.address),at]))
-  .sort((p,q)=>isAnytime(p[2])-isAnytime(q[2])||p[2].localeCompare(q[2])).map(([t,a])=>[t,a]);};
+const stopsWhere=(b,x,on)=>{const people=x.who?teamOf(x.who)||[x.who]:null,theirs=who=>!people||!!who&&(teamOf(who)||[who]).some(p=>people.includes(p));
+ const day=+new Date(x.at),ahead=aheadOf(b,dayOfT(stepDays(day,-1)),dayOfT(day+lengthOf(b)*36e5));
+ return [...visible().filter(y=>y!==b&&y.at&&y.status!=='cancelled'),...ahead].flatMap(y=>[[y.at,y.staff],...(y.extra||[]).filter(z=>z.ok).map(z=>[z.at,extraWho(y,z)])].filter(([at,who])=>theirs(who)&&on(at,y)).map(([at,who])=>[isAnytime(at)?'時間未定':at.slice(11,16).replace(/^0/,''),areaOf(y.address),at,y,who]))
+  .sort((p,q)=>isAnytime(p[2])-isAnytime(q[2])||p[2].localeCompare(q[2])).map(([t,a,,y,who])=>[t,a,y,who]);};
+const dayStops=(b,x)=>stopsWhere(b,x,at=>at.slice(0,10)===x.at.slice(0,10));
+// Those whose work (始まり〜終わり) meets this one's at any moment, one begun the evening before too; one that ends as this starts does not.
+const meets=(b,x)=>{const from=+new Date(x.at),to=from+lengthOf(b)*36e5;return (at,y)=>!isAnytime(at)&&!isAnytime(x.at)&&+new Date(at)<to&&+new Date(at)+lengthOf(y)*36e5>from;};
+const sameStops=(b,x)=>stopsWhere(b,x,meets(b,x)),restStops=(b,x)=>{const hit=meets(b,x);return stopsWhere(b,x,(at,y)=>at.slice(0,10)===x.at.slice(0,10)&&!hit(at,y));};
 const timed=day=>day.filter(([t])=>t!=='時間未定');
 // With this candidate put in its place (area null), so the list shows where it falls.
-const dayWith=(b,x)=>[...timed(dayStops(b,x)),[x.at.slice(11,16).replace(/^0/,''),null]].sort((p,q)=>mins(p[0])-mins(q[0]));
+const dayWith=(b,x)=>[...timed(dayStops(b,x)),[x.at.slice(11,16).replace(/^0/,''),null,b]].sort((p,q)=>mins(p[0])-mins(q[0]));
 // The day as the crew drives it: each stop in time order with the drive to it. The first drive starts at the
 // office (会社情報); neither the office nor that first drive is listed (the ⓘ by 日時選択 says so).
 function route(b,x){
  const out=[];let at=areaOf(companySnapshot().address);
- for(const [t,a] of dayWith(b,x)){const to=a??areaOf(b.address);out.push({t,label:a??'この予約（'+to+'）',me:a==null,m:at?drive(at,to):null});at=to;}
- return [...out,...dayStops(b,x).filter(([t])=>t==='時間未定').map(([t,label])=>({t,label,me:false,m:null}))];
+ for(const [t,a,y] of dayWith(b,x)){const to=a??areaOf(b.address);out.push({t,y,span:spanOf(t,y),label:a??'この予約（'+to+'）',me:a==null,m:at?drive(at,to):null});at=to;}
+ return [...out,...dayStops(b,x).filter(([t])=>t==='時間未定').map(([t,label,y])=>({t,y,label,me:false,m:null}))];
 }
 function slotCard(b,x,i,redraw,short=false){
  const tm=t=>el('span',{class:'rough-bk-tm',text:t||''});
@@ -3633,33 +3798,52 @@ function slotCard(b,x,i,redraw,short=false){
     el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},tm(r.t),el('span',{text:r.label}))])),
    ...(short?[]:row('出勤',onShift(x.at).length?onShift(x.at).join('・'):el('span',{class:'rough-bk-warn',text:'いません'})))));
 }
+// 9:00〜11:00: from the time to the end of the work (所要時間).
+const spanOf=(t,b)=>t+'〜'+endOf(+new Date('2026-01-01T'+t.padStart(5,'0')),lengthOf(b)).replace(/^0/,'');
 // The bookings right before and right after this time (one starting at the same time is another crew's, so neither).
 const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 function around(b,x){
  const d=new Date(x.at),now=d.getHours()*60+d.getMinutes(),here=areaOf(b.address),day=timed(dayStops(b,x));
- const prev=day.filter(([t])=>mins(t)<now).at(-1),next=day.find(([t])=>mins(t)>now),end=(y,m)=>y?{t:y[0],area:y[1],m}:null;
- return {here,at:d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),prev:end(prev,prev&&drive(prev[1],here)),next:end(next,next&&drive(here,next[1]))};
+ const prev=day.filter(([t])=>mins(t)<now).at(-1),next=day.find(([t])=>mins(t)>now),end=(y,m)=>y?{t:spanOf(y[0],y[2]),area:y[1],m}:null;
+ return {here,at:spanOf(d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),b),prev:end(prev,prev&&drive(prev[1],here)),next:end(next,next&&drive(here,next[1]))};
 }
 // The drive into this booking from the booking before it that day (none on a day where it comes first:
 // the leg from the office is not shown, so it is not compared either).
 const moveIn=(b,x)=>around(b,x).prev?.m??null;
 // The whole day in time order with the drives between, this booking at x in its place.
-const dayStopsList=(b,x)=>el('div',{class:'rough-bk-route rough-slot-day'},route(b,x).flatMap((r,k)=>[k&&r.m!=null?el('span',{class:'rough-bk-hop'+(r.me?' is-in':'')},el('span',{class:'rough-bk-dots','aria-hidden':'true'}),el('span',{text:'移動 '+r.m+'分'})):null,
-  el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},el('span',{class:'rough-bk-tm',text:r.t}),el('span',{text:r.label}))]));
+const dayStopsList=(b,x,service=false)=>el('div',{class:'rough-bk-route rough-slot-day'+(service?' has-service':'')},route(b,x).flatMap((r,k)=>[k&&r.m!=null?el('span',{class:'rough-bk-hop'+(r.me?' is-in':'')},el('span',{class:'rough-bk-dots','aria-hidden':'true'}),el('span',{text:'移動 '+r.m+'分'})):null,
+  el('span',{class:'rough-bk-stop'+(r.me?' rough-bk-me':'')},el('span',{class:'rough-bk-tm',text:r.span||r.t}),el('span',{text:r.label}),service?clipText(r.y.service):null)]));
+// One line a booking: 時刻・お客様・サービス内容・地区・割り当て (a business of one has no 割り当て).
+const stopLines=(b,list)=>el('div',{class:'rough-slot-list'+(soloStaff()?' is-solo':''),role:'list'},list.map(([t,area,y,who])=>
+ el('div',{class:'rough-slot-item'+(y===b?' is-me':''),role:'listitem'},el('span',{text:t==='時間未定'?t:spanOf(t,y)}),y===b?el('strong',{text:'この予約'}):clipText(y.name),clipText(y.service),clipText(area),soloStaff()?null:who?whoNode(who):el('span',{text:STATE.noWho}))));
+// The day when several people go out has no drive between two of them (each is someone's own round).
+const dayLines=(b,x)=>stopLines(b,[...timed(dayStops(b,x)),[x.at.slice(11,16).replace(/^0/,''),areaOf(b.address),b,b.staff]].sort((p,q)=>mins(p[0])-mins(q[0])).concat(dayStops(b,x).filter(([t])=>t==='時間未定')));
+// One person's day (the one chosen, or a business of one) is a round with its drives.
+const dayBody=(b,x)=>x.who||soloStaff()?dayStopsList(b,x,true):dayLines(b,x);
+// Before a wished time is fixed (2026-12-26 本人「同じ時間帯で他に何の予約が入ってるか…割り当て可能なスタッフとチーム」): the bookings
+// whose work meets it, who can go, and the rest of the day.
+function slotBody(b,x){
+ const same=sameStops(b,x),rest=restStops(b,x),can=takers(b,x.at),part=(name,...v)=>el('section',{class:'rough-slot-part'},el('h3',{text:name}),...v);
+ const who=n=>{const lack=lackNote(n,b,x.at),team=teamOf(n)?'メンバー：'+membersText(n):'';return lack||team?tipText(whoLabel(n)+(lack?' ⚠':''),[team,lack].filter(Boolean).join('\n\n')):el('span',{text:n});};
+ const row=(name,list,none)=>el('div',{class:'rough-slot-can'},el('span',{text:name}),el('div',{},list.length?list.map(who):el('span',{class:'is-none',text:none})));
+ return el('div',{class:'rough-slot-look'},isAnytime(x.at)?null:part('同じ時間の予約',same.length?stopLines(b,same):el('p',{class:'is-none',text:'なし'})),
+  soloStaff()?null:part('割り当て可能',row('スタッフ',can.people,'いません'),Object.keys(TEAMS).length?row('チーム',can.teams,'なし'):null),
+  rest.length?part('この日の予約',soloStaff()?dayStopsList(b,x):stopLines(b,rest)):null);
+}
 // The same of any time, for finding one (rough-open-times.js).
 const byNo=no=>visible().find(x=>x.no===no);
-export const dayRoute=(no,at,who='')=>dayStopsList(byNo(no),{at,who}),driveAt=(no,at,who='')=>moveIn(byNo(no),{at,who}),isLast=(no,at,who='')=>!around(byNo(no),{at,who}).next;
+export const dayRoute=(no,at,who='')=>dayBody(byNo(no),{at,who}),driveAt=(no,at,who='')=>moveIn(byNo(no),{at,who}),isLast=(no,at,who='')=>!around(byNo(no),{at,who}).next;
 // 日時選択: one wished time is one line, the booking before → this booking → the booking after (2026-12-16 本人). Every line has the
-// same places whatever the day holds, so the drives and 確定 are compared straight down; ほか○件 opens the whole day beside it.
+// same places whatever the day holds, so the drives and 確定 are compared straight down; 同じ時間の予約 opens what to know before 確定 beside it.
 function slotRow(b,x,i,redraw){
  const a=around(b,x),gone=slotGone(x),date=when(x.at).split('）')[0]+'）';
  const stop=(s,none)=>el('span',{class:'rough-slot-stop'+(s?'':' is-none')},s?[el('b',{text:s.t}),el('span',{text:s.area,title:s.area})]:none);
  const hop=(s,cls='')=>el('span',{class:'rough-slot-hop'+(s?cls:' is-none')},s&&s.m!=null?'移動 '+s.m+'分':'');
- const day=()=>openBeside(more,()=>roughDialog(date+'の予約',dayStopsList(b,x),{width:348}));
- const others=dayStops(b,x).length,more=others?button('ほか'+others+'件',day,{class:'rough-slot-more','aria-label':date+'のほかの予約'+others+'件を見る'}):null;
+ const any=isAnytime(x.at),span=any?when(x.at):date+a.at,label=any?'この日の予約 '+dayStops(b,x).length+'件':'同じ時間の予約 '+sameStops(b,x).length+'件';
+ const more=button(label,()=>openBeside(more,()=>roughDialog(span,slotBody(b,x),{width:348})),{class:'rough-slot-more','aria-label':label+'（'+span+'）'});
  return el('div',{class:'rough-slot',role:'group','aria-label':'第'+(i+1)+'希望 '+when(x.at)},
-  el('div',{class:'rough-slot-when'},el('span',{class:'rough-slot-order'},'第'+(i+1)+'希望',x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
-   el('span',{class:'rough-slot-date'},el('strong',{class:gone?'is-gone':'',text:when(x.at)}),more)),
+  el('div',{class:'rough-slot-when'},el('span',{class:'rough-slot-order'},'第'+(i+1)+'希望',more,x===shortest(b)?el('span',{class:'rough-bk-neartag',text:'移動が一番短い'}):null),
+   el('span',{class:'rough-slot-date'},el('strong',{class:gone?'is-gone':'',text:date+a.at}))),
   el('div',{class:'rough-slot-line'},stop(a.prev,'前の予約なし'),hop(a.prev,' is-in'),el('span',{class:'rough-slot-me'},el('b',{text:a.at}),el('span',{text:'この予約（'+a.here+'）',title:a.here})),hop(a.next),stop(a.next,'次の予約なし')),
   gone?el('span',{class:'rough-bk-gone',text:'過ぎました'}):button('確定',()=>choose(b,x,redraw),{class:'primary rough-slot-go','aria-label':when(x.at)+'で日時を確定'}));
 }
@@ -3898,7 +4082,7 @@ function payStats(b,first){
 // first screen; the dialog shows the photos and videos beside the amount.
 // The page's top: the name and the history. A cancelled booking keeps its reception details here, as it has no steps.
 // The work of today (移動中・作業中・作業未完了), said beside the name as on 地図 and ダッシュボード.
-const WORK_LOOK={now:'done',coming:'needs',late:'late',done:'needs'},workOf=b=>[[b.at,'work'],...(b.extra||[]).filter(x=>x.ok).map(x=>[x.at,'extra'])].map(([at,k])=>workNow(b,at,k)).find(Boolean)||null;
+const WORK_LOOK={now:'done',coming:'needs',late:'late',done:'needs'},workOf=b=>[[b.at,'work'],...(b.extra||[]).filter(x=>x.ok).map(x=>[x.at,'extra'])].filter(([at])=>!dayDone(b,at)).map(([at,k])=>workNow(b,at,k)).find(Boolean)||null;
 const workPill=b=>{const x=workOf(b);return x?el('span',{class:'rough-bk-status is-'+WORK_LOOK[x.key],text:x.word}):[BELL.workLate,BELL.surveyLate].includes(stateOf(b)[0])?pill(b):null;};
 function jobHead(b,r){
  const gone=b.status==='cancelled';
@@ -3936,18 +4120,24 @@ const idLink=b=>el('a',{href:customerHref(clientId(b)),class:'rough-bk-idlink',t
 // it. It goes at once, as Jobber's does: it is about the next minutes, and the 10 minutes the other mails wait would make it
 // late; the confirmation before sending stands for that wait. Shown on the work day, to the people of the booking.
 const OMW_MINS=[5,10,15,20,30,45,60];
-const omwOpen=b=>!!b&&b.status!=='cancelled'&&!b.fieldDone&&statusOf(b)==='fixed'&&!!b.staff&&workDays(b).some(a=>a&&a.slice(0,10)===companyDay(NOW));
-const omwButton=(b,r,me)=>omwOpen(b)&&!(me&&arrivedOf(b,me))?button([icon('paper-plane'),' 向かっています'],()=>onMyWay(b,r,me),{class:'rough-side'}):null;
+// Today's dates not completed that someone goes to; me: that person's. Whose they are is asked of a person who goes, or else of anyone.
+const todayOpen=(b,me='')=>workVisits(b).filter(v=>v.staff&&v.at.slice(0,10)===companyDay(NOW)&&!dayDone(b,v.at)&&(!me||goes(v.staff,me)));
+const whoseDay=(b,me)=>me&&fieldWorker(b,me)&&(roleNow()!=='company_admin'||todayOpen(b,me).length)?me:'';
+const omwOpen=(b,me='')=>!!b&&b.status!=='cancelled'&&!b.fieldDone&&statusOf(b)==='fixed'&&todayOpen(b,whoseDay(b,me)).length>0;
+// When this person last completed a date of it that day (0: not); and, with no date of theirs left for today, that record.
+const leftAt=(b,who,day)=>Math.max(0,...workVisits(b).filter(v=>goes(v.staff,who)).map(v=>dayDone(b,v.at)?.t||0).filter(t=>companyDay(t)===day));
+const dayOver=(b,me)=>{if(!me||b.fieldDone||todayOpen(b,me).length)return null;const mine=workVisits(b).filter(v=>goes(v.staff,me)),d=mine.map(v=>dayDone(b,v.at)).filter(Boolean).at(-1);return d&&(companyDay(d.t)===companyDay(NOW)||mine.every(v=>dayDone(b,v.at)))?d:null;};
+const omwButton=(b,r,me)=>omwOpen(b,me)&&!(me&&arrivedOf(b,me))?button([icon('paper-plane'),' 向かっています'],()=>onMyWay(b,r,me),{class:'rough-side'}):null;
 // 到着 (59番 2026-12-25 本人): the person at the place presses it, each for themselves, so 地図 knows where an Android phone was (a browser
 // cannot be followed while it is shut). It writes the time (b.arrived) and a line in the booking's history, and starts the person's timer on
 // the booking, as Jobber's location timers do on arrival (already running: the time only). No mail goes to the customer.
-export const arrivedOf=(b,who,day=companyDay(NOW))=>(b.arrived||[]).find(x=>x.who===who&&companyDay(x.t)===day)||null;
+export const arrivedOf=(b,who,day=companyDay(NOW))=>(b.arrived||[]).find(x=>x.who===who&&companyDay(x.t)===day&&x.t>leftAt(b,who,day))||null;
 // Its place on the page is where the next buttons come: a second press of the same double press does nothing.
 let pressedAt=-1e9;const calm=()=>performance.now()-pressedAt>1000;
 function arriveTool(b,r,me){
  const x=me&&arrivedOf(b,me);
  if(x&&!b.fieldDone&&statusOf(b)==='fixed')return el('span',{class:'rough-bk-fielddone'},icon('check'),' 到着しました（'+hm(x.t)+'）');
- return omwOpen(b)&&!x&&fieldWorker(b,me)?button([icon('map-marker-alt'),'\u00a0到着'],()=>arrive(b,r,me),{class:'primary'}):null;
+ return omwOpen(b,me)&&!x&&fieldWorker(b,me)&&todayOpen(b,me).length?button([icon('map-marker-alt'),'\u00a0到着'],()=>arrive(b,r,me),{class:'primary'}):null;
 }
 async function arrive(b,r,me){
  if(!calm()||arrivedOf(b,me))return;pressedAt=performance.now();
@@ -3962,7 +4152,7 @@ async function arrive(b,r,me){
 }
 // 到着を取り消す, after the 15 seconds too, until 作業を完了: the person's own, and anyone's for 管理者権限以上. The time and the timer go back
 // to before it was pressed; with the timer used since, only the time does.
-const arrivalsOf=(b,me)=>statusOf(b)!=='fixed'||b.fieldDone?[]:(b.arrived||[]).filter(x=>companyDay(x.t)===companyDay(NOW)&&(x.who===me||roleNow()==='company_admin'));
+const arrivalsOf=(b,me)=>statusOf(b)!=='fixed'||b.fieldDone?[]:(b.arrived||[]).filter(x=>companyDay(x.t)===companyDay(NOW)&&x.t>leftAt(b,x.who,companyDay(NOW))&&(x.who===me||roleNow()==='company_admin'));
 const arrivalActs=(b,r,me)=>{const l=arrivalsOf(b,me);return l.map(x=>({text:'到着を取り消す'+(l.length>1||x.who!==me?'（'+x.who+' '+hm(x.t)+'）':''),fn:()=>undoArrival(b,x,r,me)}));};
 const arrivalMenu=(b,r,me)=>{const acts=arrivalActs(b,r,me);return acts.length?button(icon('ellipsis-h'),e=>calm()&&openMenu('到着の操作',acts,e.currentTarget),{class:'rough-icon-button rough-bk-more','aria-label':'到着の操作','aria-haspopup':'menu','aria-expanded':'false',title:'操作'}):null;};
 async function undoArrival(b,x,r,me){
@@ -3975,7 +4165,7 @@ async function undoArrival(b,x,r,me){
 // The moment of a step just pressed, never before one already written on the booking.
 const stepNow=b=>Math.max(clockMs(NOW),...(b.events||[]).map(e=>e.t));
 async function onMyWay(b,r,me=USER){
- const goer=me&&fieldWorker(b,me)?me:b.staff;
+ const own=whoseDay(b,me),visit=todayOpen(b,own)[0],goer=own||visit?.staff||b.staff,visitAt=visit?.at||b.at;
  if(punchOf(goer,companyDay(NOW))?.to){toast(goer+'：今日の勤務は終わっています');return;}
  // For someone else who has not come in: asked first (いいえ sends nothing). A team is in once one of them is.
  if(goer!==me&&!(teamOf(goer)||[goer]).some(n=>punchOf(n,companyDay(NOW)))&&!await confirmPopup('まだ出勤していません',[goer+(teamOf(goer)?'':'さん')+'は、まだ出勤していません。','このまま、到着の連絡を送りますか？'],{go:true}))return;
@@ -3983,7 +4173,7 @@ async function onMyWay(b,r,me=USER){
  const mins=el('select',{'aria-label':'何分後に着くか'},OMW_MINS.map(n=>el('option',{value:String(n)},n+'分後'))),pick=el('select',{'aria-label':'返信テンプレート'},temps.map((x,i)=>el('option',{value:String(i)},x.title)));
  mins.value='15';const text=el('textarea',{rows:6,'aria-label':'お客様へのメッセージ'}),c=companySnapshot();let typed=false;
  const arrive=()=>stepNow(b)+Number(mins.value)*6e4;
- const fill=body=>body.replaceAll('{お客様の名前}',b.name).replaceAll('{受付番号}',b.no).replaceAll('{予約日時}',b.at?when(b.at):'').replaceAll('{到着予定時刻}',hm(arrive())).replaceAll('{会社名}',c.name||'').replaceAll('{電話番号}',c.phone||'').replaceAll('{スタッフの表示名}',goer);
+ const fill=body=>body.replaceAll('{お客様の名前}',b.name).replaceAll('{受付番号}',b.no).replaceAll('{予約日時}',visitAt?when(visitAt):'').replaceAll('{到着予定時刻}',hm(arrive())).replaceAll('{会社名}',c.name||'').replaceAll('{電話番号}',c.phone||'').replaceAll('{スタッフの表示名}',goer);
  const sync=()=>{if(!typed)text.value=fill(temps[Number(pick.value)]?.body||'{お客様の名前} 様\n\n担当の{スタッフの表示名}が、{到着予定時刻} ごろにお伺いします。');};
  mins.addEventListener('change',sync);pick.addEventListener('change',()=>{typed=false;sync();});text.addEventListener('input',()=>{typed=true;});sync();
  const ft=field('メッセージ',text,600);
@@ -4188,12 +4378,18 @@ function pickStat(b,key,label,select){
 }
 // The length chosen while picking; the staff list follows it at once.
 const pickLen=b=>Number(b.pick?.len??lengthOf(b));
-function lenStat(b,r){const x=lenSelect(pickLen(b));x.addEventListener('change',()=>{b.pick={...b.pick,len:x.value};r();});return el('div',{class:'rough-bk-stat rough-bk-pickstat'},el('span',{text:'所要時間の目安'}),x);}
+function lenStat(b){
+ const x=lenSelect(pickLen(b)),fill=(key,made)=>{const s=x.closest('.rough-bk-stats').querySelector('select[data-pick="'+key+'"]'),v=b.pick?.[key];s.replaceChildren(...made.childNodes);s.value=[...s.options].some(o=>o.value===v)?v:'';b.pick={...b.pick,[key]:s.value};s.dispatchEvent(new Event('rough-refill'));};
+ // Only the two lists are made again, so the cursor stays in the box.
+ x.addEventListener('change',()=>{b.pick={...b.pick,len:x.value};fill('staff',staffSelect(b,b.at,pickLen(b)));fill('car',carSelect(b,pickLen(b)));keep();});
+ return el('div',{class:'rough-bk-stat rough-bk-pickstat'},el('span',{text:'所要時間の目安'}),x,el('p',{class:'rough-field-error',role:'alert',hidden:true}));
+}
 // Said once more before it is settled: a licence or a vehicle's date that is not in order (⚠ beside the choice).
 const lapses=(b,staff,car)=>{const out=[lackNote(staff,b,b.at),car?carNote(car,b.at):''].filter(Boolean).flatMap(t=>t.split('\n\n')[0].split('\n'));return out.length?warnList(out):null;};
 async function confirmAssign(b,redraw){
  const sel=k=>document.querySelector('.rough-bk-pickstat select[data-pick="'+k+'"]'),miss=[];
  for(const [k,text] of [['staff','スタッフを選んでください。'],['car','車両を選んでください。']]){const x=sel(k);if(x&&!x.value){miss.push(x);x.classList.add('is-invalid');const e=x.closest('.rough-bk-pickstat').querySelector('.rough-field-error');e.textContent=text;e.hidden=false;}}
+ const lens=document.querySelector('.rough-bk-pickstat .rough-lenbox');if(lens&&lenBad(lens.parentNode))return;
  if(miss.length){miss[0].focus();return;}
  const staff=b.pick.staff,car=b.pick.car==='none'?'':b.pick.car;
  if(!await confirmPopup('割り当てを確定',['この内容で割り当てを確定しますか？','所要時間の目安：'+hoursText(pickLen(b)),'スタッフ：'+whoLabel(staff)+(teamOf(staff)?'（'+membersText(staff)+'）':''),'車両：'+(car||'なし')],{go:true,extra:lapses(b,staff,car)}))return;
@@ -4397,11 +4593,13 @@ function photoCard(b,r){
 export const staffOpens=(b,me)=>!!b&&!!me&&b.status!=='cancelled'&&[b.staff,...(b.extra||[]).filter(x=>x.ok).map(x=>x.staff),b.survey?.staff].some(w=>w&&(w===me||(teamOf(w)||[]).includes(me)));
 function staffReception(b,r,me){
  const row=([k,v])=>el('div',{},el('dt',{text:k}),el('dd',{},v)),tel=n=>el('a',{href:'tel:'+n.replace(/\s/g,''),text:n});
+ // Who goes on the date this person goes to (another may go on the first).
+ const goer=(curVisit(b,me)||workVisits(b).filter(v=>goes(v.staff,me)).at(-1))?.staff||b.staff;
  const who=el('div',{class:'rough-rc-who'},el('div',{class:'rough-rc-name'},el('strong',{},clipText(b.name)),el('span',{class:'rough-rc-id',text:clientId(b)})),
   el('div',{class:'rough-rc-place'},placeLink(b.address,'現場'),el('span',{text:b.kind})),pictures(b));
  const facts=el('dl',{class:'rough-rc-facts'},[['受付番号',b.no],['サービス内容',clipText(b.service)],['予約日時',b.at?when(b.at):'まだ決まっていません'],
   ...(b.extra||[]).filter(x=>x.ok).map((x,i)=>['追加の日時'+(i+1),when(x.at)]),b.survey?['下見の日時',when(b.survey.at)]:null,b.survey?.job?['下見の指示',clipText(b.survey.job)]:null,
-  ['所要時間の目安',hoursText(lengthOf(b))],['スタッフ',b.staff?whoNode(b.staff):'—'],['車両',b.car||'なし'],
+  ['所要時間の目安',hoursText(lengthOf(b))],['スタッフ',goer?whoNode(goer):'—'],['車両',b.car||'なし'],
   b.site?['現場の連絡先',el('span',{},clipText(b.site.name),'　',tel(b.site.phone))]:['お客様の電話',tel(b.phone)],...noteRows(b)].filter(Boolean).map(row));
  return el('section',{class:'rough-bk-part'},partHead('予約の内容',...(arrivedOf(b,me)?[ownTimerTool(b,r,me),arriveTool(b,r,me),arrivalMenu(b,r,me)]:[omwButton(b,r,me),arriveTool(b,r,me),ownTimerTool(b,r,me)]),fieldFinishTool(b,r,me)),el('div',{class:'rough-rc'},who,facts));
 }
@@ -4411,6 +4609,7 @@ function staffReception(b,r,me){
 // check, the money and the papers stay with 管理者権限以上 (作業完了のカードの「完了」), as Jobber's completed visit waits in
 // Requires invoicing. Not for the one who only goes to the 下見.
 const FIELD_DONE_TIP='現場の作業が終わった時に押します。\n\n① 必須のチェックリストを埋めます。\n② 「作業を完了」を押し、「はい」を押します。\n\n作業が終わったことが、事務所に伝わります。\n金額の確認と請求は、事務所の人がします。\nお客様へのメールは、まだ届きません。\n\n間違えた時は、すぐ後に出る「元に戻す」を押します。';
+const DAY_DONE_TIP='この日の作業が終わった時に押します。\n\n① 「はい」を押します。\n\nこの日の分だけが、完了になります。\n次の日時の作業は、そのまま残ります。\n最後の日に押すと、作業の全部が終わったことが、事務所に伝わります。\n\n間違えた時は、すぐ後に出る「元に戻す」を押します。';
 const fieldWorker=(b,me)=>[b.staff,...(b.extra||[]).filter(x=>x.ok).map(x=>x.staff)].some(w=>w&&(w===me||(teamOf(w)||[]).includes(me)));
 // The person's own timer on a visit they go to (Jobber: Start Visit・Stop timer on the visit in the app). Starting it stops the
 // timer running (勤務, 移動…); stopping it goes back to 勤務.
@@ -4418,22 +4617,29 @@ function ownTimerTool(b,r,me){
  if(!me||b.status==='cancelled'||!peopleOf(b).includes(me))return null;
  const {day}=workDay(me),running=runOf(me,day),here=running?.kind==='job'&&running.no===b.no;
  if(here)return button([icon('clock'),' タイマー停止（',elapsed(running.from,day),'）'],()=>{if(!calm())return;stopFor(me);r();},{'aria-label':'作業のタイマーを停止'});
- if(!timing(b)||b.fieldDone)return null;
- return button([icon('clock'),' タイマー開始'],async()=>{if(await startFor(me,'job:'+b.no))r();},{class:omwOpen(b)&&fieldWorker(b,me)&&!arrivedOf(b,me)?'rough-side':'primary','aria-label':'作業のタイマーを開始'});
+ if(!timing(b)||b.fieldDone||dayOver(b,me))return null;
+ return button([icon('clock'),' タイマー開始'],async()=>{if(await startFor(me,'job:'+b.no))r();},{class:omwOpen(b,me)&&fieldWorker(b,me)&&!arrivedOf(b,me)?'rough-side':'primary','aria-label':'作業のタイマーを開始'});
 }
-const fieldDoneLabel=b=>b.fieldDone?label('現場で完了を押した人',b.fieldDone.by+'（'+fmt(b.fieldDone.t)+'）'):null;
+const fieldDoneLabel=b=>b.fieldDone?.typed?label('終わった時刻',fmt(b.fieldDone.t)):b.fieldDone?label('現場で完了を押した人',b.fieldDone.by+'（'+fmt(b.fieldDone.t)+'）'):null;
+const daysDoneLabels=b=>workVisits(b).map(v=>dayDone(b,v.at)).filter(Boolean).map(d=>label('完了を押した人（'+md(d.at)+'）',d.by+'（'+fmt(d.t)+'）'));
 function fieldFinishTool(b,r,me){
  if(statusOf(b)!=='fixed'||!fieldWorker(b,me))return null;
  if(b.fieldDone)return el('span',{class:'rough-bk-fielddone'},icon('check'),' 作業を完了しました（'+fmt(b.fieldDone.t)+'）');
+ const over=dayOver(b,me);if(over)return el('span',{class:'rough-bk-fielddone'},icon('check'),' 作業を完了しました（'+fmt(over.t)+'）');
  // Until 到着 is pressed that is the one green button.
  return button('作業を完了',()=>calm()&&fieldFinish(b,r,me),{class:arriveTool(b,r,me)?.tagName==='BUTTON'?'rough-side':'primary'});
 }
-async function fieldFinish(b,r,me){
- // A required question left empty stops it, as the office's 作業を完了 (finish).
- if(missingOf(b).length)return askMissing(b,r,()=>fieldFinish(b,r,me));
- if(!await confirmPopup('作業を完了',['受付番号：'+b.no,'お客様：'+b.name+' 様'],{go:true,tip:FIELD_DONE_TIP}))return;
+async function fieldFinish(b,r,me,times=null){
+ // Another settled date left, after this one or not gone by yet: only this date ends, and the booking stays 予約確定.
+ const visit=curVisit(b,me),next=visit&&workVisits(b).find(v=>v.at!==visit.at&&!dayDone(b,v.at)&&(v.at>visit.at||v.at.slice(0,10)>=companyDay(NOW)));
+ // A required question left empty stops the last one, as the office's 作業を完了 (finish).
+ if(!next&&missingOf(b).length)return askMissing(b,r,()=>fieldFinish(b,r,me));
+ if(!times&&timesDue(b,me).length)return typeTimes(b,me,false,t=>fieldFinish(b,r,me,t));
+ if(!await confirmPopup('作業を完了',['受付番号：'+b.no,'お客様：'+b.name+' 様',...(next?[(next.at>visit.at?'次の日時：':'残りの日時：')+when(next.at)+(soloStaff()?'':'　'+(next.staff?whoLabel(next.staff):STATE.noWho))]:[])],{go:true,tip:next?DAY_DONE_TIP:FIELD_DONE_TIP}))return;
  // The lists and 持ち物 are copied here, as the office's 作業を完了 does: a later change of the settings leaves this work as it was.
- const mark=hold(b);b.checkForms=formsOf(b);packClose(b);b.fieldDone={t:later(b),by:me};note(b,me+' が、現場で作業を完了しました','','done');
+ const mark=hold(b);putTimes(b,times,me);
+ if(next){b.daysDone=[...(b.daysDone||[]),{at:visit.at,t:later(b),by:me}];note(b,me+' が、'+md(visit.at)+'の作業を完了しました','','done');r();offerUndo(mark,r,'受付番号 '+b.no+'：'+md(visit.at)+'の作業を完了しました');return;}
+ b.checkForms=formsOf(b);packClose(b);b.fieldDone={t:later(b),by:me,...(visit?{at:visit.at}:{})};note(b,me+' が、現場で作業を完了しました','','done');
  r();offerUndo(mark,r,'受付番号 '+b.no+'：作業を完了しました');
 }
 // null when this person does not go to it.
@@ -4499,9 +4705,9 @@ function flowCards(b,r){
   fixed:t=>{const picking=['unpaid','fixed'].includes(s)&&!b.staff,open=b.at&&!['pick','offered'].includes(s);
    return [card(t,[omwButton(b,r,USER),arriveTool(b,r,USER),arrivalMenu(b,r,USER),canSite(b)?button('住所・サービス内容',()=>placeDialog(b,r)):null,canSite(b)?button('現場の連絡先',()=>siteDialog(b,r)):null,picking?button('確定',()=>confirmAssign(b,r),{class:'primary','aria-label':'割り当てを確定'}):null,canUnassign(b)?button('割り当てを解除',()=>unassign(b,r)):null,!picking&&b.staff&&s!=='done'?button('変更',()=>assign(b,r),{'aria-label':'割り当てを変更'}):null],
     mailLine('fixed'),!open?later(waitWord(s))
-     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b,r),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b,pickLen(b)))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',withAway(whoNode(b.staff),awayMark(b,'main'))),label('車両',b.car||'なし'),s==='fixed'?label('お知らせへの返事',visitOkText(b)):null]))),packCard(b,r,USER)];},
+     :el('div',{class:'rough-bk-stats'},...(picking?[lenStat(b),pickStat(b,'staff','スタッフ',staffSelect(b,b.at,pickLen(b))),pickStat(b,'car','車両',carSelect(b,pickLen(b)))]:[label('所要時間の目安',hoursText(lengthOf(b))),label('スタッフ',withAway(whoNode(b.staff),awayMark(b,'main'))),label('車両',b.car||'なし'),s==='fixed'?label('お知らせへの返事',visitOkText(b)):null]))),packCard(b,r,USER)];},
   done:t=>[card(t,[canEnd(b)?button('完了',()=>finish(b,r),{class:'primary','aria-label':'作業を完了'}):null],mailLine('done'),
-    s==='done'?el('div',{class:'rough-bk-stats'},label(totalWord(),money(b.final??amount(b))),label('作業後のサイン',b.signed||(b.absent?'立ち会いなし':'—')),fieldDoneLabel(b)):s==='fixed'&&b.fieldDone?el('div',{class:'rough-bk-stats'},fieldDoneLabel(b)):canEnd(b)?null:later(s==='fixed'?STATE.noWho:waitWord(s))),
+    s==='done'?el('div',{class:'rough-bk-stats'},label(totalWord(),money(b.final??amount(b))),label('作業後のサイン',b.signed||(b.absent?'立ち会いなし':'—')),fieldDoneLabel(b)):s==='fixed'&&(b.fieldDone||daysDoneLabels(b).length)?el('div',{class:'rough-bk-stats'},...daysDoneLabels(b),fieldDoneLabel(b)):canEnd(b)?null:later(s==='fixed'?STATE.noWho:waitWord(s))),
    checkCard(b,r),photoCard(b,r),laborCard(b,r),expenseCard(b,r),paperCard(b,r)],
   take:t=>moneyCards(t,'take')};
  return el('ol',{class:'rough-bk-flowcards','aria-label':'予約の流れ'},f.map((x,i)=>{
@@ -4520,7 +4726,7 @@ function extras(b,r){
  const s=statusOf(b),list=b.extra||[];if(!list.length)return null;
  const edit=(label,fn)=>button(icon('edit'),fn,{class:'rough-icon-button','aria-label':label,title:'編集'});
  return lines([['追加の日時'],['状態'],['割り当て'],['',1]],list.map(x=>el('tr',{},el('td',{},el('strong',{text:when(x.at)})),
-  el('td',{},el('span',{class:'rough-bk-status is-'+(x.ok&&!(payFirst(x)&&!x.paid)?'done':'waiting'),text:!x.ok?STATE.offered:payFirst(x)&&!x.paid?STATE.unpaid:STATE.fixed})),
+  el('td',{},el('span',{class:'rough-bk-status is-'+(x.ok&&!(payFirst(x)&&!x.paid)?'done':'waiting'),text:!x.ok?STATE.offered:payFirst(x)&&!x.paid?STATE.unpaid:s==='done'||dayDone(b,x.at)?STATE.done:STATE.fixed})),
   el('td',{},el('span',{class:'rough-bk-who'},x.staff?withAway(whoNode(x.staff),awayMark(b,'extra',+new Date(x.at))):el('span',{class:'rough-bk-warn',text:STATE.noWho}),s==='done'?null:edit('割り当てを編集',()=>assignExtra(b,x,r)))),
   el('td',{class:'is-num'},s==='done'?null:button(icon('trash'),()=>dropExtra(b,x,r),{class:'rough-icon-button rough-icon-delete','aria-label':'追加の日時を削除',title:'削除'})))));
 }

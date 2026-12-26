@@ -1,5 +1,5 @@
 import {BELL,STATE} from './rough-bell-kinds.js';
-import {sampleBookings,NOW_AT,statusOf,teamOf,lengthOf,workLate,surveyLate} from './rough-bookings-view.js';
+import {sampleBookings,NOW_AT,statusOf,teamOf,lengthOf,workLate,surveyLate,workVisits,dayDone} from './rough-bookings-view.js';
 import {ymd,clockMs,punchOf,runOf,shiftOf,workday,markOf,soloStaff,STAFF} from './rough-staff.js';
 
 // What each person does now and what state each visit is in: one place, read by 地図, ダッシュボード, the booking's page and 予約スケジュール.
@@ -11,6 +11,8 @@ const todayOf=()=>dayOf(NOW_AT);
 const solo=()=>soloStaff()?STAFF[0].name:'';
 export const goes=(who,me)=>!!who&&(who===me||(teamOf(who)||[]).includes(me));
 const finishedUp=b=>statusOf(b)==='done',finished=b=>finishedUp(b)||!!b.fieldDone;
+// Completed on a date of several: what they pressed there before that is over.
+const left=(b,name,t)=>workVisits(b).some(v=>dayDone(b,v.at)?.t>=t&&goes(v.staff||solo(),name));
 // Who a 「向かっています」 is about: whoever goes, also when 管理者 pressed it for them.
 export const goerOf=m=>m.goer||m.who;
 export const waysOf=(b,name,date)=>(b.mails||[]).filter(m=>m.type==='day-of'&&goes(goerOf(m),name)&&dayOf(m.t)===date);
@@ -25,12 +27,12 @@ export function personNow(name,date=todayOf(),now=nowMs()){
  const p=punchOf(name,date),run=runOf(name,date),mark=markOf(name,date),shift=shiftOf(name,date)||workday(name,date),live=date===todayOf(),out=p?.to?ms(date,p.to):0;
  const steps=[],own=b=>!['cancelled','offered'].includes(statusOf(b))&&goersOn(b,date).some(w=>goes(w,name));
  if(live)for(const b of sampleBookings()){
-  for(const a of b.arrived||[])if(a.who===name&&dayOf(a.t)===date)steps.push({kind:'here',b,t:a.t,own:own(b)});
-  if(own(b)&&!finished(b))for(const m of waysOf(b,name,date))steps.push({kind:'way',b,t:m.t,way:m,own:true});
+  for(const a of b.arrived||[])if(a.who===name&&dayOf(a.t)===date&&!left(b,name,a.t))steps.push({kind:'here',b,t:a.t,own:own(b)});
+  if(own(b)&&!finished(b))for(const m of waysOf(b,name,date).filter(m=>!left(b,name,m.t)))steps.push({kind:'way',b,t:m.t,way:m,own:true});
  }
  const since=steps.sort((x,y)=>x.t-y.t).filter(s=>s.t>out),last=since.at(-1),here=since.findLast(s=>s.kind==='here'),job=run?.kind==='job'?sampleBookings().find(b=>b.no===run.no):null;
  let base=null,coming=null,way=null;
- const timed=!!job&&own(job)&&!finished(job);
+ const timed=!!job&&own(job)&&!finished(job)&&!left(job,name,ms(date,run.from));
  if(timed)base=job;else if(here?.own&&!finished(here.b))base=here.b;
  if(last?.kind==='way'&&last.b!==base&&!(timed&&last.t<ms(date,run.from))){coming=last.b;way=last.way;}
  const off=mark&&mark.kind!=='late'||!shift;
@@ -59,6 +61,7 @@ const late=(b,survey)=>read('late',survey?(surveyLate(b)?BELL.surveyLate:'下見
 export function visitNow(b,at,kind='work',now=nowMs()){
  const date=at.slice(0,10),s=statusOf(b),survey=kind==='survey';
  if(survey&&b.survey.done)return read('done',STATE.surveyDone,'green');
+ if(!survey&&s!=='done'&&dayDone(b,at))return read('done',STATE.done,'green');
  if(!survey){if(s==='done')return read('done',STATE.done,'green');if(b.fieldDone)return read('done',BELL.workDone,'green');}
  const who=survey?b.survey.staff:kind==='extra'?(b.extra||[]).find(x=>x.at===at)?.staff:b.staff||solo(),names=date===todayOf()?goersOf(who):[],on=names.map(n=>personNow(n,date,now));
  if(on.some(x=>x.base===b))return read('now',STATE.working,'green');
@@ -71,6 +74,7 @@ export function visitNow(b,at,kind='work',now=nowMs()){
 }
 // What is said of a visit today where its status usually stands: the work itself, once it has begun or should have ended, until the office has closed it. null: nothing to say.
 export function workNow(b,at,kind='work'){
+ if(kind!=='survey'&&b.status!=='cancelled'&&statusOf(b)!=='done'&&dayDone(b,at))return visitNow(b,at,kind);
  if(!at||at.slice(0,10)!==todayOf()||b.status==='cancelled')return null;const x=visitNow(b,at,kind);return ['now','coming','late'].includes(x.key)||b.fieldDone&&!finishedUp(b)?x:null;}
 
 // The visits of a day (作業・追加の日時・下見): this person's, or everyone's for 管理者権限以上 (Jobber: unassigned work last).

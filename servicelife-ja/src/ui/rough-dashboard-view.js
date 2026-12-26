@@ -10,7 +10,7 @@ import {visitNow,visitsOfDay,goes} from './rough-visits.js';
 import {chores,involves,isAdmin,opensBookings,workHref} from './rough-chores.js';
 import {tasks,reminders,saveReminder,removeReminder,reminderDates,nextReminder,tickReminder,newId,REPEATS,repeatLabel,canCompleteTask,setTaskDone,samePerson,personName} from './rough-tasks.js';
 import {unreadToMe} from './rough-chat-store.js';
-import {figures,rangeOf,duesNow} from './rough-reports-view.js';
+import {figures,rangeOf,duesNow,visitsOn} from './rough-reports-view.js';
 import {staffNotices,markRead} from './rough-staff-notices.js';
 import {routeHash} from '../core/router.js';
 import {headInfo} from './rough-head.js';
@@ -161,7 +161,7 @@ export function roughTodoView(me='',role='company_admin',query=new URLSearchPara
   const sales=figures(...rangeOf('month')).sales;
   const late=myTasks().filter(t=>!t.done&&t.due&&t.due<day0).length;
   kpis.replaceChildren(...[
-   ['今日の予約',myBookings().filter(b=>b.status!=='cancelled'&&b.at&&b.at.slice(0,10)===day0).length+'件',opensBookings(role)?'#/appointments/?rough=1':null],
+   ['今日の予約',visitsOn(day0,admin?'':me).filter(v=>v.kind!=='survey').length+'件',opensBookings(role)?'#/appointments/?rough=1':null],
    admin?['今月の売上',money(round2(sales)),'#/reports/?rough=1']:null,
    ['対応が必要',list.length+'件',null],
    admin?['期日切れの請求書',due.late.length+'件',null]:null,
